@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { StatusBadge, ContractBadge } from '@/components/hq/AcademyBadges';
 import { useToast } from '@/components/ui/use-toast';
 import AcademyLogo from '@/components/academy/AcademyLogo';
+import WebsiteLogoUpload from '@/components/academy-website/WebsiteLogoUpload';
 
 function Field({ label, children }) {
   return (
@@ -172,12 +173,13 @@ export default function AcademyProfile() {
                   onChange={(e) => set('academy_name', e.target.value)}
                 />
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="p_logo">로고 URL</Label>
-                <Input
-                  id="p_logo"
+              <div className="space-y-1.5 sm:col-span-2 rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+                <WebsiteLogoUpload
+                  label="학원 로고"
+                  hint="파일을 올리면 256px PNG로 자동 축소되어 공개 홈페이지 헤더/푸터, 학생 홈 사이드바, 원장 대시보드, 앱 아이콘에 함께 반영됩니다."
                   value={form.logo_url}
-                  onChange={(e) => set('logo_url', e.target.value)}
+                  onChange={(v) => set('logo_url', v)}
+                  size={80}
                 />
               </div>
               <div className="space-y-1.5">

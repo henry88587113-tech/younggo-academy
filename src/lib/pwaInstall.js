@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from 'react';
 
 const MANIFEST_ID = 'academy-dynamic-manifest';
 const THEME_META_ID = 'academy-dynamic-theme-color';
+const APPLE_ICON_ID = 'academy-dynamic-apple-icon';
 
 export function isStandalone() {
   if (typeof window === 'undefined') return false;
@@ -48,6 +49,7 @@ export function buildAcademyManifest({ academyName, academyCode, logoUrl, primar
   const name = academyName || 'PLAYON 학원';
   const shortName = (academyName || 'PLAYON').replace(/\s+/g, '').slice(0, 12) || 'PLAYON';
   const scope = absoluteUrl('./');
+  // 원장님이 올린 로고(256px PNG DataURL)가 있으면 그대로 앱 아이콘이 된다.
   const icon = logoUrl || absoluteUrl('playon-mark.png');
   return {
     id: `/younggo-academy/#/a/${academyCode || 'academy'}`,
@@ -62,8 +64,9 @@ export function buildAcademyManifest({ academyName, academyCode, logoUrl, primar
     background_color: '#ffffff',
     theme_color: primaryColor || '#2563EB',
     icons: [
+      { src: icon, sizes: '256x256', type: 'image/png', purpose: 'any' },
       { src: icon, sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: icon, sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: icon, sizes: '256x256', type: 'image/png', purpose: 'maskable' },
     ],
     categories: ['education'],
   };
@@ -77,6 +80,8 @@ export function useAcademyManifest({ academyName, academyCode, logoUrl, primaryC
       href: null,
       existed: false,
       theme: null,
+      appleHref: null,
+      appleExisted: false,
       title: document.title,
     };
 
@@ -107,6 +112,19 @@ export function useAcademyManifest({ academyName, academyCode, logoUrl, primaryC
     }
     themeMeta.setAttribute('content', primaryColor || '#2563EB');
 
+    // iOS 홈 화면 아이콘도 같은 로고를 쓴다.
+    let appleIcon = document.getElementById(APPLE_ICON_ID);
+    if (appleIcon) {
+      prev.appleHref = appleIcon.getAttribute('href');
+      prev.appleExisted = true;
+    } else {
+      appleIcon = document.createElement('link');
+      appleIcon.id = APPLE_ICON_ID;
+      appleIcon.rel = 'apple-touch-icon';
+      document.head.appendChild(appleIcon);
+    }
+    appleIcon.setAttribute('href', logoUrl || absoluteUrl('playon-mark.png'));
+
     if (academyName) document.title = `${academyName} | PLAYON`;
 
     return () => {
@@ -123,6 +141,13 @@ export function useAcademyManifest({ academyName, academyCode, logoUrl, primaryC
       if (themeMeta) {
         if (prev.theme) themeMeta.setAttribute('content', prev.theme);
         else if (themeMeta.parentNode) themeMeta.parentNode.removeChild(themeMeta);
+      }
+      if (appleIcon) {
+        if (prev.appleExisted) {
+          if (prev.appleHref) appleIcon.setAttribute('href', prev.appleHref);
+        } else if (appleIcon.parentNode) {
+          appleIcon.parentNode.removeChild(appleIcon);
+        }
       }
       document.title = prev.title;
     };

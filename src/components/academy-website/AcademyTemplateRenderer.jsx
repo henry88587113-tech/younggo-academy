@@ -1,38 +1,27 @@
 import React from 'react';
-import Template01Classic from './Template01Classic';
-import Template02Kids from './Template02Kids';
-import Template03Modern from './Template03Modern';
-import Template04Premium from './Template04Premium';
-import Template05Academic from './Template05Academic';
-import Template06Play from './Template06Play';
+import AcademyLuxeSite from './AcademyLuxeSite';
+import { ACADEMY_THEMES, normalizeTemplateId } from '@/lib/academyThemes';
 
 /**
  * Template Registry
- * template_id → 컴포넌트 매핑.
- * 알 수 없는 template_id는 안전하게 TEMPLATE-01 fallback.
+ * 10종 프리미엄 테마(TEMPLATE-01~10)는 모두 AcademyLuxeSite 하나가 그린다.
+ * 테마별 차이는 src/lib/academyThemes.js 의 토큰(히어로 구성·타이포·카드 질감·포인트 컬러)이 만든다.
+ * 알 수 없는 template_id(옛 값 포함)는 normalizeTemplateId 가 기본 테마로 되돌린다.
  */
-const TEMPLATE_REGISTRY = {
-  'TEMPLATE-01': Template01Classic,
-  'TEMPLATE-02': Template02Kids,
-  'TEMPLATE-03': Template03Modern,
-  'TEMPLATE-04': Template04Premium,
-  'TEMPLATE-05': Template05Academic,
-  'TEMPLATE-06': Template06Play,
-};
+const TEMPLATE_REGISTRY = ACADEMY_THEMES.reduce((acc, t) => {
+  acc[t.id] = AcademyLuxeSite;
+  return acc;
+}, {});
 
-/**
- * AcademyTemplateRenderer
- * config.template_id에 따라 적절한 템플릿 컴포넌트를 렌더링.
- * 알 수 없는 template_id는 TEMPLATE-01 fallback.
- */
 export default function AcademyTemplateRenderer({ academy, config, enabled_games, is_preview }) {
-  const Template = TEMPLATE_REGISTRY[config?.template_id] || Template01Classic;
+  const templateId = normalizeTemplateId(config?.template_id);
+  const Template = TEMPLATE_REGISTRY[templateId] || AcademyLuxeSite;
   // 게임 카드는 GAME-001 → GAME-009 순서로 보여 준다 (8종 게임 흐름).
   const games = [...(enabled_games || [])].sort((a, b) => String(a.game_code).localeCompare(String(b.game_code)));
   return (
     <Template
       academy={academy}
-      config={config}
+      config={{ ...config, template_id: templateId }}
       enabled_games={games}
       is_preview={is_preview}
     />

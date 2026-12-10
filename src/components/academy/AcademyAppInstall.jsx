@@ -33,7 +33,9 @@ export default function AcademyAppInstall({
   academyCode,
   logoUrl,
   primaryColor = '#2563EB',
+  textColor = '#FFFFFF',
   variant = 'button',
+  tone = 'onDark',
   className = '',
 }) {
   const [open, setOpen] = useState(false);
@@ -82,7 +84,7 @@ export default function AcademyAppInstall({
               <Smartphone className="w-5 h-5 text-white" />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-slate-900">📱 학원 앱 설치하기</p>
+              <p className="text-sm font-semibold text-slate-900">우리 학원 앱 설치하기</p>
               <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
                 {academyName || '학원'} 전용 앱으로 오늘의 학습·보강 미션을 홈 화면에서 바로 엽니다.
               </p>
@@ -103,7 +105,41 @@ export default function AcademyAppInstall({
           className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 border border-white/30 text-white text-sm font-semibold hover:bg-white/20 transition-colors ${className}`}
         >
           <Smartphone className="w-4 h-4" />
-          우리 학원 앱 설치
+          우리 학원 앱 설치하기
+        </button>
+      );
+    }
+    if (variant === 'ghost') {
+      // 밝은/어두운 히어로 위에 올리는 외곽선 버튼
+      const light = tone === 'onLight';
+      return (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className={`inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold transition-colors ${className}`}
+          style={{
+            borderRadius: 999,
+            color: light ? '#1F2937' : '#FFFFFF',
+            border: `1px solid ${light ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.35)'}`,
+            backgroundColor: light ? 'rgba(255,255,255,0.65)' : 'rgba(255,255,255,0.10)',
+          }}
+        >
+          <Smartphone className="w-4 h-4" />
+          우리 학원 앱 설치하기
+        </button>
+      );
+    }
+    if (variant === 'header') {
+      // 공개 사이트 헤더용 컴팩트 버튼
+      return (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold hover:opacity-80 transition-opacity ${className}`}
+          style={{ color: primaryColor, border: `1px solid ${primaryColor}55`, borderRadius: 999 }}
+        >
+          <Smartphone className="w-3.5 h-3.5" />
+          앱 설치
         </button>
       );
     }
@@ -111,11 +147,11 @@ export default function AcademyAppInstall({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-sm font-semibold shadow-sm hover:opacity-90 transition-opacity ${className}`}
-        style={{ backgroundColor: primaryColor }}
+        className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm hover:opacity-90 transition-opacity ${className}`}
+        style={{ backgroundColor: primaryColor, color: textColor }}
       >
         <Smartphone className="w-4 h-4" />
-        📱 학원 앱 설치하기
+        우리 학원 앱 설치하기
       </button>
     );
   })();
@@ -126,7 +162,7 @@ export default function AcademyAppInstall({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-base">📱 {academyName || '학원'} 앱 설치</DialogTitle>
+            <DialogTitle className="text-base">{academyName || '학원'} 앱 설치</DialogTitle>
           </DialogHeader>
 
           {/* 앱 미리보기 */}

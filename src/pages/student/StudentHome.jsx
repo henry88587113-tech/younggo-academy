@@ -34,6 +34,40 @@ export default function StudentHome() {
         <p className="text-sm text-slate-500 mt-1">학생 포털에 오신 것을 환영합니다.</p>
       </div>
 
+      {/* 학원 앱 설치 — 학생이 가장 먼저 보는 위치 (로고·학원명이 앱 이름/아이콘으로 들어감) */}
+      <div
+        className="rounded-2xl p-5 text-white shadow-sm"
+        style={{
+          background: `linear-gradient(135deg, ${primary_color || '#2563EB'} 0%, ${primary_color || '#2563EB'}CC 100%)`,
+        }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
+            {logo_url ? (
+              <img src={logo_url} alt={academy_name} className="w-12 h-12 rounded-xl bg-white object-cover shrink-0" />
+            ) : (
+              <div className="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+                <span className="text-lg font-bold">{(academy_name || '?').charAt(0)}</span>
+              </div>
+            )}
+            <div className="min-w-0">
+              <p className="text-sm font-bold">우리 학원 앱 설치하기</p>
+              <p className="text-xs text-white/80 mt-0.5">
+                {academy_name} 앱으로 오늘의 학습·보강 미션을 홈 화면에서 바로 엽니다.
+              </p>
+            </div>
+          </div>
+          <AcademyAppInstall
+            academyName={academy_name}
+            academyCode={academy_code}
+            logoUrl={logo_url}
+            primaryColor={primary_color || '#2563EB'}
+            variant="light"
+            className="shrink-0"
+          />
+        </div>
+      </div>
+
       {/* Academy Info Card */}
       <Card>
         <CardContent className="p-6">
@@ -103,22 +137,13 @@ export default function StudentHome() {
       {/* 오늘의 학습 + 출석 */}
       <StudentTodayLearning />
 
-      {/* 앱 설치 + 배틀링고 대회 */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <AcademyAppInstall
-          academyName={academy_name}
-          academyCode={academy_code}
-          logoUrl={logo_url}
-          primaryColor={primary_color || '#2563EB'}
-          variant="card"
-        />
-        <BattlelingoCard
-          academyName={academy_name}
-          academyCode={academy_code}
-          studentName={student_name}
-          variant="student"
-        />
-      </div>
+      {/* 배틀링고 전국 대항전 */}
+      <BattlelingoCard
+        academyName={academy_name}
+        academyCode={academy_code}
+        studentName={student_name}
+        variant="student"
+      />
     </div>
   );
 }

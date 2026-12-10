@@ -3,9 +3,10 @@ import { useCurrentAcademy } from '@/contexts/CurrentAcademyContext';
 import {
   academySite_getMyConfig,
   academySite_saveMyConfig,
-  COLOR_PALETTE,
   TEMPLATE_OPTIONS,
 } from '@/lib/academySite';
+import { academy_updateMyBranding } from '@/lib/academyAccess';
+import { getAcademyTheme } from '@/lib/academyThemes';
 import WebsiteLogoUpload from '@/components/academy-website/WebsiteLogoUpload';
 import WebsiteColorPalette from '@/components/academy-website/WebsiteColorPalette';
 import TemplateMiniature from '@/components/academy-website/TemplateMiniature';
@@ -32,16 +33,12 @@ import {
   ExternalLink,
   Copy,
   MessageCircle,
-  Navigation,
-  Clock,
-  Instagram,
-  Youtube,
   BookOpen,
   Link2,
 } from 'lucide-react';
 
 export default function AcademyWebsite() {
-  const { academy, academy_code } = useCurrentAcademy();
+  const { academy, academy_code, refresh } = useCurrentAcademy();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -66,6 +63,31 @@ export default function AcademyWebsite() {
 
   const set = (k, v) => setConfig((c) => ({ ...c, [k]: v }));
 
+  /**
+   * 사이트 브랜드(로고·대표색)를 Academy 엔티티에도 반영한다.
+   * 학생 사이드바·원장 대시보드·PWA 앱 아이콘이 공개 사이트와 같은 로고/색을 쓰게 하기 위함.
+   */
+  const syncBrandToAcademy = async (cfg) => {
+    if (!academy || !cfg) return;
+    const next = {
+      academy_name: academy.academy_name,
+      logo_url: cfg.logo_url || '',
+      primary_color: cfg.primary_color || academy.primary_color,
+      secondary_color: cfg.secondary_color || academy.secondary_color,
+    };
+    const unchanged =
+      next.logo_url === (academy.logo_url || '') &&
+      next.primary_color === academy.primary_color &&
+      next.secondary_color === academy.secondary_color;
+    if (unchanged) return;
+    try {
+      await academy_updateMyBranding(next);
+      if (refresh) await refresh();
+    } catch (e) {
+      /* 사이트 설정 저장은 성공했으므로 브랜드 동기화 실패는 치명적이지 않다 */
+    }
+  };
+
   const handleSave = async (override) => {
     if (!config) return;
     setSaving(true);
@@ -75,9 +97,32 @@ export default function AcademyWebsite() {
     setSaving(false);
     if (res.success) {
       setConfig(res.data.config);
+      await syncBrandToAcademy(res.data.config);
       toast({ title: '저장되었습니다.' });
     } else {
       toast({ variant: 'destructive', title: res.error_message });
+    }
+  };
+
+  /** 템플릿 카드 클릭 → 테마의 추천 색상까지 함께 적용하고 바로 저장한다. */
+  const handleSelectTemplate = async (t) => {
+    if (!config || saving) return;
+    const next = {
+      ...config,
+      template_id: t.id,
+      primary_color: t.palette.primary,
+      secondary_color: t.palette.secondary,
+    };
+    setConfig(next);
+    setSaving(true);
+    const res = await academySite_saveMyConfig(next);
+    setSaving(false);
+    if (res.success) {
+      setConfig(res.data.config);
+      await syncBrandToAcademy(res.data.config);
+      toast({ title: `${t.name} 템플릿을 적용했습니다.` });
+    } else {
+      toast({ variant: 'destructive', title: res.error_message || '템플릿 적용에 실패했습니다.' });
     }
   };
 
@@ -131,14 +176,14 @@ export default function AcademyWebsite() {
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" asChild>
-            <a href={`/academy/website/preview`} target="_blank" rel="noreferrer">
+            <a href="#/academy/website/preview" target="_blank" rel="noreferrer">
               <Eye className="w-4 h-4 mr-1.5" />
               미리보기
             </a>
           </Button>
           {config.published && publicUrl ? (
             <Button variant="outline" size="sm" asChild>
-              <a href={publicUrl} target="_blank" rel="noreferrer">
+              <a href={`#/a/${academy_code}`} target="_blank" rel="noreferrer">
                 <ExternalLink className="w-4 h-4 mr-1.5" />
                 공개 사이트
               </a>
@@ -178,12 +223,12 @@ export default function AcademyWebsite() {
             {publicUrl && (
               <div className="ml-auto flex items-center gap-2">
                 <a
-                  href={publicUrl}
+                  href={`#/a/${academy_code}`}
                   target="_blank"
                   rel="noreferrer"
                   className="text-xs underline flex items-center gap-1"
                 >
-                  {publicUrl} <ExternalLink className="w-3 h-3" />
+                  #/a/{academy_code} <ExternalLink className="w-3 h-3" />
                 </a>
                 <Button
                   type="button"
@@ -191,7 +236,7 @@ export default function AcademyWebsite() {
                   variant="ghost"
                   className="h-7 px-2"
                   onClick={() => {
-                    const fullUrl = window.location.origin + publicUrl;
+                    const fullUrl = window.location.origin + window.location.pathname + `#/a/${academy_code}`;
                     navigator.clipboard?.writeText(fullUrl).then(() => {
                       toast({ title: '공개 주소가 복사되었습니다.' });
                     }).catch(() => {
@@ -213,41 +258,61 @@ export default function AcademyWebsite() {
         )}
       </div>
 
-      {/* A. Template Selection */}
+      {/* A. Template Selection — 10종 프리미엄 테마 */}
       <Card className="border-slate-200 shadow-sm">
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <FileText className="w-4 h-4 text-slate-400" />
-            템플릿 선택
-          </CardTitle>
+        <CardHeader className="flex flex-row items-center justify-between gap-2">
+          <div>
+            <CardTitle className="text-base flex items-center gap-2">
+              <FileText className="w-4 h-4 text-slate-400" />
+              홈페이지 템플릿 10종
+            </CardTitle>
+            <p className="text-xs text-slate-500 mt-1">
+              카드를 누르면 그 테마의 히어로·타이포·카드 질감과 추천 색상이 함께 적용되고 바로 저장됩니다.
+            </p>
+          </div>
+          <span className="text-xs font-semibold text-slate-600 shrink-0">
+            현재: {getAcademyTheme(config.template_id).name}
+          </span>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {TEMPLATE_OPTIONS.map((t) => (
-              <div
-                key={t.id}
-                className={`relative rounded-lg border-2 p-4 transition-all cursor-pointer ${
-                  t.available
-                    ? config.template_id === t.id
-                      ? 'border-slate-900 bg-slate-50'
-                      : 'border-slate-200 hover:border-slate-300'
-                    : 'border-slate-100 opacity-50 cursor-not-allowed'
-                }`}
-                onClick={() => t.available && set('template_id', t.id)}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-semibold text-slate-900">{t.name}</span>
-                  {config.template_id === t.id && t.available && (
-                    <CheckCircle2 className="w-4 h-4 text-slate-900" />
-                  )}
-                  {!t.available && <Lock className="w-3.5 h-3.5 text-slate-300" />}
-                </div>
-                {/* Miniature preview — CSS only */}
-                <TemplateMiniature templateId={t.id} primary={config.primary_color || '#2563EB'} secondary={config.secondary_color || '#FFFFFF'} available={t.available} />
-                <p className="text-xs text-slate-500 mt-2">{t.desc}</p>
-                <p className="text-[10px] font-mono text-slate-400 mt-1">{t.id}</p>
-              </div>
-            ))}
+            {TEMPLATE_OPTIONS.map((t) => {
+              const isActive = config.template_id === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => handleSelectTemplate(t)}
+                  disabled={saving}
+                  aria-pressed={isActive}
+                  data-template={t.id}
+                  className={`group relative rounded-xl border-2 p-3 text-left transition-all disabled:opacity-70 ${
+                    isActive
+                      ? 'border-slate-900 bg-slate-50 shadow-sm'
+                      : 'border-slate-200 hover:border-slate-400 hover:shadow-sm'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="text-sm font-semibold text-slate-900 truncate min-w-0">{t.name}</span>
+                    {isActive ? (
+                      <span className="shrink-0 inline-flex items-center gap-1 text-[10px] font-bold text-white bg-slate-900 rounded-full px-2 py-0.5">
+                        <CheckCircle2 className="w-3 h-3" /> 적용됨
+                      </span>
+                    ) : (
+                      <span className="text-[10px] text-slate-400 group-hover:text-slate-600">클릭 → 적용</span>
+                    )}
+                  </div>
+                  <TemplateMiniature templateId={t.id} />
+                  <div className="mt-2 flex items-center gap-1.5">
+                    <span className="w-3.5 h-3.5 rounded-full border border-black/10" style={{ backgroundColor: t.palette.primary }} />
+                    <span className="w-3.5 h-3.5 rounded-full border border-black/10" style={{ backgroundColor: t.palette.secondary }} />
+                    <span className="text-[10px] text-slate-500">{t.tag}</span>
+                    <span className="ml-auto text-[10px] font-mono text-slate-300">{t.id}</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-1.5 leading-snug">{t.desc}</p>
+                </button>
+              );
+            })}
           </div>
         </CardContent>
       </Card>
@@ -262,14 +327,18 @@ export default function AcademyWebsite() {
         </CardHeader>
         <CardContent className="space-y-5">
           <WebsiteLogoUpload
-            label="상단 로고"
+            label="학원 로고 (상단)"
+            hint="공개 홈페이지 헤더·푸터, 학생 앱 아이콘, 학생 홈 사이드바에 같은 로고가 표시됩니다."
             value={config.logo_url}
             onChange={(v) => set('logo_url', v)}
+            size={80}
           />
           <WebsiteLogoUpload
             label="Footer 로고 (없으면 상단 로고 사용)"
+            hint="푸터에만 다른 로고를 쓰고 싶을 때만 올려 주세요."
             value={config.footer_logo_url}
             onChange={(v) => set('footer_logo_url', v)}
+            size={64}
           />
           <WebsiteColorPalette
             primary={config.primary_color}
@@ -281,8 +350,13 @@ export default function AcademyWebsite() {
           />
           <WebsiteLogoUpload
             label="대표 이미지 (히어로)"
+            hint="테마에 따라 히어로 오른쪽/아래에 가로 비율로 표시됩니다. (로고와 별개)"
             value={config.hero_image_url}
             onChange={(v) => set('hero_image_url', v)}
+            square={false}
+            maxSize={1200}
+            size={80}
+            accept="image/png,image/jpeg,image/webp"
           />
         </CardContent>
       </Card>
