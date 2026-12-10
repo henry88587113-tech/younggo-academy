@@ -107,8 +107,8 @@ export default function StudentSidebar({ className, onNavigate }) {
           >
             <Mic className="w-4 h-4" />
             AI 아바타 튜터
-            <span className="ml-auto rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700">
-              과금0원
+              <span className="ml-auto rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700">
+              무제한
             </span>
           </NavLink>
         )}

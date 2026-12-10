@@ -109,7 +109,7 @@ export default function AcademyGrowthSection({ academy, config }) {
                       : 'AI 아바타 튜터는 원장님이 켜면 이 자리에서 바로 체험할 수 있습니다.'}
                   </p>
                   <p className={`mt-1 flex items-center gap-1 text-[10px] ${aiTutorEnabled ? 'text-white/60' : 'text-slate-400'}`}>
-                    과금 0원 내장 엔진 · 자기소개 · 카페 주문 · 학교 생활 · 자유 토픽
+                    실시간 음성 대화 · 자기소개 · 카페 주문 · 학교 생활 · 자유 토픽
                   </p>
                 </div>
               </div>

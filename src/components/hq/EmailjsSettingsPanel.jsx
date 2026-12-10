@@ -324,7 +324,7 @@ export default function EmailjsSettingsPanel({ onSettingsLoaded }) {
                 <a href={EMAILJS_SIGNUP} target="_blank" rel="noreferrer" className="text-indigo-700 underline">
                   emailjs.com
                 </a>{' '}
-                가입 (무료 · 카드 등록 없음)
+                가입 (무료 플랜)
               </li>
               <li>
                 <b>Email Services → Add New Service → Gmail</b> 연결 → 생긴 <b>Service ID</b> 복사

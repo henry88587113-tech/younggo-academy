@@ -71,7 +71,7 @@ export default function AcademyAiTutor() {
         <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold text-slate-900">
           👩‍🏫 AI 튜터
           <Badge className="bg-indigo-100 text-indigo-700 hover:bg-indigo-100">프리미엄</Badge>
-          <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">과금 0원</Badge>
+          <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">기본 포함</Badge>
         </h1>
         <p className="mt-1 text-sm text-slate-500">
           사람 선생님 아바타 <b className="font-semibold text-slate-700">Ava</b>와 영어로 실시간 대화하고,

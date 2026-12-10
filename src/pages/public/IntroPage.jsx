@@ -282,7 +282,7 @@ export default function IntroPage() {
                   </span>
                 </span>
                 <span className="mt-1 block text-[11.5px] leading-snug text-slate-500">
-                  지금 말로 1분 체험 · 로그인 없이 · 과금 0원
+                  지금 말로 1분 체험 · 로그인 없이 · 무료 5회
                 </span>
               </span>
               <span className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-violet-600 px-2.5 py-3 text-[12px] font-bold text-white transition group-hover:bg-violet-700">

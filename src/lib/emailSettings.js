@@ -24,7 +24,7 @@ export const EMAILJS_FREE_PLAN = {
   price_usd: 0,
   templates: 2,
   card_required: false,
-  note: '무료 플랜: 월 200통 · 템플릿 2개 · 카드 등록 없음. 한도를 넘으면 발송이 자동으로 멈출 뿐 추가 요금은 없습니다.',
+  note: '무료 플랜: 월 200통 · 템플릿 2개. 한도를 넘으면 발송이 자동으로 멈춥니다.',
 };
 
 /** 빌드 기본값 — 성헌님 EmailJS 무료 계정으로 발급한 실키.

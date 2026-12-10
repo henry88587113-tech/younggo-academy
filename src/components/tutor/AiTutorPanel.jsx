@@ -662,7 +662,7 @@ export default function AiTutorPanel({
                 !geminiReady && 'border-slate-200 bg-slate-50 text-slate-600'
               )}
             >
-              <ShieldCheck className="mr-1 w-3 h-3" /> {geminiReady ? '무료 키 · 과금 0원' : '과금 0원'}
+              <ShieldCheck className="mr-1 w-3 h-3" /> {isGuest ? '무료 5회 체험' : isPreview ? '원장님 미리보기' : '무제한 대화'}
             </Badge>
           </div>
           <p className="mt-1 text-sm text-slate-500">
@@ -860,12 +860,12 @@ export default function AiTutorPanel({
               {geminiReady ? <Zap className="mt-0.5 w-3.5 h-3.5 shrink-0" /> : <ShieldCheck className="mt-0.5 w-3.5 h-3.5 shrink-0" />}
               {geminiReady
                 ? `실시간 Gemini 연결됨 · ${gemini.model || GEMINI_MODEL}`
-                : '무료 내장 엔진 동작 중 — Gemini 키를 넣으면 실시간 티키타카'}
+                : '내장 대화 엔진 동작 중 — Gemini 키를 넣으면 실시간 티키타카'}
             </p>
             <p className={cn('mt-1 text-[10px] leading-relaxed', geminiReady ? 'text-emerald-700/80' : 'text-slate-500')}>
               {geminiReady
                 ? `키 ${maskApiKey(gemini.api_key)} · ${gemini.source === 'firestore' ? 'Firestore 저장값' : '이 브라우저 저장값'} · 무료 한도 하루 ${GEMINI_FREE_QUOTA.requests_per_day}회`
-                : '외부 API 호출 없이 브라우저 안 규칙으로 교정합니다(과금 0원).'}
+                : '외부 API 호출 없이 브라우저 안 규칙으로 교정합니다.'}
             </p>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
               <button
@@ -1065,7 +1065,7 @@ export default function AiTutorPanel({
             >
               {geminiReady
                 ? `연결됨 — ${gemini.model || GEMINI_MODEL} · 키 ${maskApiKey(gemini.api_key)} · 저장 위치 ${gemini.source === 'firestore' ? 'Firestore(hq_settings/gemini)' : '이 브라우저'}`
-                : '아직 키가 없습니다. 지금은 내장 규칙 엔진(과금 0원)으로 대화합니다.'}
+                : '아직 키가 없습니다. 지금은 내장 규칙 엔진으로 대화합니다.'}
             </p>
 
             <div>

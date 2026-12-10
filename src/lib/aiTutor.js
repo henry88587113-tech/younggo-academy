@@ -70,8 +70,8 @@ export function getScenario(id) {
 /** 화면에 그대로 노출하는 엔진 상태 문구 (과장 없이 사실만) */
 export const TUTOR_ENGINE_STATUS = {
   key: 'local-rules-v1',
-  badge: '과금 0원 내장 엔진 동작 중 · Gemini Live API 키 연결 슬롯 준비됨',
-  short: '과금 0원 내장 엔진',
+  badge: '내장 대화 엔진 동작 중 · Gemini Live API 키 연결 슬롯 준비됨',
+  short: '내장 대화 엔진',
   detail:
     '지금은 브라우저 안 규칙 엔진이 문법을 고치고 다음 질문을 만듭니다(외부 API 호출 0회). Gemini Live 같은 실시간 음성 엔진을 붙일 수 있는 연결 슬롯만 열어 두었습니다.',
 };

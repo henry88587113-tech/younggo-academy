@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 const BULLETS = [
   { icon: Mic, title: '실시간 음성 대화', desc: '마이크로 말하면 바로 대답' },
   { icon: PenLine, title: '즉시 교정', desc: '틀린 문장은 한국어로 설명' },
-  { icon: Wallet, title: '과금 0원', desc: '내장 엔진 · 카드 등록 없음' },
+  { icon: Wallet, title: '무료 5회 체험', desc: '로그인 없이 · 가맹 학원 무제한' },
   { icon: Timer, title: '1분 체험', desc: '로그인 없이 바로' },
 ];
 

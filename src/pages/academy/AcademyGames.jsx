@@ -128,7 +128,7 @@ export default function AcademyGames() {
               <div className="flex flex-wrap items-center gap-1.5">
                 <h2 className="text-base font-bold text-slate-900">프리미엄 기능: AI 아바타 튜터</h2>
                 <Badge className="bg-indigo-100 text-indigo-700 hover:bg-indigo-100">프리미엄</Badge>
-                <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">과금 0원</Badge>
+                <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">기본 포함</Badge>
               </div>
               <p className="mt-1 text-xs leading-relaxed text-slate-500">
                 3D 아바타 Ava와 영어 회화 + 문법 즉시 교정. 켜면 <b>학생 메뉴</b>와 <b>학원 공개 사이트 체험</b>에 바로 나타납니다.

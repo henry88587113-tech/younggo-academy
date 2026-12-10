@@ -32,7 +32,7 @@ export default function StudentAiTutorCard() {
               <p className="text-sm font-bold">AI 아바타 영어 튜터</p>
               <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold">프리미엄</span>
               <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-400/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-100">
-                <Sparkles className="h-2.5 w-2.5" /> 과금 0원
+                <Sparkles className="h-2.5 w-2.5" /> 무제한 대화
               </span>
             </div>
             <p className="mt-0.5 text-xs leading-relaxed text-white/80">

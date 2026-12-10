@@ -216,7 +216,7 @@ export default function AcademyAiAssistant() {
           </SheetTitle>
           <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
             <Badge variant="outline" className="text-[10px] border-emerald-200 text-emerald-700 bg-emerald-50">
-              과금 0원
+              기본 포함
             </Badge>
             내장 명령 파서 · 외부 LLM 호출 없음
           </div>
