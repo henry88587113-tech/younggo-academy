@@ -327,6 +327,7 @@ node scripts/verify-v6-ai-tutor.mjs              # 라이브 URL
 - **본사 홈 `📱 PLAYON 앱 설치` → 설치 안내 모달(아이폰/안드로이드 단계·매니페스트 확인) → 캡처 `v7-playon-app-install.png`**
 - 결석 처리 → 학부모 링크 → `🤒 아픔/병원` 탭 저장 → 원장님 출석관리 행·AI 비서 반영 → 캡처 `battlelingo/captures/younggo-academy/v7-parent-absence-reply.png`
 - 검증 스크립트: `node scripts/verify-v7-hq-ai-absence.mjs` (라이브) / `BASE=local node scripts/verify-v7-hq-ai-absence.mjs` (로컬 dist)
+- 주요 라우트 스모크(콘솔 에러·390px 넘침): `node scripts/smoke-v7.mjs`
 - **데모 한계**: 데이터가 브라우저 `localStorage` 시드이므로, 부모 링크를 **원장님과 같은 브라우저**에서 열면 사유가 바로 보인다. 다른 기기(실제 학부모 폰)에서 열려면 Firebase 등 실제 DB 연결이 필요하다.
 
 ## 남은 연동 과제
