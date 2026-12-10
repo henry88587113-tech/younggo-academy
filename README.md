@@ -8,7 +8,7 @@
 - 스택: React 18 + Vite 6 + Tailwind + shadcn/ui + React Router(HashRouter)
 - 호스팅: GitHub Pages (정적 배포)
 
-## 화면 (41개)
+## 화면 (44개)
 
 | 영역 | 경로 | 설명 |
 | --- | --- | --- |
