@@ -566,7 +566,7 @@ export default function AcademyDashboard() {
           </p>
           <ul className="text-[12.5px] text-slate-500 space-y-1.5 leading-relaxed">
             <li className="flex gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 mt-0.5 shrink-0" /> 출석관리에서 결석 처리와 동시에 보강 게임 미션이 자동 발급됩니다.</li>
-            <li className="flex gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 mt-0.5 shrink-0" /> AI 비서는 외부 LLM 없이 내장 명령 파서로 동작해 요금이 발생하지 않습니다.</li>
+            <li className="flex gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 mt-0.5 shrink-0" /> AI 비서는 학원 데이터 안에서 바로 답합니다 — 별도 AI 키 없이 동작합니다.</li>
             <li className="flex gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 mt-0.5 shrink-0" /> 원생 수납관리에서 형제·장기 할인, 중도 등록 일할, 보강 차감이 자동 계산됩니다.</li>
             <li className="flex gap-1.5"><Lock className="w-3.5 h-3.5 text-slate-300 mt-0.5 shrink-0" /> 이 브라우저에 저장된 데이터는 데모용이며, 실제 운영 시 Firebase 동기화와 결제 시크릿 연결이 필요합니다.</li>
           </ul>

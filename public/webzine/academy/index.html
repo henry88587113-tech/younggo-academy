@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>플레이온(PLAYON) 원장님 운영 가이드 | PLAYON ACADEMY GUIDE</title>
+<meta name="description" content="플레이온 원장님용 운영 가이드 — 가맹 승인과 학원 홈페이지, 출석·학부모 알림·보강 미션, AI 비서와 수납, AI 튜터 관리와 배틀링고 연동까지 실제 화면으로 안내합니다." />
+<meta name="theme-color" content="#1e3a8a" />
+<meta property="og:title" content="플레이온(PLAYON) 원장님 운영 가이드" />
+<meta property="og:description" content="가맹 승인부터 학원 홈페이지·출결·수납·AI 튜터까지 — 실제 원장님 콘솔 화면으로 담은 운영 가이드." />
+<meta property="og:type" content="article" />
+<link rel="icon" href="../../playon-mark.png" />
+<link rel="stylesheet" href="../assets/webzine.css" />
+</head>
+<body class="theme-academy">
+
+<div class="progress" aria-hidden="true"></div>
+
+<header class="topbar">
+  <a class="brand" href="#top" aria-label="플레이온 원장님 가이드 처음으로">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5.5" fill="currentColor" opacity=".14"/><path d="M7.2 10.4v4.2M5.1 12.5h4.2M15.4 11.6h.01M17.9 13.6h.01" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M2.6 12.6c0-3 2.4-5.4 5.4-5.4h8c3 0 5.4 2.4 5.4 5.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    PLAYON<span class="dot">.</span>
+  </a>
+  <span class="kicker">Academy Guide · 2026</span>
+  <span class="spacer"></span>
+  <a class="tlink" href="../student/">학생용 가이드</a>
+  <button class="btn accent" type="button" data-print>
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 9V4h10v5M7 18H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v6H7z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    PDF로 저장
+  </button>
+</header>
+
+<!-- ================= COVER ================= -->
+<section class="cover" id="top">
+  <div class="wrap">
+    <div class="cover-grid">
+      <div class="cover-copy">
+        <div class="badge-row">
+          <span class="badge"><span class="d"></span>원장님용 · ACADEMY</span>
+          <span class="badge">2026년 12월 10일 실제 화면</span>
+        </div>
+        <h1>플레이온<span class="grad">(PLAYON)</span><br />원장님 운영 가이드</h1>
+        <p class="lead">
+          가맹 승인부터 우리 학원 홈페이지, 출석 한 번으로 끝나는 학부모 알림과 보강 미션,
+          AI 비서·수납, 그리고 AI 튜터 관리와 배틀링고 전국 대항전까지 —
+          원장님 콘솔에서 하는 일을 실제 화면으로 정리했습니다.
+        </p>
+        <div class="cta-row">
+          <a class="btn accent lg" href="#ch1">운영 시작하기
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <button class="btn ghost lg" type="button" data-print>PDF · 인쇄용으로 저장</button>
+        </div>
+        <div class="meta">
+          <span class="live"><i></i>실제 라이브 화면 캡처</span>
+          <span>홈페이지 템플릿 10종</span>
+          <span>출결 · 수납 자동화</span>
+          <span>AI 튜터 관리</span>
+        </div>
+        <div class="scroll-cue"><span class="mouse" aria-hidden="true"></span>아래로 내려 4개 장을 따라오세요</div>
+      </div>
+      <div class="hero-art">
+        <span class="stamp">RUN YOUR ACADEMY</span>
+        <div class="frame">
+          <img src="../assets/art-academy-cover.webp" width="1000" height="887" alt="대시보드와 트로피 옆에 선 학원 원장님을 표현한 플레이온 가이드 삽화" />
+        </div>
+        <div class="float-chip c1"><span class="ico">🎓</span>가맹 승인</div>
+        <div class="float-chip c2"><span class="ico">📊</span>원장님 콘솔</div>
+        <div class="float-chip c3"><span class="ico">🏆</span>전국 대항전</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= AT A GLANCE ================= -->
+<section class="glance">
+  <div class="wrap">
+    <div class="badge-row" style="margin-bottom:16px"><span class="kicker">한눈에 보기</span></div>
+    <div class="glance-grid">
+      <div class="glance-card"><span class="ico">🌐</span><div class="n">01</div><div class="t">5분 홈페이지</div><div class="d">가맹 승인 후 템플릿 10종에서 선택</div></div>
+      <div class="glance-card"><span class="ico">✅</span><div class="n">02</div><div class="t">출석 체크 한 번</div><div class="d">학부모 알림 · 1초 사유 응답 · 보강</div></div>
+      <div class="glance-card"><span class="ico">🤖</span><div class="n">03</div><div class="t">AI 비서 · 수납</div><div class="d">할인·미납까지 자동 계산</div></div>
+      <div class="glance-card"><span class="ico">🏆</span><div class="n">04</div><div class="t">AI 튜터 · 대항전</div><div class="d">켜고 끄기 · 이용 기록 · 배틀링고</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CH1 ================= -->
+<section class="chapter" id="ch1">
+  <div class="wrap">
+    <div class="chapter-head">
+      <div class="chapter-no">01</div>
+      <span class="kicker">Onboarding</span>
+      <h2>가맹 승인 후 원장님 접속 &amp; <span class="hl">우리 학원 홈페이지</span> 꾸미기</h2>
+      <p class="sub">가맹점 신청을 남기면 본사에서 확인한 뒤 원장님 계정과 학원 홈페이지 주소를 만들어 드립니다. 승인 전에는 아무것도 공개되지 않습니다.</p>
+    </div>
+
+    <div class="chapter-grid">
+      <div class="col-text">
+        <ol class="steps">
+          <li><b>소개서에서 <span style="font-weight:800">가맹점 신청</span>을 작성합니다</b><span>학원명·대표자 성함·연락처·위치·이메일·희망 주소를 남깁니다.</span></li>
+          <li><b>본사 확인 후 승인되면 계정이 발급됩니다</b><span>원장님 콘솔 링크와 학원 공개 주소가 함께 만들어지고, 이메일이 로그인 ID가 됩니다.</span></li>
+          <li><b>홈페이지 관리에서 템플릿을 고릅니다</b><span>10종 중 하나를 누르면 테마·글꼴·버튼 색이 한 번에 적용됩니다.</span></li>
+          <li><b>학원 고유 주소를 저장하고 복사합니다</b><span><b>#/a/학원코드</b> 형식이에요. 다른 학원이 쓰는 주소는 사용할 수 없습니다.</span></li>
+          <li><b>필요하면 개인 도메인을 연결합니다</b><span>CNAME 안내를 따라 설정한 뒤 본사에 접수하면 보통 10분~24시간 안에 연결됩니다.</span></li>
+        </ol>
+
+        <div class="callout">
+          <span class="lab">홈페이지에 담기는 것</span>
+          학원 소개 · 교육 과정 · 상담·체험 예약 · SNS/채널 · 학원 로고와 대표 색상. 공개 범위는 <b>공개</b> / <b>비공개</b>로 직접 바꿀 수 있습니다.
+        </div>
+
+        <div class="callout indigo">
+          <span class="lab">TIP</span>
+          템플릿은 <b>로열 골드 · 모던 네이비 · 다크 전술 HUD · 옥스퍼드 버건디 · 에메랄드 포레스트 · 민트 스카이 · 미니멀 모노 · 사이버 퍼플 · 웜 크림 · 코발트 선셋</b> 10종. 학원 분위기에 맞는 테마를 고르고, 대표 색상만 우리 색으로 바꿔도 충분히 달라 보입니다.
+        </div>
+      </div>
+
+      <div class="col-media">
+        <div class="stack">
+          <div class="shot">
+            <img src="../assets/acad-apply.webp" width="1250" height="868" alt="가맹점 신청서 작성 화면 — 학원명, 대표자 성함, 연락처, 위치, 희망 주소" />
+            <div class="cap"><span class="live"></span><b>실제 화면</b> · 가맹점 신청서</div>
+          </div>
+          <div class="shot">
+            <img src="../assets/acad-templates.webp" width="1400" height="1517" alt="홈페이지 템플릿 10종 선택 화면" />
+            <div class="cap"><span class="live"></span><b>실제 화면</b> · 홈페이지 템플릿 10종</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chapter-grid" style="margin-top:34px">
+      <div class="col-text" style="grid-column:1/-1">
+        <div class="shot">
+          <img src="../assets/acad-site.webp" width="1500" height="973" alt="홈페이지 관리 화면 — 사이트 주소 저장과 개인 도메인 연결" />
+          <div class="cap"><span class="live"></span><b>실제 화면</b> · 사이트 주소 · 도메인 설정</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CH2 ================= -->
+<section class="chapter" id="ch2">
+  <div class="wrap">
+    <div class="chapter-head">
+      <div class="chapter-no">02</div>
+      <span class="kicker">Attendance</span>
+      <h2>출석 체크 한 번으로 <span class="hl">학부모 알림 + 1초 사유 응답 + 보강 미션</span></h2>
+      <p class="sub">출석관리에서 학생 한 명을 처리하면, 학부모 알림과 결석 사유 응답, 보강 미션 발급까지 한 줄로 이어집니다.</p>
+    </div>
+
+    <div class="chapter-grid rev">
+      <div class="col-text">
+        <ol class="steps">
+          <li><b>출석관리에서 날짜와 반을 고릅니다</b><span>학습일 기준으로 전체 반 또는 한 반만 볼 수 있어요.</span></li>
+          <li><b>학생 줄의 ⋮ 를 눌러 상태를 정합니다</b><span>출석 인정 · 공결 처리 · <b>결석 처리 · 보강 미션</b> · 학부모 1초 응답 링크 복사.</span></li>
+          <li><b>보강 미션을 확인하고 발급합니다</b><span>미션 3종과 기한을 확인한 뒤 발급. 학부모 안내 문구를 복사하거나 알림을 보냅니다.</span></li>
+          <li><b>학부모는 링크에서 1초 만에 사유를 답합니다</b><span>아플/병원 · 가족 일정 · 타 일정/기타 중 하나를 누르고 메모. 원장님 화면에 바로 표시됩니다.</span></li>
+        </ol>
+
+        <div class="callout indigo">
+          <span class="lab">이탈 위험 경보</span>
+          대시보드가 <b>연속 결석 · 숙제 미완료 · 정답률 하락 · 장기 미접속</b>을 자동으로 감지해 알려 줍니다. 각 학생 옆 <b>보강</b> 버튼으로 바로 이어서 처리할 수 있어요.
+        </div>
+
+        <div class="callout">
+          <span class="lab">TIP</span>
+          학부모가 답한 사유는 학생 줄 아래에 그대로 남고, 메모도 함께 저장됩니다. 전화로 사유를 받지 않아도 되어 출석 체크 시간이 크게 줄어듭니다.
+        </div>
+
+        <ul class="chips soft">
+          <li>결석 → 보강 자동</li><li>학부모 1초 응답</li><li>사유·메모 저장</li><li>이탈 위험 자동 감지</li>
+        </ul>
+      </div>
+
+      <div class="col-media">
+        <div class="shot">
+          <img src="../assets/acad-attend.webp" width="1500" height="1037" alt="출석관리 화면 — 학부모 1초 결석 사유 응답 1건과 학생별 출석 상태" />
+          <div class="cap"><span class="live"></span><b>실제 화면</b> · 학부모 사유가 학생 줄에 표시된 출석관리</div>
+        </div>
+        <div class="media-duo" style="margin-top:16px;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)">
+          <div class="phone">
+            <div class="screen"><img src="../assets/acad-parent.webp" width="520" height="1200" alt="학부모가 결석 사유를 1초 만에 고르는 모바일 화면" /></div>
+            <div class="cap">학부모 1초 응답 화면</div>
+          </div>
+          <div class="art" style="align-self:center">
+            <span class="tag">1-SECOND REPLY</span>
+            <img src="../assets/art-attendance.webp" width="900" height="720" alt="태블릿으로 출석을 체크하는 선생님과 하트가 뜬 학부모 폰을 표현한 삽화" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chapter-grid" style="margin-top:34px">
+      <div class="col-text" style="grid-column:1/-1">
+        <div class="shot">
+          <img src="../assets/acad-dash.webp" width="1500" height="1523" alt="원장님 대시보드 — 이탈 위험 경보, 오늘 출석·숙제 현황, 학부모 알림 목록" />
+          <div class="cap"><span class="live"></span><b>실제 화면</b> · 원장님 대시보드 (이탈 위험 경보 → 보강)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CH3 ================= -->
+<section class="chapter" id="ch3">
+  <div class="wrap">
+    <div class="chapter-head">
+      <div class="chapter-no">03</div>
+      <span class="kicker">Assistant &amp; Billing</span>
+      <h2>원장님 AI 비서 &amp; <span class="hl">수납·미납 자동 계산</span></h2>
+      <p class="sub">말하듯 물으면 오늘 할 일을 정리해 주고, 수납은 형제·장기 할인과 보강 차감까지 학원 규칙대로 계산합니다.</p>
+    </div>
+
+    <div class="chapter-grid">
+      <div class="col-text">
+        <ol class="steps">
+          <li><b>오른쪽 위 <span style="font-weight:800">AI 비서</span>를 엽니다</b><span>오늘 숙제 안 한 학생, 결석생 보강 현황, 결석 사유 응답을 바로 물어볼 수 있어요.</span></li>
+          <li><b>필요한 명령을 누르거나 그대로 적습니다</b><span>“중2 3단원 단어 10개 만들어줘”, “학부모 안심 리포트 작성”처럼 말해도 됩니다.</span></li>
+          <li><b>원생 수납관리에서 청구·수납을 확인합니다</b><span>청구 총액, 수납 완료, 미납, 자동 할인 차감이 한 화면에 정리됩니다.</span></li>
+          <li><b>미납자는 전체 문자로 한 번에 안내</b><span>학생별 원납·문자·조정도 그 자리에서 처리합니다.</span></li>
+        </ol>
+
+        <div class="callout">
+          <span class="lab">수납 자동 계산 예시</span>
+          기본 수업료에서 <b>형제 할인 10% · 장기(6개월 이상) 5%</b>가 자동 적용되고, 보강 1회당 <b>10,000원</b>이 차감됩니다. 중도 등록은 일할로 계산돼요.
+        </div>
+
+        <div class="callout indigo">
+          <span class="lab">TIP</span>
+          AI 비서는 학원 데이터 안에서 바로 답합니다. 별도 AI 키를 넣지 않아도 오늘의 출석·숙제·이탈 위험을 정리해 주고, 보고 싶은 학생을 바로 찾아 줍니다.
+        </div>
+      </div>
+
+      <div class="col-media">
+        <div class="stack">
+          <div class="shot crop">
+            <img src="../assets/acad-assistant.webp" width="780" height="1569" alt="원장님 AI 비서 패널 — 오늘 숙제, 보강 현황, 학부모 리포트 명령" />
+            <div class="cap"><span class="live"></span><b>실제 화면</b> · 원장님 AI 비서</div>
+          </div>
+          <div class="shot">
+            <img src="../assets/acad-tuition.webp" width="1280" height="860" alt="원생 수납관리 화면 — 청구 총액, 수납 완료, 미납, 자동 할인 차감" />
+            <div class="cap"><span class="live"></span><b>실제 화면</b> · 원생 수납관리</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CH4 ================= -->
+<section class="chapter" id="ch4">
+  <div class="wrap">
+    <div class="chapter-head">
+      <div class="chapter-no">04</div>
+      <span class="kicker">AI Tutor &amp; Battle</span>
+      <h2>우리 학원 AI 튜터 <span class="hl">켜고 끄기</span> · 이용 기록 · 배틀링고 대항전</h2>
+      <p class="sub">사람 선생님 아바타 <b>Ava</b>와 영어로 대화하는 AI 튜터를 우리 학원만 켜고 끌 수 있습니다. 누가 몇 번 대화했는지도 원장님 화면에서 확인하세요.</p>
+    </div>
+
+    <div class="chapter-grid rev">
+      <div class="col-text">
+        <ol class="steps">
+          <li><b>AI 튜터 화면에서 <span style="font-weight:800">사용 ON/OFF</span>를 정합니다</b><span>켜면 학생 메뉴와 학원 공개 홈페이지 배너에 나타나고, 끄면 그 화면들에서 숨겨집니다.</span></li>
+          <li><b>이용 현황을 확인합니다</b><span>총 대화, 오늘 이용자, 오늘 대화, 누적 이용자(학생·체험)가 숫자로 정리됩니다.</span></li>
+          <li><b>이용 기록에서 누가 몇 번 썼는지 봅니다</b><span>이름·구분·대화 횟수·오늘 대화·마지막 이용. 전체 / 학생 / 체험 방문자로 걸러 볼 수 있어요.</span></li>
+          <li><b>배틀링고 전국 대항전으로 보냅니다</b><span>대시보드의 <b>대회 연동 미리보기</b>에서 학원 참가 코드를 복사하고 대회를 엽니다.</span></li>
+        </ol>
+
+        <div class="stats">
+          <div class="stat"><b>5회</b><span>공개 사이트 무료 체험</span></div>
+          <div class="stat"><b>무제한</b><span>학생·원장님 대화</span></div>
+          <div class="stat"><b>실시간</b><span>이용 기록 집계</span></div>
+          <div class="stat"><b>전국</b><span>배틀링고 랭킹</span></div>
+        </div>
+
+        <div class="callout">
+          <span class="lab">배틀링고 연동</span>
+          학생은 <b>학원 코드</b>로 대회에 자동 소속됩니다. 결과는 <b>학원 랭킹</b>과 <b>전국 랭킹</b>에 함께 반영돼요. 학원명·학생명이 참가 파라미터로 전달됩니다.
+        </div>
+
+        <div class="callout indigo">
+          <span class="lab">TIP</span>
+          학부모·방문자가 공개 사이트에서 먼저 체험해 보게 하려면 AI 튜터를 <b>ON</b>으로 두세요. 로그인 없이 <b>5회</b>까지 대화할 수 있고, 5회를 모두 쓰면 <b>정식 등록·학생 로그인 후 무제한</b> 안내가 나타납니다.
+        </div>
+      </div>
+
+      <div class="col-media">
+        <div class="stack">
+          <div class="shot">
+            <img src="../assets/acad-aitutor.webp" width="1500" height="1055" alt="원장님 AI 튜터 관리 화면 — 사용 ON/OFF 스위치, 이용 요약, 이용 기록" />
+            <div class="cap"><span class="live"></span><b>실제 화면</b> · AI 튜터 사용 설정과 이용 기록</div>
+          </div>
+          <div class="media-duo" style="grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)">
+            <div class="shot" style="align-self:center">
+              <img src="../assets/acad-battlelingo.webp" width="900" height="711" alt="배틀링고 전국 대항전 연동 미리보기 — 학원 참가 코드와 대회 열기" />
+              <div class="cap"><span class="live"></span><b>실제 화면</b> · 배틀링고 연동</div>
+            </div>
+            <div class="art" style="align-self:center">
+              <span class="tag">TOURNAMENT</span>
+              <img src="../assets/art-tournament.webp" width="900" height="799" alt="켜진 스위치가 AI 튜터 화면과 트로피로 이어지는 모습을 표현한 삽화" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= END ================= -->
+<section class="end" id="end">
+  <div class="wrap">
+    <span class="kicker" style="color:#f2cf8a">START</span>
+    <h2>우리 학원 운영, 오늘부터 플레이온으로.</h2>
+    <p>가맹 신청과 학원 홈페이지부터 출결·수납·AI 튜터까지 한 콘솔에서 이어집니다. 아래 링크에서 바로 확인해 보세요.</p>
+
+    <div class="link-grid">
+      <a class="link-card" href="../../#/hq/dashboard">
+        <span class="ico">🖥️</span>
+        <span><b>본사·관리자 콘솔</b><span>가맹 신청 관리 · 학원 관리</span></span>
+        <span class="arrow">→</span>
+      </a>
+      <a class="link-card" href="../../#/a/ACE-ENG">
+        <span class="ico">🌐</span>
+        <span><b>학원 공개 홈페이지 예시</b><span>템플릿이 적용된 실제 사이트</span></span>
+        <span class="arrow">→</span>
+      </a>
+      <a class="link-card" href="../../#/intro">
+        <span class="ico">📄</span>
+        <span><b>플레이온 소개서</b><span>학원 관계자용 한 페이지</span></span>
+        <span class="arrow">→</span>
+      </a>
+      <a class="link-card" href="https://battlelingo.com" target="_blank" rel="noopener">
+        <span class="ico">🏆</span>
+        <span><b>배틀링고 전국 대항전</b><span>학원 대표로 출전하기</span></span>
+        <span class="arrow">↗</span>
+      </a>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:28px" class="no-print">
+      <button class="btn accent lg" type="button" data-print>PDF로 저장 · 인쇄하기</button>
+      <a class="btn ghost lg" href="#top" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.3)">처음으로</a>
+    </div>
+
+    <div class="faq">
+      <details>
+        <summary>가맹 신청 후 언제부터 쓸 수 있나요?</summary>
+        <p>본사에서 신청 내용을 확인하고 승인하면 원장님 계정과 학원 홈페이지 주소가 발급됩니다. 승인 전에는 학원 사이트가 공개되지 않습니다.</p>
+      </details>
+      <details>
+        <summary>개인 도메인을 쓰고 싶어요.</summary>
+        <p>홈페이지 관리의 <b>개인 도메인 연결</b>에 도메인을 입력하고, 안내된 CNAME을 도메인 업체에서 설정한 뒤 본사에 접수해 주세요. 보통 10분~24시간 안에 연결됩니다.</p>
+      </details>
+      <details>
+        <summary>AI 튜터가 학부모에게도 보이나요?</summary>
+        <p>AI 튜터를 켜면 학원 공개 홈페이지 메인과 학생 화면에 나타납니다. 로그인하지 않은 방문자는 5회까지 체험할 수 있고, 학생·원장님은 제한 없이 대화합니다.</p>
+      </details>
+      <details>
+        <summary>수납 할인 규칙을 바꿀 수 있나요?</summary>
+        <p>원생 수납관리 안에서 학원 규칙에 맞게 조정할 수 있습니다. 형제·장기 할인, 중도 등록 일할, 보강 차감이 자동 계산에 반영됩니다.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="row">
+      <div class="brand">PLAYON<span class="dot">.</span> 원장님 운영 가이드</div>
+      <div>화면은 2026년 12월 10일 라이브 서비스 기준이며, 학원 설정에 따라 일부 화면이 달라질 수 있습니다.</div>
+      <div><a href="../student/">학생용 보기</a> · <a href="#top">맨 위로</a></div>
+    </div>
+  </div>
+</footer>
+
+<nav class="sidenav" aria-label="장 바로가기">
+  <a href="#ch1"><span>01 가맹·홈페이지</span><i class="dot"></i></a>
+  <a href="#ch2"><span>02 출석·보강</span><i class="dot"></i></a>
+  <a href="#ch3"><span>03 AI 비서·수납</span><i class="dot"></i></a>
+  <a href="#ch4"><span>04 AI 튜터·대항전</span><i class="dot"></i></a>
+  <a href="#end"><span>05 시작하기</span><i class="dot"></i></a>
+</nav>
+
+<button class="fab no-print" type="button" data-print aria-label="PDF로 저장하거나 인쇄합니다">
+  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 9V4h10v5M7 18H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v6H7z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  PDF · 인쇄
+</button>
+
+<script src="../assets/webzine.js"></script>
+</body>
+</html>
