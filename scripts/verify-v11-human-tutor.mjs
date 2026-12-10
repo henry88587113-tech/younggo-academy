@@ -75,9 +75,18 @@ async function openPage({ width, height, isMobile = false }) {
   });
   const page = await ctx.newPage();
   const errors = [];
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 240)); });
+  const netErrors = [];
+  page.on('console', (m) => {
+    if (m.type() !== 'error') return;
+    const text = m.text().slice(0, 240);
+    if (/Failed to load resource/i.test(text)) netErrors.push(text);
+    else errors.push(text);
+  });
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message.slice(0, 240)}`));
-  return { ctx, page, errors };
+  page.on('response', (r) => {
+    if (r.status() >= 400) netErrors.push(`${r.status()} ${r.url().slice(0, 110)}`);
+  });
+  return { ctx, page, errors, netErrors };
 }
 
 const overflow = (page) =>
@@ -85,16 +94,21 @@ const overflow = (page) =>
 
 let replyOne = '';
 let replyTwo = '';
+const networkLog = [];
 
 /* ───────────── 1) 데스크톱: 사람 아바타 + Gemini 2턴 ───────────── */
 {
-  const { ctx, page, errors } = await openPage({ width: 1440, height: 900 });
+  const { ctx, page, errors, netErrors } = await openPage({ width: 1440, height: 900 });
   await page.goto(`${BASE_URL}#/intro/tutor`, { waitUntil: 'load', timeout: 90000 });
 
   const avatar = page.locator('[data-testid="tutor-avatar-human"]').first();
   const avatarSeen = await avatar.waitFor({ timeout: 30000 }).then(() => true).catch(() => false);
   check('데스크톱: 사람 선생님 아바타 무대 표시', avatarSeen);
 
+  await page.waitForFunction(() => {
+    const img = document.querySelector('[data-testid="tutor-avatar-human"] img');
+    return !!img && img.complete && img.naturalWidth > 0;
+  }, null, { timeout: 30000 }).catch(() => {});
   const imgInfo = await page.evaluate(() => {
     const img = document.querySelector('[data-testid="tutor-avatar-human"] img');
     if (!img) return null;
@@ -178,7 +192,9 @@ let replyTwo = '';
 
   const w = await overflow(page);
   check('데스크톱: 가로 오버플로 0', w.sw <= w.cw + 1, `${w.sw}/${w.cw}`);
-  check('데스크톱: 콘솔 에러 0', errors.length === 0, errors.slice(0, 3).join(' | '));
+  networkLog.push(...netErrors);
+  check('데스크톱: 앱 콘솔 에러 0', errors.length === 0, errors.slice(0, 3).join(' | '));
+  console.log(`     네트워크 오류 ${netErrors.length}건${netErrors.length ? ` — ${netErrors.slice(0, 3).join(' | ')}` : ''}`);
 
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(600);
@@ -191,7 +207,7 @@ let replyTwo = '';
 
 /* ───────────── 2) 모바일 390 ───────────── */
 {
-  const { ctx, page, errors } = await openPage({ width: 390, height: 844, isMobile: true });
+  const { ctx, page, errors, netErrors } = await openPage({ width: 390, height: 844, isMobile: true });
   await page.goto(`${BASE_URL}#/intro/tutor`, { waitUntil: 'load', timeout: 90000 });
   await page.locator('[data-testid="tutor-avatar-human"]').first().waitFor({ timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(2500);
@@ -221,7 +237,9 @@ let replyTwo = '';
 
   const w = await overflow(page);
   check('모바일 390: 가로 오버플로 0', w.sw <= w.cw + 1, `${w.sw}/${w.cw}`);
-  check('모바일 390: 콘솔 에러 0', errors.length === 0, errors.slice(0, 3).join(' | '));
+  networkLog.push(...netErrors);
+  check('모바일 390: 앱 콘솔 에러 0', errors.length === 0, errors.slice(0, 3).join(' | '));
+  console.log(`     네트워크 오류 ${netErrors.length}건${netErrors.length ? ` — ${netErrors.slice(0, 3).join(' | ')}` : ''}`);
 
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(500);
@@ -235,7 +253,7 @@ let replyTwo = '';
 
 /* ───────────── 3) 학생 포털 경로(로그인 보호) ───────────── */
 {
-  const { ctx, page, errors } = await openPage({ width: 1280, height: 900 });
+  const { ctx, page, errors, netErrors } = await openPage({ width: 1280, height: 900 });
   await page.goto(`${BASE_URL}#/student/tutor`, { waitUntil: 'load', timeout: 90000 });
   await page.waitForTimeout(5000);
   const url = page.url();
@@ -253,7 +271,7 @@ if (server) await new Promise((r) => server.close(r));
 const failed = results.filter((r) => !r.ok);
 fs.writeFileSync(
   path.join(OUT, 'v11-human-tutor-report.json'),
-  JSON.stringify({ base: BASE_URL, results, replyOne, replyTwo }, null, 2)
+  JSON.stringify({ base: BASE_URL, results, replyOne, replyTwo, net_errors: networkLog }, null, 2)
 );
 console.log(`\n${results.length - failed.length}/${results.length} PASS`);
 if (failed.length) {

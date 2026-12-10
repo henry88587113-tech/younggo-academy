@@ -318,7 +318,7 @@ export async function requestGeminiTutor({
   });
 
   // Google 쪽 일시 과부하(503)·게이트웨이 오류는 잠깐 뒤 다시 시도한다.
-  const retryDelays = [700, 1600];
+  const retryDelays = [400, 1100, 2400];
   let response = null;
   let body = null;
   let networkError = false;

@@ -30,6 +30,8 @@ import {
   Eye,
   EyeOff,
   PlugZap,
+  Phone,
+  MicOff,
 } from 'lucide-react';
 import HumanTutorAvatar from '@/components/tutor/HumanTutorAvatar';
 import TutorAvatar from '@/components/tutor/TutorAvatar';
@@ -52,7 +54,9 @@ import {
 } from '@/lib/geminiTutor';
 import {
   speakTutor,
+  speakKorean,
   stopTutorSpeech,
+  primeSpeech,
   recognitionSupported,
   createRecognizer,
   ttsSupported,
@@ -60,6 +64,7 @@ import {
 import { cn } from '@/lib/utils';
 
 const AVATAR_MODE_KEY = 'playon_tutor_avatar_mode_v1';
+const CALL_TIP_KEY = 'playon_tutor_call_tip_v1';
 
 function readAvatarMode() {
   try {
@@ -70,12 +75,31 @@ function readAvatarMode() {
   }
 }
 
+function readCallTip() {
+  try {
+    return localStorage.getItem(CALL_TIP_KEY) !== 'off';
+  } catch (e) {
+    return true;
+  }
+}
+
+/** 통화 모드에서 읽어 줄 짧은 한국어 교정 팁 (첫 번째 오류 설명) */
+function buildKoreanTip(correction) {
+  if (!correction?.hasIssues) return '';
+  const first = correction.issues?.[0];
+  if (first?.why) return first.why;
+  if (correction.tips?.length) return correction.tips[0];
+  return '';
+}
+
 /**
  * AiTutorPanel — AI 아바타 영어 튜터 화면 본체.
  *  · 학생 포털(/student/tutor), 학원 공개 사이트 체험, 원장님 미리보기에서 같은 컴포넌트를 쓴다.
  *  · 기본 아바타는 사람 선생님 사진(HumanTutorAvatar). 도형 3D 캐릭터는 토글로만.
  *  · 대화 엔진은 Gemini `gemini-3.5-flash-lite` 실시간 티키타카.
  *    키가 없거나 한도 초과·오류면 내장 규칙 엔진(과금 0원)으로 자동 폴백한다.
+ *  · 📞 실시간 음성 대화(통화) 모드 — 버튼 한 번으로 손 안 대고 말로만 대화한다.
+ *    인사(TTS) → 0.3초 뒤 자동 마이크 → 말이 끝나면 자동 전송 → 답변(TTS) → 다시 자동 마이크 … 반복.
  *  · variant: 'page' | 'guest' | 'preview'
  */
 export default function AiTutorPanel({
@@ -102,6 +126,11 @@ export default function AiTutorPanel({
   const [keyBusy, setKeyBusy] = useState(false);
   const [keyResult, setKeyResult] = useState(null);
   const [lastEngine, setLastEngine] = useState('local');
+  /* ── 실시간 음성 대화(통화) 모드 ── */
+  const [callActive, setCallActive] = useState(false);
+  const [callState, setCallState] = useState('idle'); // idle | speaking | listening | thinking | paused
+  const [callHeard, setCallHeard] = useState('');
+  const [callTip, setCallTip] = useState(readCallTip);
 
   const energyRef = useRef(0);
   const speechRef = useRef(null);
@@ -110,10 +139,30 @@ export default function AiTutorPanel({
   const inputRef = useRef(null);
   const turnRef = useRef(0);
   const historyRef = useRef([]);
+  const callRef = useRef({ active: false, rec: null, timer: null, token: 0, silentTurns: 0 });
+  const callStateRef = useRef('idle');
+  const callTipRef = useRef(callTip);
+  const beginListeningRef = useRef(null);
+  const endCallRef = useRef(null);
+  const sendRef = useRef(null);
 
   const micSupported = useMemo(() => recognitionSupported(), []);
   const voiceSupported = useMemo(() => ttsSupported(), []);
   const geminiReady = !!gemini.connected;
+
+  const setCallPhase = useCallback((phase) => {
+    callStateRef.current = phase;
+    setCallState(phase);
+  }, []);
+
+  useEffect(() => {
+    callTipRef.current = callTip;
+    try {
+      localStorage.setItem(CALL_TIP_KEY, callTip ? 'on' : 'off');
+    } catch (e) {
+      /* noop */
+    }
+  }, [callTip]);
 
   /* ── Gemini 키 불러오기 (Firestore hq_settings/gemini > localStorage) ── */
   useEffect(() => {
@@ -140,7 +189,67 @@ export default function AiTutorPanel({
     }
   }, [avatarMode]);
 
+  const speak = useCallback((text, messageId, onDone) => {
+    if (speechRef.current) speechRef.current.cancel();
+    setSpeaking(true);
+    setPlayingId(messageId || null);
+    speechRef.current = speakTutor({
+      text,
+      onEnergy: (energy) => { energyRef.current = energy; },
+      onStart: () => setSpeaking(true),
+      onEnd: () => {
+        energyRef.current = 0;
+        setSpeaking(false);
+        setPlayingId(null);
+        if (onDone) onDone();
+      },
+    });
+  }, []);
+
+  const speakTipKo = useCallback((text, onDone) => {
+    if (speechRef.current) speechRef.current.cancel();
+    setSpeaking(true);
+    speechRef.current = speakKorean({
+      text,
+      onEnergy: (energy) => { energyRef.current = energy; },
+      onEnd: () => {
+        energyRef.current = 0;
+        setSpeaking(false);
+        if (onDone) onDone();
+      },
+    });
+  }, []);
+
+  const stopAllAudio = useCallback(() => {
+    if (speechRef.current) speechRef.current.cancel();
+    stopTutorSpeech();
+    energyRef.current = 0;
+    setSpeaking(false);
+    setPlayingId(null);
+  }, []);
+
+  /* ── 통화 종료 ── */
+  const endCall = useCallback(() => {
+    const call = callRef.current;
+    call.active = false;
+    call.token += 1;
+    if (call.timer) clearTimeout(call.timer);
+    call.timer = null;
+    if (call.rec) {
+      const rec = call.rec;
+      call.rec = null;
+      try { rec.abort(); } catch (e) { /* noop */ }
+    }
+    stopAllAudio();
+    setCallActive(false);
+    callStateRef.current = 'idle';
+    setCallState('idle');
+    setCallHeard('');
+  }, [stopAllAudio]);
+  endCallRef.current = endCall;
+
   const resetScenario = useCallback((id) => {
+    endCallRef.current?.();
     const opening = buildOpening(id);
     turnRef.current = 0;
     historyRef.current = [{ role: 'tutor', text: opening.english }];
@@ -174,6 +283,10 @@ export default function AiTutorPanel({
   useEffect(() => () => {
     if (speechRef.current) speechRef.current.cancel();
     stopTutorSpeech();
+    callRef.current.active = false;
+    if (callRef.current.rec) {
+      try { callRef.current.rec.abort(); } catch (e) { /* noop */ }
+    }
     try {
       if (recogRef.current) recogRef.current.abort();
     } catch (e) {
@@ -181,31 +294,95 @@ export default function AiTutorPanel({
     }
   }, []);
 
-  const speak = useCallback((text, messageId) => {
-    if (speechRef.current) speechRef.current.cancel();
-    setSpeaking(true);
-    setPlayingId(messageId || null);
-    speechRef.current = speakTutor({
-      text,
-      onEnergy: (energy) => { energyRef.current = energy; },
-      onStart: () => setSpeaking(true),
+  /* ── 자동 듣기 시작 (통화 루프) ── */
+  const beginListening = useCallback(() => {
+    const call = callRef.current;
+    if (!call.active) return;
+    setCallHeard('');
+    setCallPhase('listening');
+
+    const rec = createRecognizer({
+      onResult: (text, isFinal) => {
+        if (!callRef.current.active) return;
+        setCallHeard(text);
+        if (!isFinal || !text.trim()) return;
+        call.rec = null;
+        call.silentTurns = 0;
+        try { rec.stop(); } catch (e) { /* noop */ }
+        setCallPhase('thinking');
+        sendRef.current?.(text.trim(), { fromCall: true, callToken: call.token });
+      },
       onEnd: () => {
-        energyRef.current = 0;
-        setSpeaking(false);
-        setPlayingId(null);
+        const c = callRef.current;
+        if (!c.active) return;
+        if (callStateRef.current !== 'listening') return;
+        c.rec = null;
+        c.silentTurns += 1;
+        if (c.silentTurns > 3) {
+          setNotice('음성이 잘 안 들려요. 마이크 권한과 주변 소음을 확인한 뒤 다시 듣기를 눌러 주세요.');
+          setCallPhase('paused');
+          return;
+        }
+        c.timer = setTimeout(() => beginListeningRef.current?.(), 500);
+      },
+      onError: (message, code) => {
+        setNotice(message);
+        if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
+          endCallRef.current?.();
+        }
       },
     });
-  }, []);
 
-  const stopAllAudio = useCallback(() => {
-    if (speechRef.current) speechRef.current.cancel();
-    stopTutorSpeech();
-    energyRef.current = 0;
-    setSpeaking(false);
-    setPlayingId(null);
-  }, []);
+    if (!rec) {
+      setNotice('이 브라우저는 음성 인식을 지원하지 않아요. Chrome·Safari 최신 버전에서 시도해 주시거나, 아래 입력창에 영어로 적어 주세요.');
+      endCallRef.current?.();
+      return;
+    }
 
-  const send = useCallback(async (raw) => {
+    call.rec = rec;
+    try {
+      rec.start();
+      call.startRetries = 0;
+    } catch (e) {
+      // 이미 인식기가 돌고 있거나 권한 문제 — 잠시 뒤 다시 시도(무한 반복 방지)
+      call.rec = null;
+      call.startRetries = (call.startRetries || 0) + 1;
+      if (call.startRetries > 5) {
+        setNotice('마이크를 열지 못했어요. 브라우저의 마이크 권한을 확인한 뒤 다시 시도해 주세요.');
+        setCallPhase('paused');
+        return;
+      }
+      call.timer = setTimeout(() => beginListeningRef.current?.(), 700);
+    }
+  }, [setCallPhase]);
+  beginListeningRef.current = beginListening;
+
+  /* ── 통화 시작 ── */
+  const startCall = useCallback(() => {
+    stopAllAudio();
+    setNotice('');
+    if (!micSupported) {
+      setNotice('이 브라우저는 음성 인식을 지원하지 않아요. Chrome·Safari 최신 버전에서 시도해 주시거나, 아래 입력창에 영어로 적어 주세요.');
+      return;
+    }
+    // 사용자 제스처 안에서 오디오·마이크 잠금을 풀어 둔다 (모바일 자동재생 차단 회피)
+    primeSpeech();
+    endCallRef.current?.();
+    const call = callRef.current;
+    call.active = true;
+    call.token += 1;
+    call.silentTurns = 0;
+    setCallActive(true);
+    setCallHeard('');
+    setCallPhase('speaking');
+    const opening = buildOpening(scenarioId);
+    speak(opening.english, `opening-${scenarioId}`, () => {
+      if (!callRef.current.active) return;
+      callRef.current.timer = setTimeout(() => beginListeningRef.current?.(), 300);
+    });
+  }, [micSupported, scenarioId, speak, stopAllAudio, setCallPhase]);
+
+  const send = useCallback(async (raw, opts = {}) => {
     const text = String(raw ?? input).trim();
     if (!text || busy) return;
     stopAllAudio();
@@ -241,7 +418,6 @@ export default function AiTutorPanel({
           praise: res.praise,
           correction: { ...res.correction, original: text },
         };
-        // 학생 말풍선의 교정 카드를 Gemini 교정으로 바꾼다.
         setMessages((prev) => prev.map((m) => (
           m.id === studentMsgId
             ? { ...m, correction: { ...res.correction, original: text } }
@@ -282,9 +458,30 @@ export default function AiTutorPanel({
     const hasIssues = !!reply.correction?.hasIssues || localCorrection.issues.length > 0;
     setStats((s) => ({ turns: s.turns + 1, corrections: s.corrections + (hasIssues ? 1 : 0) }));
     setBusy(false);
-    speak(reply.english, tutorMsgId);
+    if (callRef.current.active) setCallPhase('speaking');
+    const callEndedMeanwhile = !!opts.fromCall && !callRef.current.active;
+    if (callEndedMeanwhile) {
+      // 통화를 끊은 뒤 도착한 답변 — 화면에만 남기고 소리는 내지 않는다.
+      return;
+    }
+    speak(reply.english, tutorMsgId, () => {
+      // 통화 모드: 영어 답변을 다 읽었으면 (한국어 팁 후) 다시 자동으로 듣는다.
+      if (!callRef.current.active) return;
+      const resume = () => {
+        if (!callRef.current.active) return;
+        callRef.current.timer = setTimeout(() => beginListeningRef.current?.(), 300);
+      };
+      const tip = buildKoreanTip(reply.correction);
+      if (callTipRef.current && tip) {
+        setCallPhase('speaking');
+        speakTipKo(tip, resume);
+      } else {
+        resume();
+      }
+    });
     if (inputRef.current) inputRef.current.focus();
-  }, [busy, input, scenarioId, speak, stopAllAudio, gemini, studentName]);
+  }, [busy, input, scenarioId, speak, speakTipKo, stopAllAudio, gemini, studentName, setCallPhase]);
+  sendRef.current = send;
 
   const toggleListening = useCallback(() => {
     if (listening) {
@@ -369,6 +566,7 @@ export default function AiTutorPanel({
   const cleanTurns = Math.max(0, stats.turns - stats.corrections);
   const isGuest = variant === 'guest';
   const isPreview = variant === 'preview';
+  const avatarListening = listening || (callActive && callState === 'listening');
 
   const avatarToggle = (
     <button
@@ -383,8 +581,16 @@ export default function AiTutorPanel({
     </button>
   );
 
+  const callStatusText = {
+    speaking: '🔊 선생님이 말하고 있어요',
+    listening: '🎙️ 선생님이 듣고 있어요... 말씀하세요',
+    thinking: '🤔 선생님이 생각하고 있어요',
+    paused: '⏸ 잠시 멈췄어요 — 다시 듣기를 눌러 주세요',
+    idle: '',
+  }[callState] || '';
+
   return (
-    <div className="w-full" data-testid="ai-tutor-panel" data-tutor-engine={geminiReady ? 'gemini' : 'local'}>
+    <div className="w-full" data-testid="ai-tutor-panel" data-tutor-engine={geminiReady ? 'gemini' : 'local'} data-call-state={callActive ? callState : 'idle'}>
       {/* 상단 머리말 (학생 포털) */}
       {variant === 'page' && (
         <div className="mb-6">
@@ -421,7 +627,7 @@ export default function AiTutorPanel({
           {avatarMode === 'human' ? (
             <HumanTutorAvatar
               speaking={speaking}
-              listening={listening}
+              listening={avatarListening}
               thinking={busy}
               energyRef={energyRef}
               primaryColor={primaryColor}
@@ -439,6 +645,87 @@ export default function AiTutorPanel({
               <div className="absolute right-3 top-3">{avatarToggle}</div>
             </div>
           )}
+
+          {/* 📞 실시간 음성 대화(통화) 모드 */}
+          <div
+            className={cn(
+              'rounded-2xl border p-2.5 transition-colors',
+              callActive ? 'border-rose-200 bg-rose-50/70' : 'border-indigo-200 bg-gradient-to-br from-indigo-50 to-violet-50'
+            )}
+            data-testid="tutor-call-panel"
+          >
+            {!callActive ? (
+              <>
+                <button
+                  type="button"
+                  onClick={startCall}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-3 py-3 text-[13px] font-bold text-white shadow-sm transition active:scale-[0.99] hover:from-indigo-700 hover:to-violet-700"
+                  data-testid="tutor-call-start"
+                >
+                  <span className="text-[15px] leading-none">📞</span>
+                  실시간 음성 대화 시작
+                </button>
+                <p className="mt-1.5 flex items-start gap-1 text-[10px] leading-relaxed text-indigo-700/80">
+                  <Phone className="mt-0.5 h-3 w-3 shrink-0" />
+                  버튼 한 번이면 손 안 대고 말로만 대화해요. 선생님이 먼저 인사하고, 말이 끝나면 자동으로 알아듣고 다시 질문합니다.
+                </p>
+                {!micSupported && (
+                  <p className="mt-1 flex items-center gap-1 text-[10px] font-semibold text-amber-700">
+                    <MicOff className="h-3 w-3" /> 이 브라우저는 음성 인식 미지원 — 텍스트로 대화해 주세요
+                  </p>
+                )}
+              </>
+            ) : (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className="inline-flex min-w-0 items-center gap-1.5 rounded-lg bg-white/80 px-2 py-1 text-[11px] font-bold text-rose-700"
+                    data-testid="tutor-call-state"
+                  >
+                    <span className={cn('h-2 w-2 shrink-0 rounded-full', callState === 'listening' ? 'animate-pulse bg-rose-500' : 'bg-rose-400')} />
+                    <span className="truncate">{callStatusText || '연결 중…'}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={endCall}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-rose-700"
+                    data-testid="tutor-call-end"
+                  >
+                    <span className="text-[11px] leading-none">🔴</span>
+                    대화 종료
+                  </button>
+                </div>
+
+                {callState === 'paused' && (
+                  <button
+                    type="button"
+                    onClick={() => { callRef.current.silentTurns = 0; setNotice(''); beginListeningRef.current?.(); }}
+                    className="w-full rounded-lg border border-rose-200 bg-white px-2 py-1.5 text-[11px] font-semibold text-rose-700"
+                    data-testid="tutor-call-resume"
+                  >
+                    다시 듣기
+                  </button>
+                )}
+
+                {callHeard && (
+                  <p className="rounded-lg bg-white/80 px-2 py-1.5 text-[11px] leading-snug text-slate-600" data-testid="tutor-call-heard">
+                    <span className="font-semibold text-indigo-600">들린 말</span> “{callHeard}”
+                  </p>
+                )}
+
+                <label className="flex items-center gap-1.5 text-[10px] font-medium text-slate-600">
+                  <input
+                    type="checkbox"
+                    checked={callTip}
+                    onChange={(e) => setCallTip(e.target.checked)}
+                    className="h-3 w-3 accent-rose-600"
+                    data-testid="tutor-call-tip-toggle"
+                  />
+                  교정 내용을 한국어 음성으로도 들려주기
+                </label>
+              </div>
+            )}
+          </div>
 
           {/* 시나리오 선택 */}
           <div className="rounded-2xl border border-slate-200 bg-white p-3">
@@ -587,8 +874,9 @@ export default function AiTutorPanel({
                 size="icon"
                 variant={listening ? 'default' : 'outline'}
                 onClick={toggleListening}
+                disabled={callActive}
                 className={cn('h-10 w-10 shrink-0', listening && 'bg-rose-600 hover:bg-rose-700')}
-                title={micSupported ? '영어로 말하기' : '이 브라우저는 음성 인식을 지원하지 않습니다'}
+                title={callActive ? '통화 중에는 자동으로 듣습니다' : micSupported ? '영어로 말하기' : '이 브라우저는 음성 인식을 지원하지 않습니다'}
                 aria-label="영어로 말하기"
               >
                 {listening ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}

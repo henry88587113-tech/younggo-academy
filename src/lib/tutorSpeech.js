@@ -1,12 +1,13 @@
 /**
- * tutorSpeech.js — AI 아바타 튜터 전용 음성 유틸.
+ * tutorSpeech.js — AI 사람 선생님 튜터 전용 음성 유틸.
  *
- * 두 가지를 담당한다.
+ * 세 가지를 담당한다.
  *  1) 영어 TTS 재생 + 입 모양(립싱크) 신호
  *     - 브라우저 speechSynthesis 가 있으면 실제 음성으로 읽는다.
  *     - 음성이 없는 환경(헤드리스·음소거)에서도 아바타가 멈추지 않도록
  *       예상 발화 시간만큼 "가상 발화" 타임라인을 함께 돌린다. (자막으로 내용은 항상 보인다)
- *  2) 음성 인식(SpeechRecognition) 지원 여부와 인식기 생성
+ *  2) 한국어 TTS — 실시간 음성 대화(통화) 모드에서 짧은 교정 팁을 한국어로 읽는다.
+ *  3) 음성 인식(SpeechRecognition) 지원 여부와 인식기 생성
  */
 
 export function ttsSupported() {
@@ -18,13 +19,37 @@ export function recognitionSupported() {
   return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 }
 
-function pickEnglishVoice() {
+/** 모바일 브라우저에서 첫 사용자 제스처 안에서 호출해 두면 이후 자동 재생이 막히지 않는다. */
+export function primeSpeech() {
+  if (!ttsSupported()) return;
+  try {
+    window.speechSynthesis.getVoices();
+    // 무음(빈 문자열) 발화를 한 번 넣어 오디오를 깨운다. iOS·Android 자동재생 차단 회피용.
+    const warm = new window.SpeechSynthesisUtterance(' ');
+    warm.volume = 0;
+    warm.rate = 1;
+    window.speechSynthesis.speak(warm);
+  } catch (e) {
+    /* noop */
+  }
+}
+
+function pickVoice(lang) {
   if (!ttsSupported()) return null;
   const voices = window.speechSynthesis.getVoices() || [];
   if (!voices.length) return null;
+  const base = String(lang || 'en-US').slice(0, 2);
+  if (base === 'ko') {
+    return (
+      voices.find((v) => /^ko[-_]KR/i.test(v.lang) && /Google|Yuna|Microsoft|SunHi|Heami/i.test(v.name)) ||
+      voices.find((v) => /^ko/i.test(v.lang)) ||
+      null
+    );
+  }
   return (
-    voices.find((v) => /^en[-_]US/i.test(v.lang) && /Google|Samantha|Microsoft|Zira|Aria/i.test(v.name)) ||
+    voices.find((v) => /^en[-_]US/i.test(v.lang) && /Google|Samantha|Microsoft|Zira|Aria|Jenny/i.test(v.name)) ||
     voices.find((v) => /^en[-_]US/i.test(v.lang)) ||
+    voices.find((v) => /^en[-_]GB/i.test(v.lang)) ||
     voices.find((v) => /^en/i.test(v.lang)) ||
     null
   );
@@ -37,15 +62,16 @@ export function estimateSpeechMs(text) {
 }
 
 /**
- * 튜터 문장을 소리 내어 읽는다.
+ * 문장을 소리 내어 읽는다.
  * @param {object} opts
- * @param {string} opts.text 영어 문장
+ * @param {string} opts.text 읽을 문장
+ * @param {string} [opts.lang='en-US'] 발화 언어 (한국어 팁은 'ko-KR')
  * @param {(energy:number)=>void} [opts.onEnergy] 입 모양 세기 (0~1)
  * @param {()=>void} [opts.onStart]
  * @param {()=>void} [opts.onEnd]
  * @returns {{cancel:()=>void, durationMs:number}}
  */
-export function speakTutor({ text, onEnergy, onStart, onEnd, rate = 0.94 }) {
+export function speakTutor({ text, lang = 'en-US', onEnergy, onStart, onEnd, rate = 0.94 }) {
   const value = String(text || '').trim();
   const durationMs = estimateSpeechMs(value);
   let finished = false;
@@ -89,10 +115,10 @@ export function speakTutor({ text, onEnergy, onStart, onEnd, rate = 0.94 }) {
     try {
       window.speechSynthesis.cancel();
       utterance = new window.SpeechSynthesisUtterance(value);
-      utterance.lang = 'en-US';
+      utterance.lang = lang;
       utterance.rate = rate;
-      utterance.pitch = 1.02;
-      const voice = pickEnglishVoice();
+      utterance.pitch = lang.startsWith('ko') ? 1.0 : 1.02;
+      const voice = pickVoice(lang);
       if (voice) utterance.voice = voice;
       utterance.onend = () => {
         // 음성 장치가 없는 환경(헤드리스·무음)에서는 onend 가 즉시 불린다.
@@ -123,6 +149,11 @@ export function speakTutor({ text, onEnergy, onStart, onEnd, rate = 0.94 }) {
   };
 }
 
+/** 한국어 안내·교정 팁 (통화 모드) */
+export function speakKorean(opts) {
+  return speakTutor({ rate: 1.02, ...opts, lang: 'ko-KR' });
+}
+
 export function stopTutorSpeech() {
   if (ttsSupported()) {
     try {
@@ -138,15 +169,16 @@ export function stopTutorSpeech() {
  * @param {object} opts
  * @param {(text:string, isFinal:boolean)=>void} opts.onResult
  * @param {()=>void} [opts.onEnd]
- * @param {(message:string)=>void} [opts.onError]
+ * @param {(message:string, code:string)=>void} [opts.onError]
+ * @param {boolean} [opts.continuous=false] 통화 모드에서 true 로 두면 문장이 끝나도 계속 듣는다
  */
-export function createRecognizer({ onResult, onEnd, onError }) {
+export function createRecognizer({ onResult, onEnd, onError, continuous = false }) {
   if (!recognitionSupported()) return null;
   const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
   const rec = new Ctor();
   rec.lang = 'en-US';
   rec.interimResults = true;
-  rec.continuous = false;
+  rec.continuous = continuous;
   rec.maxAlternatives = 1;
 
   rec.onresult = (event) => {
@@ -160,12 +192,16 @@ export function createRecognizer({ onResult, onEnd, onError }) {
   };
   rec.onerror = (event) => {
     const code = event?.error || 'unknown';
-    const message = code === 'not-allowed'
+    const message = code === 'not-allowed' || code === 'service-not-allowed'
       ? '마이크 권한이 꺼져 있어요. 브라우저 주소창의 마이크 권한을 허용해 주세요.'
       : code === 'no-speech'
         ? '소리가 잘 안 들렸어요. 한 번 더 말해 주세요.'
-        : '음성 인식이 잠시 멈췄어요. 텍스트로 입력해도 됩니다.';
-    onError?.(message);
+        : code === 'audio-capture'
+          ? '마이크를 찾지 못했어요. 마이크가 연결돼 있는지 확인해 주세요.'
+          : code === 'network'
+            ? '음성 인식 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.'
+            : '음성 인식이 잠시 멈췄어요. 텍스트로 입력해도 됩니다.';
+    onError?.(message, code);
   };
   rec.onend = () => onEnd?.();
 

@@ -437,7 +437,14 @@ node scripts/verify-v6-ai-tutor.mjs              # 라이브 URL
 - **폴백**: 키 없음 · 429(하루 500회) · 5xx · 네트워크 오류면 내장 엔진으로 답하고, 그 사실을 한국어 안내로 화면에 띄웁니다. 503·429·500은 0.7s·1.6s 간격으로 최대 3회 재시도합니다.
 - 무료 등급: **하루 500 요청 · 과금 0원**(카드 등록 없음). 한도 초과 시 자동으로 내장 엔진.
 
-### 3) 검증
+### 3) 📞 실시간 음성 대화(통화) 모드 — 손 안 대고 말로만
+- 아바타 바로 아래 **`📞 실시간 음성 대화 시작`** 버튼 하나로 시작, 통화 중에는 **`🔴 대화 종료`**.
+- 완전 자동 루프: ① 선생님이 현재 시나리오 첫 인사를 TTS로 말함 → ② 0.3초 뒤 자동으로 마이크 ON(`🎙️ 선생님이 듣고 있어요... 말씀하세요`, 아바타 배지 `듣는 중…`) → ③ 말이 끝나면(`onresult` 최종 결과) 입력창을 거치지 않고 **곧바로 Gemini 로 자동 전송** → ④ 영어 답변을 즉시 TTS 로 읽고, 교정이 있으면 화면 카드와 함께 **짧은 한국어 팁을 이어서 음성으로**(끌 수 있음) → ⑤ TTS 가 끝나면 0.3초 뒤 **다시 자동으로 마이크 ON** …
+- 상태 배지는 `🔊 선생님이 말하고 있어요` / `🎙️ 선생님이 듣고 있어요... 말씀하세요` / `🤔 선생님이 생각하고 있어요` / `⏸ 잠시 멈췄어요` 로 실시간 표시하고, 인식된 문장은 `들린 말` 로 보여 줍니다.
+- 모바일 호환: `primeSpeech()` 로 **첫 버튼 클릭(사용자 제스처) 안에서** `speechSynthesis` 와 마이크를 깨워 iOS·Android 자동재생 차단을 피합니다. `SpeechRecognition`/`webkitSpeechRecognition` 이 없으면 화면에 한국어 안내를 띄우고, 마이크 권한 거부(`not-allowed`)·마이크 없음(`audio-capture`)이면 통화를 정리하고 안내합니다. 3회 연속 무음이면 `다시 듣기` 버튼으로 멈춰 사용자가 이어 갈 수 있습니다.
+- 통화를 끊은 뒤 늦게 도착한 답변은 화면에만 남기고 소리는 내지 않습니다.
+
+### 4) 검증
 ```bash
 BASE=local node scripts/verify-v11-human-tutor.mjs   # 로컬 dist
 node scripts/verify-v11-human-tutor.mjs              # 라이브 URL
@@ -445,6 +452,13 @@ node scripts/verify-v11-human-tutor.mjs              # 라이브 URL
 - 26 checks: 아바타 사진 로딩(1024×1536) · 상태 배지 · `실시간 Gemini 연결됨` 표시 · 1턴 Gemini 답변(GEMINI 배지) · 한국어 교정 카드 · 영어 질문(티키타카) · 말하는 중 립싱크 · 2턴 이어짐 · 키 설정 모달(마스킹·모델명) · 데스크톱 가로 오버플로 0 · 모바일 390px 오버플로 0 · 콘솔 에러 0 · `#/student/tutor` 비로그인 보호.
 - 캡처: `battlelingo/captures/younggo-academy/v11-human-tutor-desktop.png` · `v11-human-tutor-mobile.png` (+ `v11-human-tutor-avatar.png` · `v11-human-tutor-speaking.png` · `v11-human-tutor-key-modal.png` · `v11-human-tutor-report.json`)
 
-### 4) 남은 일
+```bash
+BASE=local node scripts/verify-v11-call.mjs   # 통화 모드(모의 STT) 로컬
+node scripts/verify-v11-call.mjs              # 통화 모드 라이브
+```
+- 25 checks: 시작 버튼 → 인사 TTS → 자동 마이크(`듣는 중`) → 모의 STT 자동 전송 → Gemini 답변·교정 카드 → 자동 재청취 루프 → 2턴째 자동 진행 → `🔴 대화 종료` 후 자동 인식·전송 없음 → STT 미지원 브라우저 안내 → 데스크톱/모바일 콘솔 에러 0·오버플로 0.
+- 캡처: `v11-call-desktop.png` · `v11-call-desktop-listening.png` · `v11-call-desktop-turns.png` · `v11-call-mobile.png` · `v11-call-mobile-panel.png` · `v11-call-report.json`
+
+### 5) 남은 일
 - Firestore 규칙이 `signedIn()` 이면 모든 쓰기를 허용하므로, 정식 오픈 전 `hq_settings` 는 **본사 관리자만 쓰기**로 조이고 키 설정을 본사 화면으로 옮기는 것을 권장합니다.
 - 무료 키를 브라우저가 직접 호출하는 구조라 키가 네트워크에 노출됩니다(무료 등급·과금 0원 전제). 유료 키로 바꾸면 서버 프록시로 옮겨야 합니다.
