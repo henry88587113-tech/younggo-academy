@@ -137,7 +137,8 @@ export default async function (req) {
     let ownerCreated = false;
     const users = await svc.entities.User.filter({ email });
     if (users && users.length > 0) {
-      ownerUser = users[0];
+      // 같은 이메일 문서가 여럿이면 이미 로그인에 연결된 계정(auth_uid)을 우선한다.
+      ownerUser = users.find((u: any) => u.auth_uid) || users[0];
     } else {
       ownerUser = await svc.entities.User.create({
         email,

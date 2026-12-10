@@ -373,3 +373,34 @@ node scripts/verify-v6-ai-tutor.mjs              # 라이브 URL
 - **공유 미리보기**: `index.html` 에 OG/Twitter 태그 + `public/og-playon-intro.png`(1200×630) — 카톡·메일 미리보기 카드가 뜬다. 이미지 재생성은 `python3 scripts/make-og-intro.py`.
 - **검증**: `node scripts/verify-v9-intro.mjs` (라이브) / `BASE=local node scripts/verify-v9-intro.mjs` (로컬 dist) — 1440×900·390×844 렌더, 가로 오버플로 0, 콘솔 에러 0, CTA 5종 클릭 이동, `/?apply=1`, OG 태그·이미지 200, 소개서에서 DEMO 배지 숨김까지 26개 항목.
 - **캡처**: `battlelingo/captures/younggo-academy/v9-intro-desktop.png` · `v9-intro-mobile.png` · `v9-intro-tutor.png` · `v9-intro-apply-dialog.png`
+
+## V10 — ✉️ 가맹 승인 자동 메일(EmailJS) · 🔑 본사 관리자 접속 번호
+
+가맹 승인 한 번으로 **원장님 이메일로 승인 안내 메일이 자동 발송**됩니다. 구글 로그인 없이 **본사 관리자 접속 번호**로 HQ 화면에 들어갈 수도 있습니다.
+
+### 1) 가맹 승인 → 원장님 승인 안내 메일 자동 발송
+- 본사 `가맹신청 관리`(`#/hq/franchise-inquiries`)에서 **✅ 승인** → 학원 사이트·임시주소·원장님 계정이 만들어지고, 곧바로 **EmailJS REST API**(`POST https://api.emailjs.com/api/v1.0/email/send`)로 원장님 이메일에 안내 메일이 나갑니다.
+- 메일 본문: 학원명 · 승인 완료 안내 · **학원 공개 홈페이지 주소**(`#/a/{코드}`) · **원장님 관리자 페이지 주소**(`#/academy/dashboard`) · **로그인 안내**(Gmail 은 `Google로 로그인`, 그 외 이메일은 `회원가입`으로 비밀번호 설정 → 본인 학원 계정에 자동 연결) · 초기 설정 5분 안내.
+- 승인 완료 카드와 승인 결과 창에 **`승인 메일 재발송`** 버튼이 있고, 신청서에 마지막 발송 결과(`approval_email_status` · `sent_at` · `error`)가 남습니다.
+- **발송 실패해도 업무는 계속**: 실패 사유(Service/Template/Public Key·Gmail 연결·한도)를 화면에 그대로 보여 주고 **`Gmail 작성 창으로 바로 보내기`** 폴백 버튼을 띄웁니다.
+
+### 2) 자동 메일 설정 (EmailJS) — 본사가 딱 3개 값만 넣으면 끝
+- `가맹신청 관리` 상단 **`자동 메일 설정 (EmailJS)`** 패널: `Service ID` · `Template ID` · `Public Key` 입력·저장 + **테스트 메일 보내기**.
+- 저장 위치: Firestore `hq_settings/emailjs` + 브라우저 `localStorage`(폴백). 다른 PC·휴대폰에서도 같은 설정으로 발송됩니다.
+- 발급 순서 안내가 화면에 그대로 있습니다: ① emailjs.com 가입(무료) → ② Email Services 에서 Gmail 연결 → ③ Email Templates 생성 → ④ Account 의 Public Key 복사.
+- 무료 플랜: **월 200통 · 0원 · 카드 등록 없음**(템플릿 2개). 한도를 넘으면 발송만 멈추고 추가 요금은 없습니다.
+- 템플릿 변수: `{{to_email}}` `{{to_name}}` `{{academy_name}}` `{{academy_code}}` `{{site_url}}` `{{admin_url}}` `{{login_email}}` `{{subject}}` `{{message}}` (본문은 `{{message}}`, 제목은 `{{subject}}`)
+
+### 3) 본사 관리자 접속 번호 + 본사 이메일 자동 인식
+- 로그인 전(`#/login`) 또는 본사 권한이 없을 때 보이는 차단 화면에 **관리자 접속 번호 입력칸**이 있습니다. 번호가 맞으면 **본사 슈퍼관리자(`hq` · `u_hq_admin`) 세션**으로 바뀌어 `#/hq/dashboard`·`#/hq/franchise-inquiries`가 바로 열립니다.
+- 번호는 평문으로 저장하지 않고 **SHA-256 해시 비교**만 합니다(`src/lib/hqPin.js`).
+- 본사 관리자 이메일 화이트리스트(`src/lib/hqEmails.js`): `hq@playon.kr`, `henry88587113@gmail.com`, `henry7113@gmail.com`
+  - `auth_getHQContext` 판정(`hqAuth.ts`)이 이 목록을 **EMAIL_WHITELIST** 로 통과시키므로, User 문서 role 이 아직 `user` 여도 HQ 가 열립니다.
+  - 실제 로그인(`linkRealUser`) 시 본사 이메일이면 **role `admin` 으로 생성·자동 승격**하고, 같은 이메일의 기존 원장 문서가 있으면 **새 문서를 만들지 않고 `auth_uid` 만 연결**해 학원 원장 권한이 유지됩니다.
+
+### 4) 검증
+- `node scripts/verify-v10-auto-email.mjs` — 로컬 dist: 관리자 번호 진입 · 설정 패널 · 테스트 발송(Mock)
+- `BASE=https://henry88587113-tech.github.io/younggo-academy node scripts/verify-v10-auto-email.mjs` — 라이브: 가맹 신청 → 승인 → **자동 메일 요청 본문(7개 변수·주소)** 검사 → 재발송·실패·Gmail 폴백
+- `node scripts/verify-v10-hq-whitelist.mjs` — 본사 이메일 화이트리스트(실로그인 세션 시뮬레이션) · 일반 계정 차단
+- `node scripts/test-hq-emails.mjs` — 화이트리스트 · role 승격 · `auth_uid` 연결 단위 테스트
+- 캡처: `battlelingo/captures/younggo-academy/v10-hq-pin.png` · `v10-auto-email-settings.png` · `v10-auto-email-sent.png` · `v10-auto-email-failed.png` · `v10-hq-whitelist.png`

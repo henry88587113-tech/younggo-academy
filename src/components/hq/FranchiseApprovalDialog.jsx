@@ -15,13 +15,15 @@ import {
   Info,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import ApprovalMailSection from '@/components/hq/ApprovalMailSection';
+import { mailTargetFromResult } from '@/lib/approvalMail';
 
 /**
  * FranchiseApprovalDialog
  * 본사가 가맹 신청을 승인한 직후, 자동으로 만들어진 학원 사이트의
  * 공개 주소·원장님 콘솔 주소·계정을 한 번에 복사해 전달하는 창.
  */
-export default function FranchiseApprovalDialog({ open, result, onClose }) {
+export default function FranchiseApprovalDialog({ open, result, onClose, mailState = null, mailPreview = '', onResendMail }) {
   const { toast } = useToast();
   if (!result) return null;
 
@@ -46,7 +48,8 @@ export default function FranchiseApprovalDialog({ open, result, onClose }) {
     `임시 주소이므로, 같은 화면의 [🌐 사이트 주소 · 도메인 설정]에서 우리 학원에 맞는 영문 주소로 바꾸실 수 있습니다.`,
     `보유하신 개인 도메인(예: ace-english.kr)도 같은 화면에서 접수하시면 본사가 연결을 도와드립니다.`,
     '',
-    '※ 로그인 비밀번호는 본사에서 별도로 안내드립니다.',
+    '※ 로그인: 위 이메일로 [회원가입]에서 비밀번호를 한 번 만들면 원장님 계정에 자동으로 연결됩니다.',
+    '※ 승인 안내 메일은 원장님 이메일로 자동 발송됩니다. (실패 시 [Gmail 작성 창으로 바로 보내기])',
   ].join('\n');
 
   const copy = async (text, label) => {
@@ -72,6 +75,13 @@ export default function FranchiseApprovalDialog({ open, result, onClose }) {
         </DialogHeader>
 
         <div className="mt-1 space-y-2">
+          <ApprovalMailSection
+            target={mailTargetFromResult(result)}
+            state={mailState}
+            onSend={onResendMail}
+            previewText={mailPreview}
+          />
+
           <div className="rounded-xl border border-slate-200 p-3">
             <div className="flex items-center gap-2 mb-1">
               <Globe className="w-4 h-4 text-indigo-500" />
@@ -121,7 +131,7 @@ export default function FranchiseApprovalDialog({ open, result, onClose }) {
             </div>
             <p className="font-mono text-[12px] text-slate-700 mt-1">{owner?.email}</p>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              로그인 비밀번호는 본사에서 별도로 안내합니다. (이메일 = 로그인 ID)
+              이메일 = 로그인 ID · 처음에는 [회원가입]에서 같은 이메일로 비밀번호를 만들어 주세요.
             </p>
           </div>
 

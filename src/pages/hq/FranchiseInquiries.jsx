@@ -39,6 +39,15 @@ import {
   DOMAIN_STATUS,
 } from '@/lib/franchise';
 import FranchiseApprovalDialog from '@/components/hq/FranchiseApprovalDialog';
+import EmailjsSettingsPanel from '@/components/hq/EmailjsSettingsPanel';
+import ApprovalMailSection from '@/components/hq/ApprovalMailSection';
+import {
+  buildApprovalMail,
+  mailTargetFromInquiry,
+  mailTargetFromResult,
+  markInquiryMailStatus,
+  sendApprovalMail,
+} from '@/lib/approvalMail';
 import { normalizeAcademyCode, validateAcademyCode } from '@/server/shared/franchiseSite.ts';
 import { copyText, buildPublicUrl } from '@/lib/siteAddress';
 import { useLiveRefresh } from '@/lib/useLiveRefresh';
@@ -83,6 +92,59 @@ export default function FranchiseInquiries() {
   const [domainRequests, setDomainRequests] = useState([]);
   const [domainBusy, setDomainBusy] = useState(null);
 
+  // 자동 메일(EmailJS) — 설정값과 신청서별 발송 상태
+  const [mailSettings, setMailSettings] = useState(null);
+  const [mailById, setMailById] = useState({});
+
+  /**
+   * 승인 안내 메일 발송 (자동 발송·재발송 공용)
+   * 발송이 실패해도 승인 자체는 그대로 두고, 사유와 Gmail 폴백을 화면에 남긴다.
+   */
+  const runMail = useCallback(
+    async (target) => {
+      const key = target.inquiry_id || 'unknown';
+      setMailById((prev) => ({ ...prev, [key]: { phase: 'sending', to: target.login_email } }));
+      const res = await sendApprovalMail(target, mailSettings || undefined);
+      setMailById((prev) => ({
+        ...prev,
+        [key]: {
+          phase: res.ok ? 'sent' : 'failed',
+          to: res.to,
+          message: res.message,
+          gmail_url: res.gmail_url,
+          sent_at: res.sent_at,
+        },
+      }));
+      const status = res.ok ? 'SENT' : 'FAILED';
+      const sent_at = res.sent_at || new Date().toISOString();
+      markInquiryMailStatus(target.inquiry_id, { status, message: res.message, to: res.to, sent_at });
+      setRows((prev) =>
+        prev.map((r) =>
+          r.id === target.inquiry_id
+            ? {
+                ...r,
+                approval_email_status: status,
+                approval_email_to: res.to || '',
+                approval_email_sent_at: sent_at,
+                approval_email_error: res.ok ? '' : res.message,
+              }
+            : r
+        )
+      );
+      if (res.ok) {
+        toast({ title: '승인 안내 메일을 보냈습니다.', description: res.to });
+      } else {
+        toast({
+          variant: 'destructive',
+          title: '승인 메일을 보내지 못했습니다.',
+          description: `${res.message} 아래 [Gmail 작성 창으로 바로 보내기]로 보낼 수 있습니다.`,
+        });
+      }
+      return res;
+    },
+    [mailSettings, toast]
+  );
+
   const load = useCallback(async (opts = {}) => {
     if (!opts.silent) setLoading(true);
     const res = await listFranchiseInquiries({ status: 'ALL' });
@@ -125,6 +187,22 @@ export default function FranchiseInquiries() {
     if (res?.success) {
       setConflict(null);
       setResult(res.data);
+      // 승인이 끝나면 원장님 이메일로 안내 메일을 자동 발송한다. (실패해도 승인은 유지)
+      const target = mailTargetFromResult(res.data);
+      if (target.login_email && target.academy_code) {
+        runMail(target);
+      } else {
+        setMailById((prev) => ({
+          ...prev,
+          [target.inquiry_id || 'unknown']: {
+            phase: 'failed',
+            to: target.login_email,
+            message: target.academy_code
+              ? '신청서에 원장님 이메일이 없어 안내 메일을 보내지 못했습니다.'
+              : '학원 주소(코드)가 없어 안내 메일을 보내지 못했습니다.',
+          },
+        }));
+      }
       await load();
       toast({ title: '학원 사이트가 만들어졌습니다.', description: `${res.data.academy.academy_name} · ${res.data.academy.academy_code}` });
       return;
@@ -191,6 +269,12 @@ export default function FranchiseInquiries() {
           </Button>
         </div>
       </div>
+
+      <EmailjsSettingsPanel
+        onSettingsLoaded={(settings) => {
+          if (settings) setMailSettings(settings);
+        }}
+      />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {FILTERS.map((f) => (
@@ -333,6 +417,17 @@ export default function FranchiseInquiries() {
                     </Button>
                   </div>
                 )}
+                {row.status === 'APPROVED' && (
+                  <ApprovalMailSection
+                    dense
+                    target={mailTargetFromInquiry(row)}
+                    state={mailById[row.id]}
+                    last={{ status: row.approval_email_status, sent_at: row.approval_email_sent_at }}
+                    lastError={row.approval_email_error}
+                    previewText={buildApprovalMail(mailTargetFromInquiry(row)).message}
+                    onSend={runMail}
+                  />
+                )}
               </CardContent>
             </Card>
           ))}
@@ -399,7 +494,14 @@ export default function FranchiseInquiries() {
       </Card>
 
       {/* 승인 결과 */}
-      <FranchiseApprovalDialog open={!!result} result={result} onClose={() => setResult(null)} />
+      <FranchiseApprovalDialog
+        open={!!result}
+        result={result}
+        mailState={result ? mailById[result?.inquiry?.id || 'unknown'] : null}
+        mailPreview={result ? buildApprovalMail(mailTargetFromResult(result)).message : ''}
+        onResendMail={runMail}
+        onClose={() => setResult(null)}
+      />
 
       {/* 코드 중복 → 대체 코드 제안 */}
       <Dialog open={!!conflict} onOpenChange={(v) => !v && setConflict(null)}>

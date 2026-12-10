@@ -4,9 +4,10 @@ import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { LogIn, Mail, Lock, Loader2 } from "lucide-react";
+import { LogIn, Mail, Lock, Loader2, KeyRound } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
+import HqPinAccess from "@/components/hq/HqPinAccess";
 import { safeReturnTo } from "@/lib/authReturnTo";
 import { resolveLoginDestination } from "@/lib/authRedirect";
 import { useAuth } from "@/lib/AuthContext";
@@ -177,6 +178,22 @@ export default function Login() {
           )}
         </Button>
       </form>
+
+      {/* 본사 관리자 전용 — 접속 번호로 본사(hq) 화면에 바로 들어가는 길 */}
+      <div className="mt-6 pt-5 border-t border-border" data-testid="hq-pin-login-section">
+        <p className="text-sm font-semibold text-foreground flex items-center gap-1.5">
+          <KeyRound className="w-4 h-4 text-primary" /> 본사 관리자 전용
+        </p>
+        <p className="text-xs text-muted-foreground mt-0.5 mb-2">
+          구글 로그인 없이 본사 관리자 접속 번호로 들어갈 수 있습니다.
+        </p>
+        <HqPinAccess
+          compact
+          onSuccess={() => {
+            window.location.href = withBase(returnTo && returnTo !== "/" ? returnTo : "/hq/dashboard");
+          }}
+        />
+      </div>
     </AuthLayout>
   );
 }

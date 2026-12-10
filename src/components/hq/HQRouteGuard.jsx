@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { auth_checkHQAccess } from '@/lib/hqAccess';
-import { ShieldAlert } from 'lucide-react';
+import { ShieldAlert, KeyRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
+import HqPinAccess from '@/components/hq/HqPinAccess';
 
 /**
  * HQRouteGuard
@@ -48,6 +49,17 @@ export default function HQRouteGuard({ children }) {
           <Button variant="outline" onClick={() => base44.auth.logout(window.location.href)}>
             로그아웃
           </Button>
+
+          {/* 본사 관리자 접속 번호 — 번호를 알면 로그인 없이 본사 화면으로 들어간다 */}
+          <div className="mt-6 pt-5 border-t border-slate-100 text-left">
+            <p className="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+              <KeyRound className="w-4 h-4 text-indigo-600" /> 본사 관리자 접속
+            </p>
+            <p className="text-xs text-slate-500 mt-0.5 mb-2">
+              본사 관리자 접속 번호(8자리)를 입력하면 본사 대시보드로 바로 들어갑니다.
+            </p>
+            <HqPinAccess compact onSuccess={() => window.location.reload()} />
+          </div>
         </div>
       </div>
     );

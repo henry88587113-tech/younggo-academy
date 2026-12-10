@@ -3,17 +3,23 @@
  * HQ 권한 판정 중앙 모듈.
  * 모든 Backend Function의 HQ 권한 검증은 반드시 이 파일을 통해서만 수행한다.
  *
- * V1 정책 (BASE44_ADMIN_BOOTSTRAP):
- *   - Base44 User.role === 'admin' → HQ_SUPER_ADMIN, auth_source=BASE44_ADMIN_BOOTSTRAP
- *   - 그 외 (user.role === 'user' 등) → HQ 접근 불가
+ * 정책
+ *   1) User.role === 'admin' → HQ_SUPER_ADMIN, auth_source=BASE44_ADMIN_BOOTSTRAP
+ *   2) 본사 관리자 이메일(화이트리스트) → HQ_SUPER_ADMIN, auth_source=EMAIL_WHITELIST
+ *      (성헌님 실제 구글 계정 2개 + 기존 시드 본사 계정. User 문서 role 이 아직 user 여도 통과)
+ *   3) 그 외 → HQ 접근 불가
  *
- * 향후 HQ_SUPER_ADMIN / HQ_ADMIN 역할 저장 방식이 확정되면 이 파일만 수정하면 된다.
- * UI나 다른 shared 모듈에서 HQ 권한을 별도로 판정하지 않는다.
+ * 2)는 firestoreDb.linkRealUser 의 role 승격과 같은 목록(HQ_ADMIN_EMAILS)을 쓴다.
  *
  * 반환 형식:
  *   성공: { user, svc, role, auth_source }
  *   실패: { error: { success: false, error_code, error_message } }
  */
+
+/** 본사 슈퍼관리자로 인정하는 이메일 (성헌님 실제 계정 포함) — 목록은 lib/hqEmails.js 한 곳에서 관리 */
+import { isHqAdminEmail } from '@/lib/hqEmails.js';
+
+export { HQ_ADMIN_EMAILS, isHqAdminEmail } from '@/lib/hqEmails.js';
 
 export async function resolveHQContext(base44) {
   // 1. 인증 확인
@@ -47,6 +53,16 @@ export async function resolveHQContext(base44) {
       svc: base44.asServiceRole,
       role: 'HQ_SUPER_ADMIN',
       auth_source: 'BASE44_ADMIN_BOOTSTRAP',
+    };
+  }
+
+  // 2. 본사 관리자 이메일 화이트리스트 (role 이 아직 'user' 여도 본사로 인정)
+  if (isHqAdminEmail(user.email)) {
+    return {
+      user,
+      svc: base44.asServiceRole,
+      role: 'HQ_SUPER_ADMIN',
+      auth_source: 'EMAIL_WHITELIST',
     };
   }
 

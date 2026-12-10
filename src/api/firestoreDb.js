@@ -37,6 +37,7 @@ import {
   useExternalMirror,
 } from './demoDb.js';
 import { setRealUser, registerRealSignOut } from './sessionBridge.js';
+import { planRealUserLink } from '@/lib/hqEmails.js';
 
 export const SEED_VERSION = 8;
 const SEED_META_COLLECTION = '_meta';
@@ -214,18 +215,29 @@ async function seedIfNeeded() {
 /* ---------------- 인증 ---------------- */
 
 function resolveUserDoc(uid, email) {
+  const byUid = mirror.User.find((u) => u.auth_uid && u.auth_uid === uid);
+  if (byUid) return byUid;
   const lower = String(email || '').toLowerCase();
-  return (
-    mirror.User.find((u) => u.auth_uid && u.auth_uid === uid) ||
-    (lower ? mirror.User.find((u) => String(u.email || '').toLowerCase() === lower) : null) ||
-    null
+  if (!lower) return null;
+  const sameEmail = mirror.User.filter((u) => String(u.email || '').toLowerCase() === lower);
+  if (sameEmail.length === 0) return null;
+  // 같은 이메일 문서가 여럿이면(가맹 승인으로 미리 만들어 둔 원장 계정 등)
+  // 학원 소속이 있는 문서를 우선 연결해 원장 권한이 그대로 유지되게 한다.
+  const withMembership = sameEmail.find((u) =>
+    (mirror.AcademyMember || []).some(
+      (m) => m.user_id === u.id && m.status === 'ACTIVE' && m.role === 'ACADEMY_OWNER'
+    )
   );
+  return withMembership || sameEmail.find((u) => u.auth_uid) || sameEmail[0];
 }
 
 /**
  * 실제 로그인(Firebase Auth)을 앱 사용자(User 문서)에 연결한다.
  * 같은 이메일의 시드 사용자(예: hq@playon.kr, owner@ace-english.kr)가 있으면
  * 그 계정으로 연결되므로 원장·학생 포털이 그대로 열린다.
+ *
+ * 본사 관리자 이메일(성헌님 구글 계정 포함)은 role 을 'admin' 으로 유지·승격해
+ * HQ 화면이 항상 열리게 한다.
  */
 export async function linkRealUser(fbUser) {
   if (!fbUser) return null;
@@ -233,9 +245,10 @@ export async function linkRealUser(fbUser) {
   await loadCollection('AcademyMember', { force: true });
 
   let userDoc = resolveUserDoc(fbUser.uid, fbUser.email);
+  const plan = planRealUserLink(userDoc, fbUser);
   if (userDoc) {
-    if (userDoc.auth_uid !== fbUser.uid) {
-      const next = { ...userDoc, auth_uid: fbUser.uid, updated_date: nowIso() };
+    if (Object.keys(plan.patch).length > 0) {
+      const next = { ...userDoc, ...plan.patch, updated_date: nowIso() };
       await setDoc(doc(getFbDb(), 'User', String(userDoc.id)), stripUndefined(next), { merge: true });
       userDoc = next;
       const idx = mirror.User.findIndex((u) => u.id === next.id);
@@ -244,11 +257,7 @@ export async function linkRealUser(fbUser) {
   } else {
     const newDoc = {
       id: genId(),
-      email: fbUser.email || '',
-      full_name: fbUser.displayName || fbUser.email || '플레이온 사용자',
-      role: 'user',
-      auth_uid: fbUser.uid,
-      photo_url: fbUser.photoURL || '',
+      ...plan.patch,
       created_date: nowIso(),
       updated_date: nowIso(),
       created_by: fbUser.email || 'firebase-auth',
