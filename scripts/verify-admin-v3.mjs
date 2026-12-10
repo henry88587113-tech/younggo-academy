@@ -54,11 +54,36 @@ async function dismiss() {
   await page.waitForTimeout(250);
 }
 
+async function clickSidebar(label, route) {
+  // 실제 사이드바 링크를 클릭한다. (외부 링크는 새 탭이 열린다)
+  const link = page.getByRole('link', { name: label, exact: true }).first();
+  if (await link.count()) {
+    if (label === '배틀링고 대회') {
+      const popupPromise = page.waitForEvent('popup', { timeout: 5000 }).catch(() => null);
+      await link.click();
+      const popup = await popupPromise;
+      const popupUrl = popup ? popup.url() : null;
+      if (popup) await popup.close().catch(() => {});
+      await page.waitForTimeout(600);
+      return { clicked: true, popupUrl, href: await link.getAttribute('href') };
+    }
+    await link.click();
+    await page.waitForTimeout(1800);
+    return { clicked: true };
+  }
+  await goto(route);
+  return { clicked: false, fallbackUrl: true };
+}
+
 async function runMenu({ label, route, action }) {
   errors = [];
   const item = { label, route, url: '', textLength: 0, heading: '', empty: false, action: null, errors: [] };
   try {
-    await goto(route);
+    if (label === 'Dashboard') {
+      await goto(route);
+    } else {
+      item.nav = await clickSidebar(label, route);
+    }
     item.url = page.url().replace(BASE, '');
     const text = await page.evaluate(() => document.body.innerText);
     item.textLength = text.length;

@@ -600,7 +600,7 @@ export function buildLevelQuestions(levelTag) {
       option_2: r.options[1],
       option_3: r.options[2],
       option_4: r.options[3],
-      explanation: `${r.note}${r.passage ? `\n\n[지문] ${r.passage}` : ''}`,
+      explanation: r.note,
       extra_data: { passage: r.passage || '' },
     }));
   });
