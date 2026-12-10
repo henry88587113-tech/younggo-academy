@@ -125,6 +125,11 @@ const networkLog = [];
     /사람 선생님 AI/.test(spotText) && /실시간/.test(spotText),
     spotText.replace(/\n+/g, ' | ').slice(0, 110));
 
+  await spotlight.scrollIntoViewIfNeeded().catch(() => {});
+  await page.waitForFunction(() => {
+    const img = document.querySelector('#ai-tutor img[alt*="Ava"]');
+    return !!img && img.complete && img.naturalWidth > 0;
+  }, null, { timeout: 20000 }).catch(() => {});
   const spotPhoto = await photoInfo(page, '#ai-tutor img[alt*="Ava"]');
   check('본사 홈: 사람 선생님 사진 로딩(1024×1536)',
     !!spotPhoto && spotPhoto.complete && spotPhoto.nw === 1024 && spotPhoto.nh === 1536,
@@ -170,6 +175,10 @@ const networkLog = [];
   check('가맹점: 배너 문구(원어민 AI 선생님 · 실시간 영어 프리토킹)',
     /원어민 AI 선생님/.test(academyText) && /프리토킹/.test(academyText),
     academyText.replace(/\n+/g, ' | ').slice(0, 120));
+  await page.waitForFunction(() => {
+    const img = document.querySelector('#ai-tutor img[alt*="Ava"]');
+    return !!img && img.complete && img.naturalWidth > 0;
+  }, null, { timeout: 20000 }).catch(() => {});
   const academyPhoto = await photoInfo(page, '#ai-tutor img[alt*="Ava"]');
   check('가맹점: 사람 선생님 사진 로딩',
     !!academyPhoto && academyPhoto.complete && academyPhoto.nw === 1024,

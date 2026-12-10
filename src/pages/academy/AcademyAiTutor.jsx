@@ -146,7 +146,7 @@ export default function AcademyAiTutor() {
             </Link>
           </Button>
           <Button asChild variant="outline" size="sm">
-            <a href="/#/intro/tutor" target="_blank" rel="noreferrer">
+            <a href={`${import.meta.env.BASE_URL}#/intro/tutor`} target="_blank" rel="noreferrer">
               📄 공개 체험 화면(#/intro/tutor)
               <ExternalLink className="ml-1 h-3 w-3" />
             </a>
