@@ -66,6 +66,19 @@ npm run build
 bash scripts/deploy-gh-pages.sh   # dist 를 gh-pages 브랜치로 푸시
 ```
 
+## 이 배포판에서 손본 것
+
+- 모바일 반응형 보완: 본사(HQ) 화면에 모바일 메뉴 드로어 추가(학원 포털과 동일한 Sheet 패턴), 그리드 자식 `min-width: 0` 처리로 390px 폭에서 가로 스크롤 제거
+- 라우팅: HashRouter + `base: '/younggo-academy/'` → 새로고침·딥링크에서 404 없음
+- 파비콘/매니페스트를 로컬 자산으로 교체 (Base44 CDN 참조 제거)
+
+## 검증
+
+```bash
+node scripts/serve-ghpages.mjs 4180 dist   # gh-pages 동작 재현 서버
+node scripts/capture-live.mjs              # 라이브 URL 5화면 × 2뷰포트 캡처 + 콘솔 에러 리포트
+```
+
 ## 남은 연동 과제
 
 1. **Firebase 실시간 DB 연결** — 현재 데이터는 브라우저 localStorage 시드. 다기기/실시간 동기화는 Firebase로 교체 필요.

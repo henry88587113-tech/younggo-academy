@@ -40,7 +40,7 @@ export default function DemoRoleSwitcher() {
   };
 
   return (
-    <div ref={ref} className="fixed bottom-3 right-3 z-[9999] print:hidden">
+    <div ref={ref} className="fixed bottom-3 left-3 sm:left-auto sm:right-3 z-[9999] print:hidden">
       {open && (
         <div className="mb-2 w-64 rounded-xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-100 bg-slate-50">

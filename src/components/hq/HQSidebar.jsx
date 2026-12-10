@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -10,9 +10,12 @@ import {
   BarChart3,
   CreditCard,
   ScrollText,
+  Menu,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import PlayonLogo from '@/components/brand/PlayonLogo';
+import { Button } from '@/components/ui/button';
+import { Sheet, SheetTrigger, SheetContent, SheetTitle } from '@/components/ui/sheet';
 
 const ACTIVE_MENU = [
   { to: '/hq/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -26,12 +29,13 @@ const ACTIVE_MENU = [
   { to: '/hq/logs', label: '로그', icon: ScrollText },
 ];
 
-export default function HQSidebar() {
+function SidebarContent({ onNavigate }) {
   return (
-    <aside className="hidden lg:flex w-60 shrink-0 flex-col border-r border-slate-200 bg-white">
+    <>
       <div className="h-16 flex items-center px-6 border-b border-slate-200">
         <Link
           to="/"
+          onClick={onNavigate}
           aria-label="PLAYON 홈으로 이동"
           className="flex items-center gap-2.5 cursor-pointer transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 rounded-md"
         >
@@ -53,6 +57,7 @@ export default function HQSidebar() {
             <NavLink
               key={item.to}
               to={item.to}
+              onClick={onNavigate}
               className={({ isActive }) =>
                 cn(
                   'flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
@@ -67,12 +72,42 @@ export default function HQSidebar() {
             </NavLink>
           );
         })}
-
       </nav>
 
       <div className="px-3 py-4 border-t border-slate-200">
         <p className="px-3 text-[11px] text-slate-400">PLAYON HQ</p>
       </div>
+    </>
+  );
+}
+
+export default function HQSidebar() {
+  return (
+    <aside className="hidden lg:flex w-60 shrink-0 flex-col border-r border-slate-200 bg-white">
+      <SidebarContent />
     </aside>
+  );
+}
+
+/** 모바일(좁은 화면)용 HQ 메뉴 드로어 — Academy Portal 과 동일한 Sheet 패턴 */
+export function HQMobileNav() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="lg:hidden text-slate-600 shrink-0"
+          aria-label="메뉴 열기"
+        >
+          <Menu className="w-5 h-5" />
+        </Button>
+      </SheetTrigger>
+      <SheetContent side="left" className="w-72 p-0 gap-0 flex flex-col">
+        <SheetTitle className="sr-only">본사 메뉴</SheetTitle>
+        <SidebarContent onNavigate={() => setOpen(false)} />
+      </SheetContent>
+    </Sheet>
   );
 }
