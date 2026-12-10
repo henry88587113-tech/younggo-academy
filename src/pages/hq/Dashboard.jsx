@@ -162,8 +162,8 @@ export default function Dashboard() {
                   학원 공개 홈페이지
                 </p>
                 <p className="text-xs text-slate-500 mt-1">
-                  가맹점이 실제로 보는 공개 홈페이지를 새 탭에서 바로 확인합니다.
-                  <span className="font-mono ml-1">{'#/a/{학원코드}'}</span>
+                  가맹점이 실제로 보는 공개 홈페이지를 새 탭에서 엽니다. (모범 가맹점 ACE-ENG ·{' '}
+                  <span className="font-mono">{'#/a/{학원코드}'}</span>)
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
