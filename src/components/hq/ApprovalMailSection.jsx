@@ -118,7 +118,7 @@ export default function ApprovalMailSection({
             className="h-7 px-2 text-xs bg-white"
             onClick={() => onSend?.(target)}
             disabled={busy}
-            data-testid="approval-mail-resend"
+            data-testid="resend-approval-mail"
           >
             <RefreshCw className="w-3 h-3 mr-1" /> 메일 다시 보내기
           </Button>

@@ -237,6 +237,13 @@ export default function EmailjsSettingsPanel({ onSettingsLoaded }) {
             ))}
           </div>
 
+          {source === 'env' && (
+            <p className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-lg px-3 py-2 leading-relaxed" data-testid="emailjs-default-keys">
+              플레이온 기본 키(service_playon · template_ppds46d)가 이미 들어 있습니다. 이대로 두면 승인 즉시 발송됩니다.
+              다른 계정으로 바꾸려면 위 값을 고쳐 [설정 저장]을 누르세요.
+            </p>
+          )}
+
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={save} disabled={saving} data-testid="emailjs-save">
               {saving ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />}

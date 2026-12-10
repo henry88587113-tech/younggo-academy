@@ -157,27 +157,28 @@ try {
     guideText.split('\n')[0]
   );
 
-  await page.getByTestId('emailjs-service_id').fill('service_verify_v10');
-  await page.getByTestId('emailjs-template_id').fill('template_verify_v10');
-  await page.getByTestId('emailjs-public_key').fill('AbCdEfGh12345678');
   if (LIVE) {
-    // 라이브 Firestore 설정 문서는 건드리지 않는다(로컬 저장 경로만 사용).
-    await page.evaluate(() => {
-      localStorage.setItem(
-        'playon_emailjs_settings_v1',
-        JSON.stringify({
-          service_id: 'service_verify_v10',
-          template_id: 'template_verify_v10',
-          public_key: 'AbCdEfGh12345678',
-        })
-      );
-    });
+    // 라이브는 빌드 기본값(실키 3개)이 이미 채워져 있어야 한다.
+    const svc = await page.getByTestId('emailjs-service_id').inputValue();
+    const tpl = await page.getByTestId('emailjs-template_id').inputValue();
+    const pub = await page.getByTestId('emailjs-public_key').inputValue();
+    check(
+      '② 실키 3개가 기본값으로 채워짐',
+      svc === 'service_playon' && tpl === 'template_ppds46d' && pub === 'QHU46Fkq987mj1Tp9',
+      `${svc} / ${tpl}`
+    );
   } else {
+    await page.getByTestId('emailjs-service_id').fill('service_verify_v10');
+    await page.getByTestId('emailjs-template_id').fill('template_verify_v10');
+    await page.getByTestId('emailjs-public_key').fill('AbCdEfGh12345678');
     await page.getByTestId('emailjs-save').click();
     await page.waitForTimeout(2500);
   }
   const badge = await page.getByTestId('emailjs-status-badge').innerText();
-  check('② 3개 값 입력 후 준비 완료 상태', badge.includes('준비 완료'), badge);
+  check('② 설정값이 있으면 준비 완료 상태', badge.includes('준비 완료'), badge);
+  const expectService = LIVE ? 'service_playon' : 'service_verify_v10';
+  const expectTemplate = LIVE ? 'template_ppds46d' : 'template_verify_v10';
+  const expectPublic = LIVE ? 'QHU46Fkq987mj1Tp9' : 'AbCdEfGh12345678';
   shots.push(await shot('v10-auto-email-settings.png'));
 
   // 테스트 메일 (Mock 200)
@@ -192,9 +193,10 @@ try {
   const testReq = SENT_REQUESTS[SENT_REQUESTS.length - 1] || {};
   check(
     '② 테스트 요청에 Service/Template/Public Key',
-    testReq.service_id === 'service_verify_v10' &&
-      testReq.template_id === 'template_verify_v10' &&
-      testReq.user_id === 'AbCdEfGh12345678'
+    testReq.service_id === expectService &&
+      testReq.template_id === expectTemplate &&
+      testReq.user_id === expectPublic,
+    `${testReq.service_id} / ${testReq.template_id}`
   );
 
   // 테스트 메일 (Mock 400 → 실패 사유 + Gmail 폴백)
@@ -280,9 +282,11 @@ try {
 
     const approvedRow = page.locator('[data-testid="franchise-row-APPROVED"]', { hasText: APPLICANT.academy_name }).first();
     await approvedRow.waitFor({ timeout: 20000 });
+    const approvedText = await approvedRow.innerText();
     check(
-      '④ 승인 완료 카드에 발송됨 상태',
-      (await approvedRow.innerText()).includes('발송됨') || (await approvedRow.innerText()).includes('승인 메일'),
+      '④ 승인 완료 카드에 메일 발송 상태 표시',
+      /발송됨|발송 완료|승인 안내 메일/.test(approvedText),
+      approvedText.slice(-120).replace(/\n/g, ' ')
     );
     check('④ 승인 완료 카드에 승인 메일 재발송 버튼', (await approvedRow.getByTestId('resend-approval-mail').count()) === 1);
 

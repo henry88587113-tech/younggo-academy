@@ -27,11 +27,20 @@ export const EMAILJS_FREE_PLAN = {
   note: '무료 플랜: 월 200통 · 템플릿 2개 · 카드 등록 없음. 한도를 넘으면 발송이 자동으로 멈출 뿐 추가 요금은 없습니다.',
 };
 
-/** 빌드 시 넣어 둘 수 있는 기본값 (선택). 화면에서 저장한 값이 항상 우선한다. */
+/** 빌드 기본값 — 성헌님 EmailJS 무료 계정으로 발급한 실키.
+ *  공개 저장소에 두어도 되는 값이다(EmailJS Public Key 는 브라우저용 공개 키).
+ *  화면에서 다른 값으로 바꿔 저장하면 그 값이 우선한다. */
+export const DEFAULT_EMAILJS_SETTINGS = {
+  service_id: 'service_playon',
+  template_id: 'template_ppds46d',
+  public_key: 'QHU46Fkq987mj1Tp9',
+};
+
+/** 빌드 시 넣어 둔 기본값 (환경변수 > 기본 상수). 화면에서 저장한 값이 항상 우선한다. */
 const ENV_DEFAULTS = {
-  service_id: String(import.meta.env?.VITE_EMAILJS_SERVICE_ID || '').trim(),
-  template_id: String(import.meta.env?.VITE_EMAILJS_TEMPLATE_ID || '').trim(),
-  public_key: String(import.meta.env?.VITE_EMAILJS_PUBLIC_KEY || '').trim(),
+  service_id: String(import.meta.env?.VITE_EMAILJS_SERVICE_ID || '').trim() || DEFAULT_EMAILJS_SETTINGS.service_id,
+  template_id: String(import.meta.env?.VITE_EMAILJS_TEMPLATE_ID || '').trim() || DEFAULT_EMAILJS_SETTINGS.template_id,
+  public_key: String(import.meta.env?.VITE_EMAILJS_PUBLIC_KEY || '').trim() || DEFAULT_EMAILJS_SETTINGS.public_key,
 };
 
 const FIELDS = ['service_id', 'template_id', 'public_key'];
