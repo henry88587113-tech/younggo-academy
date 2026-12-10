@@ -186,6 +186,10 @@ try {
   const profileLogo = await page.locator('img').first().getAttribute('src').catch(() => '');
   check('학원정보 화면 로고 반영', String(profileLogo).startsWith('data:image/png'));
 
+  await goto('/academy/dashboard', 2800);
+  const dashLogo = await page.locator('header img').first().getAttribute('src').catch(() => '');
+  check('원장 대시보드 상단 로고 반영', String(dashLogo).startsWith('data:image/png'));
+
   /* ---------- 5. 초기화 버튼 ---------- */
   await goto('/academy/website', 3000);
   const reset = page.getByRole('button', { name: /기본 이니셜로 초기화/ }).first();
