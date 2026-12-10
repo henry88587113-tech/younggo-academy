@@ -54,7 +54,7 @@ if (LOCAL) {
   await new Promise((r) => server.listen(PORT, r));
   BASE_URL_ORIGIN = `http://localhost:${PORT}`;
 }
-const BASE = `${BASE_URL_ORIGIN}/younggo-academy/`;
+const BASE = LOCAL ? `${BASE_URL_ORIGIN}/younggo-academy/` : `${BASE_URL_ORIGIN}/`;
 const results = [];
 const errors = [];
 function check(name, ok, detail = '') {
@@ -260,6 +260,23 @@ try {
     await waitApp(page);
     const dupBody = await page.locator('body').innerText();
     check('같은 주문 재승인 차단(멱등)', /DUPLICATE_IDEMPOTENCY_KEY|중복 청구를 차단/.test(dupBody), dupBody.replace(/\n/g, ' ').slice(0, 140));
+  }
+
+  /* ── 7) 모바일(390px) 레이아웃 ── */
+  {
+    const m = await newPage('hq', { width: 390, height: 844 });
+    await m.page.goto(`${BASE}#/hq/payment-lab`);
+    await waitApp(m.page);
+    if (await m.page.locator('[data-testid="payment-lab-pin"]').count()) {
+      await m.page.fill('[data-testid="payment-lab-pin"]', '88587113');
+      await m.page.click('[data-testid="payment-lab-pin-submit"]');
+    }
+    await m.page.waitForSelector('[data-testid="payment-lab"]', { timeout: 25000 });
+    await m.page.waitForTimeout(2500);
+    const overflow = await m.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check('모바일 390px 가로 넘침 없음', overflow <= 1, `over by ${overflow}px`);
+    await m.page.screenshot({ path: shot('lab-mobile'), fullPage: false });
+    await m.ctx.close();
   }
 
   const relevant = consoleErrors.filter(

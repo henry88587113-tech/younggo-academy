@@ -29,10 +29,23 @@ service cloud.firestore {
       allow write: if signedIn();
     }
 
+    // 본사 전용 결제 테스트실(비공개) — 공개 읽기 예외
+    //  공개 홈·가맹점 홈·원장님·학생 화면은 이 컬렉션을 읽지 않는다.
+    //  로그인 세션(앱의 익명 세션 포함)만 읽고 쓸 수 있다.
+    match /hq_payment_test_orders/{docId} {
+      allow read, write: if signedIn();
+    }
+    match /hq_payment_test_logs/{docId} {
+      allow read, write: if signedIn();
+    }
+
     // 플레이온 앱 컬렉션 전체
     //  User · Academy · AcademyMember · AcademySiteConfig · StudentProfile · Question …
+    //  (본사 결제 테스트실 컬렉션은 위에서 따로 조인다 — 아래 catch-all 의 공개 읽기에서 제외)
     match /{collection}/{docId} {
-      allow read: if true;
+      allow read: if true
+        && collection != 'hq_payment_test_orders'
+        && collection != 'hq_payment_test_logs';
       allow write: if signedIn();
     }
   }
