@@ -35,7 +35,9 @@ async function open(role) {
 {
   const { ctx, page } = await open(null);
   await page.goto(`${LIVE}#/a/ACE-ENG`, { waitUntil: 'load', timeout: 90000 });
-  await page.waitForTimeout(4000);
+  await page.waitForSelector('#games', { timeout: 60000 });
+  await page.waitForSelector('#academy-ranking .border-b', { timeout: 30000 }).catch(() => {});
+  await page.waitForTimeout(2500);
   await page.screenshot({ path: `${OUT}/v3-academy-main.png`, fullPage: true });
   await ctx.close();
 }
@@ -47,7 +49,23 @@ async function open(role) {
   await page.waitForTimeout(2200);
   await page.getByRole('button', { name: /^수능/ }).first().click();
   await page.waitForTimeout(2600);
-  // 실제 플레이 화면 (정답 선택 → 해설까지)
+  // 실제 플레이 화면 — 지문(수능 빈칸추론) 문제가 나올 때까지 진행
+  for (let i = 0; i < 5; i += 1) {
+    const body = await page.evaluate(() => document.body.innerText);
+    if (body.includes('지문')) break;
+    const option = page.locator('button.rounded-xl.border-2').first();
+    if (await option.count()) {
+      await option.click();
+      await page.waitForTimeout(700);
+    }
+    const next = page.getByRole('button', { name: /다음 문제/ }).first();
+    if (await next.count()) {
+      await next.click();
+      await page.waitForTimeout(700);
+    } else {
+      break;
+    }
+  }
   const option = page.locator('button.rounded-xl.border-2').first();
   if (await option.count()) {
     await option.click();
@@ -61,7 +79,8 @@ async function open(role) {
 {
   const { ctx, page } = await open(null);
   await page.goto(`${LIVE}#/a/ACE-ENG`, { waitUntil: 'load', timeout: 90000 });
-  await page.waitForTimeout(4000);
+  await page.waitForSelector('#academy-ranking .border-b', { timeout: 60000 });
+  await page.waitForTimeout(1500);
   await page.locator('#academy-ranking').scrollIntoViewIfNeeded();
   await page.waitForTimeout(500);
   const tab = page.locator('#academy-ranking').getByRole('button', { name: '초등', exact: true }).first();

@@ -376,7 +376,7 @@ export default function GameRunner({
           )}
 
           {!['VISUAL_CHOICE', 'SPELLING', 'GRAMMAR_FILL', 'LISTENING_CHOICE'].includes(type) && (
-            <div className="space-y-1">
+            <div className={`space-y-1 ${passage ? 'mt-4' : ''}`}>
               {type === 'SENTENCE_ORDER' && (
                 <p className="text-xs text-slate-400 mb-1">우리말과 같은 뜻의 영어 문장을 만드세요</p>
               )}
