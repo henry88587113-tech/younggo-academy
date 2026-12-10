@@ -122,11 +122,11 @@ const answerChecks = [
 ];
 
 for (const { chip, expect } of answerChecks) {
-  const before = await page.locator('[data-testid="hq-ai-answers"] p').count();
+  const before = await page.locator('[data-testid="hq-ai-answers"]').innerText();
   await page.click(`[data-testid="hq-chip-${chip}"]`);
   await page.waitForTimeout(900);
-  const answers = await page.locator('[data-testid="hq-ai-answers"] p').allInnerTexts();
-  const last = answers.slice(before - 1).join('\n');
+  const after = await page.locator('[data-testid="hq-ai-answers"]').innerText();
+  const last = after.slice(before.length) || after;
   const ok = expect.every((e) => last.includes(e));
   check(`응답: ${chip}`, ok, ok ? '' : last.slice(0, 180).replace(/\n/g, ' | '));
   if (chip === '전체 학원·학생 요약') {
@@ -184,6 +184,8 @@ if (triggerCount > 0) {
   replyLink = (await page.locator('[data-testid="absence-reply-link-box"] p.font-mono').first().innerText()).trim();
   check('링크 박스에서 링크 추출', replyLink.includes('#/p/absence?code='), replyLink);
 
+  await page.screenshot({ path: path.join(OUT, 'v7-makeup-parent-link.png') });
+
   /* 닫기 */
   await page.getByRole('button', { name: '닫기' }).first().click();
   await page.waitForTimeout(700);
@@ -215,6 +217,8 @@ if (replyLink) {
   const savedText2 = await page.locator('[data-testid="absence-saved"]').innerText();
   check('메모 저장 반영', savedText2.includes('38.5도'), savedText2.slice(0, 120).replace(/\n/g, ' | '));
 
+  /* 토스트가 사라진 뒤 캡처 */
+  await page.waitForTimeout(4200);
   await page.screenshot({ path: path.join(OUT, 'v7-parent-absence-reply.png') });
   check('캡처 v7-parent-absence-reply.png', fs.existsSync(path.join(OUT, 'v7-parent-absence-reply.png')));
 }
@@ -233,6 +237,7 @@ if (reasonCell > 0) {
   const reasonText = await page.locator('[data-testid="attendance-parent-reason"]').first().innerText();
   check('행 사유 = 아픔/병원', /아픔\/병원/.test(reasonText), reasonText);
 }
+await page.screenshot({ path: path.join(OUT, 'v7-attendance-parent-reason.png') });
 
 /* 원장님 AI 비서 — 결석 사유 응답 모아보기 */
 const academyAiBtn = page.getByRole('button', { name: 'AI 비서' }).first();
