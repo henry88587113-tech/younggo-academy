@@ -123,7 +123,7 @@ export function buildDefaultSiteConfig(inquiry: any, opts: any = {}) {
     primary_color: opts.primary_color || DEFAULT_PRIMARY_COLOR,
     secondary_color: opts.secondary_color || DEFAULT_SECONDARY_COLOR,
     intro_title: `${academyName}를 소개합니다`,
-    intro_text: `${academyName}는 초등 기초부터 내신·수능까지 학생 수준에 맞춰 지도하는 영어 학원입니다. 매일의 학습 기록을 학부모님과 공유합니다. 본사 승인 직후 자동으로 만들어진 소개 문구이니, 원장님 콘솔의 [홈페이지 관리]에서 우리 학원 이야기로 자유롭게 바꿔 주세요.`,
+    intro_text: `${academyName}는 초등 기초부터 내신·수능까지 학생 수준에 맞춰 지도하는 영어 학원입니다. 매일의 학습 기록을 학부모님과 공유하며, 아이가 스스로 공부하는 습관을 만들어 갑니다.`,
     phone,
     address,
     business_name: academyName,
