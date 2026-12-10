@@ -138,7 +138,9 @@ try {
   check('로고 저장 토스트', (await page.getByText('저장되었습니다.').count()) > 0);
 
   const saved = await page.evaluate(() => {
-    const raw = localStorage.getItem('younggo_academy_demo_db_v6');
+    // 시드 버전이 올라가도 동작하도록 현재 DB 키를 찾는다.
+    const key = Object.keys(localStorage).find((k) => k.startsWith('younggo_academy_demo_db_v'));
+    const raw = key ? localStorage.getItem(key) : null;
     if (!raw) return null;
     const db = JSON.parse(raw);
     const cfg = db.AcademySiteConfig.find((c) => c.academy_id === 'acm_ace');

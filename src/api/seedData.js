@@ -169,6 +169,7 @@ export function buildSeed() {
     CSVUploadBatch: [],
     CSVUploadError: [],
     ContactInquiry: [],
+    FranchiseInquiry: [],
     GameCatalog: [],
     GameResult: [],
     GameSession: [],
@@ -891,6 +892,57 @@ export function buildSeed() {
       },
       row[7] * DAY
     );
+  });
+
+  /* ---------------- 가맹점 신청 ---------------- */
+  const franchiseInquiries = [
+    {
+      id: 'frq_gangnam_ace',
+      academy_name: '강남 에이스 잉글리시',
+      owner_name: '김도현',
+      address: '서울특별시 강남구 역삼로 210, 4층',
+      phone: '02-567-2211',
+      email: 'dohyun.kim@gangnam-ace.kr',
+      requested_code: 'gangnam-ace',
+      message: '초중등 대상으로 3월 개원 예정입니다. 게임 학습 도입과 학원 홈페이지를 함께 준비하고 싶습니다.',
+      status: 'NEW',
+      source: 'WEB',
+      daysAgo: 0.2,
+    },
+    {
+      id: 'frq_bundang_talk',
+      academy_name: '분당 톡톡 영어교습소',
+      owner_name: '이수민',
+      address: '경기도 성남시 분당구 정자일로 95, 2층',
+      phone: '031-715-4402',
+      email: 'sumin.lee@bundang-talk.kr',
+      requested_code: '',
+      message: '학생 40명 규모 교습소입니다. 학원 홈페이지와 랭킹 기능을 쓰고 싶어요.',
+      status: 'NEW',
+      source: 'WEB',
+      daysAgo: 1.1,
+    },
+    {
+      id: 'frq_yg_test1',
+      academy_name: '영고 테스트 학원 1호점',
+      owner_name: '박준호',
+      address: '서울특별시 송파구 올림픽로 300, 5층',
+      phone: '02-420-7788',
+      email: 'owner@younggo1.kr',
+      requested_code: 'YG-TEST1',
+      message: '본사 지인 테스트용 가맹점입니다.',
+      status: 'APPROVED',
+      source: 'HQ',
+      academy_id: 'acm_yg1',
+      assigned_code: 'YG-TEST1',
+      approved_at: dayIso(12, 11, 20),
+      approved_by: 'hq@playon.kr',
+      daysAgo: 13,
+    },
+  ];
+  franchiseInquiries.forEach((row) => {
+    const { daysAgo, ...rest } = row;
+    push('FranchiseInquiry', rest, daysAgo * DAY);
   });
 
   /* ---------------- 감사 로그 ---------------- */

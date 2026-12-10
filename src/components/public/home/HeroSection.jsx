@@ -1,5 +1,8 @@
 import React from 'react';
-import { Sparkles, ArrowRight } from 'lucide-react';
+import { Sparkles, ArrowRight, Store } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Link } from 'react-router-dom';
+import { openFranchiseApply } from '@/lib/franchiseApply';
 import HeroProblems from './HeroProblems';
 import HeroSolution from './HeroSolution';
 import HeroBenefits from './HeroBenefits';
@@ -29,6 +32,20 @@ export default function HeroSection() {
               <br className="hidden sm:block" />
               학생 관리와 학습 결과까지 한 번에 운영하세요.
             </p>
+            <div className="flex flex-wrap gap-2 mb-6">
+              <Button
+                size="lg"
+                className="bg-indigo-600 hover:bg-indigo-700 shadow-md shadow-indigo-200"
+                onClick={() => openFranchiseApply('hero')}
+              >
+                <Store className="w-4 h-4 mr-2" />
+                가맹점 신청
+                <ArrowRight className="w-4 h-4 ml-1.5" />
+              </Button>
+              <Button asChild size="lg" variant="outline">
+                <Link to="/demo">게임 체험</Link>
+              </Button>
+            </div>
             <HeroProblems />
           </div>
 

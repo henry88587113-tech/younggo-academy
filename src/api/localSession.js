@@ -55,11 +55,55 @@ export function getDemoRoleKey() {
   try {
     const stored = localStorage.getItem(SESSION_KEY);
     if (stored === 'guest') return 'guest';
-    if (DEMO_ROLES.some((r) => r.key === stored)) return stored;
+    if (listDemoRoles().some((r) => r.key === stored)) return stored;
   } catch (e) {
     /* noop */
   }
   return 'hq'; // 데모 기본값: 본사 관리자로 로그인된 상태
+}
+
+/**
+ * listDemoRoles()
+ * 고정 데모 역할 4종 + 가맹 승인으로 새로 만들어진 학원의 원장 계정.
+ * 가맹 승인 → 원장님 콘솔 링크(#/academy/dashboard?academy=CODE)를 열면
+ * 그 학원 원장 역할로 전환되어 실제 화면을 확인할 수 있다.
+ */
+export function listDemoRoles() {
+  const roles = [...DEMO_ROLES];
+  try {
+    const db = getDb();
+    const members = (db.AcademyMember || []).filter(
+      (m) => m.role === 'ACADEMY_OWNER' && m.status === 'ACTIVE'
+    );
+    for (const m of members) {
+      if (roles.some((r) => r.user_id === m.user_id)) continue;
+      const user = (db.User || []).find((u) => u.id === m.user_id);
+      const academy = (db.Academy || []).find((a) => a.id === m.academy_id);
+      if (!user || !academy) continue;
+      roles.push({
+        key: `owner:${user.id}`,
+        label: `원장 · ${academy.academy_name}`,
+        description: `${academy.academy_code} · 원장 콘솔`,
+        user_id: user.id,
+        home: '/academy/dashboard',
+        academy_code: academy.academy_code,
+      });
+    }
+  } catch (e) {
+    /* 데모 저장소를 읽지 못하면 기본 역할만 쓴다 */
+  }
+  return roles;
+}
+
+/** 학원 코드로 그 학원 원장 데모 역할을 찾는다. (가맹 승인 직후 콘솔 링크용) */
+export function findDemoOwnerRoleByAcademyCode(academyCode) {
+  const code = String(academyCode || '').toLowerCase();
+  if (!code) return null;
+  return (
+    listDemoRoles().find(
+      (r) => r.academy_code && String(r.academy_code).toLowerCase() === code
+    ) || null
+  );
 }
 
 export function setDemoRoleKey(key) {
@@ -73,7 +117,7 @@ export function setDemoRoleKey(key) {
 
 export function getDemoRole() {
   const key = getDemoRoleKey();
-  return DEMO_ROLES.find((r) => r.key === key) || null;
+  return listDemoRoles().find((r) => r.key === key) || null;
 }
 
 export function currentUser() {
@@ -94,7 +138,7 @@ export function setUserByEmail(email) {
   const db = getDb();
   const target = db.User.find((u) => (u.email || '').toLowerCase() === String(email || '').toLowerCase());
   if (!target) return null;
-  const role = DEMO_ROLES.find((r) => r.user_id === target.id);
+  const role = listDemoRoles().find((r) => r.user_id === target.id);
   if (role) {
     setDemoRoleKey(role.key);
   } else {

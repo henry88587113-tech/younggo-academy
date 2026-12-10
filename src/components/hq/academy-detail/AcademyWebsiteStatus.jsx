@@ -76,6 +76,15 @@ export default function AcademyWebsiteStatus({ academyId, academyCode }) {
             {config.site_title && (
               <p className="text-sm text-slate-600 truncate">{config.site_title}</p>
             )}
+            {config.custom_domain && (
+              <div className="flex flex-wrap items-center gap-2 text-sm pt-2 border-t border-slate-100">
+                <span className="text-slate-500">개인 도메인:</span>
+                <span className="font-mono text-xs text-slate-800">{config.custom_domain}</span>
+                <Badge variant="secondary" className="text-[10px]">
+                  {config.custom_domain_status === 'CONNECTED' ? '연결 완료' : '본사 확인 중'}
+                </Badge>
+              </div>
+            )}
           </>
         ) : (
           <p className="text-sm text-slate-400">홈페이지 설정이 없습니다.</p>

@@ -11,6 +11,7 @@ import WebsiteLogoUpload from '@/components/academy-website/WebsiteLogoUpload';
 import WebsiteColorPalette from '@/components/academy-website/WebsiteColorPalette';
 import TemplateMiniature from '@/components/academy-website/TemplateMiniature';
 import WebsiteProgramsEditor from '@/components/academy-website/WebsiteProgramsEditor';
+import WebsiteAddressSettings from '@/components/academy-website/WebsiteAddressSettings';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -257,6 +258,9 @@ export default function AcademyWebsite() {
           </>
         )}
       </div>
+
+      {/* A-0. 🌐 사이트 주소 · 도메인 설정 — 슬러그 즉시 변경 / 개인 도메인 접수 */}
+      <WebsiteAddressSettings config={config} onConfigChange={setConfig} />
 
       {/* A. Template Selection — 10종 프리미엄 테마 */}
       <Card className="border-slate-200 shadow-sm">

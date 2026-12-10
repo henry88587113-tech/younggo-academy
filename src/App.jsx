@@ -4,6 +4,7 @@ import { queryClientInstance } from '@/lib/query-client'
 import { HashRouter as Router, Route, Routes, Navigate, useNavigate } from 'react-router-dom';
 import { useEffect } from 'react';
 import DemoRoleSwitcher from '@/components/demo/DemoRoleSwitcher';
+import DemoAcademyLinkBridge from '@/components/demo/DemoAcademyLinkBridge';
 import { registerNavigator } from '@/api/localSession';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
@@ -18,6 +19,7 @@ import HQLayout from '@/components/hq/HQLayout';
 import HQRouteGuard from '@/components/hq/HQRouteGuard';
 import Dashboard from '@/pages/hq/Dashboard';
 import AcademyList from '@/pages/hq/AcademyList';
+import FranchiseInquiries from '@/pages/hq/FranchiseInquiries';
 import AcademyCreate from '@/pages/hq/AcademyCreate';
 import AcademyDetail from '@/pages/hq/AcademyDetail';
 import AcademyOnboarding from '@/pages/hq/AcademyOnboarding';
@@ -123,6 +125,7 @@ const AuthenticatedApp = () => {
         >
           <Route path="/hq/dashboard" element={<Dashboard />} />
           <Route path="/hq/academies" element={<AcademyList />} />
+          <Route path="/hq/franchise-inquiries" element={<FranchiseInquiries />} />
           <Route path="/hq/academies/new" element={<AcademyCreate />} />
           <Route path="/hq/academies/:id" element={<AcademyDetail />} />
           <Route path="/hq/academies/:id/onboarding" element={<AcademyOnboarding />} />
@@ -178,6 +181,7 @@ function App() {
       <QueryClientProvider client={queryClientInstance}>
         <Router>
           <NavigatorBridge />
+          <DemoAcademyLinkBridge />
           <ScrollToTop />
           <AuthenticatedApp />
           <DemoRoleSwitcher />

@@ -12,7 +12,7 @@
  */
 import { buildSeed } from './seedData.js';
 
-const SEED_VERSION = 6;
+const SEED_VERSION = 7;
 export const DB_STORAGE_KEY = `younggo_academy_demo_db_v${SEED_VERSION}`;
 
 export const ENTITY_NAMES = [
@@ -30,6 +30,7 @@ export const ENTITY_NAMES = [
   'CSVUploadBatch',
   'CSVUploadError',
   'ContactInquiry',
+  'FranchiseInquiry',
   'GameCatalog',
   'GameResult',
   'GameSession',

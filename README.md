@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | 공개 | `/` `/features` `/demo` `/contact` | B2B 랜딩, 기능 소개, 게임 체험, 도입 문의 |
 | 학원 공개 홈페이지 | `/a/:academyCode` | 학원별 템플릿 6종 공개 사이트 |
-| 본사(HQ) | `/hq/dashboard` `academies` `questions` `students` `analytics` `games` `logs` `billing/plans` `csv-import` | 전체 학원 운영 관리 |
+| 본사(HQ) | `/hq/dashboard` `franchise-inquiries` `academies` `questions` `students` `analytics` `games` `logs` `billing/plans` `csv-import` | 전체 학원 운영 관리 · 가맹신청 승인 |
 | 학원(원장/강사) | `/academy/dashboard` `profile` `students` `teachers` `classes` `assignments` `attendance` `games` `website` `analytics` `ranking` `csv-import` `tuition` `billing` | 학원 운영 |
 | 학생 | `/student/home` `games` `history` `ranking` | 오늘의 학습, 게임 플레이, 학습 이력, 랭킹 |
 
@@ -179,8 +179,58 @@ node scripts/verify-hq-site-link.mjs       # HQ '학원 홈페이지 보기' 버
 
 ### 검증
 ```bash
-node scripts/verify-v4-templates.mjs   # 템플릿 10종·클릭 적용·로고 256px·매니페스트·학생 사이드바 (23 checks)
+node scripts/verify-v4-templates.mjs   # 템플릿 10종·클릭 적용·로고 256px·매니페스트·학생 사이드바 (26 checks)
 node scripts/verify-hq-site-link.mjs   # HQ '학원 홈페이지 보기' 버튼 (20 checks)
+```
+
+## V5 — 가맹 신청 → 본사 승인 → 자동 사이트 생성 · 주소(슬러그)/도메인 설정
+
+### ① 본사 홈페이지 가맹점 신청 (공개)
+- 헤더·히어로·마지막 CTA 의 **`가맹점 신청`** 버튼 → 같은 신청 창(`FranchiseApplyDialog`)이 열린다.
+- 입력: 학원명 · 원장님 성함 · 위치(주소) · 전화번호 · 이메일(= 로그인 ID) · 희망 학원 코드(선택).
+- 접수되면 `FranchiseInquiry`(`status: NEW`)로 저장되고 **접수번호(FQ-YYYYMMDD-XXXX)** 와 다음 순서를 안내한다.
+  - 같은 이메일로 확인 대기 중인 신청이 있으면 중복 접수를 막는다.
+
+### ② 본사 관리자 `가맹신청 관리` (`/hq/franchise-inquiries`)
+- 상태 탭(전체/승인 대기/승인 완료/반려) · 검색 · 접수 카드(연락처·희망 주소·메모).
+- **`✅ 승인 및 학원 사이트 생성`** 한 번으로:
+  1. `Academy` 생성 (`is_published: true`, 기본 테마 색상, `source_inquiry_id`)
+  2. `AcademySiteConfig` 생성 (신청서 정보로 채운 **공개 상태** 사이트)
+  3. 기본 게임 설정 (GAME-006 활성, 나머지 비활성 — 학원 생성 정책과 동일)
+  4. 원장님 계정(`User`) + `AcademyMember(ACADEMY_OWNER)` 준비
+  5. 신청 상태 `APPROVED` + 학원 연결 + 감사 로그(`FRANCHISE_APPROVED`, `ACADEMY_CREATED`)
+- 승인 직후 결과 창에서 **공개 임시주소 · 원장님 콘솔 링크 · 계정 · 원장님께 보낼 안내 문구**를 원클릭 복사.
+  - 예) `.../#/a/gangnam-ace`, `.../#/academy/dashboard?academy=gangnam-ace`
+- 희망 주소가 이미 쓰이면 임의로 바꾸지 않고 **대체 코드를 제안**하며, 본사가 확인 후 그 코드로 승인한다.
+- `학원관리` 목록·`Dashboard` 에 즉시 나타나고 `🌐 홈페이지` 버튼으로 바로 열린다. Dashboard 상단에는 승인 대기 건수 배너가 뜬다.
+
+### ③ 원장님 `홈페이지 관리 > 🌐 사이트 주소 · 도메인 설정`
+- **슬러그(고유 주소)**: `#/a/ACE-ENG` → `#/a/gangnam-ace` 처럼 저장 **즉시** 새 주소로 공개된다.
+  - 영문 소문자·숫자·하이픈 3~24자, 예약어(`hq`·`academy`·`admin` 등) 금지, **중복 코드 차단**, 이전 주소는 닫힌다.
+- **개인 도메인(선택)**: `ace-english.kr` 같은 도메인을 입력하면 **본사 접수(REQUESTED)** 상태로 저장된다.
+  - 화면에 `도메인 구매 → DNS CNAME(henry88587113-tech.github.io) → 본사 확인 → HTTPS 인증서` 4단계 안내를 함께 보여 준다.
+  - **자동으로 연결되지 않는다**: 실제 연결은 도메인 구매·DNS 설정·본사 확인이 끝나야 열린다(보통 10분~24시간).
+  - 본사는 같은 화면 하단 '개인 도메인 연결 요청'에서 **연결 완료 / 접수 취소**를 처리한다.
+
+### 신규 백엔드 함수
+| 함수 | 권한 | 역할 |
+| --- | --- | --- |
+| `franchise_submitInquiry` | 공개 | 가맹 신청 접수 (중복 대기 차단) |
+| `franchise_listInquiries` | HQ | 신청 목록·상태 카운트 |
+| `franchise_approveInquiry` | HQ | **승인 → 학원·사이트·게임설정·계정 자동 생성** (코드 중복 시 대체 코드 제안) |
+| `franchise_rejectInquiry` | HQ | 반려 + 사유 |
+| `academy_changeMyCode` | 원장 | 슬러그 변경 (형식·예약어·중복 검증, 감사 로그) |
+| `academySite_setCustomDomain` | 원장 | 개인 도메인 접수/취소 |
+| `hq_listDomainRequests` / `hq_setDomainConnected` | HQ | 도메인 요청 목록 / 연결 완료·취소 |
+
+### 데모에서 원장님 링크 확인하기
+이 배포판은 실제 로그인 공급자가 없어, 가맹 승인으로 새로 만들어진 원장 계정이 데모 역할 목록에 자동 추가된다.
+승인 결과 창의 **원장님 화면으로 열기**(= `#/academy/dashboard?academy={code}`)를 누르면 그 학원 원장 역할로 바뀌어 실제 콘솔을 확인할 수 있다.
+(실서비스 연결 시 `DemoAcademyLinkBridge` 는 필요 없고, 실제 로그인 세션으로 대체된다)
+
+### 검증
+```bash
+node scripts/verify-v5-franchise.mjs   # 신청→승인→사이트→슬러그→도메인 전 과정 (25 checks, 캡처 3장)
 ```
 
 ## 남은 연동 과제

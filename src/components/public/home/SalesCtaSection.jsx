@@ -1,7 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { MessageSquare, PhoneCall } from 'lucide-react';
+import { MessageSquare, PhoneCall, Store, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { openFranchiseApply } from '@/lib/franchiseApply';
 
 export default function SalesCtaSection() {
   return (
@@ -12,10 +13,19 @@ export default function SalesCtaSection() {
             플레이온과 함께 우리 학원만의 게임 학습을 시작해보세요
           </h2>
           <p className="mt-4 text-indigo-100/85 max-w-xl mx-auto">
-            도입 문의를 남겨주시면 플레이온 팀이 안내해 드립니다.
+            가맹점 신청을 남기면 본사 확인 후 학원 전용 홈페이지와 접속 주소를 만들어 드립니다.
           </p>
           <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
-            <Button asChild size="lg" className="bg-white text-indigo-700 hover:bg-indigo-50 shadow-lg">
+            <Button
+              size="lg"
+              className="bg-white text-indigo-700 hover:bg-indigo-50 shadow-lg"
+              onClick={() => openFranchiseApply('sales-cta')}
+            >
+              <Store className="w-4 h-4 mr-2" />
+              가맹점 신청
+              <ArrowRight className="w-4 h-4 ml-1.5" />
+            </Button>
+            <Button asChild size="lg" variant="outline" className="border-white/40 text-white hover:bg-white/10 bg-transparent">
               <Link to="/contact">
                 <MessageSquare className="w-4 h-4 mr-2" />
                 도입 문의

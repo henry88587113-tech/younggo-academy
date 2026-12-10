@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronUp, RotateCcw, LogOut, Check, FlaskConical } from 'lucide-react';
-import { DEMO_ROLES, getDemoRoleKey, setDemoRoleKey, logoutAndGo } from '@/api/localSession';
+import { listDemoRoles, getDemoRoleKey, setDemoRoleKey, logoutAndGo } from '@/api/localSession';
 import { resetDb } from '@/api/demoDb';
 import { withBase } from '@/lib/appPath';
 
@@ -16,7 +16,16 @@ function goTo(home) {
 export default function DemoRoleSwitcher() {
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState(getDemoRoleKey());
+  const [roles, setRoles] = useState(() => listDemoRoles());
   const ref = useRef(null);
+
+  // 가맹 승인으로 원장 계정이 추가되면 데모 역할 목록도 함께 늘어난다.
+  useEffect(() => {
+    if (open) {
+      setRoles(listDemoRoles());
+      setCurrent(getDemoRoleKey());
+    }
+  }, [open]);
 
   useEffect(() => {
     const onClick = (e) => {
@@ -26,7 +35,7 @@ export default function DemoRoleSwitcher() {
     return () => document.removeEventListener('mousedown', onClick);
   }, []);
 
-  const activeRole = DEMO_ROLES.find((r) => r.key === current);
+  const activeRole = roles.find((r) => r.key === current);
 
   const select = (role) => {
     setOpen(false);
@@ -52,7 +61,7 @@ export default function DemoRoleSwitcher() {
             </p>
           </div>
           <div className="py-1">
-            {DEMO_ROLES.map((role) => {
+            {roles.map((role) => {
               const active = role.key === current;
               return (
                 <button

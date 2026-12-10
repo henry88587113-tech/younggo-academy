@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useSelectedAcademy } from '@/contexts/SelectedAcademyContext';
 import { hq_getDashboardOverview } from '@/lib/hqDashboard';
 import { AUDIT_ACTION_LABELS } from '@/lib/hqLogs';
+import { listFranchiseInquiries } from '@/lib/franchise';
 import {
   Building2,
   ArrowRight,
@@ -21,6 +22,7 @@ import {
   Loader2,
   AlertCircle,
   Globe,
+  Store,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -106,6 +108,19 @@ export default function Dashboard() {
     loadData();
   }, [loadData]);
 
+  // 가맹신청 승인 대기 건수 — Dashboard에서 바로 승인 화면으로 갈 수 있게 한다.
+  const [pendingFranchise, setPendingFranchise] = useState(0);
+  useEffect(() => {
+    let active = true;
+    listFranchiseInquiries({ status: 'NEW' }).then((res) => {
+      if (!active) return;
+      if (res?.success) setPendingFranchise(res.data?.counts?.NEW ?? 0);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const scopeLabel = selectedAcademy
     ? `${selectedAcademy.academy_name} 현황`
     : '전체 현황';
@@ -153,6 +168,29 @@ export default function Dashboard() {
         </Card>
       ) : data ? (
         <>
+          {/* 가맹신청 승인 대기 알림 */}
+          {pendingFranchise > 0 && (
+            <Card className="border-indigo-200 bg-indigo-50/60 shadow-sm">
+              <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-indigo-900 flex items-center gap-1.5">
+                    <Store className="w-4 h-4 text-indigo-600" />
+                    가맹점 신청 <span className="text-indigo-700">{pendingFranchise}건</span>이 승인을 기다리고 있어요
+                  </p>
+                  <p className="text-xs text-indigo-700/80 mt-1">
+                    승인 버튼 한 번으로 학원 사이트와 임시 주소, 원장님 계정이 자동으로 만들어집니다.
+                  </p>
+                </div>
+                <Button asChild size="sm" className="bg-indigo-600 hover:bg-indigo-700 shrink-0">
+                  <Link to="/hq/franchise-inquiries">
+                    가맹신청 관리로 가기
+                    <ArrowRight className="w-4 h-4 ml-1" />
+                  </Link>
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+
           {/* 가맹점 공개 홈페이지 바로가기 */}
           <Card className="border-slate-200 shadow-sm bg-slate-50/60">
             <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

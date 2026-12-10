@@ -259,7 +259,8 @@ async function newPage(role, viewport = { width: 1280, height: 900 }) {
     await page.waitForTimeout(800);
     const doneText = await page.evaluate(() => document.body.innerText);
     const stored = await page.evaluate(() => {
-      const raw = JSON.parse(localStorage.getItem('younggo_academy_demo_db_v6') || '{}');
+      const key = Object.keys(localStorage).find((k) => k.startsWith('younggo_academy_demo_db_v'));
+      const raw = JSON.parse((key && localStorage.getItem(key)) || '{}');
       return {
         sessions: (raw.GameSession || []).length,
         completed: (raw.GameSession || []).filter((s) => s.session_status === 'COMPLETED').length,

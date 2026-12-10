@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { Menu, X, LogIn, LayoutDashboard, LogOut } from 'lucide-react';
+import { Menu, X, LogIn, LayoutDashboard, LogOut, Store } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/AuthContext';
 import { resolveLoginDestination } from '@/lib/authRedirect';
+import { openFranchiseApply } from '@/lib/franchiseApply';
 import PlayonLogo from '@/components/brand/PlayonLogo';
 
 const NAV = [
@@ -70,6 +71,15 @@ export default function PublicHeader() {
         </nav>
 
         <div className="hidden md:flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-indigo-200 text-indigo-700 hover:bg-indigo-50"
+            onClick={() => openFranchiseApply('header')}
+          >
+            <Store className="w-4 h-4 mr-1.5" />
+            가맹점 신청
+          </Button>
           {isLoadingAuth ? (
             <div className="w-8 h-8" />
           ) : isAuthenticated ? (
@@ -127,6 +137,18 @@ export default function PublicHeader() {
               {n.label}
             </NavLink>
           ))}
+          <Button
+            size="sm"
+            variant="outline"
+            className="w-full mt-1 border-indigo-200 text-indigo-700 hover:bg-indigo-50"
+            onClick={() => {
+              setOpen(false);
+              openFranchiseApply('header-mobile');
+            }}
+          >
+            <Store className="w-4 h-4 mr-1.5" />
+            가맹점 신청
+          </Button>
           {isAuthenticated ? (
             <>
               {roleButton && (

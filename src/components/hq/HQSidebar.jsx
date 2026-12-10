@@ -11,6 +11,7 @@ import {
   CreditCard,
   ScrollText,
   Menu,
+  Store,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import PlayonLogo from '@/components/brand/PlayonLogo';
@@ -19,6 +20,7 @@ import { Sheet, SheetTrigger, SheetContent, SheetTitle } from '@/components/ui/s
 
 const ACTIVE_MENU = [
   { to: '/hq/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/hq/franchise-inquiries', label: '가맹신청 관리', icon: Store },
   { to: '/hq/academies', label: '학원관리', icon: Building2 },
   { to: '/hq/students', label: '학생관리', icon: Users },
   { to: '/hq/questions', label: '문제관리', icon: BookOpen },
