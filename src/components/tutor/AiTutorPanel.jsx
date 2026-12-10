@@ -326,6 +326,7 @@ export default function AiTutorPanel({
         c.timer = setTimeout(() => beginListeningRef.current?.(), 500);
       },
       onError: (message, code) => {
+        if (!callRef.current.active || code === 'aborted') return;
         setNotice(message);
         if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
           endCallRef.current?.();
