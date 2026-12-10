@@ -251,6 +251,46 @@ export default function IntroPage() {
               📝 무료 가맹점 신청하기
             </PrimaryCta>
 
+            {/* 👩‍🏫 사람 선생님 AI 실시간 영어 대화 — 히어로에서 가장 먼저 눈에 띄는 핵심 기능 */}
+            <Link
+              to="/intro/tutor"
+              data-testid="intro-tutor-cta"
+              className="group flex items-center gap-3 rounded-2xl border border-violet-200 bg-gradient-to-r from-violet-50 via-white to-indigo-50 px-3.5 py-3 shadow-sm transition hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md"
+            >
+              <span className="relative shrink-0">
+                <img
+                  src={`${import.meta.env.BASE_URL}tutor-ava-human.png`}
+                  alt="사람 선생님 AI 튜터 Ava"
+                  className="h-12 w-12 rounded-xl object-cover object-[50%_22%] ring-2 ring-white"
+                  loading="lazy"
+                />
+                <span className="absolute -bottom-1 left-1/2 inline-flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-full bg-rose-500 px-1.5 py-0.5 text-[8.5px] font-bold text-white">
+                  <span className="relative flex h-1 w-1">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
+                    <span className="relative inline-flex h-1 w-1 rounded-full bg-white" />
+                  </span>
+                  LIVE
+                </span>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[14px] font-extrabold leading-tight text-slate-900">
+                    👩‍🏫 사람 선생님 AI 실시간 영어 대화
+                  </span>
+                  <span className="rounded-full bg-violet-600 px-1.5 py-0.5 text-[9.5px] font-bold text-white">
+                    핵심 기능
+                  </span>
+                </span>
+                <span className="mt-1 block text-[11.5px] leading-snug text-slate-500">
+                  지금 말로 1분 체험 · 로그인 없이 · 과금 0원
+                </span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-violet-600 px-2.5 py-3 text-[12px] font-bold text-white transition group-hover:bg-violet-700">
+                📞 체험
+                <ArrowRight className="h-3.5 w-3.5" />
+              </span>
+            </Link>
+
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <SecondaryCta to="/" emoji="🏢">
                 본사 공식 홈페이지 들어가기
@@ -258,11 +298,11 @@ export default function IntroPage() {
               <SecondaryCta to="/a/ACE-ENG" emoji="🏫">
                 모범 가맹점(에이스 영어학원) 직접 체험
               </SecondaryCta>
-              <SecondaryCta to="/intro/tutor" emoji="👩‍🏫">
-                사람 선생님 AI 튜터 체험
-              </SecondaryCta>
               <SecondaryCta to="/demo" emoji="🎮">
                 게임 2분 체험하기 (로그인 없이)
+              </SecondaryCta>
+              <SecondaryCta to="/features" emoji="🎯">
+                플레이온 기능 한눈에 보기
               </SecondaryCta>
             </div>
           </div>

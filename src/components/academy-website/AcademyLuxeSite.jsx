@@ -24,6 +24,8 @@ import { launchTrial } from '@/lib/trialLauncher';
 import { academySite_getPublicRanking } from '@/lib/academySite';
 import { GAME_META } from '@/lib/gameMeta';
 import AcademyGrowthSection from './AcademyGrowthSection';
+import AcademyTutorSection from './AcademyTutorSection';
+import useAiTutorSetting from '@/hooks/useAiTutorSetting';
 import AcademyAppInstall from '@/components/academy/AcademyAppInstall';
 import PreviewBanner from './shared/PreviewBanner';
 
@@ -894,6 +896,7 @@ export default function AcademyLuxeSite({ academy, config, enabled_games, is_pre
   const theme = getAcademyTheme(normalizeTemplateId(config?.template_id));
   const accent = config?.primary_color || theme.palette.primary;
   const th = useThemeStyle(theme, accent);
+  const aiTutorOn = useAiTutorSetting(academy?.id);
 
   if (!academy || !config) return null;
 
@@ -926,6 +929,11 @@ export default function AcademyLuxeSite({ academy, config, enabled_games, is_pre
             </span>
           </Link>
           <nav className="hidden items-center gap-5 text-xs font-semibold lg:flex" style={{ color: theme.muted }}>
+            {aiTutorOn ? (
+              <a href="#ai-tutor" className="hover:opacity-70" style={{ color: accent }} data-testid="academy-nav-tutor">
+                AI 튜터
+              </a>
+            ) : null}
             <a href="#about" className="hover:opacity-70">학원소개</a>
             {config.programs?.length ? <a href="#programs" className="hover:opacity-70">프로그램</a> : null}
             {config.show_games ? <a href="#games" className="hover:opacity-70">게임학습</a> : null}
@@ -955,6 +963,9 @@ export default function AcademyLuxeSite({ academy, config, enabled_games, is_pre
       </header>
 
       <Hero th={th} academy={academy} config={siteConfig} />
+
+      {/* 👩‍🏫 원어민 AI 선생님 실시간 영어 프리토킹 — 메인 상단 핵심 배너 (원장님 OFF 시 숨김) */}
+      <AcademyTutorSection th={th} academy={academy} config={siteConfig} />
 
       <About th={th} academy={academy} config={config} />
 

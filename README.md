@@ -8,7 +8,7 @@
 - 스택: React 18 + Vite 6 + Tailwind + shadcn/ui + React Router(HashRouter)
 - 호스팅: GitHub Pages (정적 배포)
 
-## 화면 (47개)
+## 화면 (49개)
 
 | 영역 | 경로 | 설명 |
 | --- | --- | --- |
@@ -17,8 +17,8 @@
 | 소개서 3D 튜터 체험 | `/intro/tutor` | 로그인 없이 여는 AI 아바타 영어 튜터(guest 모드) |
 | 학부모 1초 응답 | `/p/absence` | **로그인 없이** 링크만 열어 결석 사유를 버튼 하나로 전송 |
 | 학원 공개 홈페이지 | `/a/:academyCode` | 학원별 템플릿 6종 공개 사이트 |
-| 본사(HQ) | `/hq/dashboard` `franchise-inquiries` `academies` `questions` `students` `analytics` `games` `logs` `billing/plans` `csv-import` | 전체 학원 운영 관리 · 가맹신청 승인 |
-| 학원(원장/강사) | `/academy/dashboard` `profile` `students` `teachers` `classes` `assignments` `attendance` `games` `website` `analytics` `ranking` `csv-import` `tuition` `billing` | 학원 운영 |
+| 본사(HQ) | `/hq/dashboard` `franchise-inquiries` `academies` `questions` `students` `analytics` `games` `ai-tutor` `logs` `billing/plans` `csv-import` | 전체 학원 운영 관리 · 가맹신청 승인 · **AI 튜터 이용 현황** |
+| 학원(원장/강사) | `/academy/dashboard` `profile` `students` `teachers` `classes` `assignments` `attendance` `games` `ai-tutor` `website` `analytics` `ranking` `csv-import` `tuition` `billing` | 학원 운영 · **AI 튜터 설정/이용 기록** |
 | 학생 | `/student/home` `games` `tutor` `history` `ranking` | 오늘의 학습, 게임 플레이, **AI 아바타 영어 튜터**, 학습 이력, 랭킹 |
 
 ## 데모 역할 전환 (로그인 없이)
@@ -473,3 +473,51 @@ node scripts/verify-v11-call.mjs              # 통화 모드 라이브
 - 버튼은 `AcademyAppInstall` 의 `variant="header"`(컴팩트 알약) 를 쓰고, 390px 폭에서도 가로 넘침이 없도록 패딩·글자 크기를 반응형으로 줄였습니다.
 - 검증: 로그인 없이 두 헤더를 렌더하는 임시 화면(`#/dev-headers`)으로 1440·390 레이아웃과 설치 모달 열림을 확인한 뒤 그 화면은 제거했습니다(배포본에는 없음). 공개 홈페이지 헤더는 라이브에서 확인.
 - 캡처: `battlelingo/captures/younggo-academy/v11-headers-desktop.png` · `v11-headers-mobile.png` · `v11-headers-*-modal.png`
+
+## V13 — 👩‍🏫 본사·가맹점 메인 전면 배치 · 공개 체험 5회 제한 · 이용 이력(원장님/HQ)
+
+'사람 선생님 AI 실시간 음성 프리토킹'을 사이트 첫 화면의 핵심 기능으로 올리고, 공개 체험은 5회로 제한하며, 누가 몇 번 했는지 원장님·본사가 볼 수 있게 했다.
+
+### 1) 전면 배치 (히어로 최상단)
+| 위치 | 화면 | 내용 |
+| --- | --- | --- |
+| 본사 공개 홈 | `/#/` · `TutorSpotlightSection.jsx` | 히어로 CTA `👩‍🏫 AI 선생님 대화` + 히어로 **바로 아래 전면 배너**(사람 선생님 사진·대화 말풍선 미리보기·`📞 실시간 음성 대화 체험하기`·과금 0원/1분 체험 칩) |
+| 학원 관계자 소개서 | `/#/intro` · `IntroPage.jsx` | `무료 가맹점 신청` **바로 아래** 전체 폭 튜터 CTA(사진 + `LIVE` + `📞 체험`) — 첫 화면 안에 노출 |
+| 가맹점 공개 홈 | `/#/a/:slug` · `AcademyTutorSection.jsx` | 히어로 **바로 아래** `👩‍🏫 우리 학원 원어민 AI 선생님과 실시간 영어 프리토킹` 배너 + `📞 지금 말로 대화해 보기` → `#/intro/tutor?academy=학원명&code=학원코드` · 상단 메뉴 `AI 튜터`(lg) |
+- 10종 테마 공통: 모든 템플릿이 `AcademyLuxeSite` 하나로 그려지므로 배너도 한 곳에서 테마 토큰(포인트 컬러·카드 질감·다크/라이트)을 그대로 따른다.
+- **원장님 OFF 존중**: `useAiTutorSetting(academy.id)` 가 꺼짐이면 가맹점 메인 배너·메뉴가 통째로 사라진다(기본 ON). `#/academy/games` 의 기존 스위치와 같은 값을 공유.
+- 체험 화면(`IntroTutorPage`)은 `?academy=&code=` 를 읽어 **학원 이름으로 튜터를 열고**, 돌아가기 링크도 그 학원 사이트로 바뀐다.
+
+### 2) 공개 체험 5회 제한 (`src/lib/aiTutor.js` · `AiTutorPanel.jsx`)
+- 비로그인 체험(`variant="guest"` — `#/intro/tutor`, 가맹점 홈페이지 체험)은 **5턴**까지. `localStorage.playon_ai_tutor_guest_trial_v1` 에 누적 저장(브라우저별).
+- 화면 상단에 `🎟 남은 무료 체험: X / 5회` 배지(남은 2회 이하는 주황, 0회는 빨강).
+- 5회를 채우면: 입력창·마이크·`📞 실시간 음성 대화 시작` 잠금 + **🎉 무료 체험 5회가 완료되었습니다!** 카드(`📝 가맹 문의` → `#/contact`, `🏫 학원 찾기` → `#/a/ACE-ENG`).
+- **통화 중** 5회에 도달하면 영어 답변 뒤 `무료 체험 5회를 모두 썼어요…` 한국어 마무리 멘트를 읽고 통화를 끊는다.
+- 제한 없음: 학생 로그인(`#/student/tutor`, `variant="page"`), 실제 로그인 세션(`user.is_real_session`), 원장님 미리보기(`variant="preview"` — `#/academy/games`, `#/academy/ai-tutor` 테스트 패널).
+- 원장님이 자기 브라우저로 공개 체험을 다 써 버렸다면 `#/academy/ai-tutor` 의 **이 브라우저 체험 횟수 초기화** 버튼으로 5회로 되돌린다.
+
+### 3) 이용 이력 — `tutor_usage_logs` (Firestore + localStorage 폴백)
+`src/lib/tutorUsageLog.js`
+- 튜터에서 **사용자 발화 1턴마다** 기록. 같은 사람(이메일 · 학원 · 구분)은 **문서 1개에 `turns_count` 누적**(문서 ID = `source__academy__사람` 규칙) — 새 줄이 계속 쌓이지 않는다.
+- 필드: `user_name`(비로그인 `체험 방문자`) · `user_email`(비로그인 `-`) · `academy_code` · `academy_name`(본사 진입은 `HQ-OPEN`/`본사 공개체험`) · `source_type`(`student`/`academy_guest`/`hq_guest`) · `turns_count` · `day_turns` · `last_topic` · `last_used_at` · `visitor_id`.
+- 실서버가 아니거나 쓰기가 실패하면 이 브라우저에 쌓아 두고 표에 `이 브라우저` 로 표시한다(원장님·본사 화면에서 읽을 때 합쳐서 보여 줌).
+- 원장님 화면 `#/academy/ai-tutor`: 요약(우리 학원 총 대화·오늘 이용자·오늘 대화·누적 이용자) → ON/OFF → 5회 제한 안내(이 브라우저 남은 횟수·초기화) → **우리 학원 이용 기록 표**(이름/이메일/구분/대화/오늘/마지막) → 제한 없는 테스트 패널. 원장님 미리보기 턴은 집계에서 제외.
+- 본사 화면 `#/hq/ai-tutor`: 전체 학원 + 본사 공개 체험 요약(총 대화 턴수, 오늘 이용자, **오늘 대화량 vs Gemini 무료 한도 500회 참고치**, 참여 학원) · **학원별 필터 + 구분 필터 + 이름/이메일 검색** 표.
+- 사이드바 메뉴: 원장님 `게임관리` 아래 **`AI 튜터`**(`#/academy/ai-tutor`), 본사 `게임관리` 아래 **`AI 튜터`**(`#/hq/ai-tutor`).
+
+### 4) 검증
+```bash
+BASE=local node scripts/verify-v13-tutor-front.mjs    # 배치·이동·원장님 OFF (36 checks)
+node scripts/verify-v13-tutor-front.mjs               # 라이브
+
+BASE=local node scripts/verify-v13-tutor-usage.mjs    # 5회 제한·이용 이력·HQ/원장님 표 (41 checks)
+node scripts/verify-v13-tutor-usage.mjs               # 라이브
+```
+- 배치: 본사 홈 히어로 CTA·전면 배너(사진 1024×1536)·소개서 첫 화면 CTA·가맹점 배너 → 클릭 시 `#/intro/tutor` 이동, 원장님 OFF → 배너 숨김/다시 ON → 복귀, 데스크톱 1440·모바일 390 콘솔 에러 0·가로 넘침 0.
+- 5회 제한: 배지 5→0, 5턴 답변, 완료 카드·가맹 문의/학원 찾기, 입력창·통화 버튼 잠금, localStorage `{"used":5}`, 6번째 시도 차단.
+- 이력: 공개 체험 5턴 → HQ 표에 `체험 방문자 · 본사 체험 · 5회`, 가맹점 체험 1턴 → 원장님 표·HQ 학원 필터에 표시.
+- 캡처: `battlelingo/captures/younggo-academy/v13-main-tutor-home.png` · `v13-main-tutor-academy.png` (+ `-banner` · `-mobile` · `v13-main-tutor-intro*` · `v13-tutor-limit-*` · `v13-tutor-academy-console.png` · `v13-tutor-hq-console.png`)
+
+### 5) 남은 일
+- Firestore 규칙이 `signedIn()` 이면 모든 컬렉션 쓰기를 허용한다. 정식 오픈 전 `tutor_usage_logs` 는 **앱(익명 세션)만 쓰기**, 삭제는 본사 관리자만으로 조이는 것을 권장.
+- `day_turns` 는 마지막 이용 날짜 기준이라 자정을 넘긴 뒤 첫 턴에서 1로 리셋된다(일별 시계열이 필요하면 별도 일자 문서로 분리).

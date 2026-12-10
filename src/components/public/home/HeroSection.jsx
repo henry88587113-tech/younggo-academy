@@ -43,6 +43,16 @@ export default function HeroSection() {
                 가맹점 신청
                 <ArrowRight className="w-4 h-4 ml-1.5" />
               </Button>
+              <Button
+                asChild
+                size="lg"
+                className="bg-violet-600 hover:bg-violet-700 shadow-md shadow-violet-200"
+              >
+                <Link to="/intro/tutor" data-testid="hero-tutor-cta">
+                  <span className="mr-1.5 text-base leading-none">👩‍🏫</span>
+                  AI 선생님 대화
+                </Link>
+              </Button>
               <Button asChild size="lg" variant="outline">
                 <Link to="/demo">게임 체험</Link>
               </Button>

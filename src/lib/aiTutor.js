@@ -986,3 +986,68 @@ export function onAiTutorSettingsChange(handler) {
     window.removeEventListener('storage', listener);
   };
 }
+
+/* ───────────────── 5. 공개 체험 5회 제한 (비로그인 체험자) ───────────────── */
+
+const TRIAL_KEY = 'playon_ai_tutor_guest_trial_v1';
+const TRIAL_EVENT = 'playon:ai-tutor-trial';
+
+/** 공개(비로그인) 체험에서 쓸 수 있는 대화 횟수 */
+export const GUEST_TRIAL_LIMIT = 5;
+
+function readTrial() {
+  if (typeof window === 'undefined') return { used: 0 };
+  try {
+    const raw = window.localStorage.getItem(TRIAL_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    const used = Number(parsed && parsed.used);
+    return { used: Number.isFinite(used) && used > 0 ? Math.floor(used) : 0 };
+  } catch (e) {
+    return { used: 0 };
+  }
+}
+
+function writeTrial(next) {
+  if (typeof window === 'undefined') return next;
+  try {
+    window.localStorage.setItem(TRIAL_KEY, JSON.stringify(next));
+  } catch (e) {
+    /* 저장 실패 시에도 화면은 동작 */
+  }
+  window.dispatchEvent(new CustomEvent(TRIAL_EVENT, { detail: next }));
+  return next;
+}
+
+/** 지금까지 쓴 공개 체험 횟수 (브라우저 저장, 최대 GUEST_TRIAL_LIMIT) */
+export function getGuestTrialUsed() {
+  return readTrial().used;
+}
+
+/** 남은 공개 체험 횟수 */
+export function getGuestTrialRemaining() {
+  return Math.max(0, GUEST_TRIAL_LIMIT - getGuestTrialUsed());
+}
+
+/** 체험 1턴 사용 — 사용 후 누적 횟수를 돌려준다 */
+export function addGuestTrialTurn() {
+  const used = Math.min(GUEST_TRIAL_LIMIT, readTrial().used + 1);
+  writeTrial({ used });
+  return used;
+}
+
+/** 체험 횟수 초기화 (검증·시연용) */
+export function resetGuestTrial() {
+  writeTrial({ used: 0 });
+  return 0;
+}
+
+export function onGuestTrialChange(handler) {
+  if (typeof window === 'undefined') return () => {};
+  const listener = () => handler(readTrial());
+  window.addEventListener(TRIAL_EVENT, listener);
+  window.addEventListener('storage', listener);
+  return () => {
+    window.removeEventListener(TRIAL_EVENT, listener);
+    window.removeEventListener('storage', listener);
+  };
+}

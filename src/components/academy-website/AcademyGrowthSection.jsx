@@ -189,7 +189,12 @@ export default function AcademyGrowthSection({ academy, config }) {
               {academyName} · AI 아바타 영어 튜터 체험
             </DialogTitle>
           </DialogHeader>
-          <AiTutorPanel variant="guest" academyName={academyName} primaryColor={brandPrimary} />
+          <AiTutorPanel
+            variant="guest"
+            academyName={academyName}
+            academyCode={academy?.academy_code || ''}
+            primaryColor={brandPrimary}
+          />
         </DialogContent>
       </Dialog>
 

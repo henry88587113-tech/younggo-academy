@@ -11,7 +11,7 @@ import AiTutorPanel from '@/components/tutor/AiTutorPanel';
  * 원장님이 프리미엄 기능을 꺼 두면 안내와 함께 학생 홈으로 돌아가는 길을 보여 준다.
  */
 export default function StudentAiTutor() {
-  const { loading, academy_id, academy_name, primary_color, student_name } = useStudentPlay();
+  const { loading, academy_id, academy_name, academy_code, primary_color, student_name } = useStudentPlay();
   const enabled = useAiTutorSetting(academy_id);
 
   if (loading) {
@@ -51,6 +51,8 @@ export default function StudentAiTutor() {
       <AiTutorPanel
         variant="page"
         academyName={academy_name}
+        academyCode={academy_code || ''}
+        sourceType="student"
         primaryColor={primary_color || '#2563EB'}
         studentName={student_name}
       />

@@ -28,6 +28,7 @@ import HQStudents from '@/pages/hq/HQStudents';
 import HQAnalytics from '@/pages/hq/HQAnalytics';
 import HQGames from '@/pages/hq/HQGames';
 import HQLogs from '@/pages/hq/HQLogs';
+import HQAiTutor from '@/pages/hq/HQAiTutor';
 import HQBillingPlans from '@/pages/hq/HQBillingPlans';
 import PublicLayout from '@/components/public/PublicLayout';
 import HomePage from '@/pages/public/HomePage';
@@ -47,6 +48,7 @@ import AcademyClasses from '@/pages/academy/AcademyClasses';
 import AcademyAssignments from '@/pages/academy/AcademyAssignments';
 import AcademyAttendance from '@/pages/academy/AcademyAttendance';
 import AcademyGames from '@/pages/academy/AcademyGames';
+import AcademyAiTutor from '@/pages/academy/AcademyAiTutor';
 import AcademyWebsite from '@/pages/academy/AcademyWebsite';
 import AcademyWebsitePreview from '@/pages/academy/AcademyWebsitePreview';
 import GamePlay from '@/pages/academy/GamePlay';
@@ -156,6 +158,7 @@ const AuthenticatedApp = () => {
           <Route path="/hq/students" element={<HQStudents />} />
           <Route path="/hq/analytics" element={<HQAnalytics />} />
           <Route path="/hq/games" element={<HQGames />} />
+          <Route path="/hq/ai-tutor" element={<HQAiTutor />} />
           <Route path="/hq/logs" element={<HQLogs />} />
           <Route path="/hq/billing/plans" element={<HQBillingPlans />} />
           <Route path="/hq/csv-import" element={<HQCsvImport />} />
@@ -169,6 +172,7 @@ const AuthenticatedApp = () => {
           <Route path="/academy/assignments" element={<AcademyAssignments />} />
           <Route path="/academy/attendance" element={<AcademyAttendance />} />
           <Route path="/academy/games" element={<AcademyGames />} />
+          <Route path="/academy/ai-tutor" element={<AcademyAiTutor />} />
           <Route path="/academy/website" element={<AcademyWebsite />} />
           <Route path="/academy/website/preview" element={<AcademyWebsitePreview />} />
           <Route path="/academy/games/play/:gameCode" element={<GamePlay />} />

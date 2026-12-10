@@ -10,6 +10,7 @@ import {
   BarChart3,
   CreditCard,
   ScrollText,
+  Sparkles,
   Menu,
   Store,
 } from 'lucide-react';
@@ -25,6 +26,7 @@ const ACTIVE_MENU = [
   { to: '/hq/students', label: '학생관리', icon: Users },
   { to: '/hq/questions', label: '문제관리', icon: BookOpen },
   { to: '/hq/games', label: '게임관리', icon: Gamepad2 },
+  { to: '/hq/ai-tutor', label: 'AI 튜터', icon: Sparkles },
   { to: '/hq/analytics', label: '통계', icon: BarChart3 },
   { to: '/hq/csv-import', label: 'CSV 업로드', icon: Upload },
   { to: '/hq/billing/plans', label: '플랜 관리', icon: CreditCard },

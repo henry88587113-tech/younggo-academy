@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -41,6 +42,10 @@ import {
   buildTutorTurn,
   buildOpening,
   getScenario,
+  GUEST_TRIAL_LIMIT,
+  getGuestTrialUsed,
+  addGuestTrialTurn,
+  onGuestTrialChange,
 } from '@/lib/aiTutor';
 import {
   loadGeminiSettings,
@@ -62,6 +67,8 @@ import {
   ttsSupported,
 } from '@/lib/tutorSpeech';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/lib/AuthContext';
+import { logTutorTurn } from '@/lib/tutorUsageLog';
 
 const AVATAR_MODE_KEY = 'playon_tutor_avatar_mode_v1';
 const CALL_TIP_KEY = 'playon_tutor_call_tip_v1';
@@ -105,9 +112,12 @@ function buildKoreanTip(correction) {
 export default function AiTutorPanel({
   variant = 'page',
   academyName,
+  academyCode = '',
+  sourceType,
   primaryColor = '#2563EB',
   studentName,
 }) {
+  const { user } = useAuth();
   const [scenarioId, setScenarioId] = useState('intro');
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
@@ -131,6 +141,8 @@ export default function AiTutorPanel({
   const [callState, setCallState] = useState('idle'); // idle | speaking | listening | thinking | paused
   const [callHeard, setCallHeard] = useState('');
   const [callTip, setCallTip] = useState(readCallTip);
+  /* ── 공개 체험 5회 제한 (비로그인 체험자) ── */
+  const [trialUsed, setTrialUsed] = useState(() => getGuestTrialUsed());
 
   const energyRef = useRef(0);
   const speechRef = useRef(null);
@@ -150,6 +162,17 @@ export default function AiTutorPanel({
   const voiceSupported = useMemo(() => ttsSupported(), []);
   const geminiReady = !!gemini.connected;
 
+  /* 공개 체험(#/intro/tutor · 가맹점 사이트 체험)은 5회까지. 학생 로그인·원장님 미리보기는 제한 없음 */
+  const isGuest = variant === 'guest';
+  const isPreview = variant === 'preview';
+  const realTutorSession = !!user?.is_real_session;
+  const guestLimited = isGuest && !realTutorSession;
+  const trialRemaining = guestLimited ? Math.max(0, GUEST_TRIAL_LIMIT - trialUsed) : null;
+  const trialOver = guestLimited && trialRemaining <= 0;
+  /* 이용 이력 구분 — 학생 / 가맹점 체험 / 본사 공개 체험 (원장님 미리보기는 집계 제외) */
+  const usageSource = sourceType
+    || (variant === 'page' ? 'student' : academyCode ? 'academy_guest' : 'hq_guest');
+
   const setCallPhase = useCallback((phase) => {
     callStateRef.current = phase;
     setCallState(phase);
@@ -163,6 +186,12 @@ export default function AiTutorPanel({
       /* noop */
     }
   }, [callTip]);
+
+  /* 공개 체험 횟수 — 다른 탭·화면에서 쓴 횟수도 즉시 따라간다 */
+  useEffect(() => {
+    setTrialUsed(getGuestTrialUsed());
+    return onGuestTrialChange(() => setTrialUsed(getGuestTrialUsed()));
+  }, []);
 
   /* ── Gemini 키 불러오기 (Firestore hq_settings/gemini > localStorage) ── */
   useEffect(() => {
@@ -386,6 +415,10 @@ export default function AiTutorPanel({
   const send = useCallback(async (raw, opts = {}) => {
     const text = String(raw ?? input).trim();
     if (!text || busy) return;
+    if (trialOver) {
+      setNotice(`무료 체험 ${GUEST_TRIAL_LIMIT}회를 모두 쓰셨습니다. 가맹 학원 정식 등록 또는 학생 로그인 후 무제한으로 대화할 수 있어요.`);
+      return;
+    }
     stopAllAudio();
     setInput('');
     setNotice('');
@@ -442,6 +475,23 @@ export default function AiTutorPanel({
 
     turnRef.current += 1;
     setLastEngine(engine);
+    /* 공개 체험 횟수 차감 — 이번 턴이 마지막 5회인지 기억해 둔다 */
+    let finishCallForTrial = false;
+    if (guestLimited) {
+      const usedNow = addGuestTrialTurn();
+      setTrialUsed(usedNow);
+      finishCallForTrial = usedNow >= GUEST_TRIAL_LIMIT && callRef.current.active;
+    }
+    /* 이용 이력 — 누가 몇 번 했는지 (Firestore tutor_usage_logs, 실패 시 브라우저 폴백) */
+    if (variant !== 'preview') {
+      logTutorTurn({
+        user,
+        academyName,
+        academyCode,
+        sourceType: usageSource,
+        topic: getScenario(scenarioId)?.title || scenarioId,
+      }).catch(() => {});
+    }
     const tutorMsgId = `t-${Date.now()}`;
     historyRef.current = [...historyRef.current, { role: 'tutor', text: reply.english }];
     setMessages((prev) => [
@@ -466,6 +516,15 @@ export default function AiTutorPanel({
       return;
     }
     speak(reply.english, tutorMsgId, () => {
+      // 5회 체험을 마친 통화 — 영어 답변 뒤 마무리 멘트를 한국어로 전하고 끊는다.
+      if (finishCallForTrial && callRef.current.active) {
+        setCallPhase('speaking');
+        speakTipKo(
+          `무료 체험 ${GUEST_TRIAL_LIMIT}회를 모두 썼어요. 오늘 대화는 여기까지! 학원에 정식 등록하면 제한 없이 계속할 수 있어요.`,
+          () => endCallRef.current?.()
+        );
+        return;
+      }
       // 통화 모드: 영어 답변을 다 읽었으면 (한국어 팁 후) 다시 자동으로 듣는다.
       if (!callRef.current.active) return;
       const resume = () => {
@@ -481,7 +540,7 @@ export default function AiTutorPanel({
       }
     });
     if (inputRef.current) inputRef.current.focus();
-  }, [busy, input, scenarioId, speak, speakTipKo, stopAllAudio, gemini, studentName, setCallPhase]);
+  }, [busy, input, scenarioId, speak, speakTipKo, stopAllAudio, gemini, studentName, setCallPhase, trialOver, guestLimited, variant, user, academyName, academyCode, usageSource]);
   sendRef.current = send;
 
   const toggleListening = useCallback(() => {
@@ -565,8 +624,6 @@ export default function AiTutorPanel({
 
   const scenario = getScenario(scenarioId);
   const cleanTurns = Math.max(0, stats.turns - stats.corrections);
-  const isGuest = variant === 'guest';
-  const isPreview = variant === 'preview';
   const avatarListening = listening || (callActive && callState === 'listening');
 
   const avatarToggle = (
@@ -619,6 +676,26 @@ export default function AiTutorPanel({
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-indigo-50 px-3 py-2 text-[11px] font-medium text-indigo-700">
           <Sparkles className="w-3.5 h-3.5" />
           {isPreview ? '원장님 미리보기 — 학생이 보는 화면과 동일합니다.' : '체험 모드 — 가입 없이 바로 대화할 수 있어요. 기록은 저장되지 않습니다.'}
+          {guestLimited && (
+            <span
+              className={cn(
+                'ml-auto inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset',
+                trialOver
+                  ? 'bg-rose-50 text-rose-700 ring-rose-200'
+                  : trialRemaining <= 2
+                    ? 'bg-amber-50 text-amber-700 ring-amber-200'
+                    : 'bg-white text-indigo-700 ring-indigo-200'
+              )}
+              data-testid="tutor-trial-badge"
+            >
+              🎟 남은 무료 체험: <b>{trialRemaining}</b> / {GUEST_TRIAL_LIMIT}회
+            </span>
+          )}
+          {trialOver && guestLimited && (
+            <span className="w-full text-[11px] font-semibold text-rose-700" data-testid="tutor-trial-over">
+              체험 {GUEST_TRIAL_LIMIT}회를 마쳤습니다. 가맹 학원 정식 등록·학생 로그인 후에는 무제한입니다.
+            </span>
+          )}
         </div>
       )}
 
@@ -660,16 +737,29 @@ export default function AiTutorPanel({
                 <button
                   type="button"
                   onClick={startCall}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-3 py-3 text-[13px] font-bold text-white shadow-sm transition active:scale-[0.99] hover:from-indigo-700 hover:to-violet-700"
+                  disabled={trialOver}
+                  aria-disabled={trialOver}
+                  className={cn(
+                    'flex w-full items-center justify-center gap-2 rounded-xl px-3 py-3 text-[13px] font-bold text-white shadow-sm transition active:scale-[0.99]',
+                    trialOver
+                      ? 'cursor-not-allowed bg-slate-300'
+                      : 'bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700'
+                  )}
                   data-testid="tutor-call-start"
                 >
                   <span className="text-[15px] leading-none">📞</span>
                   실시간 음성 대화 시작
                 </button>
+                {trialOver ? (
+                  <p className="mt-1.5 text-[10px] font-semibold leading-relaxed text-slate-500">
+                    무료 체험 {GUEST_TRIAL_LIMIT}회를 마쳤습니다. 학생 로그인 후에는 제한 없이 대화할 수 있어요.
+                  </p>
+                ) : (
                 <p className="mt-1.5 flex items-start gap-1 text-[10px] leading-relaxed text-indigo-700/80">
                   <Phone className="mt-0.5 h-3 w-3 shrink-0" />
                   버튼 한 번이면 손 안 대고 말로만 대화해요. 선생님이 먼저 인사하고, 말이 끝나면 자동으로 알아듣고 다시 질문합니다.
                 </p>
+                )}
                 {!micSupported && (
                   <p className="mt-1 flex items-center gap-1 text-[10px] font-semibold text-amber-700">
                     <MicOff className="h-3 w-3" /> 이 브라우저는 음성 인식 미지원 — 텍스트로 대화해 주세요
@@ -869,6 +959,34 @@ export default function AiTutorPanel({
                 {engineNotice}
               </p>
             )}
+            {trialOver ? (
+              <div
+                className="rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-indigo-50 p-4 text-center"
+                data-testid="tutor-trial-done"
+              >
+                <p className="text-[15px] font-extrabold text-slate-900">🎉 무료 체험 {GUEST_TRIAL_LIMIT}회가 완료되었습니다!</p>
+                <p className="mt-1.5 text-[12px] leading-relaxed text-slate-600">
+                  가맹 학원 정식 등록 또는 학생 로그인 후 <b className="font-bold text-indigo-700">무제한</b>으로 대화해 보세요.
+                </p>
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                  <Link
+                    to="/contact"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2.5 text-[12.5px] font-bold text-white transition hover:bg-indigo-700"
+                    data-testid="tutor-trial-franchise"
+                  >
+                    📝 가맹 문의
+                  </Link>
+                  <Link
+                    to="/a/ACE-ENG"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[12.5px] font-bold text-slate-700 transition hover:border-indigo-200 hover:text-indigo-600"
+                    data-testid="tutor-trial-academies"
+                  >
+                    🏫 학원 찾기
+                  </Link>
+                </div>
+              </div>
+            ) : (
+            <>
             <div className="flex items-center gap-2">
               <Button
                 type="button"
@@ -912,7 +1030,14 @@ export default function AiTutorPanel({
               <Wand2 className="h-3 w-3" />
               문법·표현을 바로 고쳐 드리고, Ava가 영어로 소리 내어 답합니다.
               {listening && <span className="ml-1 font-semibold text-rose-500">● 녹음 중</span>}
+              {guestLimited && !trialOver && (
+                <span className="ml-1 font-semibold text-indigo-500" data-testid="tutor-trial-note">
+                  · 남은 무료 체험 {trialRemaining}회
+                </span>
+              )}
             </p>
+            </>
+            )}
           </div>
         </div>
       </div>
