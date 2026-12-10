@@ -33,7 +33,7 @@ const STATS = [
   { value: '218', label: '문항', sub: '레벨별 문제 은행' },
   { value: '10종', label: '홈페이지 테마', sub: '로고만 넣으면 완성' },
   { value: '0원', label: '알림 비용', sub: '학부모 알림 건당' },
-  { value: '3D', label: 'AI 아바타 튜터', sub: '영어 말하기 교정' },
+  { value: 'AI', label: '사람 선생님 튜터', sub: '영어 말하기 교정' },
 ];
 
 const PAINS = [
@@ -73,13 +73,13 @@ const PAINS = [
     no: '③',
     key: 'game',
     icon: Gamepad2,
-    title: '8종 게임 218문항 & 3D AI 튜터',
+    title: '8종 게임 218문항 & 사람 선생님 AI 튜터',
     lead: '숙제로는 안 하던 학생이, 게임으로는 스스로 합니다.',
     points: [
       '초·중·고·수능 4개 레벨 × 8종 게임, 실제 문제 218문항을 그대로 씁니다.',
-      '집에서도 3D AI 아바타 튜터와 영어로 말하고 발음·문법을 바로 교정받습니다.',
+      '집에서도 사람 선생님 아바타와 영어로 실시간 대화하고 문법을 한국어로 바로 교정받습니다.',
     ],
-    tags: ['4개 레벨 · 218문항', '3D 아바타 · 음성 대화'],
+    tags: ['4개 레벨 · 218문항', '사람 아바타 · 실시간 대화'],
     iconClass: 'bg-violet-50 text-violet-600 ring-violet-100',
     noClass: 'bg-violet-600',
     bulletClass: 'text-violet-500',
@@ -258,8 +258,8 @@ export default function IntroPage() {
               <SecondaryCta to="/a/ACE-ENG" emoji="🏫">
                 모범 가맹점(에이스 영어학원) 직접 체험
               </SecondaryCta>
-              <SecondaryCta to="/intro/tutor" emoji="🤖">
-                3D AI 아바타 튜터 체험
+              <SecondaryCta to="/intro/tutor" emoji="👩‍🏫">
+                사람 선생님 AI 튜터 체험
               </SecondaryCta>
               <SecondaryCta to="/demo" emoji="🎮">
                 게임 2분 체험하기 (로그인 없이)
@@ -437,7 +437,7 @@ export default function IntroPage() {
                 to="/intro/tutor"
                 className="flex items-center justify-between gap-2 rounded-xl bg-white/10 px-3.5 py-3 text-[13px] font-bold text-white transition hover:bg-white/20"
               >
-                🤖 3D AI 아바타 튜터
+                👩‍🏫 사람 선생님 AI 튜터
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>

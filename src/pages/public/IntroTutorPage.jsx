@@ -5,7 +5,7 @@ import PlayonLogo from '@/components/brand/PlayonLogo';
 import AiTutorPanel from '@/components/tutor/AiTutorPanel';
 
 /**
- * IntroTutorPage — 학원 관계자용 소개서(#/intro)에서 '3D AI 아바타 튜터 체험'으로 들어오는 공개 체험 화면.
+ * IntroTutorPage — 학원 관계자용 소개서(#/intro)에서 '사람 선생님 AI 튜터 체험'으로 들어오는 공개 체험 화면.
  * 로그인 없이 학생 화면과 같은 AiTutorPanel(guest 모드)을 그대로 보여 준다.
  * 학생 개인 화면(/student/tutor)은 로그인·학생 권한이 필요하므로, 소개서에서는 이 공개 체험으로 연결한다.
  */
@@ -32,15 +32,15 @@ export default function IntroTutorPage() {
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-500 ring-1 ring-inset ring-slate-200">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
-            학생 화면과 같은 AI 아바타 튜터
+            학생 화면과 같은 사람 선생님 튜터
           </span>
         </div>
 
         <h1 className="mt-3 text-[22px] font-extrabold tracking-tight sm:text-[26px]">
-          3D AI 아바타 튜터 체험
+          사람 선생님 AI 튜터 체험
         </h1>
         <p className="mt-1.5 text-[13px] leading-relaxed text-slate-500 sm:text-sm">
-          마이크로 말하거나 문장을 입력해 보세요. 아바타가 영어로 답하고, 발음·문법을 바로 교정해 줍니다.
+          마이크로 말하거나 문장을 입력해 보세요. 사람 선생님 아바타가 영어로 실시간 대화를 이어 가고, 문법·표현을 한국어로 바로 짚어 줍니다.
           <br className="hidden sm:block" />
           우리 학원 학생 화면에서는 같은 튜터가 학생 이름과 학원 로고로 열립니다.
         </p>

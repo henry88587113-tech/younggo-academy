@@ -3,7 +3,7 @@
  *
  * 검사
  *  1) 데스크톱 1440×900 / 모바일 390×844 렌더 + 가로 오버플로 0 + 콘솔 에러 0
- *  2) 큰 CTA 4종 실제 클릭 이동 (본사 홈 · 모범 가맹점 · 3D 튜터 · 가맹 신청 창)
+ *  2) 큰 CTA 4종 실제 클릭 이동 (본사 홈 · 모범 가맹점 · 사람 선생님 튜터 · 가맹 신청 창)
  *  3) `/?apply=1` 로 들어와도 가맹 신청 창이 바로 열리는지
  *  4) 카톡 미리보기 OG 태그(제목·이미지 200) 확인
  *  5) 소개서 화면에 DEMO 역할 배지가 뜨지 않는지
@@ -98,9 +98,9 @@ const overflow = (page) =>
   const text = await page.evaluate(() => document.body.innerText);
   check('데스크톱: 소개서 첫 화면 표시 시간', firstPaint < 15000, `${(firstPaint / 1000).toFixed(1)}s`);
   check('데스크톱: 핵심 메시지 노출', text.includes('외우기 싫어하는 학생도') && text.includes('PLAYON'));
-  check('데스크톱: 5대 고충 카드 5개', ['결석·보강 지옥 해결', '학부모 소통 · 이탈 방어', '8종 게임 218문항 & 3D AI 튜터', '우리 학원만의 홈페이지 · 전용 앱', '원장님 AI 비서 & 수강료 정산'].every((t) => text.includes(t)));
+  check('데스크톱: 5대 고충 카드 5개', ['결석·보강 지옥 해결', '학부모 소통 · 이탈 방어', '8종 게임 218문항 & 사람 선생님 AI 튜터', '우리 학원만의 홈페이지 · 전용 앱', '원장님 AI 비서 & 수강료 정산'].every((t) => text.includes(t)));
   check('데스크톱: 실서버 배지', text.includes('Cloud Firestore 실서버 가동 중'));
-  check('데스크톱: CTA 라벨', ['본사 공식 홈페이지 들어가기', '모범 가맹점(에이스 영어학원) 직접 체험', '3D AI 아바타 튜터 체험', '게임 2분 체험하기', '무료 가맹점 신청하기'].every((t) => text.includes(t)));
+  check('데스크톱: CTA 라벨', ['본사 공식 홈페이지 들어가기', '모범 가맹점(에이스 영어학원) 직접 체험', '사람 선생님 AI 튜터 체험', '게임 2분 체험하기', '무료 가맹점 신청하기'].every((t) => text.includes(t)));
   check('데스크톱: DEMO 배지 숨김', !(await page.locator('text=DEMO').first().isVisible().catch(() => false)));
 
   const w = await overflow(page);
@@ -153,14 +153,14 @@ const overflow = (page) =>
   const aceText = await page.evaluate(() => document.body.innerText);
   check('CTA② 모범 가맹점 내용 렌더', aceText.includes('에이스') && aceText.length > 300, `${aceText.length}자`);
 
-  // ③ 3D AI 아바타 튜터
+  // ③ 사람 선생님 AI 튜터
   await page.goto(`${BASE_URL}#/intro`, { waitUntil: 'load' });
   await page.waitForTimeout(1200);
-  await page.locator('a', { hasText: '3D AI 아바타 튜터 체험' }).first().click();
+  await page.locator('a', { hasText: '사람 선생님 AI 튜터 체험' }).first().click();
   await page.waitForTimeout(3500);
-  check('CTA③ 3D 튜터 이동', page.url().includes('#/intro/tutor'), page.url().split('#')[1]);
+  check('CTA③ 사람 선생님 튜터 이동', page.url().includes('#/intro/tutor'), page.url().split('#')[1]);
   const tutorText = await page.evaluate(() => document.body.innerText);
-  check('CTA③ 튜터 화면 렌더', tutorText.includes('3D AI 아바타 튜터'), `${tutorText.length}자`);
+  check('CTA③ 튜터 화면 렌더', tutorText.includes('사람 선생님 AI 튜터'), `${tutorText.length}자`);
   await page.screenshot({ path: path.join(OUT, 'v9-intro-tutor.png') });
 
   // ④ 무료 가맹점 신청 → 신청 창

@@ -407,3 +407,44 @@ node scripts/verify-v6-ai-tutor.mjs              # 라이브 URL
 - 캡처: `battlelingo/captures/younggo-academy/v10-hq-pin.png` · `v10-auto-email-settings.png` · `v10-auto-email-sent.png` · `v10-auto-email-failed.png` · `v10-hq-whitelist.png`
 - 라이브 검증으로 만들어진 테스트 신청/학원(본사 `가맹신청 관리`·`학원관리`에서 확인): `메일검증 영어학원 86808`(`mail-verify-86808`), `메일검증 영어학원 17074`(`mail-verify-17074`) — 검증용이므로 필요 없으면 본사에서 정리하면 됩니다.
 - 라이브 검증 중 EmailJS 실발송은 **Mock(가로채기)** 으로 처리해 실제 수신함으로 나가지 않습니다.
+
+## V11 — 👩‍🏫 사람 선생님 아바타 + 실시간 Gemini 티키타카
+
+튜터의 기본 아바타를 **도형 3D 캐릭터 → 사람 선생님 사진 아바타**로 바꾸고, 대화 엔진을
+**Google Gemini `gemini-3.5-flash-lite`**(무료 키)로 연결했습니다. 키가 없거나 한도를 넘으면
+기존 내장 규칙 엔진(과금 0원)으로 자동 폴백하므로 대화가 끊기지 않습니다.
+
+### 1) 사람 선생님 아바타 (`src/components/tutor/HumanTutorAvatar.jsx`)
+- 사진: `public/tutor-ava-human.png` (1024×1536, 스튜디오 조명·정면 미소·상반신·깔끔한 회색 배경).
+  생성: `images "Photorealistic studio portrait of a friendly, bright female English teacher …" --out younggo-academy/public/tutor-ava-human.png`
+- 기본은 **무조건 사람 선생님**. 아바타 우측 상단 `3D` 버튼으로 기존 도형 3D(`TutorAvatar.jsx`)를 토글로만 켤 수 있고, 선택은 `localStorage`(`playon_tutor_avatar_mode_v1`)에 저장됩니다.
+- 사진이 `object-cover` 로 잘려도 입 위치가 어긋나지 않도록, 표시 영역을 계산해 입·광원 오버레이를 배치합니다(세로가 짧은 화면에서는 입이 이름표 위 54% 지점에 오도록 사진을 위로 당깁니다).
+- 말할 때: 입 주변 그림자가 TTS 음성 에너지(`energyRef`)에 맞춰 열렸다 닫히고(립싱크), 얼굴 뒤 따뜻한 빛 번짐 + 하단 음성 파형(이퀄라이저)이 함께 움직입니다.
+- 대기할 때: 5.6초 주기 미세 숨쉬기. 상태 배지 `듣는 중…` / `생각 중…` / `말하는 중…` / `준비됨` + `LIVE AI` 표시. 듣는 중에는 테두리 펄스. `prefers-reduced-motion` 이면 애니메이션 정지.
+
+### 2) 실시간 Gemini 티키타카 (`src/lib/geminiTutor.js`)
+- 엔드포인트: `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent`
+  - 신규 무료 키에서 `gemini-2.5-flash-lite` 는 **404**(`no longer available to new users`) → 반드시 `gemini-3.5-flash-lite`.
+- 응답은 `responseMimeType: application/json` + `responseSchema` 로 강제:
+  `{ reply_en, reply_ko, praise_ko, correction:{ has_issues, corrected, issues[{from,to,why_ko}], tip_ko }, chips[] }`
+  - `reply_en` = 영어 회화 답변(항상 질문으로 끝내 티키타카 유지), `correction.issues[].why_ko` = 한국어 설명, `corrected` = 자연스러운 문장.
+- 대화 맥락은 최근 10턴을 `user`/`model` 로 넘겨 이어서 대화합니다.
+- **키 보안**: 키는 소스·빌드 번들에 넣지 않습니다(번들 검사: `dist` 전체에서 키 문자열 0건).
+  저장 위치 = Firestore `hq_settings/gemini` + 이 브라우저 `localStorage`. 우선순위는 Firestore > 브라우저.
+  화면에는 항상 마스킹(`AQ.A••••EAqg`)만 보입니다.
+- **설정 UI**: 튜터 화면 좌측 `Gemini API 키 설정` → 모달에서 키 입력 · `연결 테스트` · `저장`.
+  저장 시 브라우저와 Firestore 에 동시에 기록해 다른 기기에서도 같은 키를 씁니다.
+- **폴백**: 키 없음 · 429(하루 500회) · 5xx · 네트워크 오류면 내장 엔진으로 답하고, 그 사실을 한국어 안내로 화면에 띄웁니다. 503·429·500은 0.7s·1.6s 간격으로 최대 3회 재시도합니다.
+- 무료 등급: **하루 500 요청 · 과금 0원**(카드 등록 없음). 한도 초과 시 자동으로 내장 엔진.
+
+### 3) 검증
+```bash
+BASE=local node scripts/verify-v11-human-tutor.mjs   # 로컬 dist
+node scripts/verify-v11-human-tutor.mjs              # 라이브 URL
+```
+- 26 checks: 아바타 사진 로딩(1024×1536) · 상태 배지 · `실시간 Gemini 연결됨` 표시 · 1턴 Gemini 답변(GEMINI 배지) · 한국어 교정 카드 · 영어 질문(티키타카) · 말하는 중 립싱크 · 2턴 이어짐 · 키 설정 모달(마스킹·모델명) · 데스크톱 가로 오버플로 0 · 모바일 390px 오버플로 0 · 콘솔 에러 0 · `#/student/tutor` 비로그인 보호.
+- 캡처: `battlelingo/captures/younggo-academy/v11-human-tutor-desktop.png` · `v11-human-tutor-mobile.png` (+ `v11-human-tutor-avatar.png` · `v11-human-tutor-speaking.png` · `v11-human-tutor-key-modal.png` · `v11-human-tutor-report.json`)
+
+### 4) 남은 일
+- Firestore 규칙이 `signedIn()` 이면 모든 쓰기를 허용하므로, 정식 오픈 전 `hq_settings` 는 **본사 관리자만 쓰기**로 조이고 키 설정을 본사 화면으로 옮기는 것을 권장합니다.
+- 무료 키를 브라우저가 직접 호출하는 구조라 키가 네트워크에 노출됩니다(무료 등급·과금 0원 전제). 유료 키로 바꾸면 서버 프록시로 옮겨야 합니다.

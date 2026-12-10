@@ -135,3 +135,49 @@
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }
 }
+
+/* ── 사람 선생님 아바타: 숨쉬기·말할 때 미세 바운스·음성 파형·듣는 중 링 ── */
+.ava-photo {
+  transform-origin: 50% 78%;
+  animation: ava-breathe 5.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ava-photo--active {
+  animation-name: ava-breathe-active;
+  animation-duration: 3.6s;
+}
+
+.ava-bar {
+  animation: ava-bar 0.72s ease-in-out infinite alternate;
+}
+
+.ava-listen-ring {
+  animation: ava-listen 1.6s ease-in-out infinite;
+}
+
+@keyframes ava-breathe {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-0.9%) scale(1.006); }
+}
+
+@keyframes ava-breathe-active {
+  0%, 100% { transform: translateY(0) scale(1.004); }
+  50% { transform: translateY(-1.6%) scale(1.014); }
+}
+
+@keyframes ava-bar {
+  0% { transform: scaleY(0.45); opacity: 0.7; }
+  100% { transform: scaleY(1.35); opacity: 1; }
+}
+
+@keyframes ava-listen {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ava-photo, .ava-photo--active, .ava-bar, .ava-listen-ring {
+    animation: none;
+  }
+}

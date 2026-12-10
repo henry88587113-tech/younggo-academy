@@ -7,6 +7,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from '@/components/ui/dialog';
 import {
   Mic,
@@ -14,7 +15,6 @@ import {
   Send,
   Volume2,
   Sparkles,
-  Info,
   RotateCcw,
   CheckCircle2,
   AlertCircle,
@@ -22,18 +22,34 @@ import {
   Wand2,
   ShieldCheck,
   MessageSquare,
+  Zap,
+  Boxes,
+  Image as ImageIcon,
+  KeyRound,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  PlugZap,
 } from 'lucide-react';
+import HumanTutorAvatar from '@/components/tutor/HumanTutorAvatar';
 import TutorAvatar from '@/components/tutor/TutorAvatar';
 import {
   TUTOR_SCENARIOS,
-  TUTOR_ENGINE_STATUS,
   correctEnglish,
   buildTutorTurn,
   buildOpening,
-  externalEngineSlot,
-  externalEngineAdapter,
   getScenario,
 } from '@/lib/aiTutor';
+import {
+  loadGeminiSettings,
+  saveGeminiSettings,
+  requestGeminiTutor,
+  testGeminiKey,
+  maskApiKey,
+  GEMINI_MODEL,
+  GEMINI_STUDIO_URL,
+  GEMINI_FREE_QUOTA,
+} from '@/lib/geminiTutor';
 import {
   speakTutor,
   stopTutorSpeech,
@@ -43,11 +59,23 @@ import {
 } from '@/lib/tutorSpeech';
 import { cn } from '@/lib/utils';
 
-const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+const AVATAR_MODE_KEY = 'playon_tutor_avatar_mode_v1';
+
+function readAvatarMode() {
+  try {
+    const value = localStorage.getItem(AVATAR_MODE_KEY);
+    return value === '3d' ? '3d' : 'human';
+  } catch (e) {
+    return 'human';
+  }
+}
 
 /**
  * AiTutorPanel — AI 아바타 영어 튜터 화면 본체.
  *  · 학생 포털(/student/tutor), 학원 공개 사이트 체험, 원장님 미리보기에서 같은 컴포넌트를 쓴다.
+ *  · 기본 아바타는 사람 선생님 사진(HumanTutorAvatar). 도형 3D 캐릭터는 토글로만.
+ *  · 대화 엔진은 Gemini `gemini-3.5-flash-lite` 실시간 티키타카.
+ *    키가 없거나 한도 초과·오류면 내장 규칙 엔진(과금 0원)으로 자동 폴백한다.
  *  · variant: 'page' | 'guest' | 'preview'
  */
 export default function AiTutorPanel({
@@ -65,7 +93,15 @@ export default function AiTutorPanel({
   const [playingId, setPlayingId] = useState(null);
   const [stats, setStats] = useState({ turns: 0, corrections: 0 });
   const [notice, setNotice] = useState('');
+  const [engineNotice, setEngineNotice] = useState('');
+  const [avatarMode, setAvatarMode] = useState(readAvatarMode);
+  const [gemini, setGemini] = useState({ connected: false, api_key: '', model: GEMINI_MODEL, source: 'loading' });
   const [keyOpen, setKeyOpen] = useState(false);
+  const [keyDraft, setKeyDraft] = useState('');
+  const [keyReveal, setKeyReveal] = useState(false);
+  const [keyBusy, setKeyBusy] = useState(false);
+  const [keyResult, setKeyResult] = useState(null);
+  const [lastEngine, setLastEngine] = useState('local');
 
   const energyRef = useRef(0);
   const speechRef = useRef(null);
@@ -73,17 +109,46 @@ export default function AiTutorPanel({
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
   const turnRef = useRef(0);
+  const historyRef = useRef([]);
 
   const micSupported = useMemo(() => recognitionSupported(), []);
   const voiceSupported = useMemo(() => ttsSupported(), []);
+  const geminiReady = !!gemini.connected;
+
+  /* ── Gemini 키 불러오기 (Firestore hq_settings/gemini > localStorage) ── */
+  useEffect(() => {
+    let alive = true;
+    loadGeminiSettings()
+      .then((settings) => {
+        if (!alive) return;
+        setGemini(settings);
+        setKeyDraft('');
+      })
+      .catch(() => {
+        if (alive) setGemini({ connected: false, api_key: '', model: GEMINI_MODEL, source: 'error' });
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(AVATAR_MODE_KEY, avatarMode);
+    } catch (e) {
+      /* noop */
+    }
+  }, [avatarMode]);
 
   const resetScenario = useCallback((id) => {
     const opening = buildOpening(id);
     turnRef.current = 0;
+    historyRef.current = [{ role: 'tutor', text: opening.english }];
     setScenarioId(id);
     setStats({ turns: 0, corrections: 0 });
     setInput('');
     setNotice('');
+    setEngineNotice('');
     setPlayingId(null);
     setMessages([
       {
@@ -146,31 +211,62 @@ export default function AiTutorPanel({
     stopAllAudio();
     setInput('');
     setNotice('');
+    setEngineNotice('');
 
-    const correction = correctEnglish(text);
+    const localCorrection = correctEnglish(text);
     const studentMsgId = `s-${Date.now()}`;
-    setMessages((prev) => [...prev, { id: studentMsgId, role: 'student', text, correction }]);
+    const historySnapshot = historyRef.current.slice(-10);
+    setMessages((prev) => [...prev, { id: studentMsgId, role: 'student', text, correction: localCorrection }]);
+    historyRef.current = [...historyRef.current, { role: 'student', text }];
     setBusy(true);
 
-    // 외부 엔진(Gemini Live 등) 슬롯 — 연결 전에는 ok:false 로 내장 엔진을 쓴다.
-    let reply = buildTutorTurn({
-      scenarioId,
-      turnIndex: turnRef.current,
-      studentText: correction.corrected,
-      correction,
-    });
-    try {
-      const external = await externalEngineAdapter({ scenarioId, text: correction.corrected, correction });
-      if (external && external.ok && external.english) {
-        reply = { ...reply, ...external };
+    // ① 실시간 Gemini — 키가 있을 때만 호출한다.
+    let reply = null;
+    let engine = 'local';
+    if (gemini.connected) {
+      const res = await requestGeminiTutor({
+        apiKey: gemini.api_key,
+        history: historySnapshot,
+        studentText: text,
+        scenarioId,
+        scenario: getScenario(scenarioId),
+        studentName,
+      });
+      if (res.ok) {
+        engine = 'gemini';
+        reply = {
+          english: res.english,
+          korean: res.korean,
+          chips: res.chips,
+          praise: res.praise,
+          correction: { ...res.correction, original: text },
+        };
+        // 학생 말풍선의 교정 카드를 Gemini 교정으로 바꾼다.
+        setMessages((prev) => prev.map((m) => (
+          m.id === studentMsgId
+            ? { ...m, correction: { ...res.correction, original: text } }
+            : m
+        )));
+      } else if (res.message) {
+        setEngineNotice(res.message);
       }
-    } catch (e) {
-      /* 외부 엔진 실패 → 내장 엔진 응답 유지 */
     }
 
-    await sleep(420);
+    // ② 폴백 — 내장 규칙 엔진(외부 호출 0회, 과금 0원)
+    if (!reply) {
+      const local = buildTutorTurn({
+        scenarioId,
+        turnIndex: turnRef.current,
+        studentText: localCorrection.corrected || text,
+        correction: localCorrection,
+      });
+      reply = local;
+    }
+
     turnRef.current += 1;
+    setLastEngine(engine);
     const tutorMsgId = `t-${Date.now()}`;
+    historyRef.current = [...historyRef.current, { role: 'tutor', text: reply.english }];
     setMessages((prev) => [
       ...prev,
       {
@@ -180,17 +276,15 @@ export default function AiTutorPanel({
         korean: reply.korean,
         chips: reply.chips,
         praise: reply.praise,
-        coachTip: reply.coachTip,
+        engine,
       },
     ]);
-    setStats((s) => ({
-      turns: s.turns + 1,
-      corrections: s.corrections + (correction.issues.length > 0 ? 1 : 0),
-    }));
+    const hasIssues = !!reply.correction?.hasIssues || localCorrection.issues.length > 0;
+    setStats((s) => ({ turns: s.turns + 1, corrections: s.corrections + (hasIssues ? 1 : 0) }));
     setBusy(false);
     speak(reply.english, tutorMsgId);
     if (inputRef.current) inputRef.current.focus();
-  }, [busy, input, scenarioId, speak, stopAllAudio]);
+  }, [busy, input, scenarioId, speak, stopAllAudio, gemini, studentName]);
 
   const toggleListening = useCallback(() => {
     if (listening) {
@@ -233,25 +327,82 @@ export default function AiTutorPanel({
     }
   }, [listening, micSupported, stopAllAudio]);
 
+  /* ── 키 설정 ── */
+  const handleTestKey = useCallback(async () => {
+    const key = keyDraft.trim() || gemini.api_key;
+    setKeyBusy(true);
+    setKeyResult(null);
+    const res = await testGeminiKey(key);
+    setKeyResult({ kind: 'test', ...res });
+    setKeyBusy(false);
+  }, [keyDraft, gemini.api_key]);
+
+  const handleSaveKey = useCallback(async () => {
+    const key = keyDraft.trim();
+    if (!key) {
+      setKeyResult({ kind: 'save', ok: false, message: 'API 키를 입력해 주세요.' });
+      return;
+    }
+    setKeyBusy(true);
+    setKeyResult(null);
+    const saved = await saveGeminiSettings({ api_key: key, model: GEMINI_MODEL });
+    if (saved.settings.api_key) {
+      setGemini({
+        connected: true,
+        api_key: saved.settings.api_key,
+        model: saved.settings.model,
+        source: saved.remote_saved ? 'firestore' : 'local',
+      });
+      setKeyDraft('');
+    }
+    setKeyResult({
+      kind: 'save',
+      ok: true,
+      message: saved.remote_saved
+        ? '이 브라우저와 Firestore(hq_settings/gemini)에 저장했어요. 다른 기기에서도 같은 키로 대화합니다.'
+        : `이 브라우저에 저장했어요. Firestore 저장은 실패했습니다${saved.remote_error ? ` — ${saved.remote_error}` : ''}.`,
+    });
+    setKeyBusy(false);
+  }, [keyDraft]);
+
   const scenario = getScenario(scenarioId);
   const cleanTurns = Math.max(0, stats.turns - stats.corrections);
   const isGuest = variant === 'guest';
   const isPreview = variant === 'preview';
 
+  const avatarToggle = (
+    <button
+      type="button"
+      onClick={() => setAvatarMode((m) => (m === 'human' ? '3d' : 'human'))}
+      className="inline-flex items-center gap-1 rounded-full bg-black/35 px-2 py-0.5 text-[10px] font-semibold text-white/80 backdrop-blur-md transition-colors hover:bg-black/50 hover:text-white"
+      title={avatarMode === 'human' ? '도형 3D 캐릭터로 보기' : '사람 선생님으로 보기'}
+      data-testid="tutor-avatar-toggle"
+    >
+      {avatarMode === 'human' ? <Boxes className="h-3 w-3" /> : <ImageIcon className="h-3 w-3" />}
+      {avatarMode === 'human' ? '3D' : '사진'}
+    </button>
+  );
+
   return (
-    <div className="w-full" data-testid="ai-tutor-panel">
+    <div className="w-full" data-testid="ai-tutor-panel" data-tutor-engine={geminiReady ? 'gemini' : 'local'}>
       {/* 상단 머리말 (학생 포털) */}
       {variant === 'page' && (
         <div className="mb-6">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold text-slate-900">🎙️ AI 아바타 영어 튜터</h1>
+            <h1 className="text-2xl font-bold text-slate-900">👩‍🏫 사람 선생님 AI 영어 튜터</h1>
             <Badge className="bg-indigo-100 text-indigo-700 hover:bg-indigo-100">프리미엄</Badge>
-            <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">
-              <ShieldCheck className="mr-1 w-3 h-3" /> 과금 0원
+            <Badge
+              variant="outline"
+              className={cn(
+                'border-emerald-200 bg-emerald-50 text-emerald-700',
+                !geminiReady && 'border-slate-200 bg-slate-50 text-slate-600'
+              )}
+            >
+              <ShieldCheck className="mr-1 w-3 h-3" /> {geminiReady ? '무료 키 · 과금 0원' : '과금 0원'}
             </Badge>
           </div>
           <p className="mt-1 text-sm text-slate-500">
-            {studentName ? `${studentName}님, ` : ''}3D 아바타 <b>Ava</b>와 영어로 대화하고, 틀린 문장은 그 자리에서 교정받으세요.
+            {studentName ? `${studentName}님, ` : ''}원어민 선생님 <b>Ava</b>와 영어로 실시간 대화하고, 틀린 문장은 그 자리에서 교정받으세요.
           </p>
         </div>
       )}
@@ -267,12 +418,27 @@ export default function AiTutorPanel({
       <div className="grid gap-4 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
         {/* ── 왼쪽: 아바타 무대 ── */}
         <div className="space-y-3">
-          <TutorAvatar
-            speaking={speaking}
-            energyRef={energyRef}
-            primaryColor={primaryColor}
-            className={cn('w-full shadow-sm', isGuest ? 'aspect-[5/4] max-h-[260px]' : 'aspect-[4/3] max-h-[380px] sm:aspect-[4/5] sm:max-h-none')}
-          />
+          {avatarMode === 'human' ? (
+            <HumanTutorAvatar
+              speaking={speaking}
+              listening={listening}
+              thinking={busy}
+              energyRef={energyRef}
+              primaryColor={primaryColor}
+              topRight={avatarToggle}
+              className={cn('w-full shadow-sm', isGuest ? 'aspect-[5/4] max-h-[300px]' : 'aspect-[4/3] max-h-[380px] sm:aspect-[4/5] sm:max-h-none')}
+            />
+          ) : (
+            <div className="relative">
+              <TutorAvatar
+                speaking={speaking}
+                energyRef={energyRef}
+                primaryColor={primaryColor}
+                className={cn('w-full shadow-sm', isGuest ? 'aspect-[5/4] max-h-[300px]' : 'aspect-[4/3] max-h-[380px] sm:aspect-[4/5] sm:max-h-none')}
+              />
+              <div className="absolute right-3 top-3">{avatarToggle}</div>
+            </div>
+          )}
 
           {/* 시나리오 선택 */}
           <div className="rounded-2xl border border-slate-200 bg-white p-3">
@@ -300,18 +466,44 @@ export default function AiTutorPanel({
           </div>
 
           {/* 엔진 상태 — 사실대로 표시 */}
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3">
-            <p className="flex items-start gap-1.5 text-[11px] font-semibold leading-relaxed text-emerald-800">
-              <ShieldCheck className="mt-0.5 w-3.5 h-3.5 shrink-0" />
-              {TUTOR_ENGINE_STATUS.badge}
-            </p>
-            <button
-              type="button"
-              onClick={() => setKeyOpen(true)}
-              className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-medium text-emerald-700 underline decoration-emerald-300 underline-offset-2"
+          <div
+            className={cn(
+              'rounded-2xl border p-3',
+              geminiReady ? 'border-emerald-200 bg-emerald-50/70' : 'border-slate-200 bg-slate-50'
+            )}
+            data-testid="tutor-engine-status"
+          >
+            <p
+              className={cn(
+                'flex items-start gap-1.5 text-[11px] font-semibold leading-relaxed',
+                geminiReady ? 'text-emerald-800' : 'text-slate-600'
+              )}
             >
-              <Info className="w-3 h-3" /> 연결 슬롯 자세히
-            </button>
+              {geminiReady ? <Zap className="mt-0.5 w-3.5 h-3.5 shrink-0" /> : <ShieldCheck className="mt-0.5 w-3.5 h-3.5 shrink-0" />}
+              {geminiReady
+                ? `실시간 Gemini 연결됨 · ${gemini.model || GEMINI_MODEL}`
+                : '무료 내장 엔진 동작 중 — Gemini 키를 넣으면 실시간 티키타카'}
+            </p>
+            <p className={cn('mt-1 text-[10px] leading-relaxed', geminiReady ? 'text-emerald-700/80' : 'text-slate-500')}>
+              {geminiReady
+                ? `키 ${maskApiKey(gemini.api_key)} · ${gemini.source === 'firestore' ? 'Firestore 저장값' : '이 브라우저 저장값'} · 무료 한도 하루 ${GEMINI_FREE_QUOTA.requests_per_day}회`
+                : '외부 API 호출 없이 브라우저 안 규칙으로 교정합니다(과금 0원).'}
+            </p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <button
+                type="button"
+                onClick={() => setKeyOpen(true)}
+                className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-700 underline decoration-emerald-300 underline-offset-2"
+                data-testid="tutor-open-key"
+              >
+                <KeyRound className="w-3 h-3" /> Gemini API 키 설정
+              </button>
+              {lastEngine === 'gemini' && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-600">
+                  <PlugZap className="w-3 h-3" /> 최근 답변 Gemini
+                </span>
+              )}
+            </div>
           </div>
 
           <div className="flex flex-wrap gap-1.5 text-[10px] text-slate-400">
@@ -352,8 +544,9 @@ export default function AiTutorPanel({
           <div
             className={cn(
               'space-y-3 overflow-y-auto bg-slate-50/60 px-3 py-4 sm:px-4',
-              isGuest ? 'h-[300px]' : 'h-[380px] lg:h-[470px]'
+              isGuest ? 'h-[320px]' : 'h-[380px] lg:h-[470px]'
             )}
+            data-testid="tutor-thread"
           >
             {messages.map((m) => (
               <ChatMessage
@@ -369,7 +562,7 @@ export default function AiTutorPanel({
             {busy && (
               <div className="flex justify-start">
                 <div className="flex items-center gap-2 rounded-2xl rounded-tl-md border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-500 shadow-sm">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Ava가 문장을 확인하는 중…
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Ava가 생각하는 중…
                 </div>
               </div>
             )}
@@ -382,6 +575,11 @@ export default function AiTutorPanel({
           <div className="shrink-0 px-3 pb-3 pt-2.5 sm:px-4">
             {notice && (
               <p className="mb-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800">{notice}</p>
+            )}
+            {engineNotice && (
+              <p className="mb-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800" data-testid="tutor-engine-notice">
+                {engineNotice}
+              </p>
             )}
             <div className="flex items-center gap-2">
               <Button
@@ -430,35 +628,103 @@ export default function AiTutorPanel({
         </div>
       </div>
 
+      {/* Gemini 키 설정 모달 */}
       <Dialog open={keyOpen} onOpenChange={setKeyOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
-              <Sparkles className="h-4 w-4 text-indigo-500" />
-              외부 실시간 엔진 연결 슬롯
+              <KeyRound className="h-4 w-4 text-indigo-500" />
+              Gemini 실시간 튜터 연결
             </DialogTitle>
+            <DialogDescription className="text-[12px] leading-relaxed">
+              Google AI Studio 무료 키를 넣으면 <b>{GEMINI_MODEL}</b> 로 자유 대화·문법 교정이 실시간으로 이뤄집니다.
+            </DialogDescription>
           </DialogHeader>
+
           <div className="space-y-3 text-sm text-slate-600">
-            <p className="rounded-lg bg-emerald-50 px-3 py-2 text-[12px] font-medium text-emerald-800">
-              지금 이 화면은 <b>내장 규칙 엔진</b>으로 동작합니다. 외부 API 호출이 없어 <b>과금 0원</b>입니다.
+            <p
+              className={cn(
+                'rounded-lg px-3 py-2 text-[12px] font-medium',
+                geminiReady ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-50 text-slate-600'
+              )}
+              data-testid="tutor-key-state"
+            >
+              {geminiReady
+                ? `연결됨 — ${gemini.model || GEMINI_MODEL} · 키 ${maskApiKey(gemini.api_key)} · 저장 위치 ${gemini.source === 'firestore' ? 'Firestore(hq_settings/gemini)' : '이 브라우저'}`
+                : '아직 키가 없습니다. 지금은 내장 규칙 엔진(과금 0원)으로 대화합니다.'}
             </p>
+
             <div>
-              <p className="text-[12px] font-semibold text-slate-700">연결하면 달라지는 것</p>
-              <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
-                Gemini Live 같은 실시간 음성 엔진을 붙이면 자유로운 주제의 긴 대화·억양 피드백까지 가능합니다.
-                대신 대화량에 따라 요금이 발생합니다. 학원 시범 단계에서는 내장 엔진으로 먼저 검증하고,
-                원장님이 켤 때만 외부 엔진을 연결하는 구조를 권합니다.
+              <label className="text-[11px] font-semibold text-slate-700" htmlFor="gemini-key-input">
+                Gemini API 키
+              </label>
+              <div className="mt-1 flex items-center gap-1.5">
+                <Input
+                  id="gemini-key-input"
+                  type={keyReveal ? 'text' : 'password'}
+                  value={keyDraft}
+                  onChange={(e) => { setKeyDraft(e.target.value); setKeyResult(null); }}
+                  placeholder={geminiReady ? maskApiKey(gemini.api_key) : 'AIza… 로 시작하는 키'}
+                  autoComplete="off"
+                  spellCheck={false}
+                  data-testid="tutor-key-input"
+                  className="font-mono text-[12px]"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="h-9 w-9 shrink-0"
+                  onClick={() => setKeyReveal((v) => !v)}
+                  aria-label={keyReveal ? '키 가리기' : '키 글자로 보기'}
+                >
+                  {keyReveal ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </Button>
+              </div>
+              <p className="mt-1 flex flex-wrap items-center gap-1 text-[10px] text-slate-400">
+                무료 키 발급:
+                <a href={GEMINI_STUDIO_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-indigo-600 underline underline-offset-2">
+                  aistudio.google.com/apikey <ExternalLink className="h-2.5 w-2.5" />
+                </a>
               </p>
             </div>
-            <ol className="list-decimal space-y-1 pl-5 text-[12px] text-slate-500">
-              {externalEngineSlot().steps.map((step) => <li key={step}>{step}</li>)}
-            </ol>
-            <p className="rounded-lg bg-slate-50 px-3 py-2 font-mono text-[11px] text-slate-500">
-              adapter 반환값: {externalEngineSlot().returnShape}
-            </p>
-            <p className="text-[11px] text-slate-400">
-              키는 브라우저에 저장하지 않습니다. 서버 프록시가 준비되면 <b>externalEngineAdapter()</b> 한 곳만 바꾸면 됩니다.
-            </p>
+
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleTestKey}
+                disabled={keyBusy}
+                data-testid="tutor-key-test"
+              >
+                {keyBusy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <PlugZap className="mr-1 h-3.5 w-3.5" />}
+                연결 테스트
+              </Button>
+              <Button type="button" size="sm" onClick={handleSaveKey} disabled={keyBusy || !keyDraft.trim()} data-testid="tutor-key-save">
+                저장
+              </Button>
+            </div>
+
+            {keyResult && (
+              <p
+                className={cn(
+                  'rounded-lg px-3 py-2 text-[11px] leading-relaxed',
+                  keyResult.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-700'
+                )}
+                data-testid="tutor-key-result"
+              >
+                {keyResult.ok
+                  ? `${keyResult.kind === 'test' ? '연결 성공' : ''}${keyResult.message || ''}${keyResult.latency_ms ? ` (${keyResult.latency_ms}ms · ${keyResult.model || GEMINI_MODEL})` : ''}`
+                  : keyResult.message}
+              </p>
+            )}
+
+            <ul className="space-y-1 rounded-lg bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-500">
+              <li>· 저장 위치: Firestore <b>hq_settings/gemini</b> + 이 브라우저(localStorage)</li>
+              <li>· 소스 코드·배포 번들에는 키를 넣지 않습니다(GitHub 키 스캔으로 폐기되지 않도록)</li>
+              <li>· 무료 등급 하루 {GEMINI_FREE_QUOTA.requests_per_day}회 · 한도를 넘거나 키가 없으면 내장 엔진으로 자동 폴백</li>
+            </ul>
           </div>
         </DialogContent>
       </Dialog>
@@ -490,9 +756,14 @@ function ChatMessage({ message, playing, onSpeak, onChip, primaryColor }) {
       <div className="max-w-[92%] space-y-1.5">
         <div className="rounded-2xl rounded-tl-md border border-slate-200 bg-white px-3.5 py-2.5 shadow-sm">
           <div className="mb-1 flex items-center gap-1.5">
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-indigo-100 text-[10px] font-bold text-indigo-600">A</span>
-            <span className="text-[10px] font-semibold text-indigo-500">Ava · AI 튜터</span>
+            <span className="flex h-5 w-5 items-center justify-center overflow-hidden rounded-full bg-indigo-100 text-[10px] font-bold text-indigo-600">
+              A
+            </span>
+            <span className="text-[10px] font-semibold text-indigo-500">Ava · 원어민 선생님</span>
             {message.praise && <span className="text-[10px] text-emerald-600">{message.praise}</span>}
+            {message.engine === 'gemini' && (
+              <span className="rounded-full bg-indigo-50 px-1.5 py-0.5 text-[9px] font-bold text-indigo-500">GEMINI</span>
+            )}
           </div>
           <p className="text-[13px] font-medium leading-relaxed text-slate-800">{message.text}</p>
           {message.korean && (
@@ -537,6 +808,7 @@ function CorrectionCard({ correction, onSpeak }) {
     return (
       <div className="flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[10px] font-semibold text-emerald-700">
         <CheckCircle2 className="h-3 w-3" /> 문법 오류 없음 — 자연스러운 문장이에요
+        {corrected && corrected !== correction.original && <span className="font-normal">· {corrected}</span>}
       </div>
     );
   }
@@ -547,6 +819,9 @@ function CorrectionCard({ correction, onSpeak }) {
         <p className="flex items-center gap-1.5 text-[10px] font-bold text-emerald-700">
           <CheckCircle2 className="h-3 w-3" /> 문법 오류 없음
         </p>
+        {corrected && (
+          <p className="text-[11px] font-medium leading-snug text-slate-600">{corrected}</p>
+        )}
         {tips.map((tip) => (
           <p key={tip} className="text-[10px] leading-snug text-slate-500">💡 {tip}</p>
         ))}
@@ -563,14 +838,14 @@ function CorrectionCard({ correction, onSpeak }) {
         <AlertCircle className="h-3 w-3" /> 문법·표현 교정 {issues.length}건
       </div>
 
-      {issues.map((issue) => (
-        <div key={`${issue.from}-${issue.to}`} className="rounded-lg bg-white px-2 py-1.5">
+      {issues.map((issue, index) => (
+        <div key={`${issue.from}-${issue.to}-${index}`} className="rounded-lg bg-white px-2 py-1.5">
           <p className="text-[11px] leading-snug">
             <span className="text-rose-500 line-through decoration-rose-300">{issue.from}</span>
             <span className="mx-1 text-slate-400">→</span>
             <span className="font-semibold text-emerald-700">{issue.to}</span>
           </p>
-          <p className="mt-0.5 text-[10px] leading-snug text-slate-500">{issue.why}</p>
+          {issue.why && <p className="mt-0.5 text-[10px] leading-snug text-slate-500">{issue.why}</p>}
         </div>
       ))}
 
