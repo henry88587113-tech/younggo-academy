@@ -153,6 +153,23 @@ try {
   const headerLogo = await page.locator('header img').first().getAttribute('src').catch(() => '');
   check('공개 사이트 헤더 로고 반영', String(headerLogo).startsWith('data:image/png'));
 
+  // 테마 위에서도 체험 모달이 동작하는지 (히어로 CTA · 게임 카드 레벨)
+  await page.getByRole('button', { name: /레벨 무료 체험/ }).first().click();
+  await page.waitForTimeout(1300);
+  check('히어로 레벨 무료 체험 → 진단 모달', (await page.getByRole('dialog').count()) > 0);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(700);
+  if (await page.locator('#games').count()) {
+    await page.locator('#games').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    await page.locator('#games button', { hasText: '고등' }).first().click();
+    await page.waitForTimeout(1200);
+    check('게임 카드 레벨 클릭 → 진단 모달', (await page.getByRole('dialog').count()) > 0);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(700);
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+
   // 필수 캡처 2 — 럭셔리 테마(로열 골드) + 업로드 로고가 반영된 공개 사이트
   await page.waitForTimeout(2200); // 토스트가 사라진 뒤 촬영
   await page.evaluate(() => window.scrollTo(0, 0));
