@@ -33,6 +33,8 @@ import PublicLayout from '@/components/public/PublicLayout';
 import HomePage from '@/pages/public/HomePage';
 import FeaturesPage from '@/pages/public/FeaturesPage';
 import ContactPage from '@/pages/public/ContactPage';
+import IntroPage from '@/pages/public/IntroPage';
+import IntroTutorPage from '@/pages/public/IntroTutorPage';
 import AcademySitePage from '@/pages/public/AcademySitePage';
 import ParentAbsenceReply from '@/pages/public/ParentAbsenceReply';
 import DemoHome from '@/pages/demo/DemoHome';
@@ -81,6 +83,8 @@ function NavigatorBridge() {
 function DemoSwitcherGate() {
   const location = useLocation();
   if (location.pathname.startsWith('/p/')) return null;
+  // 학원 관계자에게 그대로 보내는 소개서·튜터 체험 화면에는 데모 배지를 띄우지 않는다.
+  if (location.pathname === '/intro' || location.pathname.startsWith('/intro/')) return null;
   return <DemoRoleSwitcher />;
 }
 
@@ -122,6 +126,10 @@ const AuthenticatedApp = () => {
         <Route path="/demo" element={<DemoHome />} />
         <Route path="/contact" element={<ContactPage />} />
       </Route>
+
+      {/* INTRO - 학원 관계자용 원페이지 소개서 (공개, 헤더·푸터 없이 독립 렌더링) */}
+      <Route path="/intro" element={<IntroPage />} />
+      <Route path="/intro/tutor" element={<IntroTutorPage />} />
 
       {/* ACADEMY PUBLIC SITE - 인증 불필요, 독립 렌더링 */}
       <Route path="/a/:academyCode" element={<AcademySitePage />} />

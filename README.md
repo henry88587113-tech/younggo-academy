@@ -8,11 +8,13 @@
 - 스택: React 18 + Vite 6 + Tailwind + shadcn/ui + React Router(HashRouter)
 - 호스팅: GitHub Pages (정적 배포)
 
-## 화면 (45개)
+## 화면 (47개)
 
 | 영역 | 경로 | 설명 |
 | --- | --- | --- |
 | 공개 | `/` `/features` `/demo` `/contact` | B2B 랜딩, 기능 소개, 게임 체험, 도입 문의 |
+| 학원 관계자용 소개서 | `/intro` | **카톡·메일로 바로 보내는 원페이지 브로슈어** (5대 고충 · CTA 4종) |
+| 소개서 3D 튜터 체험 | `/intro/tutor` | 로그인 없이 여는 AI 아바타 영어 튜터(guest 모드) |
 | 학부모 1초 응답 | `/p/absence` | **로그인 없이** 링크만 열어 결석 사유를 버튼 하나로 전송 |
 | 학원 공개 홈페이지 | `/a/:academyCode` | 학원별 템플릿 6종 공개 사이트 |
 | 본사(HQ) | `/hq/dashboard` `franchise-inquiries` `academies` `questions` `students` `analytics` `games` `logs` `billing/plans` `csv-import` | 전체 학원 운영 관리 · 가맹신청 승인 |
@@ -359,3 +361,15 @@ node scripts/verify-v6-ai-tutor.mjs              # 라이브 URL
 - `docs/FIREBASE.md` — 플레이온 전용 Firebase(playon-academy) 실서버 연동 · 보안 규칙 · 무료 한도
 - `docs/CSV_CONTRACT.md` — CSV 문제 업로드 규격
 - `docs/THIRD_PARTY_NOTICES.md` — 오픈소스 라이선스 고지
+
+## V9 — 📄 학원 관계자용 원페이지 소개서 (`#/intro`)
+
+학원 원장님·관계자에게 **카톡/메일로 링크만 보내면 되는** 원페이지 브로슈어입니다. 기존 페이지·기능은 건드리지 않고 화면만 추가했습니다.
+
+- **주소**: `https://henry88587113-tech.github.io/younggo-academy/#/intro`
+- **구성**: 핵심 메시지 → 큰 CTA 4종(본사 홈 · 모범 가맹점 · 3D 튜터 · 무료 가맹 신청) → 숫자 요약 → 원장님 5대 고충 카드 → 도입 3단계 → 마지막 CTA
+- **가맹 신청**: 소개서 안에서 `FranchiseApplyDialog` 가 바로 열린다(페이지 이동 없음). 본사 홈은 `/#/?apply=1` 로 들어와도 같은 창이 열린다.
+- **튜터 체험**: `/student/tutor` 는 로그인·학생 권한이 필요하므로, 소개서에서는 **`/intro/tutor`** 로 연결해 로그인 없이 `AiTutorPanel` guest 모드를 보여 준다.
+- **공유 미리보기**: `index.html` 에 OG/Twitter 태그 + `public/og-playon-intro.png`(1200×630) — 카톡·메일 미리보기 카드가 뜬다. 이미지 재생성은 `python3 scripts/make-og-intro.py`.
+- **검증**: `node scripts/verify-v9-intro.mjs` (라이브) / `BASE=local node scripts/verify-v9-intro.mjs` (로컬 dist) — 1440×900·390×844 렌더, 가로 오버플로 0, 콘솔 에러 0, CTA 5종 클릭 이동, `/?apply=1`, OG 태그·이미지 200, 소개서에서 DEMO 배지 숨김까지 26개 항목.
+- **캡처**: `battlelingo/captures/younggo-academy/v9-intro-desktop.png` · `v9-intro-mobile.png` · `v9-intro-tutor.png` · `v9-intro-apply-dialog.png`
