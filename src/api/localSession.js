@@ -5,6 +5,7 @@
  * 역할 전환은 DemoRoleSwitcher(우하단 데모 배지)에서 한 번의 클릭으로 이루어진다.
  */
 import { getDb } from './demoDb.js';
+import { getRealUser, onRealUserChange } from './sessionBridge.js';
 
 const SESSION_KEY = 'younggo_academy_demo_role_v1';
 
@@ -41,6 +42,9 @@ export const DEMO_ROLES = [
 
 const listeners = new Set();
 let navigateFn = null;
+
+// 실제 Firebase 로그인 사용자가 생기면 데모 역할보다 우선한다.
+onRealUserChange(() => emit());
 
 export function registerNavigator(fn) {
   navigateFn = fn;
@@ -116,11 +120,22 @@ export function setDemoRoleKey(key) {
 }
 
 export function getDemoRole() {
+  if (getRealUser()) return null; // 실제 로그인 중에는 데모 역할 없음
   const key = getDemoRoleKey();
   return listDemoRoles().find((r) => r.key === key) || null;
 }
 
 export function currentUser() {
+  const real = getRealUser();
+  if (real) {
+    return {
+      ...real,
+      full_name: real.full_name || real.email,
+      is_real_session: true,
+      is_demo_role: null,
+      demo_role_label: '실제 로그인',
+    };
+  }
   const role = getDemoRole();
   if (!role) return null;
   const db = getDb();

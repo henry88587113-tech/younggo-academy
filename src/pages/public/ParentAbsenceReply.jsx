@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getAbsenceContext, submitAbsenceReason } from '@/lib/absenceReason';
 import { buildAbsenceReplyLink, ABSENCE_REASON_OPTIONS } from '@/lib/absenceLink';
+import { useLiveRefresh } from '@/lib/useLiveRefresh';
 import { CheckCircle2, Loader2, AlertCircle, Sparkles, Clock3, PencilLine, ShieldCheck } from 'lucide-react';
 
 /**
@@ -58,8 +59,8 @@ export default function ParentAbsenceReply() {
     [code, studentId, date]
   );
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (opts = {}) => {
+    if (!opts.silent) setLoading(true);
     setError(null);
     if (!code || !studentId) {
       setLoading(false);
@@ -71,7 +72,7 @@ export default function ParentAbsenceReply() {
       return;
     }
     const res = await getAbsenceContext({ code, student: studentId, date });
-    setLoading(false);
+    if (!opts.silent) setLoading(false);
     if (res && res.ok) {
       setData(res.data);
       if (res.data.existing) {
@@ -96,6 +97,13 @@ export default function ParentAbsenceReply() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // 배우자·다른 보호자가 먼저 응답했거나 학원에서 상태가 바뀌면 몇 초 안에 반영된다.
+  useLiveRefresh(load, {
+    collections: ['AbsenceReason', 'Academy'],
+    intervalMs: 15000,
+    enabled: Boolean(code && studentId) && !memoDirty && !savingCode,
+  });
 
   const submit = async (reasonCode, memoText) => {
     if (savingCode) return;

@@ -41,6 +41,7 @@ import {
 import FranchiseApprovalDialog from '@/components/hq/FranchiseApprovalDialog';
 import { normalizeAcademyCode, validateAcademyCode } from '@/server/shared/franchiseSite.ts';
 import { copyText, buildPublicUrl } from '@/lib/siteAddress';
+import { useLiveRefresh } from '@/lib/useLiveRefresh';
 
 const FILTERS = [
   { key: 'ALL', label: '전체' },
@@ -82,23 +83,26 @@ export default function FranchiseInquiries() {
   const [domainRequests, setDomainRequests] = useState([]);
   const [domainBusy, setDomainBusy] = useState(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (opts = {}) => {
+    if (!opts.silent) setLoading(true);
     const res = await listFranchiseInquiries({ status: 'ALL' });
     if (res?.success) {
       setRows(res.data.inquiries || []);
       setCounts(res.data.counts || {});
-    } else {
+    } else if (!opts.silent) {
       toast({ variant: 'destructive', title: res?.error_message || '신청 목록을 불러오지 못했습니다.' });
     }
     const domains = await listDomainRequests();
     if (domains?.success) setDomainRequests(domains.data.requests || []);
-    setLoading(false);
+    if (!opts.silent) setLoading(false);
   }, [toast]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  // 학부모·원장님이 다른 기기에서 신청하면 새로고침 없이 몇 초 안에 나타난다.
+  useLiveRefresh(load, { collections: ['FranchiseInquiry', 'AcademySiteConfig'], intervalMs: 8000 });
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();

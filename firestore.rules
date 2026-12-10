@@ -1,0 +1,39 @@
+rules_version = '2';
+
+/**
+ * 플레이온(PLAYON) 전용 Firebase 프로젝트 — Cloud Firestore 보안 규칙
+ * 프로젝트: playon-academy (Spark 무료 플랜 · asia-northeast3)
+ *
+ * 설계 기준
+ *  - 학원 공개 사이트(#/a/{code})와 학부모 1초 응답(#/p/absence)은 로그인 없이 열려야 하므로
+ *    읽기는 공개한다. (학원 이름·랭킹·문제은행 등 공개 정보)
+ *  - 쓰기는 Firebase 세션이 있어야 한다. 앱은 방문 즉시 익명 세션(Anonymous Auth)을 만들고,
+ *    원장·본사는 이메일/비밀번호 또는 Google 로 계정을 연결한다.
+ *  - 배틀링고(battlelingo) 프로젝트와는 무관한 별도 프로젝트다.
+ *
+ * 운영 단계에서 더 조일 때
+ *  - 원장/본사만 쓰게 하려면 User 문서의 role 또는 커스텀 클레임을 확인하는 함수를 추가한다.
+ *    (예: get(/databases/$(database)/documents/User/$(request.auth.uid)).data.role == 'admin')
+ *  - 그 전까지는 "세션 있는 사용자 = 앱을 쓰는 사용자"로 보고 쓰기를 허용한다.
+ */
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // 시드 상태 문서 (첫 가동 시 1회 데이터 주입 여부)
+    match /_meta/{docId} {
+      allow read: if true;
+      allow write: if signedIn();
+    }
+
+    // 플레이온 앱 컬렉션 전체
+    //  User · Academy · AcademyMember · AcademySiteConfig · StudentProfile · Question …
+    match /{collection}/{docId} {
+      allow read: if true;
+      allow write: if signedIn();
+    }
+  }
+}

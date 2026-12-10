@@ -46,10 +46,26 @@ export const ENTITY_NAMES = [
 
 let cache = null;
 let saveTimer = null;
+let externalMirror = null;
+
+/**
+ * Firestore 모드에서 쓸 메모리 미러를 등록한다. (firestoreDb.js 가 호출)
+ * 등록되면 getDb() 는 localStorage 대신 이 미러를 돌려준다.
+ * localSession.js 처럼 동기로 DB를 읽는 코드가 그대로 동작하게 하기 위한 장치다.
+ */
+export function useExternalMirror(db) {
+  externalMirror = db || null;
+}
+
+export function isExternalMirrorActive() {
+  return !!externalMirror;
+}
 
 function nowIso() {
   return new Date().toISOString();
 }
+
+export { nowIso };
 
 export function genId() {
   const hex = '0123456789abcdef';
@@ -74,6 +90,7 @@ function normalizeDb(raw) {
 }
 
 export function getDb() {
+  if (externalMirror) return externalMirror;
   if (cache) return cache;
   try {
     const raw = localStorage.getItem(DB_STORAGE_KEY);
@@ -120,7 +137,7 @@ export function dbStats() {
 
 /* ---------------- query / sort ---------------- */
 
-function matchesQuery(doc, query) {
+export function matchesQuery(doc, query) {
   if (!query) return true;
   for (const key of Object.keys(query)) {
     const expected = query[key];
@@ -158,7 +175,7 @@ function compareValues(a, b) {
   return String(a) < String(b) ? -1 : 1;
 }
 
-function applySort(rows, sort) {
+export function applySort(rows, sort) {
   const sortKey = sort || '-created_date';
   if (!sortKey) return rows;
   const key = typeof sortKey === 'string' ? sortKey : String(sortKey);
@@ -169,7 +186,7 @@ function applySort(rows, sort) {
   return sorted;
 }
 
-function applyLimit(rows, limit) {
+export function applyLimit(rows, limit) {
   if (typeof limit === 'number' && limit > 0) return rows.slice(0, limit);
   return rows;
 }

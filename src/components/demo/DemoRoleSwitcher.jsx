@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronUp, RotateCcw, LogOut, Check, FlaskConical } from 'lucide-react';
+import { ChevronUp, RotateCcw, LogOut, Check, FlaskConical, Cloud } from 'lucide-react';
 import { listDemoRoles, getDemoRoleKey, setDemoRoleKey, logoutAndGo } from '@/api/localSession';
-import { resetDb } from '@/api/demoDb';
+import { base44 } from '@/api/base44Client';
+import { endRealSession } from '@/api/sessionBridge';
 import { withBase } from '@/lib/appPath';
 
 function goTo(home) {
@@ -36,9 +37,12 @@ export default function DemoRoleSwitcher() {
   }, []);
 
   const activeRole = roles.find((r) => r.key === current);
+  const liveMode = base44.__demo.isFirestore();
 
-  const select = (role) => {
+  const select = async (role) => {
     setOpen(false);
+    // 실제 Firebase 계정으로 로그인되어 있으면 먼저 로그아웃하고 데모 역할로 돌아간다.
+    await endRealSession();
     if (role.key === current) {
       goTo(role.home);
       return;
@@ -55,6 +59,10 @@ export default function DemoRoleSwitcher() {
           <div className="px-4 py-3 border-b border-slate-100 bg-slate-50">
             <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-slate-500">
               <FlaskConical className="w-3.5 h-3.5" /> DEMO ROLE
+            </p>
+            <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500">
+              <Cloud className={`w-3 h-3 ${liveMode ? 'text-emerald-500' : 'text-slate-300'}`} />
+              {liveMode ? 'Firestore 실서버 연결됨' : '로컬 저장 모드'}
             </p>
             <p className="mt-0.5 text-[11px] text-slate-500">
               현재: <span className="font-medium text-slate-700">{activeRole ? activeRole.label : '로그아웃'}</span>
@@ -86,9 +94,9 @@ export default function DemoRoleSwitcher() {
           <div className="border-t border-slate-100 py-1">
             <button
               type="button"
-              onClick={() => {
-                resetDb();
+              onClick={async () => {
                 setOpen(false);
+                await base44.__demo.resetDb();
                 goTo('/');
               }}
               className="w-full text-left px-3 py-2 text-[12px] text-slate-600 hover:bg-slate-50 flex items-center gap-2"
@@ -113,8 +121,8 @@ export default function DemoRoleSwitcher() {
         aria-expanded={open}
         title={activeRole ? `데모 역할: ${activeRole.label}` : '데모 역할'}
       >
-        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-        <span className="tracking-wide">DEMO</span>
+        <span className={`w-1.5 h-1.5 rounded-full ${liveMode ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+        <span className="tracking-wide">{liveMode ? 'LIVE DEMO' : 'DEMO'}</span>
         <ChevronUp className={`w-3 h-3 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
     </div>

@@ -45,6 +45,7 @@ import { useCurrentAcademy } from '@/contexts/CurrentAcademyContext';
 import MakeupMissionDialog from '@/components/academy/MakeupMissionDialog';
 import { buildAbsenceReplyLink } from '@/lib/absenceLink';
 import { copyText } from '@/lib/parentReport';
+import { useLiveRefresh } from '@/lib/useLiveRefresh';
 
 const REASON_MIN = 2;
 const REASON_MAX = 500;
@@ -146,10 +147,12 @@ export default function AcademyAttendance() {
     loadClasses();
   }, [loadClasses]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    setScopeTooLarge(false);
+  const load = useCallback(async (opts = {}) => {
+    if (!opts.silent) {
+      setLoading(true);
+      setError(null);
+      setScopeTooLarge(false);
+    }
     const payload = {
       attendance_date: date,
       page,
@@ -157,7 +160,7 @@ export default function AcademyAttendance() {
     };
     if (classId !== 'ALL') payload.class_id = classId;
     const res = await attendance.listDailyAttendance(payload);
-    setLoading(false);
+    if (!opts.silent) setLoading(false);
     if (res && res.ok) {
       setData(res);
     } else {
@@ -175,6 +178,9 @@ export default function AcademyAttendance() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // 학부모가 폰에서 결석 사유를 보내면 원장님 화면에 몇 초 안에 나타난다.
+  useLiveRefresh(load, { collections: ['AbsenceReason', 'AttendanceRecord'], intervalMs: 15000 });
 
   const onDateChange = (v) => {
     setDate(v);

@@ -10,6 +10,7 @@ import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
 import { toast } from "@/components/ui/use-toast";
 import { safeReturnTo } from "@/lib/authReturnTo";
+import { resolveLoginDestination } from "@/lib/authRedirect";
 import { withBase } from '@/lib/appPath';
 
 export default function Register() {
@@ -31,6 +32,19 @@ export default function Register() {
     setLoading(true);
     try {
       await base44.auth.register({ email, password });
+
+      // 실서버(Firebase Auth) 모드에서는 이메일 인증 코드 없이 바로 로그인된다.
+      if (base44.auth.requiresOtp && !base44.auth.requiresOtp()) {
+        const returnTo = safeReturnTo();
+        if (returnTo && returnTo !== "/") {
+          window.location.href = withBase(returnTo);
+          return;
+        }
+        const { destination } = await resolveLoginDestination();
+        window.location.href = withBase(destination || "/");
+        return;
+      }
+
       setShowOtp(true);
     } catch (err) {
       setError(err.message || "Registration failed");

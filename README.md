@@ -330,16 +330,32 @@ node scripts/verify-v6-ai-tutor.mjs              # 라이브 URL
 - 주요 라우트 스모크(콘솔 에러·390px 넘침): `node scripts/smoke-v7.mjs`
 - **데모 한계**: 데이터가 브라우저 `localStorage` 시드이므로, 부모 링크를 **원장님과 같은 브라우저**에서 열면 사유가 바로 보인다. 다른 기기(실제 학부모 폰)에서 열려면 Firebase 등 실제 DB 연결이 필요하다.
 
+## V8 — 🔥 플레이온 전용 Firebase 실서버 연동 (다기기 공유 저장)
+
+데모용 `localStorage` 를 넘어, **플레이온 전용 Firebase 프로젝트(`playon-academy`, Spark 무료)** 의 Cloud Firestore 에
+실제로 저장되도록 연결했습니다. 배틀링고 프로젝트·저장소는 건드리지 않았습니다.
+
+- **Firestore 실DB**: 서울 리전(`asia-northeast3`) · 첫 가동 시 모범 가맹점(ACE-ENG)·218문항·8종 게임·학생/학습기록을 **1회 자동 시드**
+- **Authentication**: 이메일/비밀번호 · Google · 익명(공개 페이지 자동 세션) — 실제 원장/본사 로그인 모드 동작
+- **보안 규칙 배포**: 읽기 공개(학원 공개 사이트·학부모 응답), 쓰기는 Firebase 세션 필요
+- **다기기 공유**: 가맹 신청 → 본사 승인 → 학원 공개 사이트 → 학부모 1초 결석 사유가 **다른 기기·시크릿 창에서도 저장·조회**된다
+- **가까운 실시간**: 본사 `가맹신청 관리`·원장님 `출석관리`·학부모 응답 페이지가 8~15초 간격으로 조용히 새로고침
+- 데모 역할 전환 배지는 `LIVE DEMO` 로 바뀌고, 열면 `Firestore 실서버 연결됨` 이 표시됩니다.
+
+자세한 구조·로그인 모드·무료 한도·규칙은 **`docs/FIREBASE.md`** 참고.
+검증: `node scripts/verify-v8-firebase-live.mjs` (라이브) / `BASE=local node scripts/verify-v8-firebase-live.mjs` (로컬 dist)
+
 ## 남은 연동 과제
 
-1. **Firebase 실시간 DB 연결** — 현재 데이터는 브라우저 localStorage 시드. 다기기/실시간 동기화는 Firebase로 교체 필요.
-2. **8종 게임 엔진** — 자체 `GameRunner` 엔진으로 8종 모두 플레이된다. 배틀링고 실서비스 엔진과 점수·랭킹을 연동하려면 API 연결이 남아 있다. (듣기는 TTS로 동작하며, 원어민 오디오 파일을 넣으면 그대로 재생)
-3. **결제(Stripe/Toss)** — 결제 시크릿이 없어 "설정 누락"으로 안전하게 실패하도록 처리. 실 결제는 서버리스 함수 + 시크릿 설정 후 사용.
-4. **이메일 인증/회원가입** — 데모에서는 비활성. 실제 인증 공급자 연결 필요.
+1. **8종 게임 엔진** — 자체 `GameRunner` 엔진으로 8종 모두 플레이된다. 배틀링고 실서비스 엔진과 점수·랭킹을 연동하려면 API 연결이 남아 있다. (듣기는 TTS로 동작하며, 원어민 오디오 파일을 넣으면 그대로 재생)
+2. **결제(Stripe/Toss)** — 결제 시크릿이 없어 "설정 누락"으로 안전하게 실패하도록 처리. 실 결제는 서버리스 함수 + 시크릿 설정 후 사용.
+3. **보안 규칙 세분화** — 지금은 "세션 있는 사용자 = 쓰기 가능". 원장/본사만 쓰도록 역할(커스텀 클레임) 기준으로 좁히는 작업이 남아 있다.
 
 ## 문서
 
 - `docs/ARCHITECTURE.md` — 도메인/권한/테넌시 구조
 - `docs/ROLE_MATRIX.md` — 역할별 권한 매트릭스
 - `docs/TENANCY_SECURITY.md` — 멀티테넌시 보안 규칙
+- `docs/FIREBASE.md` — 플레이온 전용 Firebase(playon-academy) 실서버 연동 · 보안 규칙 · 무료 한도
 - `docs/CSV_CONTRACT.md` — CSV 문제 업로드 규격
+- `docs/THIRD_PARTY_NOTICES.md` — 오픈소스 라이선스 고지
