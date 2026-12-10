@@ -6,18 +6,43 @@ import { initDataStore } from '@/api/firestoreDb.js';
 
 /**
  * 부팅 순서
- *  1) Firebase(Firestore + 익명 세션) 연결, 필요하면 시드 1회 주입
- *  2) 세션에 필요한 컬렉션(User·Academy·AcademyMember)을 읽어 메모리 미러 구성
- *  3) 그 다음에 React 앱을 그린다 → 첫 화면부터 실서버 데이터가 보인다.
- * 연결에 실패하면 자동으로 localStorage 데모 모드로 내려앉는다.
+ *  1) 첫 화면에 바로 보이는 로딩 표시(스플래시)를 먼저 그린다 (네트워크 지연 대비)
+ *  2) Firebase(Firestore + 익명 세션) 연결, 필요하면 시드 1회 주입
+ *  3) 세션에 필요한 컬렉션(User·Academy·AcademyMember)을 읽어 메모리 미러 구성
+ *  4) 그 다음에 React 앱을 그린다 → 첫 화면부터 실서버 데이터가 보인다.
+ * 연결에 실패하거나 8초를 넘기면 자동으로 localStorage 데모 모드로 내려앉는다.
  */
+const rootEl = document.getElementById('root');
+
+function showSplash() {
+  if (!rootEl) return;
+  rootEl.innerHTML = `
+    <div style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#ffffff;font-family:'Pretendard','Apple SD Gothic Neo',system-ui,sans-serif;">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+        <div style="font-size:26px;font-weight:800;letter-spacing:-0.02em;color:#0f172a;">PLAYON<span style="color:#2563EB;">.</span></div>
+        <div style="font-size:12.5px;color:#64748b;letter-spacing:0.02em;">게임으로 배우는 학원 플랫폼</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;color:#94a3b8;font-size:12px;">
+        <span style="width:14px;height:14px;border:2px solid #cbd5e1;border-top-color:#2563EB;border-radius:50%;display:inline-block;animation:playon-spin 0.8s linear infinite;"></span>
+        실서버에 연결하는 중…
+      </div>
+      <style>@keyframes playon-spin{to{transform:rotate(360deg)}}</style>
+    </div>
+  `;
+}
+
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function boot() {
-  const root = ReactDOM.createRoot(document.getElementById('root'));
+  showSplash();
   try {
-    await initDataStore();
+    await Promise.race([initDataStore(), delay(8000)]);
   } catch (error) {
     console.warn('[PLAYON] 데이터 저장소 초기화 실패 — 로컬 모드로 시작합니다.', error);
   }
+  // 스플래시 DOM 을 지우고 그 위에 앱을 그린다.
+  rootEl.innerHTML = '';
+  const root = ReactDOM.createRoot(rootEl);
   root.render(<App />);
 }
 

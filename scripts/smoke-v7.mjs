@@ -33,7 +33,8 @@ for (const r of routes) {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message.slice(0, 200)}`));
   await page.goto(`${LIVE}#${r.path}`, { waitUntil: 'load', timeout: 90000 });
-  await page.waitForTimeout(2500);
+  // Firestore 첫 연결·조회를 기다린다 (스플래시 → 앱 렌더)
+  await page.waitForTimeout(7000);
   const text = (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ').slice(0, 90);
 
   let overflow = 'none';
