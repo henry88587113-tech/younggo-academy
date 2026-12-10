@@ -11,6 +11,19 @@ import { isLocalFunctionResponse } from '@/server/rt.js';
 
 const modules = import.meta.glob('/src/server/functions/*/entry.ts');
 
+/**
+ * 청크 로딩은 네트워크 순간 오류나 페이지 전환으로 취소될 수 있다.
+ * 한 번만 재시도해서 일시적 실패로 화면이 비지 않게 한다.
+ */
+async function loadFunctionModule(loader) {
+  try {
+    return await loader();
+  } catch (firstError) {
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    return await loader();
+  }
+}
+
 function makeRequest(payload) {
   const bodyText = JSON.stringify(payload === undefined ? {} : payload);
   return {
@@ -45,7 +58,7 @@ export async function invokeLocalFunction(name, payload) {
   }
 
   try {
-    const mod = await loader();
+    const mod = await loadFunctionModule(loader);
     const handler = mod.default;
     if (typeof handler !== 'function') {
       throw new Error(`'${name}' 함수의 default export가 없습니다.`);
