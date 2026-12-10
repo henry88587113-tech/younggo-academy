@@ -178,7 +178,7 @@ export default function IntroPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 antialiased">
+    <div className="min-h-screen bg-white text-slate-900 antialiased break-keep">
       {/* ── 상단 바 ─────────────────────────────────────────── */}
       <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
@@ -239,8 +239,10 @@ export default function IntroPage() {
 
           <p className="mt-5 text-[15px] leading-relaxed text-slate-600 sm:text-base">
             우리 학원 전용 <strong className="font-bold text-slate-900">영어 학습 · 출결 · 수납 올인원 플랫폼, PLAYON</strong>.
-            <br className="hidden sm:block" />
-            쓰던 문제 그대로 학생은 게임으로 배우고, 원장님은 화면 하나로 학원을 운영합니다.
+          </p>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-slate-600 sm:text-base">
+            쓰던 문제 그대로 학생은 게임으로 배우고,
+            <br className="hidden sm:block" /> 원장님은 화면 하나로 학원을 운영합니다.
           </p>
 
           {/* CTA */}

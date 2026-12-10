@@ -11,7 +11,7 @@ import AiTutorPanel from '@/components/tutor/AiTutorPanel';
  */
 export default function IntroTutorPage() {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 antialiased">
+    <div className="min-h-screen bg-slate-50 text-slate-900 antialiased break-keep">
       <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
           <Link to="/intro" className="inline-flex items-center gap-2 text-[13px] font-bold text-slate-700 hover:text-indigo-600">
