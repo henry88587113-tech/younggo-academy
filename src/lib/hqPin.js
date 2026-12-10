@@ -14,6 +14,12 @@ const HQ_PIN_SHA256 = 'c5a8342a0d74f2761e15d3498931aa4b54430b5efbdb3fce4ad257015
 
 export const HQ_PIN_LENGTH = 8;
 
+/**
+ * 결제 테스트실(본사 비공개) 잠금 해제 표시 — 이 탭에서 접속 번호를 이미 확인했다는 뜻.
+ * HQ 접속 번호로 본사에 들어온 경우에는 테스트실에서 번호를 두 번 묻지 않는다.
+ */
+export const PAYMENT_LAB_UNLOCK_KEY = 'playon.payment-lab.unlocked.v1';
+
 function toHex(buffer) {
   return Array.from(new Uint8Array(buffer))
     .map((b) => b.toString(16).padStart(2, '0'))
@@ -120,5 +126,10 @@ export async function unlockHqWithPin(pin) {
     }
   }
   setDemoRoleKey('hq');
+  try {
+    sessionStorage.setItem(PAYMENT_LAB_UNLOCK_KEY, '1');
+  } catch (e) {
+    /* 저장소를 못 쓰면 테스트실에서 번호를 한 번 더 묻는다 */
+  }
   return { ok: true, message: '본사 관리자로 접속했습니다.' };
 }

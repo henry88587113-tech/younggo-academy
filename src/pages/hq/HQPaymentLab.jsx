@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { auth_checkHQAccess } from '@/lib/hqAccess';
-import { verifyHqPin, normalizeHqPin, HQ_PIN_LENGTH } from '@/lib/hqPin';
+import { verifyHqPin, normalizeHqPin, HQ_PIN_LENGTH, PAYMENT_LAB_UNLOCK_KEY } from '@/lib/hqPin';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/use-toast';
@@ -61,7 +61,7 @@ import {
  *  - 라이브 키 없음 · 실결제 승인 없음 · 카드 정보 저장 없음.
  */
 
-const UNLOCK_STORAGE_KEY = 'playon.payment-lab.unlocked.v1';
+const UNLOCK_STORAGE_KEY = PAYMENT_LAB_UNLOCK_KEY;
 
 const TONE = {
   passed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
