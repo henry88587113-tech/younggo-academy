@@ -664,7 +664,7 @@ export default function AiTutorPanel({
                   type={keyReveal ? 'text' : 'password'}
                   value={keyDraft}
                   onChange={(e) => { setKeyDraft(e.target.value); setKeyResult(null); }}
-                  placeholder={geminiReady ? maskApiKey(gemini.api_key) : 'AIza… 로 시작하는 키'}
+                  placeholder={geminiReady ? '새 키로 바꿀 때만 입력 (지금 키는 위에 표시)' : 'AIza… 로 시작하는 키'}
                   autoComplete="off"
                   spellCheck={false}
                   data-testid="tutor-key-input"
