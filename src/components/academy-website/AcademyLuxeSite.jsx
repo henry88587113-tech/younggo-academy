@@ -23,6 +23,7 @@ import { getAcademyTheme, normalizeTemplateId, FONT_STACK } from '@/lib/academyT
 import { launchTrial } from '@/lib/trialLauncher';
 import { academySite_getPublicRanking } from '@/lib/academySite';
 import { GAME_META } from '@/lib/gameMeta';
+import { LEVEL_TAGS } from '@/data/questionBank/levels.js';
 import AcademyGrowthSection from './AcademyGrowthSection';
 import AcademyTutorSection from './AcademyTutorSection';
 import useAiTutorSetting from '@/hooks/useAiTutorSetting';
@@ -335,7 +336,7 @@ function Hero({ th, academy, config }) {
             ) : null}
             <div className="mt-7"><HeroCtas th={th} config={config} compact /></div>
             <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[11px] tracking-[0.14em]" style={{ color: t.heroMuted }}>
-              <span>8 GAMES</span><span>4 LEVELS</span><span>REAL-TIME RANKING</span><span>ZERO SETUP</span>
+              <span>8 GAMES</span><span>6 COURSES</span><span>REAL-TIME RANKING</span><span>ZERO SETUP</span>
             </div>
           </div>
           <div className="relative">
@@ -649,14 +650,12 @@ function Programs({ th, config }) {
   );
 }
 
-const LEVELS = ['초등', '중등', '고등', '수능'];
-
 function Games({ th, config, enabledGames }) {
   const { t } = th;
   if (!config.show_games || !enabledGames?.length) return null;
   return (
     <section id="games" className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
-      <SectionHeading th={th} icon={Gamepad2} label="PLAYON LEARNING" title="게임으로 배우는 영어" desc="초등 파닉스부터 수능 독해까지, 8종 게임을 학년에 맞춰 바로 체험해 보세요." />
+      <SectionHeading th={th} icon={Gamepad2} label="PLAYON LEARNING" title="게임으로 배우는 영어" desc="초등 파닉스부터 수능 독해, 초등 교재용·수능시험 교재용까지 8종 게임을 바로 체험해 보세요." />
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {enabledGames.map((g) => {
           const meta = GAME_META[g.game_code] || {};
@@ -673,7 +672,7 @@ function Games({ th, config, enabledGames }) {
                 {meta.description || '게임으로 익히는 영어 학습'}
               </p>
               <div className="mt-3 flex flex-wrap gap-1">
-                {LEVELS.slice(0, 4).map((lv) => (
+                {LEVEL_TAGS.map((lv) => (
                   <button
                     key={lv}
                     type="button"
@@ -690,7 +689,7 @@ function Games({ th, config, enabledGames }) {
         })}
       </div>
       <p className="mt-5 text-center text-xs" style={{ color: t.muted }}>
-        레벨을 누르면 가입 없이 실제 문제 3개로 바로 체험할 수 있습니다.
+        레벨·교재를 누르면 가입 없이 실제 문제 3개로 바로 체험할 수 있습니다.
       </p>
     </section>
   );
@@ -733,7 +732,7 @@ function Ranking({ th, academy, config }) {
       <div className="mx-auto w-full max-w-4xl px-5 py-16 sm:px-8 sm:py-20">
         <SectionHeading th={th} icon={Trophy} label="RANKING" title="학원 자체 실시간 TOP 5" desc="우리 학원 학생들의 게임 학습 점수입니다. 매일 업데이트됩니다." />
         <div className="mt-8 flex items-center justify-center gap-2">
-          {['전체', ...LEVELS.slice(0, 3)].map((x) => (
+          {['전체', '초등', '중등', '고등'].map((x) => (
             <button
               key={x}
               type="button"

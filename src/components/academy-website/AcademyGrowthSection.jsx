@@ -140,7 +140,7 @@ export default function AcademyGrowthSection({ academy, config }) {
                   </Badge>
                 </div>
                 <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                  초등·중등·고등·수능 × 8종 게임에서 골라 실제 문제 3개를 풀어 보세요.
+                  초등·중등·고등·수능 + 초등 교재용·수능시험 교재용 × 8종 게임에서 골라 실제 문제 3개를 풀어 보세요.
                 </p>
                 <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold" style={primaryText}>
                   체험 시작하기 <ArrowRight className="w-3.5 h-3.5" />
