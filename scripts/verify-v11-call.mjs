@@ -277,9 +277,10 @@ async function waitForCallState(page, wanted, timeout = 30000) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message.slice(0, 200)));
   await page.goto(`${BASE_URL}#/intro/tutor`, { waitUntil: 'load', timeout: 90000 });
-  await page.waitForTimeout(3000);
+  await page.locator('[data-testid="tutor-call-start"]').waitFor({ timeout: 30000 }).catch(() => {});
+  await page.waitForTimeout(1200);
   const text = await page.evaluate(() => document.body.innerText);
-  check('STT 미지원: 안내 문구 표시', /음성 인식 미지원|음성 인식을 지원하지 않아요/.test(text));
+  check('STT 미지원: 안내 문구 표시', /음성 인식 미지원|음성 인식을 지원하지 않아요/.test(text), text.replace(/\n/g, ' ').slice(0, 80));
   await page.locator('[data-testid="tutor-call-start"]').click().catch(() => {});
   await page.waitForTimeout(600);
   const after = await page.evaluate(() => document.body.innerText);

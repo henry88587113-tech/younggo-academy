@@ -168,13 +168,17 @@ const networkLog = [];
   await page.waitForTimeout(1200);
   await input.fill('Yes I like play soccer with my friends at the park.');
   const geminiBefore = (await page.locator('[data-testid="tutor-thread"]').first().innerText()).split('GEMINI').length - 1;
+  const bubblesBefore = await page.locator('[data-testid="tutor-thread"] p.text-\\[13px\\]').count();
   await page.locator('[data-testid="tutor-send"]').first().click();
+  // Google 쪽 503 이 겹치면 내장 엔진으로 폴백할 수 있으므로, 새 답변이 도착했는지로 확인하고
+  // 어느 엔진이 답했는지는 따로 기록한다.
   const secondArrived = await page.waitForFunction(
-    (n) => ((document.querySelector('[data-testid="tutor-thread"]')?.innerText || '').split('GEMINI').length - 1) > n,
-    geminiBefore,
+    (n) => document.querySelectorAll('[data-testid="tutor-thread"] p.text-\\[13px\\]').length > n,
+    bubblesBefore,
     { timeout: 90000 }
   ).then(() => true).catch(() => false);
-  check('데스크톱: 2턴 티키타카 이어짐', secondArrived);
+  const geminiAfter = (await page.locator('[data-testid="tutor-thread"]').first().innerText()).split('GEMINI').length - 1;
+  check('데스크톱: 2턴 티키타카 이어짐', secondArrived, geminiAfter > geminiBefore ? '2턴도 Gemini' : '2턴은 내장 엔진 폴백(Google 과부하)');
   const bubbles2 = await page.locator('[data-testid="tutor-thread"] p.text-\\[13px\\]').allInnerTexts().catch(() => []);
   replyTwo = bubbles2[bubbles2.length - 1] || '';
   check('데스크톱: 2턴 답변이 1턴과 다름', !!replyTwo && replyTwo !== replyOne, replyTwo.slice(0, 120));

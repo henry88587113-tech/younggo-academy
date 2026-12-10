@@ -318,18 +318,23 @@ export async function requestGeminiTutor({
   });
 
   // Google 쪽 일시 과부하(503)·게이트웨이 오류는 잠깐 뒤 다시 시도한다.
+  // 응답이 12초 넘게 안 오면 끊고 다시 시도한다(통화 모드에서 긴 침묵 방지).
   const retryDelays = [400, 1100, 2400];
+  const ATTEMPT_TIMEOUT_MS = 12000;
   let response = null;
   let body = null;
   let networkError = false;
   for (let attempt = 0; attempt <= retryDelays.length; attempt += 1) {
     networkError = false;
     body = null;
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), ATTEMPT_TIMEOUT_MS) : null;
     try {
       response = await fetch(GEMINI_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: payload,
+        signal: controller ? controller.signal : undefined,
       });
       try {
         body = await response.json();
@@ -339,6 +344,8 @@ export async function requestGeminiTutor({
     } catch (e) {
       networkError = true;
       response = null;
+    } finally {
+      if (timer) clearTimeout(timer);
     }
     const transient = networkError || [429, 500, 502, 503, 504].includes(response?.status);
     if (!transient || attempt === retryDelays.length) break;
