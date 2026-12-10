@@ -479,91 +479,89 @@ function TutorAvatarSvg({ speaking, primaryColor, className }) {
       data-testid="tutor-avatar-svg"
       role="img"
       aria-label="AI 영어 튜터 아바타"
-      preserveAspectRatio="xMidYMax meet"
+      preserveAspectRatio="xMidYMid meet"
     >
       <defs>
-        <radialGradient id="tg-bg" cx="50%" cy="35%" r="70%">
-          <stop offset="0%" stopColor="#2b3d6b" />
-          <stop offset="60%" stopColor="#17223c" />
-          <stop offset="100%" stopColor="#0c1322" />
-        </radialGradient>
-        <radialGradient id="tg-glow" cx="50%" cy="42%" r="50%">
-          <stop offset="0%" stopColor={primaryColor} stopOpacity="0.5" />
+        <radialGradient id="tg-glow" cx="50%" cy="40%" r="55%">
+          <stop offset="0%" stopColor={primaryColor} stopOpacity="0.45" />
           <stop offset="100%" stopColor={primaryColor} stopOpacity="0" />
         </radialGradient>
         <linearGradient id="tg-shirt" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#26365c" />
-          <stop offset="100%" stopColor="#16203a" />
+          <stop offset="0%" stopColor="#3a4d7d" />
+          <stop offset="100%" stopColor="#243358" />
         </linearGradient>
         <linearGradient id="tg-skin" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#fbd2b4" />
+          <stop offset="0%" stopColor="#f9cbaa" />
           <stop offset="100%" stopColor="#eeb391" />
         </linearGradient>
         <linearGradient id="tg-hair" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#3a2a26" />
+          <stop offset="0%" stopColor="#3b2b27" />
           <stop offset="100%" stopColor="#1d1513" />
         </linearGradient>
       </defs>
 
-      <rect width="400" height="500" fill="url(#tg-bg)" />
-      <ellipse cx="200" cy="210" rx="190" ry="180" fill="url(#tg-glow)" />
+      <ellipse cx="200" cy="215" rx="180" ry="185" fill="url(#tg-glow)" />
 
       <g className="tutor-head">
-        {/* 몸 */}
-        <path d="M104 500 C104 402 148 356 200 356 C252 356 296 402 296 500 Z" fill="url(#tg-shirt)" />
-        <rect x="176" y="318" width="48" height="58" rx="20" fill="url(#tg-skin)" />
-        <ellipse cx="200" cy="362" rx="34" ry="12" fill="#eef2ff" opacity="0.9" />
-        <circle cx="252" cy="430" r="15" fill="#6ee7b7" />
-        <circle cx="252" cy="430" r="18" fill="none" stroke="#c9a24d" strokeWidth="3" />
+        {/* 뒤 머리카락 */}
+        <ellipse cx="200" cy="192" rx="118" ry="126" fill="url(#tg-hair)" />
 
-        {/* 머리 */}
-        <ellipse cx="88" cy="212" rx="16" ry="24" fill="#eeb391" />
-        <ellipse cx="312" cy="212" rx="16" ry="24" fill="#eeb391" />
-        <ellipse cx="200" cy="210" rx="108" ry="116" fill="url(#tg-skin)" />
+        {/* 귀 */}
+        <ellipse cx="92" cy="228" rx="15" ry="23" fill="#eeb391" />
+        <ellipse cx="308" cy="228" rx="15" ry="23" fill="#eeb391" />
 
-        {/* 머리카락 */}
+        {/* 얼굴 */}
+        <ellipse cx="200" cy="214" rx="102" ry="112" fill="url(#tg-skin)" />
+
+        {/* 앞머리 */}
         <path
-          d="M92 196 C92 96 300 88 310 206 C310 170 296 140 268 128 C240 116 172 118 140 134 C112 148 96 172 92 196 Z"
+          d="M100 196 C106 138 146 112 200 112 C254 112 294 138 300 196 C288 166 264 150 232 148 C214 168 186 170 166 156 C140 164 116 176 100 196 Z"
           fill="url(#tg-hair)"
         />
-        <path d="M118 132 C150 108 250 104 288 140 C266 126 232 120 200 122 C168 124 140 128 118 132 Z" fill="#4a3733" opacity="0.7" />
-        <path d="M96 190 C86 226 90 268 100 292 C84 268 80 224 96 190 Z" fill="url(#tg-hair)" />
+        <path d="M120 140 C150 118 250 116 282 146 C258 130 224 124 200 126 C172 128 144 132 120 140 Z" fill="#4a3733" opacity="0.55" />
 
         {/* 눈썹 */}
-        <path d="M142 178 Q164 168 186 176" stroke="#2a1f1c" strokeWidth="7" strokeLinecap="round" fill="none" />
-        <path d="M214 176 Q236 168 258 178" stroke="#2a1f1c" strokeWidth="7" strokeLinecap="round" fill="none" />
+        <path d="M136 184 Q160 173 184 181" stroke="#2a1f1c" strokeWidth="7" strokeLinecap="round" fill="none" />
+        <path d="M216 181 Q240 173 264 184" stroke="#2a1f1c" strokeWidth="7" strokeLinecap="round" fill="none" />
 
         {/* 눈 */}
         <g className="tutor-eyes">
-          <ellipse cx="164" cy="205" rx="22" ry="24" fill="#ffffff" />
-          <ellipse cx="236" cy="205" rx="22" ry="24" fill="#ffffff" />
-          <circle cx="166" cy="207" r="11" fill="#2c3448" />
-          <circle cx="234" cy="207" r="11" fill="#2c3448" />
-          <circle cx="170" cy="202" r="4" fill="#ffffff" />
-          <circle cx="238" cy="202" r="4" fill="#ffffff" />
+          <ellipse cx="162" cy="214" rx="22" ry="24" fill="#ffffff" />
+          <ellipse cx="238" cy="214" rx="22" ry="24" fill="#ffffff" />
+          <circle cx="164" cy="216" r="11" fill="#2b3245" />
+          <circle cx="236" cy="216" r="11" fill="#2b3245" />
+          <circle cx="168" cy="211" r="4" fill="#ffffff" />
+          <circle cx="240" cy="211" r="4" fill="#ffffff" />
         </g>
 
         {/* 안경 */}
-        <circle cx="164" cy="204" r="34" fill="none" stroke="#c9a24d" strokeWidth="4" />
-        <circle cx="236" cy="204" r="34" fill="none" stroke="#c9a24d" strokeWidth="4" />
-        <line x1="198" y1="202" x2="202" y2="202" stroke="#c9a24d" strokeWidth="4" />
-        <line x1="130" y1="200" x2="112" y2="196" stroke="#c9a24d" strokeWidth="4" />
-        <line x1="270" y1="200" x2="288" y2="196" stroke="#c9a24d" strokeWidth="4" />
+        <circle cx="162" cy="212" r="35" fill="none" stroke="#c9a24d" strokeWidth="4" />
+        <circle cx="238" cy="212" r="35" fill="none" stroke="#c9a24d" strokeWidth="4" />
+        <line x1="197" y1="210" x2="203" y2="210" stroke="#c9a24d" strokeWidth="4" />
+        <line x1="127" y1="208" x2="106" y2="204" stroke="#c9a24d" strokeWidth="4" />
+        <line x1="273" y1="208" x2="294" y2="204" stroke="#c9a24d" strokeWidth="4" />
 
         {/* 볼 */}
-        <ellipse cx="130" cy="248" rx="20" ry="11" fill="#f08c8c" opacity="0.3" />
-        <ellipse cx="270" cy="248" rx="20" ry="11" fill="#f08c8c" opacity="0.3" />
+        <ellipse cx="128" cy="254" rx="19" ry="11" fill="#ef8b8b" opacity="0.28" />
+        <ellipse cx="272" cy="254" rx="19" ry="11" fill="#ef8b8b" opacity="0.28" />
 
         {/* 코 */}
-        <path d="M200 226 Q208 244 198 248" stroke="#d99a78" strokeWidth="5" strokeLinecap="round" fill="none" />
+        <path d="M200 232 Q208 248 197 251" stroke="#d99a78" strokeWidth="5" strokeLinecap="round" fill="none" />
 
-        {/* 입 — 말할 때 벌어짐 */}
-        <ellipse className="tutor-mouth" cx="200" cy="272" rx="20" ry="8" fill="#b44f5b" />
+        {/* 입 */}
+        <ellipse className="tutor-mouth" cx="200" cy="276" rx="20" ry="8" fill="#b44f5b" />
 
         {/* 이어피스 */}
-        <circle cx="96" cy="236" r="7" fill="#6ee7b7" />
-        <path d="M96 236 Q86 262 120 268" stroke="#c9a24d" strokeWidth="4" fill="none" />
+        <circle cx="96" cy="246" r="7" fill="#6ee7b7" />
+        <path d="M96 246 Q86 272 122 278" stroke="#c9a24d" strokeWidth="4" fill="none" />
       </g>
+
+      {/* 몸 */}
+      <path d="M92 500 C92 402 142 352 200 352 C258 352 308 402 308 500 Z" fill="url(#tg-shirt)" />
+      <path d="M180 300 L220 300 L216 352 L184 352 Z" fill="#e6ab89" />
+      <ellipse cx="200" cy="356" rx="32" ry="11" fill="#eef2ff" />
+      <circle cx="248" cy="432" r="14" fill="#6ee7b7" />
+      <circle cx="248" cy="432" r="17" fill="none" stroke="#c9a24d" strokeWidth="3" />
     </svg>
   );
 }

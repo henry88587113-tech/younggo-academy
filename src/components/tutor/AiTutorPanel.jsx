@@ -271,7 +271,7 @@ export default function AiTutorPanel({
             speaking={speaking}
             energyRef={energyRef}
             primaryColor={primaryColor}
-            className={cn('w-full shadow-sm', isGuest ? 'aspect-[5/4] max-h-[260px]' : 'aspect-[4/5]')}
+            className={cn('w-full shadow-sm', isGuest ? 'aspect-[5/4] max-h-[260px]' : 'aspect-[4/3] max-h-[380px] sm:aspect-[4/5] sm:max-h-none')}
           />
 
           {/* 시나리오 선택 */}

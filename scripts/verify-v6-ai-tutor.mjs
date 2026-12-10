@@ -102,6 +102,34 @@ check('아바타 렌더링(3D 또는 SVG 폴백)', avatar.mode === '3d' ? avatar
 
 await page.screenshot({ path: `${OUT}/v6-ai-tutor.png`, fullPage: false });
 
+/* 2-2) 3D 청크를 막았을 때 SVG 폴백 + 콘솔 에러 0 */
+const fbCtx = await browser.newContext({ viewport: { width: 1200, height: 900 }, locale: 'ko-KR' });
+await fbCtx.addInitScript(() => {
+  try { localStorage.setItem('younggo_academy_demo_role_v1', 'student'); } catch (e) { /* noop */ }
+});
+const fb = await fbCtx.newPage();
+const fbErrors = [];
+fb.on('console', (m) => { if (m.type() === 'error') fbErrors.push(m.text().slice(0, 200)); });
+fb.on('pageerror', (e) => fbErrors.push(`pageerror: ${e.message.slice(0, 200)}`));
+await fb.route('**/three.module-*.js', (route) => route.abort());
+await fb.goto(`${BASE_URL}#/student/tutor`, { waitUntil: 'load', timeout: 120000 });
+await fb.waitForSelector('[data-avatar-mode="svg"]', { timeout: 60000 }).catch(() => {});
+await fb.waitForTimeout(1500);
+const fbState = await fb.evaluate(() => {
+  const host = document.querySelector('[data-avatar-mode]');
+  return {
+    mode: host?.getAttribute('data-avatar-mode') || 'none',
+    svg: !!document.querySelector('[data-testid="tutor-avatar-svg"]'),
+    panel: !!document.querySelector('[data-testid="ai-tutor-panel"]'),
+  };
+});
+check('3D 로드 실패 시 SVG 폴백', fbState.mode === 'svg' && fbState.svg && fbState.panel, JSON.stringify(fbState));
+// 3D 청크를 일부러 끊었으므로 브라우저의 네트워크 실패 로그는 제외하고, 앱 오류만 본다.
+const fbAppErrors = fbErrors.filter((e) => !/Failed to load resource/.test(e));
+check('폴백 화면 앱 콘솔 에러 0', fbAppErrors.length === 0, `app=${fbAppErrors.join(' | ')} / net=${fbErrors.filter((e) => /Failed to load resource/.test(e)).length}건(의도적 차단)`);
+await fb.screenshot({ path: `${OUT}/v6-ai-tutor-svg-fallback.png` });
+await fbCtx.close();
+
 /* 3) 문법 오류 문장 → 교정 카드 + 아바타 응답 */
 await page.fill('[data-testid="tutor-input"]', 'I goed to school yesterday.');
 await page.click('[data-testid="tutor-send"]');
@@ -120,6 +148,20 @@ check('튜터 영어 응답 표시', /Nice to meet you|goes|school|Great|Good/.t
 check('아바타 발화 상태 표시(립싱크 동작 중)', sawSpeaking, String(sawSpeaking));
 
 await page.screenshot({ path: `${OUT}/v6-ai-tutor-correction.png`, fullPage: false });
+
+/* 3-2) 원장님이 끈 상태에서 학생이 직접 들어오면 안내 */
+await page.evaluate(() => {
+  localStorage.setItem('playon_ai_tutor_settings_v1', JSON.stringify({ acm_ace: false }));
+});
+await page.reload({ waitUntil: 'load' });
+await page.waitForTimeout(2500);
+const offText = await bodyText();
+check('OFF 상태 안내 문구', offText.includes('AI 아바타 튜터가 꺼져 있어요'), offText.slice(0, 120));
+await page.evaluate(() => {
+  localStorage.setItem('playon_ai_tutor_settings_v1', JSON.stringify({ acm_ace: true }));
+});
+await page.reload({ waitUntil: 'load' });
+await page.waitForTimeout(2000);
 
 /* 4) 공개 사이트 체험 섹션 */
 const pub = await context.newPage();
@@ -164,6 +206,40 @@ await owner.waitForTimeout(2000);
 check('원장님 미리보기 다이얼로그', true);
 await owner.screenshot({ path: `${OUT}/v6-ai-tutor-admin.png` });
 
+/* 5-2) 토글 OFF → 저장값 false, 다시 ON → true */
+await owner.keyboard.press('Escape');
+await owner.waitForTimeout(400);
+const stored = () => owner.evaluate(() => {
+  try { return JSON.parse(localStorage.getItem('playon_ai_tutor_settings_v1') || '{}'); } catch (e) { return {}; }
+});
+await toggle.first().click();
+await owner.waitForTimeout(500);
+const afterOff = await stored();
+check('토글 OFF 가 저장됨', Object.values(afterOff).includes(false), JSON.stringify(afterOff));
+check('토글 OFF 문구 표시', (await owner.evaluate(() => document.body.innerText)).includes('꺼짐'), '');
+await toggle.first().click();
+await owner.waitForTimeout(500);
+const afterOn = await stored();
+check('토글 다시 ON', Object.values(afterOn).includes(true), JSON.stringify(afterOn));
+
+/* 5-3) 모바일(390px) 가로 넘침 없음 */
+const mobileCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ko-KR', isMobile: true, hasTouch: true });
+await mobileCtx.addInitScript(() => {
+  try { localStorage.setItem('younggo_academy_demo_role_v1', 'student'); } catch (e) { /* noop */ }
+});
+const mob = await mobileCtx.newPage();
+mob.on('pageerror', (e) => errors.push(`[mobile pageerror] ${e.message.slice(0, 200)}`));
+await mob.goto(`${BASE_URL}#/student/tutor`, { waitUntil: 'load', timeout: 120000 });
+await mob.waitForSelector('[data-testid="ai-tutor-panel"]', { timeout: 60000 });
+await mob.waitForTimeout(2500);
+const overflow = await mob.evaluate(() => ({
+  scrollWidth: document.documentElement.scrollWidth,
+  innerWidth: window.innerWidth,
+}));
+check('모바일 390px 가로 넘침 없음', overflow.scrollWidth <= overflow.innerWidth + 1, JSON.stringify(overflow));
+await mob.screenshot({ path: `${OUT}/v6-ai-tutor-mobile.png` });
+await mobileCtx.close();
+
 /* 6) 콘솔 에러 */
 check('콘솔 에러 0', errors.length === 0, errors.join(' | ').slice(0, 400));
 
@@ -181,6 +257,8 @@ const report = {
     `${OUT}/v6-ai-tutor-correction.png`,
     `${OUT}/v6-ai-tutor-public.png`,
     `${OUT}/v6-ai-tutor-admin.png`,
+    `${OUT}/v6-ai-tutor-svg-fallback.png`,
+    `${OUT}/v6-ai-tutor-mobile.png`,
   ],
 };
 fs.mkdirSync('/workspace/reports', { recursive: true });
