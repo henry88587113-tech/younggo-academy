@@ -138,7 +138,7 @@ export default function AcademyAppInstall({
           className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold hover:opacity-80 transition-opacity ${className}`}
           style={{ color: primaryColor, border: `1px solid ${primaryColor}55`, borderRadius: 999 }}
         >
-          <Smartphone className="w-3.5 h-3.5" />
+          <span className="text-[13px] leading-none">📲</span>
           앱 설치
         </button>
       );

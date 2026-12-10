@@ -6,6 +6,7 @@ import { LogOut, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import AcademyLogo from './AcademyLogo';
+import AcademyAppInstall from './AcademyAppInstall';
 import AcademyAiAssistant from './AcademyAiAssistant';
 import { AcademyMobileNav } from './AcademySidebar';
 
@@ -16,7 +17,7 @@ const ROLE_LABEL = {
 
 export default function AcademyHeader() {
   const { user, logout } = useAuth();
-  const { academy_name, academy_code, academy_role } = useCurrentAcademy();
+  const { academy_name, academy_code, academy_role, logo_url, primary_color } = useCurrentAcademy();
 
   return (
     <header className="h-16 shrink-0 border-b border-slate-200 bg-white px-4 lg:px-8 flex items-center justify-between gap-4">
@@ -40,7 +41,15 @@ export default function AcademyHeader() {
       </Link>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5 sm:gap-2">
+        <AcademyAppInstall
+          academyName={academy_name}
+          academyCode={academy_code}
+          logoUrl={logo_url}
+          primaryColor={primary_color || '#2563EB'}
+          variant="header"
+          className="shrink-0 !px-2 !py-1.5 !text-[11px] sm:!px-3 sm:!text-xs"
+        />
         <AcademyAiAssistant />
         <div className="text-right leading-tight hidden sm:block">
           <div className="text-sm font-medium text-slate-900">

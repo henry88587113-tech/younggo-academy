@@ -462,3 +462,14 @@ node scripts/verify-v11-call.mjs              # 통화 모드 라이브
 ### 5) 남은 일
 - Firestore 규칙이 `signedIn()` 이면 모든 쓰기를 허용하므로, 정식 오픈 전 `hq_settings` 는 **본사 관리자만 쓰기**로 조이고 키 설정을 본사 화면으로 옮기는 것을 권장합니다.
 - 무료 키를 브라우저가 직접 호출하는 구조라 키가 네트워크에 노출됩니다(무료 등급·과금 0원 전제). 유료 키로 바꾸면 서버 프록시로 옮겨야 합니다.
+
+## V12 — 📲 원장님 · 학생 · 공개 홈페이지 헤더의 앱 설치 버튼
+
+앱 설치(PWA) 진입점이 화면 안쪽에만 있어 찾기 어렵다는 지적에 따라, 세 헤더 상단에 **`📲 앱 설치`** 버튼을 상시 노출했습니다.
+
+- `src/components/academy/AcademyHeader.jsx` — 원장님 콘솔(`#/academy/*`) 우측 상단, AI 비서 왼쪽. 학원 이름·코드·로고·대표색이 그대로 들어간 설치 안내 모달이 열립니다.
+- `src/components/student/StudentHeader.jsx` — 학생 포털(`#/student/*`) 우측 상단, 프로필 앞. 같은 모달.
+- 공개 학원 홈페이지(`#/a/:slug`) — 상단 고정(sticky) 헤더의 `앱 설치` 버튼을 **모바일에서도 노출**(기존에는 `sm` 이상에서만 보이고, 모바일은 하단 고정 설치 바만 있었음). 모바일 하단 고정 설치 바는 그대로 유지.
+- 버튼은 `AcademyAppInstall` 의 `variant="header"`(컴팩트 알약) 를 쓰고, 390px 폭에서도 가로 넘침이 없도록 패딩·글자 크기를 반응형으로 줄였습니다.
+- 검증: 로그인 없이 두 헤더를 렌더하는 임시 화면(`#/dev-headers`)으로 1440·390 레이아웃과 설치 모달 열림을 확인한 뒤 그 화면은 제거했습니다(배포본에는 없음). 공개 홈페이지 헤더는 라이브에서 확인.
+- 캡처: `battlelingo/captures/younggo-academy/v11-headers-desktop.png` · `v11-headers-mobile.png` · `v11-headers-*-modal.png`

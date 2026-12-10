@@ -939,7 +939,7 @@ export default function AcademyLuxeSite({ academy, config, enabled_games, is_pre
               logoUrl={logo}
               primaryColor={accent}
               variant="header"
-              className="hidden sm:inline-flex"
+              className="!px-2.5"
             />
             {config.show_student_login ? (
               <Link

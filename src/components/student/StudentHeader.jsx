@@ -3,6 +3,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useStudentPlay } from '@/contexts/StudentPlayContext';
 import { LogOut, Menu } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import AcademyAppInstall from '@/components/academy/AcademyAppInstall';
 
 /**
  * StudentHeader
@@ -11,7 +12,7 @@ import { base44 } from '@/api/base44Client';
  */
 export default function StudentHeader({ onMenuClick }) {
   const { user } = useAuth();
-  const { academy_name, student_name, class_name } = useStudentPlay();
+  const { academy_name, academy_code, student_name, class_name, logo_url, primary_color } = useStudentPlay();
 
   return (
     <header className="h-14 shrink-0 border-b border-slate-200 bg-white flex items-center justify-between px-4 sm:px-6">
@@ -36,7 +37,15 @@ export default function StudentHeader({ onMenuClick }) {
           )}
         </div>
       </div>
-      <div className="flex items-center gap-3 shrink-0">
+      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <AcademyAppInstall
+          academyName={academy_name}
+          academyCode={academy_code}
+          logoUrl={logo_url}
+          primaryColor={primary_color || '#2563EB'}
+          variant="header"
+          className="shrink-0 !px-2 !py-1.5 !text-[11px] sm:!px-3 sm:!text-xs"
+        />
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center">
             <span className="text-white text-xs font-semibold">
