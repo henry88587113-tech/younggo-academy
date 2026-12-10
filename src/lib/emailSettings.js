@@ -100,8 +100,8 @@ function mergePrecedence(...layers) {
 }
 
 /**
- * 설정 읽기 — 우선순위: Firestore 저장값 > localStorage > 빌드 기본값
- * Firestore 를 못 읽어도 화면이 멈추지 않는다(브라우저 저장값으로 계속 동작).
+ * 설정 읽기 — 우선순위: 화면에서 저장한 값(Firestore) > 이 브라우저 저장값 > 빌드 기본값
+ * Firestore 를 못 읽어도 화면이 멈추지 않는다(브라우저 저장값·기본값으로 계속 동작).
  */
 export async function loadEmailSettings() {
   const local = readLocalEmailSettings();
@@ -114,7 +114,7 @@ export async function loadEmailSettings() {
     // 문서가 아직 없으면(404) 정상 — 처음 설정하는 상태다.
     remote_error = e?.message || 'hq_settings/emailjs 를 읽지 못했습니다.';
   }
-  const settings = mergePrecedence(remote, local, ENV_DEFAULTS);
+  const settings = mergePrecedence(ENV_DEFAULTS, local, remote);
   const source = FIELDS.some((key) => remote[key]) ? 'firestore' : FIELDS.some((key) => local[key]) ? 'local' : 'env';
   return {
     ...settings,

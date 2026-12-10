@@ -157,29 +157,30 @@ try {
     guideText.split('\n')[0]
   );
 
-  if (LIVE) {
-    // 라이브는 빌드 기본값(실키 3개)이 이미 채워져 있어야 한다.
-    const svc = await page.getByTestId('emailjs-service_id').inputValue();
-    const tpl = await page.getByTestId('emailjs-template_id').inputValue();
-    const pub = await page.getByTestId('emailjs-public_key').inputValue();
-    check(
-      '② 실키 3개가 기본값으로 채워짐',
-      svc === 'service_playon' && tpl === 'template_ppds46d' && pub === 'QHU46Fkq987mj1Tp9',
-      `${svc} / ${tpl}`
-    );
-  } else {
-    await page.getByTestId('emailjs-service_id').fill('service_verify_v10');
-    await page.getByTestId('emailjs-template_id').fill('template_verify_v10');
-    await page.getByTestId('emailjs-public_key').fill('AbCdEfGh12345678');
-    await page.getByTestId('emailjs-save').click();
-    await page.waitForTimeout(2500);
-  }
+  // 실키 3개가 기본값으로 들어 있어야 한다(화면에서 수정·저장도 가능).
+  const EXPECT = { service_id: 'service_playon', template_id: 'template_ppds46d', public_key: 'QHU46Fkq987mj1Tp9' };
+  const svc = await page.getByTestId('emailjs-service_id').inputValue();
+  const tpl = await page.getByTestId('emailjs-template_id').inputValue();
+  const pub = await page.getByTestId('emailjs-public_key').inputValue();
+  check(
+    '② 실키 3개가 기본값으로 채워짐',
+    svc === EXPECT.service_id && tpl === EXPECT.template_id && pub === EXPECT.public_key,
+    `${svc} / ${tpl}`
+  );
+
+  // 수정 가능 확인 → 원래 값으로 되돌려 저장
+  await page.getByTestId('emailjs-service_id').fill('service_edit_check');
+  check('② 입력칸 수정 가능', (await page.getByTestId('emailjs-service_id').inputValue()) === 'service_edit_check');
+  await page.getByTestId('emailjs-service_id').fill(EXPECT.service_id);
+  await page.getByTestId('emailjs-save').click();
+  await page.waitForTimeout(LIVE ? 4000 : 2500);
+  check('② 설정 저장', (await page.innerText('body')).includes('저장했습니다'));
+
   const badge = await page.getByTestId('emailjs-status-badge').innerText();
   check('② 설정값이 있으면 준비 완료 상태', badge.includes('준비 완료'), badge);
-  const expectService = LIVE ? 'service_playon' : 'service_verify_v10';
-  const expectTemplate = LIVE ? 'template_ppds46d' : 'template_verify_v10';
-  const expectPublic = LIVE ? 'QHU46Fkq987mj1Tp9' : 'AbCdEfGh12345678';
-  shots.push(await shot('v10-auto-email-settings.png'));
+  const expectService = EXPECT.service_id;
+  const expectTemplate = EXPECT.template_id;
+  const expectPublic = EXPECT.public_key;
 
   // 테스트 메일 (Mock 200)
   const testTo = await page.getByTestId('emailjs-test-to').inputValue();
