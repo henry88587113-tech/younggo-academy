@@ -163,10 +163,12 @@ function academyStudentOverview(data) {
     (r) => seoulDateKey(r.completed_at || r.created_date) === today
   );
   const playersByAcademy = {};
+  const playsByAcademy = {};
   todayResults.forEach((r) => {
     if (!r.academy_id || !r.student_id) return;
     if (!playersByAcademy[r.academy_id]) playersByAcademy[r.academy_id] = new Set();
     playersByAcademy[r.academy_id].add(r.student_id);
+    playsByAcademy[r.academy_id] = (playsByAcademy[r.academy_id] || 0) + 1;
   });
 
   const ranking = academies
@@ -174,14 +176,22 @@ function academyStudentOverview(data) {
       const total = (studentsByAcademy[a.id] || []).length;
       const played = playersByAcademy[a.id] ? playersByAcademy[a.id].size : 0;
       const rate = total > 0 ? Math.round((played / total) * 100) : 0;
-      return { id: a.id, name: a.academy_name, code: a.academy_code, total, played, rate };
+      return {
+        id: a.id,
+        name: a.academy_name,
+        code: a.academy_code,
+        total,
+        played,
+        rate,
+        plays: playsByAcademy[a.id] || 0,
+      };
     })
     .filter((r) => r.total > 0)
-    .sort((a, b) => (b.rate - a.rate) || (b.played - a.played));
+    .sort((a, b) => (b.rate - a.rate) || (b.played - a.played) || (b.plays - a.plays));
 
   const topLines = ranking
     .slice(0, 3)
-    .map((r, i) => `${i + 1}. ${r.name} — ${r.played}/${r.total}명 · ${r.rate}%`)
+    .map((r, i) => `${i + 1}. ${r.name} — ${r.played}/${r.total}명 · ${r.rate}% · 오늘 ${r.plays}회 플레이`)
     .join('\n');
 
   const totalTodayPlayers = Object.keys(playersByAcademy).reduce(
@@ -191,7 +201,7 @@ function academyStudentOverview(data) {
 
   return {
     text: `전체 학원 ${academies.length}곳 (ACTIVE ${activeAcademies.length} · TRIAL ${trial} · 정지 ${suspended})
-재원 학생 ${students.length}명 · 오늘 학습 참여 ${totalTodayPlayers}명
+재원 학생 ${students.length}명 · 오늘 학습 참여 ${totalTodayPlayers}명 (${todayResults.length}회 플레이)
 
 오늘 학습률 TOP 학원
 ${todayResults.length === 0 ? '오늘은 아직 학습 기록이 없습니다.' : topLines || '학습 기록이 있는 학원이 없습니다.'}

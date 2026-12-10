@@ -812,7 +812,7 @@ export function buildSeed() {
       blog_url: '',
       youtube_url: '',
       hero_image_url: '',
-      custom_domain: 'younggo2-test.kr',
+      custom_domain: 'younggo1-test.kr',
       custom_domain_status: 'REQUESTED',
       custom_domain_requested_at: new Date(nowMs - 2 * DAY).toISOString(),
       programs: [

@@ -121,12 +121,15 @@ const answerChecks = [
   { chip: '최근 7일 미접속·비공개 학원', expect: ['학원'] },
 ];
 
+const answerTexts = {};
+
 for (const { chip, expect } of answerChecks) {
   const before = await page.locator('[data-testid="hq-ai-answers"]').innerText();
   await page.click(`[data-testid="hq-chip-${chip}"]`);
   await page.waitForTimeout(900);
   const after = await page.locator('[data-testid="hq-ai-answers"]').innerText();
   const last = after.slice(before.length) || after;
+  answerTexts[chip] = last.trim();
   const ok = expect.every((e) => last.includes(e));
   check(`응답: ${chip}`, ok, ok ? '' : last.slice(0, 180).replace(/\n/g, ' | '));
   if (chip === '전체 학원·학생 요약') {
@@ -262,7 +265,7 @@ if (errors.length) console.log(errors.slice(0, 8).join('\n'));
 
 fs.writeFileSync(
   path.join(OUT, 'v7-verify-report.json'),
-  JSON.stringify({ base: BASE_URL, results, consoleErrors: errors }, null, 2)
+  JSON.stringify({ base: BASE_URL, results, consoleErrors: errors, answers: answerTexts }, null, 2)
 );
 
 await browser.close();
