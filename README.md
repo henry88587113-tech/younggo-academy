@@ -59,11 +59,11 @@ npm run build    # dist/ (index.html, 404.html, .nojekyll 포함)
 npm run preview
 ```
 
-GitHub Pages 배포는 `main` 브랜치를 `gh-pages` 로 배포하는 방식을 사용합니다.
+GitHub Pages 배포는 **`gh-pages` 브랜치**를 사용합니다 (main = 소스, gh-pages = 빌드 산출물).
 
 ```bash
 npm run build
-npx gh-pages -d dist        # gh-pages 브랜치로 배포
+bash scripts/deploy-gh-pages.sh   # dist 를 gh-pages 브랜치로 푸시
 ```
 
 ## 남은 연동 과제
