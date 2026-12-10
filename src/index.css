@@ -90,3 +90,10 @@
     @apply bg-background text-foreground font-body;
   }
 }
+
+/* 모바일 오버플로 방지: 그리드 자식의 min-content 가 열 폭을 밀어내지 않도록 */
+@layer base {
+  .grid > * {
+    min-width: 0;
+  }
+}
