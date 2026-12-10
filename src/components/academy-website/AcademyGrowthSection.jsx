@@ -76,7 +76,7 @@ export default function AcademyGrowthSection({ academy, config }) {
             우리 아이 수준, 2분이면 확인됩니다
           </h2>
           <p className="text-sm text-slate-500 mt-2">
-            초등 · 중등 · 고등 · 수능 중에서 고르면 실제 게임 문제 3개로 레벨과 학습 성향을 바로 진단해 드려요.
+            초등 · 중등 · 고등 · 수능, 초등 교재용 · 수능시험 교재용 중에서 고르면 실제 게임 문제 3개로 레벨과 학습 성향을 바로 진단해 드려요.
           </p>
         </div>
 

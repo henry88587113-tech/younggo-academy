@@ -32,7 +32,7 @@ export default function HQQuestions() {
   const [page, setPage] = useState(1);
   const [academies, setAcademies] = useState([]);
   const [games, setGames] = useState([]);
-  const [filters, setFilters] = useState({});
+  const [filters, setFilters] = useState({ status: 'ACTIVE' });
   const [editing, setEditing] = useState(null);
   const [showForm, setShowForm] = useState(false);
 
