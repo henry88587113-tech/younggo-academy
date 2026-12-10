@@ -125,10 +125,15 @@ export default function Dashboard() {
     ? `${selectedAcademy.academy_name} 현황`
     : '전체 현황';
 
-  // 모범 가맹점(ACE-ENG) — 공개 홈페이지 바로가기 기준
-  const modelAcademy = (data?.recent_academies || []).find(
-    (a) => a.academy_code === MODEL_SITE_CODE
-  ) || null;
+  // 모범 가맹점(ACE-ENG) — 공개 홈페이지 바로가기 기준.
+  // 원장님이 사이트 주소(슬러그)를 바꾼 경우에도 링크가 끊기지 않도록,
+  // ACE-ENG 이 없으면 공개 중인 학원 중 첫 번째를 기준으로 삼는다.
+  const recentAcademies = data?.recent_academies || [];
+  const modelAcademy =
+    recentAcademies.find((a) => a.academy_code === MODEL_SITE_CODE) ||
+    recentAcademies.find((a) => siteConfigMap[a.id]?.published) ||
+    null;
+  const modelSiteCode = modelAcademy?.academy_code || MODEL_SITE_CODE;
 
   return (
     <div className="space-y-6">
@@ -200,13 +205,14 @@ export default function Dashboard() {
                   학원 공개 홈페이지
                 </p>
                 <p className="text-xs text-slate-500 mt-1">
-                  가맹점이 실제로 보는 공개 홈페이지를 새 탭에서 엽니다. (모범 가맹점 ACE-ENG ·{' '}
+                  가맹점이 실제로 보는 공개 홈페이지를 새 탭에서 엽니다. (모범 가맹점{' '}
+                  <span className="font-mono">{modelSiteCode}</span> ·{' '}
                   <span className="font-mono">{'#/a/{학원코드}'}</span>)
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <AcademySiteButton
-                  code={MODEL_SITE_CODE}
+                  code={modelSiteCode}
                   published={modelAcademy ? siteConfigMap[modelAcademy.id]?.published ?? null : null}
                   label="학원 홈페이지 보기"
                   variant="default"
