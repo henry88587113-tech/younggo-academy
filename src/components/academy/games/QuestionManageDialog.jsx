@@ -66,13 +66,13 @@ export default function QuestionManageDialog({ game, onClose, onChanged }) {
   const isChoice = CHOICE_TYPES.includes(game.question_type);
   const set = (k, v) => setForm((p) => ({ ...p, [k]: v }));
 
-  const levelCounts = questions.reduce((acc, q) => {
+  const baseQuestions = showArchived ? questions : questions.filter((q) => q.status !== 'ARCHIVED');
+  const levelCounts = baseQuestions.reduce((acc, q) => {
     const tag = q.level_tag || '미지정';
     acc[tag] = (acc[tag] || 0) + 1;
     return acc;
   }, {});
-  const visibleQuestions = (showArchived ? questions : questions.filter((q) => q.status !== 'ARCHIVED'))
-    .filter((q) => levelFilter === '전체' || q.level_tag === levelFilter);
+  const visibleQuestions = baseQuestions.filter((q) => levelFilter === '전체' || q.level_tag === levelFilter);
 
   const startNew = () => {
     setForm({ ...EMPTY, question_type: game.question_type, game_code: game.game_code });
@@ -280,7 +280,7 @@ export default function QuestionManageDialog({ game, onClose, onChanged }) {
                   levelFilter === '전체' ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-slate-200 text-slate-500'
                 }`}
               >
-                전체 {questions.length}
+                전체 {baseQuestions.length}
               </button>
               {LEVEL_TAGS.map((tag) => (
                 <button
