@@ -107,7 +107,7 @@ export default function AcademyList() {
       <Card className="border-slate-200 shadow-sm">
         <CardContent className="p-0">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[840px] text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wider text-slate-500">
                   <th className="px-5 py-3 font-medium">학원코드</th>
@@ -150,7 +150,7 @@ export default function AcademyList() {
                               {(a.academy_name || '?').charAt(0)}
                             </span>
                           </div>
-                          <span className="font-medium text-slate-900">{a.academy_name}</span>
+                          <span className="font-medium text-slate-900 whitespace-nowrap">{a.academy_name}</span>
                         </div>
                       </td>
                       <td className="px-5 py-3"><StatusBadge value={a.status} /></td>
