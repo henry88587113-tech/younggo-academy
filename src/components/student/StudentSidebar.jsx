@@ -4,6 +4,16 @@ import { Home, Lock, Gamepad2, History, Trophy, Swords } from 'lucide-react';
 import { useStudentPlay } from '@/contexts/StudentPlayContext';
 import { cn } from '@/lib/utils';
 
+function battlelingoUrl({ academyName, academyCode, studentName }) {
+  const params = new URLSearchParams();
+  params.set('utm_source', 'playon');
+  params.set('utm_medium', 'student_menu');
+  if (academyName) params.set('academy', academyName);
+  if (academyCode) params.set('academy_code', academyCode);
+  if (studentName) params.set('student', studentName);
+  return `https://battlelingo.com/tournament?${params.toString()}`;
+}
+
 /**
  * StudentSidebar
  * 학생 Portal 좌측 네비게이션.
@@ -12,7 +22,8 @@ import { cn } from '@/lib/utils';
  * onNavigate: 모바일 drawer에서 링크 클릭 시 drawer를 닫기 위해 사용.
  */
 export default function StudentSidebar({ className, onNavigate }) {
-  const { academy_name, logo_url, primary_color, student_name, class_name } = useStudentPlay();
+  const { academy_name, academy_code, logo_url, primary_color, student_name, class_name } = useStudentPlay();
+  const battlelingoHref = battlelingoUrl({ academyName: academy_name, academyCode: academy_code, studentName: student_name });
 
   return (
     <aside className={cn(
@@ -111,7 +122,7 @@ export default function StudentSidebar({ className, onNavigate }) {
         </NavLink>
 
         <a
-          href="https://battlelingo.com/tournament?utm_source=playon&utm_medium=student_menu"
+          href={battlelingoHref}
           target="_blank"
           rel="noopener noreferrer"
           onClick={onNavigate}

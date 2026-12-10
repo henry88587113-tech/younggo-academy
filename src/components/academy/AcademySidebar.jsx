@@ -48,7 +48,17 @@ const ACTIVE_MENU = [
   { to: '/academy/billing', label: '구독 관리', icon: CreditCard, ownerOnly: true },
 ];
 
-const BATTLELINGO_URL = 'https://battlelingo.com/tournament?utm_source=playon&utm_medium=academy_menu';
+const BATTLELINGO_TOURNAMENT = 'https://battlelingo.com/tournament';
+
+function battlelingoUrl({ academyName, academyCode, studentName, medium }) {
+  const params = new URLSearchParams();
+  params.set('utm_source', 'playon');
+  params.set('utm_medium', medium || 'academy_menu');
+  if (academyName) params.set('academy', academyName);
+  if (academyCode) params.set('academy_code', academyCode);
+  if (studentName) params.set('student', studentName);
+  return `${BATTLELINGO_TOURNAMENT}?${params.toString()}`;
+}
 
 const DISABLED_MENU = [
   { label: '문제관리', icon: BookOpen },
@@ -63,6 +73,7 @@ const TEACHER_MENU_PATHS = ['/academy/assignments', '/academy/attendance'];
  */
 function SidebarContent({ onNavigate }) {
   const { academy_name, academy_code, academy_role } = useCurrentAcademy();
+  const battlelingoHref = battlelingoUrl({ academyName: academy_name, academyCode: academy_code, medium: 'academy_menu' });
   const menuItems = academy_role === 'TEACHER'
     ? ACTIVE_MENU.filter((item) => TEACHER_MENU_PATHS.includes(item.to))
     : ACTIVE_MENU.filter((item) => !item.ownerOnly || academy_role === 'ACADEMY_OWNER');
@@ -117,7 +128,7 @@ function SidebarContent({ onNavigate }) {
               연동
             </p>
             <a
-              href={BATTLELINGO_URL}
+              href={battlelingoHref}
               target="_blank"
               rel="noopener noreferrer"
               onClick={onNavigate}
