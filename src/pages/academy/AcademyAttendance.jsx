@@ -34,11 +34,13 @@ import {
   CheckCircle2,
   ClipboardCheck,
   RotateCcw,
+  Sparkles,
 } from 'lucide-react';
 import * as attendance from '@/lib/academyAttendance';
 import * as people from '@/lib/academyPeople';
 import { getTeacherOperationsOptions } from '@/lib/teacherOperations';
 import { useCurrentAcademy } from '@/contexts/CurrentAcademyContext';
+import MakeupMissionDialog from '@/components/academy/MakeupMissionDialog';
 
 const REASON_MIN = 2;
 const REASON_MAX = 500;
@@ -105,7 +107,7 @@ function todaySeoul() {
 }
 
 export default function AcademyAttendance() {
-  const { academy_role } = useCurrentAcademy();
+  const { academy_role, academy_name } = useCurrentAcademy();
   const isTeacher = academy_role === 'TEACHER';
   const [date, setDate] = useState(todaySeoul());
   const [classId, setClassId] = useState('ALL');
@@ -119,6 +121,7 @@ export default function AcademyAttendance() {
   const [actionType, setActionType] = useState(null);
   const [reason, setReason] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+  const [makeupTarget, setMakeupTarget] = useState(null);
   const { toast } = useToast();
 
   const loadClasses = useCallback(async () => {
@@ -264,6 +267,10 @@ export default function AcademyAttendance() {
           <DropdownMenuItem onClick={() => openAction(student, 'excused')}>
             <ClipboardCheck className="w-3.5 h-3.5" />
             공결 처리
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setMakeupTarget(student)}>
+            <Sparkles className="w-3.5 h-3.5" />
+            {att.status === 'ABSENT' ? '보강 미션 발급' : '결석 처리 · 보강 미션'}
           </DropdownMenuItem>
           {manual && (
             <>
@@ -609,6 +616,15 @@ export default function AcademyAttendance() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <MakeupMissionDialog
+        open={!!makeupTarget}
+        onOpenChange={(v) => { if (!v) setMakeupTarget(null); }}
+        academyName={academy_name}
+        student={makeupTarget}
+        date={effectiveDate}
+        onIssued={load}
+      />
 
       <Dialog
         open={!!actionTarget && actionType === 'clear'}

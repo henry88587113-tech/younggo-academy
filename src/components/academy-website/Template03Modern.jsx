@@ -5,6 +5,7 @@ import {
   AcademyLogo,
   AcademyFooter,
   AcademyGameSection,
+  AcademyGrowthSection,
   AcademyContactSection,
   AcademyRankingSection,
   AcademyAboutSection,
@@ -69,6 +70,13 @@ export default function Template03Modern({ academy, config, enabled_games, is_pr
       <AcademyRankingSection config={config} primaryText={primaryText} secondaryBg={secondaryBg} variant="light" />
 
       <AcademyContactSection config={config} primaryBg={primaryBg} primaryText={primaryText} secondaryBg={secondaryBg} />
+
+      <AcademyGrowthSection
+        academy={academy}
+        primaryBg={primaryBg}
+        primaryText={primaryText}
+        secondaryBg={secondaryBg}
+      />
 
       <AcademyFooter
         config={config} academyName={academyName} footerLogo={b.footerLogo} initial={initial}

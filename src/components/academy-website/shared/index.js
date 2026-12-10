@@ -1,6 +1,7 @@
 export { default as AcademyLogo } from './AcademyLogo';
 export { default as AcademyFooter } from './AcademyFooter';
 export { default as AcademyGameSection } from './AcademyGameSection';
+export { default as AcademyGrowthSection } from '../AcademyGrowthSection';
 export { default as AcademyContactSection } from './AcademyContactSection';
 export { default as AcademyRankingSection } from './AcademyRankingSection';
 export { default as AcademyAboutSection } from './AcademyAboutSection';

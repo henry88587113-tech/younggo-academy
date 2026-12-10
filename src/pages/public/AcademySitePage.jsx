@@ -4,12 +4,22 @@ import { academySite_getPublic } from '@/lib/academySite';
 import AcademyTemplateRenderer from '@/components/academy-website/AcademyTemplateRenderer';
 import { Loader2, AlertCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useAcademyManifest } from '@/lib/pwaInstall';
 
 export default function AcademySitePage() {
   const { academyCode } = useParams();
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+
+  // 학원 이름·로고·테마색으로 전용 앱 매니페스트를 즉시 생성한다.
+  useAcademyManifest({
+    academyName: data?.academy?.academy_name,
+    academyCode: data?.academy?.academy_code || academyCode,
+    logoUrl: data?.academy?.logo_url,
+    primaryColor: data?.academy?.primary_color,
+    enabled: !!data?.academy,
+  });
 
   useEffect(() => {
     let active = true;

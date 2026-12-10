@@ -6,6 +6,7 @@ import {
   AcademyLogo,
   AcademyFooter,
   AcademyGameSection,
+  AcademyGrowthSection,
   AcademyContactSection,
   AcademyRankingSection,
   AcademyLoginCta,
@@ -86,6 +87,13 @@ export default function Template05Academic({ academy, config, enabled_games, is_
 
       {/* 5. 상담 */}
       <AcademyContactSection config={config} primaryBg={primaryBg} primaryText={primaryText} secondaryBg={secondaryBg} />
+
+      <AcademyGrowthSection
+        academy={academy}
+        primaryBg={primaryBg}
+        primaryText={primaryText}
+        secondaryBg={secondaryBg}
+      />
 
       <AcademyFooter
         config={config} academyName={academyName} footerLogo={b.footerLogo} initial={initial}

@@ -17,6 +17,8 @@ import {
   Lock,
   Globe,
   Menu,
+  Wallet,
+  Swords,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import AcademyLogo from './AcademyLogo';
@@ -42,8 +44,11 @@ const ACTIVE_MENU = [
   { to: '/academy/analytics', label: '학습통계', icon: BarChart3 },
   { to: '/academy/ranking', label: '랭킹', icon: Trophy },
   { to: '/academy/csv-import', label: 'CSV 업로드', icon: Upload },
+  { to: '/academy/tuition', label: '원생 수납관리', icon: Wallet, ownerOnly: true },
   { to: '/academy/billing', label: '구독 관리', icon: CreditCard, ownerOnly: true },
 ];
+
+const BATTLELINGO_URL = 'https://battlelingo.com/tournament?utm_source=playon&utm_medium=academy_menu';
 
 const DISABLED_MENU = [
   { label: '문제관리', icon: BookOpen },
@@ -108,6 +113,20 @@ function SidebarContent({ onNavigate }) {
 
         {academy_role !== 'TEACHER' && (
           <>
+            <p className="px-3 pt-5 pb-1 text-[10px] font-medium uppercase tracking-wider text-slate-400">
+              연동
+            </p>
+            <a
+              href={BATTLELINGO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={onNavigate}
+              className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-amber-50 hover:text-amber-800 transition-colors"
+            >
+              <Swords className="w-4 h-4 text-amber-500" />
+              배틀링고 대회
+            </a>
+
             <p className="px-3 pt-5 pb-1 text-[10px] font-medium uppercase tracking-wider text-slate-400">
               추후 제공 예정
             </p>

@@ -6,6 +6,7 @@ import { LogOut, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import AcademyLogo from './AcademyLogo';
+import AcademyAiAssistant from './AcademyAiAssistant';
 import { AcademyMobileNav } from './AcademySidebar';
 
 const ROLE_LABEL = {
@@ -39,7 +40,8 @@ export default function AcademyHeader() {
       </Link>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2">
+        <AcademyAiAssistant />
         <div className="text-right leading-tight hidden sm:block">
           <div className="text-sm font-medium text-slate-900">
             {user?.full_name || user?.email || '사용자'}

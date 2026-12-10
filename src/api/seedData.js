@@ -189,7 +189,7 @@ const VISUAL_CHOICE = [
 ];
 
 const STUDENT_NAMES_ACE = [
-  '박주은', '김민준', '이서연', '최지호', '정하윤', '강도윤', '조은우', '윤서진',
+  '박주은', '박민준', '이서연', '최지호', '정하윤', '강도윤', '조은우', '윤서진',
   '장예준', '임하은', '한지우', '오시우', '서지안', '신유준', '권나윤', '황건우',
   '안채원', '송준서', '문예린', '홍시현', '전다은', '고은찬', '배수아', '백지훈',
 ];
@@ -377,6 +377,14 @@ export function buildSeed() {
         );
       }
       const number = `${group.code}-${String(idx + 1).padStart(3, '0')}`;
+      // 수납관리 데모용 등록일: 일부는 이번 달 중도 등록, 일부는 장기 등록
+      let joinedAt = dayIso(40 - (idx % 20), 9, 0);
+      if (group.academy_id === 'acm_ace') {
+        if (idx === 3) joinedAt = dayIso(6, 9, 0);
+        if (idx === 5) joinedAt = dayIso(400, 9, 0);
+        if (idx === 8) joinedAt = dayIso(240, 9, 0);
+        if (idx === 12) joinedAt = dayIso(30, 9, 0);
+      }
       const student = {
         id: isDemo ? 'stu_demo_jueun' : `stu_${group.code.toLowerCase()}_${idx + 1}`,
         academy_id: group.academy_id,
@@ -387,7 +395,7 @@ export function buildSeed() {
         class_id: classId,
         level: idx % 3 === 0 ? '초급' : idx % 3 === 1 ? '중급' : '고급',
         status: 'ACTIVE',
-        joined_at: dayIso(40 - (idx % 20), 9, 0),
+        joined_at: joinedAt,
         last_active_at: iso(Math.floor(rand() * 6) * DAY + rand() * DAY),
       };
       students.push(student);

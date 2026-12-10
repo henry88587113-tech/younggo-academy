@@ -3,6 +3,9 @@ import { useStudentPlay } from '@/contexts/StudentPlayContext';
 import { User, Users } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import StudentTodayLearning from '@/components/student/StudentTodayLearning';
+import AcademyAppInstall from '@/components/academy/AcademyAppInstall';
+import BattlelingoCard from '@/components/academy/BattlelingoCard';
+import { useAcademyManifest } from '@/lib/pwaInstall';
 
 /**
  * StudentHome
@@ -11,7 +14,16 @@ import StudentTodayLearning from '@/components/student/StudentTodayLearning';
  * 게임 영역은 다음 단계에서 연결 예정.
  */
 export default function StudentHome() {
-  const { academy_name, logo_url, primary_color, student_name, student_number, class_name, class_code, level } = useStudentPlay();
+  const { academy_name, academy_code, logo_url, primary_color, student_name, student_number, class_name, class_code, level } = useStudentPlay();
+
+  useAcademyManifest({
+    academyName: academy_name,
+    academyCode: academy_code,
+    logoUrl: logo_url,
+    primaryColor: primary_color,
+    startPath: './#/student/home',
+    enabled: !!academy_name,
+  });
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -84,8 +96,25 @@ export default function StudentHome() {
         </Card>
       </div>
 
-      {/* Today's Learning + Attendance */}
+      {/* 오늘의 학습 + 출석 */}
       <StudentTodayLearning />
+
+      {/* 앱 설치 + 배틀링고 대회 */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <AcademyAppInstall
+          academyName={academy_name}
+          academyCode={academy_code}
+          logoUrl={logo_url}
+          primaryColor={primary_color || '#2563EB'}
+          variant="card"
+        />
+        <BattlelingoCard
+          academyName={academy_name}
+          academyCode={academy_code}
+          studentName={student_name}
+          variant="student"
+        />
+      </div>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import {
   AcademyLogo,
   AcademyFooter,
   AcademyContactSection,
+  AcademyGrowthSection,
   AcademyRankingSection,
   AcademyLoginCta,
   AcademyHeroCta,
@@ -162,6 +163,13 @@ export default function Template06Play({ academy, config, enabled_games, is_prev
 
       <AcademyRankingSection config={config} primaryText={primaryText} secondaryBg={secondaryBg} variant="tinted" />
       <AcademyContactSection config={config} primaryBg={primaryBg} primaryText={primaryText} secondaryBg={secondaryBg} />
+
+      <AcademyGrowthSection
+        academy={academy}
+        primaryBg={primaryBg}
+        primaryText={primaryText}
+        secondaryBg={secondaryBg}
+      />
 
       <AcademyFooter
         config={config} academyName={academyName} footerLogo={b.footerLogo} initial={initial}

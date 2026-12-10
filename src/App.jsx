@@ -47,6 +47,7 @@ import AcademyWebsitePreview from '@/pages/academy/AcademyWebsitePreview';
 import GamePlay from '@/pages/academy/GamePlay';
 import AcademyCsvImport from '@/pages/academy/AcademyCsvImport';
 import AcademyBilling from '@/pages/academy/AcademyBilling';
+import AcademyTuition from '@/pages/academy/AcademyTuition';
 import AcademyStudentHistory from '@/pages/academy/StudentHistory';
 import AcademyAnalytics from '@/pages/academy/AcademyAnalytics';
 import ClassAnalyticsDetail from '@/pages/academy/ClassAnalyticsDetail';
@@ -151,6 +152,7 @@ const AuthenticatedApp = () => {
           <Route path="/academy/ranking" element={<AcademyRanking />} />
           <Route path="/academy/csv-import" element={<AcademyCsvImport />} />
           <Route path="/academy/billing" element={<AcademyBilling />} />
+          <Route path="/academy/tuition" element={<AcademyTuition />} />
         </Route>
 
         {/* STUDENT - 인증 + STUDENT 권한 */}

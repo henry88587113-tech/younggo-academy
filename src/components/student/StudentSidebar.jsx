@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Home, Lock, Gamepad2, History, Trophy } from 'lucide-react';
+import { Home, Lock, Gamepad2, History, Trophy, Swords } from 'lucide-react';
 import { useStudentPlay } from '@/contexts/StudentPlayContext';
 import { cn } from '@/lib/utils';
 
@@ -109,6 +109,17 @@ export default function StudentSidebar({ className, onNavigate }) {
           <Trophy className="w-4 h-4" />
           랭킹
         </NavLink>
+
+        <a
+          href="https://battlelingo.com/tournament?utm_source=playon&utm_medium=student_menu"
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={onNavigate}
+          className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-amber-800 hover:bg-amber-50 transition-colors"
+        >
+          <Swords className="w-4 h-4 text-amber-500" />
+          배틀링고 대회
+        </a>
 
         <p className="text-xs font-semibold text-slate-400 px-3 py-2 pt-4">추후 제공 예정</p>
         <div className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-300 cursor-not-allowed">

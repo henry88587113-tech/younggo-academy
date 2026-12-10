@@ -12,7 +12,7 @@
  */
 import { buildSeed } from './seedData.js';
 
-const SEED_VERSION = 4;
+const SEED_VERSION = 5;
 export const DB_STORAGE_KEY = `younggo_academy_demo_db_v${SEED_VERSION}`;
 
 export const ENTITY_NAMES = [

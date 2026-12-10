@@ -8,14 +8,14 @@
 - 스택: React 18 + Vite 6 + Tailwind + shadcn/ui + React Router(HashRouter)
 - 호스팅: GitHub Pages (정적 배포)
 
-## 화면 (40개)
+## 화면 (41개)
 
 | 영역 | 경로 | 설명 |
 | --- | --- | --- |
 | 공개 | `/` `/features` `/demo` `/contact` | B2B 랜딩, 기능 소개, 게임 체험, 도입 문의 |
 | 학원 공개 홈페이지 | `/a/:academyCode` | 학원별 템플릿 6종 공개 사이트 |
 | 본사(HQ) | `/hq/dashboard` `academies` `questions` `students` `analytics` `games` `logs` `billing/plans` `csv-import` | 전체 학원 운영 관리 |
-| 학원(원장/강사) | `/academy/dashboard` `profile` `students` `teachers` `classes` `assignments` `attendance` `games` `website` `analytics` `ranking` `csv-import` `billing` | 학원 운영 |
+| 학원(원장/강사) | `/academy/dashboard` `profile` `students` `teachers` `classes` `assignments` `attendance` `games` `website` `analytics` `ranking` `csv-import` `tuition` `billing` | 학원 운영 |
 | 학생 | `/student/home` `games` `history` `ranking` | 오늘의 학습, 게임 플레이, 학습 이력, 랭킹 |
 
 ## 데모 역할 전환 (로그인 없이)
@@ -71,6 +71,23 @@ bash scripts/deploy-gh-pages.sh   # dist 를 gh-pages 브랜치로 푸시
 - 모바일 반응형 보완: 본사(HQ) 화면에 모바일 메뉴 드로어 추가(학원 포털과 동일한 Sheet 패턴), 그리드 자식 `min-width: 0` 처리로 390px 폭에서 가로 스크롤 제거
 - 라우팅: HashRouter + `base: '/younggo-academy/'` → 새로고침·딥링크에서 404 없음
 - 파비콘/매니페스트를 로컬 자산으로 교체 (Base44 CDN 참조 제거)
+
+## 원장님 5대 고충 해결 (2단계)
+
+| 고충 | 화면 | 동작 |
+| --- | --- | --- |
+| ① 학부모가 학원 수업을 모른다 | Dashboard > 🔔 오늘 학부모 알림 | 학생별 [리포트] → 학부모 안심 리포트 카톡용 복사 · 브라우저 알림 테스트 |
+| ② 결석하면 진도가 밀린다 | 출석관리 > 관리 > 결석 처리 · 보강 미션 | 클릭 한 번으로 그 반의 오늘 단어·문장 게임 세트를 학생 전용 보강 숙제로 발급 + 학부모 안내 문구 생성 |
+| ③ 학원 앱이 없어 접속이 번거롭다 | `/a/:academyCode` · `/student/home` | 학원 이름·로고·테마색으로 전용 Web App Manifest 생성 + 안드로이드/iOS 설치 안내 |
+| ④ 아이가 학원을 그만둘까 불안하다 | Dashboard > 🚨 이탈 위험 경보 | 연속 결석 · 숙제 미완료 · 정답률 하락 · 장기 미접속 자동 감지 (위험도 점수) |
+| ⑤ 수강료·미납 관리가 복잡하다 | 원생 수납관리 (`/academy/tuition`) | 형제·장기 할인, 중도 등록 일할, 보강 차감 자동 계산 + 완납자 제외 미납 필터 + 미납 문자 원클릭 복사 |
+
+추가로 원장님 AI 비서(헤더 `AI 비서`)가 내장 명령 파서로 동작합니다 — 외부 LLM 호출 없이 과금 0원.
+
+- `오늘 숙제 안 한 학생`, `결석생 보강 현황`, `중2 3단원 단어 10개 만들어줘`, `학부모 안심 리포트 작성`, `이탈 위험 학생`
+- 외부 LLM 키를 연결할 수 있는 슬롯만 안내하고, 현재는 모든 응답을 로컬 데이터로 생성합니다.
+
+학원 공개 사이트(`/a/:academyCode`)에는 **🎮 2분 무료 영어 레벨·성향 체험**(3문제 → 결과 카드 → 상담 신청)과 **📱 학원 앱 설치** 섹션이 footer 직전에 추가되며, 원장님 메뉴·학생 홈에는 **🏆 배틀링고 전국 대항전** 카드가 연결됩니다(학원명·학생명이 참가 파라미터로 전달).
 
 ## 검증
 
