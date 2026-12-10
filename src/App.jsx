@@ -30,6 +30,7 @@ import HQGames from '@/pages/hq/HQGames';
 import HQLogs from '@/pages/hq/HQLogs';
 import HQAiTutor from '@/pages/hq/HQAiTutor';
 import HQBillingPlans from '@/pages/hq/HQBillingPlans';
+import HQPaymentLab from '@/pages/hq/HQPaymentLab';
 import PublicLayout from '@/components/public/PublicLayout';
 import HomePage from '@/pages/public/HomePage';
 import FeaturesPage from '@/pages/public/FeaturesPage';
@@ -161,6 +162,8 @@ const AuthenticatedApp = () => {
           <Route path="/hq/ai-tutor" element={<HQAiTutor />} />
           <Route path="/hq/logs" element={<HQLogs />} />
           <Route path="/hq/billing/plans" element={<HQBillingPlans />} />
+          {/* 본사 전용 비공개 결제 테스트실 — 다른 화면에는 링크를 두지 않는다 */}
+          <Route path="/hq/payment-lab" element={<HQPaymentLab />} />
           <Route path="/hq/csv-import" element={<HQCsvImport />} />
         </Route>
         <Route element={<AcademyLayout />}>

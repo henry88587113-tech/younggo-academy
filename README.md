@@ -521,3 +521,24 @@ node scripts/verify-v13-tutor-usage.mjs               # 라이브
 ### 5) 남은 일
 - Firestore 규칙이 `signedIn()` 이면 모든 컬렉션 쓰기를 허용한다. 정식 오픈 전 `tutor_usage_logs` 는 **앱(익명 세션)만 쓰기**, 삭제는 본사 관리자만으로 조이는 것을 권장.
 - `day_turns` 는 마지막 이용 날짜 기준이라 자정을 넘긴 뒤 첫 턴에서 1로 리셋된다(일별 시계열이 필요하면 별도 일자 문서로 분리).
+
+---
+
+## 🔒 본사 전용 비공개 결제 테스트실 (`#/hq/payment-lab`)
+
+일반 고객·원장님·학생에게는 **절대 노출되지 않는** 본사(HQ) 관리자 전용 결제 테스트실입니다.
+국내(토스페이먼츠)·해외(Stripe) 결제 흐름을 **테스트(샌드박스) 모드**로 미리 돌려 봅니다.
+
+- **진입**: 본사 사이드바 `비공개 > 결제 테스트실(비공개)` — 또는 `#/hq/payment-lab` 직접 입력(HQ 권한 필요).
+- **차단 3겹**: ① HQ 경로 가드(`HQRouteGuard`) ② 화면 자체 권한 확인(`auth_checkHQAccess`)
+  ③ 데모·번호(PIN) 세션은 접속 번호 재확인. 비로그인·원장·학생은 메뉴도 없고 직접 주소도 차단.
+- **키 정책**: 라이브 키 없음. 토스는 개발자센터 문서 공개 테스트 키(`test_gck_docs_…`, 결제위젯)만,
+  Stripe는 서버 시크릿 미설정 상태의 **시뮬레이션**. 카드 정보는 앱이 받지도 저장하지도 않습니다.
+- **기능**: 학원 월 구독 요금제(베이직 99,000 · 액티브 199,000 · 프로 299,000) 선택 →
+  테스트 주문 생성(금액 고정) → 토스 테스트 결제창 호출 → 성공/취소 리다이렉트 수신 →
+  금액 대조 · 멱등 승인 검증 → `hq_payment_test_logs` 기록. 중복 결제 차단·금액 변조 차단 테스트 버튼 포함.
+- **서버 승인**: 정적 배포본에서는 승인(confirm) API를 호출하지 않습니다.
+  배포용 코드는 `functions/paymentVerify.js`(토스 승인·Stripe PaymentIntent·웹훅 서명 검증)와
+  `functions/README.md` 에 준비되어 있습니다.
+- **문서**: `docs/PAYMENT_LAB.md` · **검증**: `node scripts/verify-payment-lab.mjs` (로컬은 `BASE=local`)
+- **데이터**: `hq_payment_test_orders`, `hq_payment_test_logs`

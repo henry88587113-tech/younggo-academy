@@ -13,6 +13,7 @@ import {
   Sparkles,
   Menu,
   Store,
+  FlaskConical,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import PlayonLogo from '@/components/brand/PlayonLogo';
@@ -31,6 +32,14 @@ const ACTIVE_MENU = [
   { to: '/hq/csv-import', label: 'CSV 업로드', icon: Upload },
   { to: '/hq/billing/plans', label: '플랜 관리', icon: CreditCard },
   { to: '/hq/logs', label: '로그', icon: ScrollText },
+];
+
+/**
+ * 본사 전용 비공개 도구 — 본사(HQ) 영역 안에서만 보인다.
+ * 일반·가맹점·학생 화면에는 이 목록 자체가 렌더되지 않는다.
+ */
+const PRIVATE_MENU = [
+  { to: '/hq/payment-lab', label: '결제 테스트실', icon: FlaskConical, tag: '비공개' },
 ];
 
 function SidebarContent({ onNavigate }) {
@@ -73,6 +82,37 @@ function SidebarContent({ onNavigate }) {
             >
               <Icon className="w-4 h-4" />
               {item.label}
+            </NavLink>
+          );
+        })}
+
+        <p className="px-3 pt-4 pb-1 text-[10px] font-medium uppercase tracking-wider text-slate-400">
+          비공개
+        </p>
+        {PRIVATE_MENU.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              onClick={onNavigate}
+              data-testid="hq-private-payment-lab"
+              className={({ isActive }) =>
+                cn(
+                  'flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
+                  isActive
+                    ? 'bg-slate-900 text-white'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                )
+              }
+            >
+              <Icon className="w-4 h-4" />
+              <span className="flex-1">{item.label}</span>
+              {item.tag && (
+                <span className="rounded-full border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[9px] font-medium text-slate-500">
+                  {item.tag}
+                </span>
+              )}
             </NavLink>
           );
         })}
