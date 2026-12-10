@@ -25,8 +25,21 @@
     <meta name="twitter:title" content="PLAYON | 외우기 싫어하는 학생도 게임으로 바꾸는 학원 전용 올인원 플랫폼" />
     <meta name="twitter:description" content="영어 학습 · 출결 · 수납 올인원. 학원 관계자용 원페이지 소개서." />
     <meta name="twitter:image" content="https://henry88587113-tech.github.io/younggo-academy/og-playon-intro.png" />
-    <script type="module" crossorigin src="/younggo-academy/assets/index-D_vCyOuE.js"></script>
-    <link rel="stylesheet" crossorigin href="/younggo-academy/assets/index-CxNxcHK6.css">
+
+    <!--
+      본사 전용 결제 테스트실(비공개) 결과 수신
+      토스페이먼츠 테스트 결제창이 successUrl/failUrl(?paylab=…)로 돌려보내면
+      해시 라우트(#/hq/payment-lab?…)로 옮긴다. 일반 화면에는 영향이 없다.
+    -->
+    <script>
+      (function () {
+        var q = window.location.search || '';
+        if (!/[?&]paylab=/.test(q)) return;
+        window.history.replaceState(null, '', window.location.pathname + '#/hq/payment-lab' + q);
+      })();
+    </script>
+    <script type="module" crossorigin src="/younggo-academy/assets/index-D4bUSiqK.js"></script>
+    <link rel="stylesheet" crossorigin href="/younggo-academy/assets/index-jFtgM9ir.css">
   </head>
   <body>
     <div id="root"></div>
