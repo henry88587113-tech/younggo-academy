@@ -280,6 +280,33 @@ export default async function (req) {
       pending: 0,
       no_requirement: 0,
       evaluation_error: 0,
+      parent_reason_count: 0,
+    };
+
+    // 12-1. 학부모 1초 결석 사유 응답 (같은 날짜 · 학원 단위 1회 조회)
+    const reasonByStudent = {};
+    try {
+      const reasonRows = await svc.entities.AbsenceReason.filter(
+        { academy_id: academyId, attendance_date: attendanceDate },
+        '-submitted_at',
+        500
+      );
+      for (const r of reasonRows || []) {
+        if (r && r.student_id && !reasonByStudent[r.student_id]) reasonByStudent[r.student_id] = r;
+      }
+    } catch (e) {
+      // 결석 사유 조회가 실패해도 출석 현황은 그대로 보여준다
+    }
+    const reasonFor = (studentId) => {
+      const r = reasonByStudent[studentId];
+      if (!r) return null;
+      return {
+        reason_code: r.reason_code || '',
+        reason_label: r.reason_label || r.reason_code || '',
+        reason_emoji: r.reason_emoji || '',
+        memo: r.memo || '',
+        submitted_at: r.submitted_at || r.updated_date || r.created_date || null,
+      };
     };
 
     for (const student of pageStudents) {
@@ -312,6 +339,7 @@ export default async function (req) {
               required_item_count: evalResult.required_item_count || 0,
               completed_item_count: evalResult.completed_item_count || 0,
               manual_override_preserved: evalResult.manual_override_preserved || false,
+              parent_reason: reasonFor(student.id),
             },
           });
 
@@ -334,6 +362,7 @@ export default async function (req) {
               status: 'NO_REQUIREMENT',
               required_item_count: 0,
               completed_item_count: 0,
+              parent_reason: reasonFor(student.id),
             },
           });
           summary.total++;
@@ -369,6 +398,8 @@ export default async function (req) {
     }
 
     // 13. Return safe response
+    summary.parent_reason_count = Object.keys(reasonByStudent).length;
+
     return jsonResponse({
       ok: true,
       date: attendanceDate,

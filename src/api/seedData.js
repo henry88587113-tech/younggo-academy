@@ -812,6 +812,9 @@ export function buildSeed() {
       blog_url: '',
       youtube_url: '',
       hero_image_url: '',
+      custom_domain: 'younggo2-test.kr',
+      custom_domain_status: 'REQUESTED',
+      custom_domain_requested_at: new Date(nowMs - 2 * DAY).toISOString(),
       programs: [
         { title: '초등 영어 A반', description: '게임으로 익히는 기초 어휘', badge: '초등' },
         { title: '중등 영어 B반', description: '문법과 독해를 함께', badge: '중등' },

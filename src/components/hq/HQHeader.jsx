@@ -5,6 +5,7 @@ import { Building2, LogOut, ChevronRight, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { HQMobileNav } from './HQSidebar';
 import { Badge } from '@/components/ui/badge';
+import HqAiAssistant from './HqAiAssistant';
 
 function roleLabel(role) {
   const map = {
@@ -62,6 +63,9 @@ export default function HQHeader() {
             </>
           )}
         </div>
+
+        {/* 본사 AI 비서 — 원장님 화면과 동일한 위치·스타일 */}
+        <HqAiAssistant />
 
         {/* 사용자 정보 */}
         <div className="flex items-center gap-3">

@@ -4,6 +4,7 @@ import {
   canManageAttendanceClass,
 } from '../../shared/attendanceAuth.ts';
 import { getJsonBody } from '../../shared/academyPeople.ts';
+import { buildAbsenceReplyLink } from '../../shared/absenceReply.ts';
 
 /**
  * attendance_issueMakeupMission
@@ -88,6 +89,7 @@ export default async function (req) {
     const svc = base44.asServiceRole;
     const academyId = ctx.academy.id;
     const academyName = ctx.academy.academy_name || '학원';
+    const academyCode = ctx.academy.academy_code || '';
 
     const body = await getJsonBody(req);
     const studentId = typeof body.student_id === 'string' ? body.student_id.trim() : '';
@@ -145,6 +147,11 @@ export default async function (req) {
         a.status !== 'CANCELLED'
     );
     if (already) {
+      const replyLink = buildAbsenceReplyLink({
+        academyCode,
+        studentId: student.id,
+        date: attendanceDate,
+      });
       return jsonResponse({
         ok: true,
         already_issued: true,
@@ -155,6 +162,7 @@ export default async function (req) {
           due_at: already.due_at,
           items: [],
         },
+        absence_reply_link: replyLink,
         parent_message: buildParentMessage({
           academyName,
           studentName: student.student_name,
@@ -162,6 +170,7 @@ export default async function (req) {
           missionTitle: already.title,
           itemNames: [],
           dueLabel: already.due_at ? String(already.due_at).slice(0, 10) : '',
+          replyLink,
         }),
       });
     }
@@ -305,6 +314,11 @@ export default async function (req) {
     const itemNames = gameCodes.map((code) => nameByCode[code] || code);
 
     const dueLabel = `${Number(dueAt.slice(5, 7))}월 ${Number(dueAt.slice(8, 10))}일 23:59`;
+    const absenceReplyLink = buildAbsenceReplyLink({
+      academyCode,
+      studentId: student.id,
+      date: attendanceDate,
+    });
     const parentMessage = buildParentMessage({
       academyName,
       studentName: student.student_name,
@@ -312,6 +326,7 @@ export default async function (req) {
       missionTitle,
       itemNames,
       dueLabel,
+      replyLink: absenceReplyLink,
     });
 
     return jsonResponse({
@@ -330,6 +345,7 @@ export default async function (req) {
         })),
       },
       parent_message: parentMessage,
+      absence_reply_link: absenceReplyLink,
     });
   } catch (error) {
     return jsonResponse(
@@ -345,14 +361,23 @@ export default async function (req) {
   }
 }
 
-function buildParentMessage({ academyName, studentName, dateLabel, missionTitle, itemNames, dueLabel }) {
+function buildParentMessage({ academyName, studentName, dateLabel, missionTitle, itemNames, dueLabel, replyLink }) {
   const gameText = itemNames.length > 0
     ? `${itemNames[0]}${itemNames.length > 1 ? ` 외 ${itemNames.length - 1}개` : ''}`
     : '오늘의 단어·문장 게임';
-  return [
+  const lines = [
     `[${academyName}] ${dateLabel} 결석한 ${studentName} 학생에게 집에서 10분 복습할 수 있는 보강 게임 미션이 자동 발송되었습니다.`,
     `· 미션: ${gameText}`,
     `· 기한: ${dueLabel}`,
     '· PLAYON 학생 앱 > 보강 미션에서 바로 시작할 수 있습니다.',
-  ].join('\n');
+  ];
+  if (replyLink) {
+    lines.push(
+      '',
+      `${studentName} 학생의 ${dateLabel} 결석 사유를 1초로 알려주세요.`,
+      `${replyLink}`,
+      '※ 로그인 없이 위 링크에서 사유 버튼 하나만 누르면 됩니다.'
+    );
+  }
+  return lines.join('\n');
 }

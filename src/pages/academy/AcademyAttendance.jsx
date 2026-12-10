@@ -35,12 +35,16 @@ import {
   ClipboardCheck,
   RotateCcw,
   Sparkles,
+  Link2,
+  MessageSquareHeart,
 } from 'lucide-react';
 import * as attendance from '@/lib/academyAttendance';
 import * as people from '@/lib/academyPeople';
 import { getTeacherOperationsOptions } from '@/lib/teacherOperations';
 import { useCurrentAcademy } from '@/contexts/CurrentAcademyContext';
 import MakeupMissionDialog from '@/components/academy/MakeupMissionDialog';
+import { buildAbsenceReplyLink } from '@/lib/absenceLink';
+import { copyText } from '@/lib/parentReport';
 
 const REASON_MIN = 2;
 const REASON_MAX = 500;
@@ -107,7 +111,7 @@ function todaySeoul() {
 }
 
 export default function AcademyAttendance() {
-  const { academy_role, academy_name } = useCurrentAcademy();
+  const { academy_role, academy_name, academy_code } = useCurrentAcademy();
   const isTeacher = academy_role === 'TEACHER';
   const [date, setDate] = useState(todaySeoul());
   const [classId, setClassId] = useState('ALL');
@@ -187,6 +191,23 @@ export default function AcademyAttendance() {
     setActionTarget(student);
     setActionType(type);
     setReason('');
+  };
+
+  /* 학부모 1초 응답 링크 복사 — 링크만 따로 카톡·문자로 보낼 때 */
+  const copyAbsenceLink = async (student) => {
+    const link = buildAbsenceReplyLink({
+      academyCode: academy_code,
+      studentId: student.student_id,
+      date: effectiveDate,
+    });
+    const ok = await copyText(link);
+    toast({
+      title: ok ? '학부모 1초 응답 링크를 복사했습니다.' : '링크를 복사하지 못했습니다.',
+      description: ok
+        ? '학부모에게 붙여넣기하면 로그인 없이 사유를 고를 수 있습니다.'
+        : '문구를 직접 선택해 복사해 주세요.',
+      variant: ok ? undefined : 'destructive',
+    });
   };
 
   const closeAction = () => {
@@ -271,6 +292,10 @@ export default function AcademyAttendance() {
           <DropdownMenuItem onClick={() => setMakeupTarget(student)}>
             <Sparkles className="w-3.5 h-3.5" />
             {att.status === 'ABSENT' ? '보강 미션 발급' : '결석 처리 · 보강 미션'}
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => copyAbsenceLink(student)}>
+            <Link2 className="w-3.5 h-3.5" />
+            학부모 1초 응답 링크 복사
           </DropdownMenuItem>
           {manual && (
             <>
@@ -370,6 +395,22 @@ export default function AcademyAttendance() {
             </div>
           )}
 
+          {/* 학부모 1초 결석 사유 응답 알림 */}
+          {!scopeTooLarge && !error && (summary?.parent_reason_count || 0) > 0 && (
+            <div
+              className="rounded-lg border border-sky-200 bg-sky-50 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5"
+              data-testid="attendance-parent-reason-banner"
+            >
+              <p className="text-sm text-sky-900 flex items-center gap-1.5">
+                <MessageSquareHeart className="w-4 h-4 text-sky-600" />
+                학부모 1초 결석 사유 응답 <b>{summary.parent_reason_count}건</b>
+              </p>
+              <p className="text-xs text-sky-700/80">
+                학생 행의 출석 상태 아래에 사유가 표시됩니다 · 메모까지 함께 저장됩니다.
+              </p>
+            </div>
+          )}
+
           {/* Summary — PAGE scope */}
           {!scopeTooLarge && !error && summary && (
             <div>
@@ -462,6 +503,16 @@ export default function AcademyAttendance() {
                               >
                                 {STATUS_LABEL[statusKey] || statusKey}
                               </span>
+                              {att.parent_reason && (
+                                <div className="mt-1 text-[11px] leading-tight" data-testid="attendance-parent-reason">
+                                  <span className="font-medium text-slate-700">
+                                    {att.parent_reason.reason_emoji} {att.parent_reason.reason_label}
+                                  </span>
+                                  {att.parent_reason.memo && (
+                                    <span className="text-slate-400"> · {att.parent_reason.memo}</span>
+                                  )}
+                                </div>
+                              )}
                             </td>
                             <td className="py-2.5 px-2">
                               {renderActionMenu(s) || <span className="text-xs text-slate-300">-</span>}
@@ -516,6 +567,12 @@ export default function AcademyAttendance() {
                             {progress === null ? '-' : progress}
                           </span>
                         </div>
+                        {att.parent_reason && (
+                          <div className="rounded-md bg-sky-50 border border-sky-100 px-2.5 py-1.5 text-[11.5px] text-sky-900">
+                            <b>{att.parent_reason.reason_emoji} {att.parent_reason.reason_label}</b>
+                            {att.parent_reason.memo ? <span className="text-sky-700/80"> · {att.parent_reason.memo}</span> : null}
+                          </div>
+                        )}
                         {isActionable(att) && (
                           <div className="pt-1 border-t border-slate-100">
                             {renderActionMenu(s)}
@@ -621,6 +678,7 @@ export default function AcademyAttendance() {
         open={!!makeupTarget}
         onOpenChange={(v) => { if (!v) setMakeupTarget(null); }}
         academyName={academy_name}
+        academyCode={academy_code}
         student={makeupTarget}
         date={effectiveDate}
         onIssued={load}

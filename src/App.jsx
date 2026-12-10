@@ -34,6 +34,7 @@ import HomePage from '@/pages/public/HomePage';
 import FeaturesPage from '@/pages/public/FeaturesPage';
 import ContactPage from '@/pages/public/ContactPage';
 import AcademySitePage from '@/pages/public/AcademySitePage';
+import ParentAbsenceReply from '@/pages/public/ParentAbsenceReply';
 import DemoHome from '@/pages/demo/DemoHome';
 import AcademyLayout from '@/components/academy/AcademyLayout';
 import AcademyDashboard from '@/pages/academy/AcademyDashboard';
@@ -114,6 +115,9 @@ const AuthenticatedApp = () => {
 
       {/* ACADEMY PUBLIC SITE - 인증 불필요, 독립 렌더링 */}
       <Route path="/a/:academyCode" element={<AcademySitePage />} />
+
+      {/* PARENT ABSENCE REPLY - 인증 불필요, 학부모 1초 결석 사유 응답 */}
+      <Route path="/p/absence" element={<ParentAbsenceReply />} />
 
       {/* HQ - 인증 + HQ 권한 */}
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>

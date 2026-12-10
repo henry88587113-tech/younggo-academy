@@ -8,11 +8,12 @@
 - 스택: React 18 + Vite 6 + Tailwind + shadcn/ui + React Router(HashRouter)
 - 호스팅: GitHub Pages (정적 배포)
 
-## 화면 (44개)
+## 화면 (45개)
 
 | 영역 | 경로 | 설명 |
 | --- | --- | --- |
 | 공개 | `/` `/features` `/demo` `/contact` | B2B 랜딩, 기능 소개, 게임 체험, 도입 문의 |
+| 학부모 1초 응답 | `/p/absence` | **로그인 없이** 링크만 열어 결석 사유를 버튼 하나로 전송 |
 | 학원 공개 홈페이지 | `/a/:academyCode` | 학원별 템플릿 6종 공개 사이트 |
 | 본사(HQ) | `/hq/dashboard` `franchise-inquiries` `academies` `questions` `students` `analytics` `games` `logs` `billing/plans` `csv-import` | 전체 학원 운영 관리 · 가맹신청 승인 |
 | 학원(원장/강사) | `/academy/dashboard` `profile` `students` `teachers` `classes` `assignments` `attendance` `games` `website` `analytics` `ranking` `csv-import` `tuition` `billing` | 학원 운영 |
@@ -269,6 +270,50 @@ node scripts/verify-v6-ai-tutor.mjs              # 라이브 URL
 ```
 - 학생 메뉴 진입 → 아바타 렌더 → `I goed to school yesterday.` 입력 → 교정 카드(`I went to school yesterday.` + 불규칙 동사 설명) + 아바타 응답 → 3D 차단 시 SVG 폴백 → 원장님 OFF 안내 → 공개 사이트 체험 → 원장님 토글·미리보기 → 모바일 390px 넘침 없음 → **콘솔 에러 0** (21 checks)
 - 캡처: `battlelingo/captures/younggo-academy/v6-ai-tutor.png`, `v6-ai-tutor-correction.png` (+ `v6-ai-tutor-public.png`, `v6-ai-tutor-admin.png`)
+
+## V7 — 🏢 본사(HQ) AI 비서 · 📱 학부모 1초 결석 사유 응답
+
+### ① 본사 AI 비서 (`HqAiAssistant` + `src/lib/hqAiAssistant.js`)
+- 본사 헤더의 사용자 정보 앞에 **`✨ AI 비서`** 버튼 (원장님 화면과 같은 위치·같은 스타일).
+- 외부 LLM 호출 없이 **내장 명령 파서**로 현재 본사 데이터를 즉시 요약한다 → **과금 0원** (외부 LLM 키 연결 슬롯만 안내).
+- 추천 칩 5개는 드로어 하단에 **상시 노출**되고, 답변마다 바로가기 버튼이 붙는다.
+
+| 칩 | 답변 | 바로가기 |
+| --- | --- | --- |
+| 승인 대기 가맹점 | `FranchiseInquiry` NEW 목록(원장명·연락처·신청 시점) | 가맹신청 관리 |
+| 개인 도메인 요청 | `AcademySiteConfig.custom_domain_status = REQUESTED` 목록 | 학원관리 |
+| 전체 학원·학생 요약 | 활성 학원 수·재원 학생 수·**오늘 학습률 TOP 3 학원** | 통계 / 학생관리 |
+| 초중고·수능 문항 현황 | 레벨별·게임별 문항 수 | 문제관리 |
+| 최근 7일 미접속·비공개 학원 | 7일간 학습 기록 없음 + 홈페이지 비공개·미설정 학원 | 학원관리 / 통계 |
+
+- 학습률 = **오늘 한 번이라도 게임을 완료한 재원 학생 / 재원 학생 수** (Asia/Seoul 기준).
+
+### ② 학부모 1초 결석 사유 응답 (통신비 0원 · 앱 설치 0)
+- 원장님 `출석관리`에서 **결석 처리 · 보강 발급**을 하면 학부모 안내 문구 아래에 1초 응답 링크가 자동으로 들어간다.
+  ```
+  https://.../#/p/absence?code={학원코드}&student={학생id}&date={YYYY-MM-DD}
+  ```
+- 학부모는 로그인 없이 링크만 누르면 **"OOO 학생 오늘 결석 사유"** 화면이 열리고, `🤒 아픔/병원` · `🚗 가족 일정` · `📚 타 일정/기타` 중 **하나만 탭하면 즉시 저장**된다. 메모(선택)를 덧붙이거나 사유를 바꿀 수 있다.
+- 저장된 사유는 **원장님 출석관리 행**(상태 뱃지 아래)과 상단 `학부모 1초 결석 사유 응답 N건` 배너, 그리고 **원장님 AI 비서**의 `결석 사유 응답 모아보기` · `결석생 보강 현황`에 바로 표시된다.
+- 출석관리 학생별 메뉴에 **`학부모 1초 응답 링크 복사`** — 링크만 카톡·문자로 보낼 때 사용.
+- 보강 다이얼로그 안에 링크 박스(`링크만 복사` · `미리 열어보기`)가 함께 표시된다.
+
+### 신규 백엔드 함수
+| 함수 | 권한 | 역할 |
+| --- | --- | --- |
+| `absence_getContext` | 공개 | 링크 진입 정보(학원명·학생 이름·날짜·기존 사유)만 반환 |
+| `absence_submitReason` | 공개 | 사유 저장/변경 (학원·학생·날짜 검증, 60일 이내, 메모 200자) |
+| `absence_listResponses` | 원장·관리자·담당강사 | 날짜별 사유 모아보기 (강사는 담당 반만) |
+
+- 저장 위치: `AbsenceReason` 엔티티 (`academy_id`, `student_id`, `attendance_date`, `reason_code`, `memo`, `submitted_at`).
+- `attendance_listDaily` 응답에 학생별 `attendance.parent_reason` 과 `summary.parent_reason_count` 를 추가했다 (출석 현황은 그대로, 사유만 덧붙임).
+- 링크 생성은 서버(`src/server/shared/absenceReply.ts`)와 화면(`src/lib/absenceLink.js`)이 같은 규칙을 쓴다. 현재 주소에서 유도하므로 **GitHub Pages 기본 주소와 개인 도메인 모두에서 맞는다**.
+
+### 실제 화면에서 확인 (라이브 검증)
+- 본사 AI 비서 드로어 + 5개 칩 응답 → 캡처 `battlelingo/captures/younggo-academy/v7-hq-ai.png`
+- 결석 처리 → 학부모 링크 → `🤒 아픔/병원` 탭 저장 → 원장님 출석관리 행·AI 비서 반영 → 캡처 `battlelingo/captures/younggo-academy/v7-parent-absence-reply.png`
+- 검증 스크립트: `node scripts/verify-v7-hq-ai-absence.mjs` (라이브) / `BASE=local node scripts/verify-v7-hq-ai-absence.mjs` (로컬 dist)
+- **데모 한계**: 데이터가 브라우저 `localStorage` 시드이므로, 부모 링크를 **원장님과 같은 브라우저**에서 열면 사유가 바로 보인다. 다른 기기(실제 학부모 폰)에서 열려면 Firebase 등 실제 DB 연결이 필요하다.
 
 ## 남은 연동 과제
 

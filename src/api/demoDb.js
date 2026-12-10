@@ -17,6 +17,7 @@ export const DB_STORAGE_KEY = `younggo_academy_demo_db_v${SEED_VERSION}`;
 
 export const ENTITY_NAMES = [
   'User',
+  'AbsenceReason',
   'Academy',
   'AcademyClass',
   'AcademyMember',

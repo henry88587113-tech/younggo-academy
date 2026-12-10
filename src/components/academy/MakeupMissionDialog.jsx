@@ -9,20 +9,22 @@ import {
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { Badge } from '@/components/ui/badge';
-import { Check, Copy, Bell, Loader2, Gamepad2, Smartphone, X, Sparkles } from 'lucide-react';
+import { Check, Copy, Bell, Loader2, Gamepad2, Smartphone, X, Sparkles, Link2 } from 'lucide-react';
 import { issueMakeupMission } from '@/lib/academyOps';
 import { copyText, trySystemNotification, formatKoreanDate } from '@/lib/parentReport';
+import { buildAbsenceReplyLink } from '@/lib/absenceLink';
 
 /**
  * MakeupMissionDialog
  * 출석관리에서 학생을 "결석 처리"하면서, 그 반의 오늘 단어·문장 게임 세트를
  * 보강 미션(숙제)으로 즉시 발급한다. 발급 후 학부모 안내 문구를 바로 복사/푸시할 수 있다.
  */
-export default function MakeupMissionDialog({ open, onOpenChange, academyName, student, date, onIssued }) {
+export default function MakeupMissionDialog({ open, onOpenChange, academyName, academyCode, student, date, onIssued }) {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [pushed, setPushed] = useState(false);
   const { toast } = useToast();
 
@@ -31,12 +33,25 @@ export default function MakeupMissionDialog({ open, onOpenChange, academyName, s
       setResult(null);
       setError(null);
       setCopied(false);
+      setCopiedLink(false);
       setPushed(false);
       setLoading(false);
     }
   }, [open, student?.student_id]);
 
   const att = student?.attendance || {};
+  const replyLink = buildAbsenceReplyLink({
+    academyCode,
+    studentId: student?.student_id,
+    date,
+  });
+  const shownLink = result?.absence_reply_link || replyLink;
+
+  async function onCopyLink() {
+    const ok = await copyText(shownLink);
+    setCopiedLink(ok);
+    setTimeout(() => setCopiedLink(false), 2200);
+  }
 
   async function issue() {
     if (!student || loading) return;
@@ -104,6 +119,7 @@ export default function MakeupMissionDialog({ open, onOpenChange, academyName, s
                 <li>· 이 반의 오늘 단어·문장 게임 세트를 그대로 복사해 <b>학생 전용 보강 숙제</b>를 만듭니다.</li>
                 <li>· 출석은 결석으로 기록되고, 보강 숙제는 출석 판정에 영향을 주지 않습니다.</li>
                 <li>· 학부모에게 보낼 안내 문구가 바로 생성되어 복사·알림 전송이 가능합니다.</li>
+                <li>· 안내 문구에 <b>학부모 1초 응답 링크</b>가 함께 들어갑니다. (로그인 없이 버튼 한 번)</li>
               </ul>
             </div>
 
@@ -152,6 +168,33 @@ export default function MakeupMissionDialog({ open, onOpenChange, academyName, s
               <pre className="whitespace-pre-wrap rounded-lg bg-slate-50 border border-slate-200 p-3.5 text-[12.5px] leading-relaxed text-slate-700 font-sans">
                 {result.parent_message}
               </pre>
+            </div>
+
+            <div className="rounded-xl border border-sky-200 bg-sky-50 p-3.5" data-testid="absence-reply-link-box">
+              <div className="flex items-center gap-1.5 text-[12px] font-semibold text-sky-900">
+                <Link2 className="w-3.5 h-3.5" />
+                학부모 1초 응답 링크 (문구에 자동 포함)
+              </div>
+              <p className="mt-1 text-[11px] text-sky-800/80 leading-relaxed">
+                학부모가 이 링크를 누르면 로그인 없이 사유 버튼 3개 중 하나만 누르면 됩니다.
+              </p>
+              <p className="mt-2 break-all rounded-lg bg-white/80 border border-sky-100 px-2.5 py-2 font-mono text-[10.5px] text-sky-800">
+                {shownLink}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={onCopyLink}>
+                  {copiedLink ? <Check className="w-3 h-3 mr-1" /> : <Copy className="w-3 h-3 mr-1" />}
+                  {copiedLink ? '링크 복사됨' : '링크만 복사'}
+                </Button>
+                <a
+                  href={shownLink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-7 items-center rounded-md border border-sky-200 bg-white px-2.5 text-[11px] font-medium text-sky-700 hover:bg-sky-100"
+                >
+                  미리 열어보기
+                </a>
+              </div>
             </div>
 
             {pushed && (

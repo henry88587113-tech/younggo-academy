@@ -29,6 +29,7 @@ import { buildClassSummary, buildStudentReport, copyText } from '@/lib/parentRep
 import { loadPayments, monthKey, monthLabel } from '@/lib/tuition';
 import { LEVEL_TAGS, LEVEL_META, buildLevelQuestions } from '@/data/questionBank';
 import { GAME_META } from '@/lib/gameMeta';
+import { listAbsenceResponses } from '@/lib/absenceReason';
 
 /**
  * AcademyAiAssistant
@@ -42,6 +43,7 @@ import { GAME_META } from '@/lib/gameMeta';
 const QUICK_COMMANDS = [
   '오늘 숙제 안 한 학생',
   '결석생 보강 현황',
+  '결석 사유 응답 모아보기',
   '중2 3단원 단어 10개 만들어줘',
   '학부모 안심 리포트 작성',
   '이탈 위험 학생',
@@ -104,17 +106,26 @@ export default function AcademyAiAssistant() {
 
   const loadData = useCallback(async () => {
     if (loadedRef.current) return dataRef.current;
-    const [daily, assignmentRes, radarRes, studentRes] = await Promise.all([
+    const [daily, assignmentRes, radarRes, studentRes, absenceRes] = await Promise.all([
       attendance.listDailyAttendance({ page: 1, page_size: 25 }),
       attendance.listAssignments({}),
       getRetentionRadar(),
       people.student_list(),
+      listAbsenceResponses({}),
     ]);
     const data = {
       daily: daily && daily.ok ? daily : null,
       assignments: assignmentRes && assignmentRes.ok ? assignmentRes.assignments || [] : [],
       radar: radarRes.success ? radarRes.data : null,
       students: studentRes && studentRes.success ? studentRes.data.students || [] : [],
+      absence: absenceRes && absenceRes.ok
+        ? {
+            date: absenceRes.date,
+            date_label: absenceRes.date_label,
+            summary: absenceRes.summary || { total: 0 },
+            responses: absenceRes.responses || [],
+          }
+        : { date: null, date_label: null, summary: { total: 0 }, responses: [] },
     };
     dataRef.current = data;
     loadedRef.current = true;
@@ -374,7 +385,44 @@ function buildAnswer(question, data, ctx) {
     };
   }
 
-  /* 3. 결석 / 보강 현황 */
+  /* 3. 결석 사유 응답 모아보기 (학부모 1초 응답) */
+  if (/사유|응답/.test(q) && !/리포트|안심/.test(q)) {
+    const absence = data.absence || {};
+    const rows = absence.responses || [];
+    const s = absence.summary || {};
+    const label = absence.date_label || todayLabelText;
+    if (rows.length === 0) {
+      const absentToday = radar.absent_today || [];
+      const absentLine = absentToday.length
+        ? `\n오늘 결석 학생 ${absentToday.length}명: ${absentToday.map((x) => x.student_name).join(', ')}`
+        : '';
+      return {
+        text: `${label} 학부모 결석 사유 응답은 아직 0건입니다.${absentLine}\n\n[출석관리 > 관리 > 학부모 1초 응답 링크 복사]로 링크를 보내면 학부모가 버튼 하나로 사유를 남깁니다.`,
+        chips: ['결석생 보강 현황', '오늘 숙제 안 한 학생'],
+      };
+    }
+    const lines = rows
+      .slice(0, 10)
+      .map(
+        (r, i) =>
+          `${i + 1}. ${r.student_name}${r.class_name ? ` (${r.class_name})` : ''} — ${r.reason_emoji} ${r.reason_label}${
+            r.memo ? ` · “${r.memo}”` : ''
+          }`
+      );
+    const absentNames = (radar.absent_today || []).map((x) => x.student_name);
+    const replied = new Set(rows.map((r) => r.student_name));
+    const noReply = absentNames.filter((n) => !replied.has(n));
+    const tail = noReply.length
+      ? `\n\n아직 응답이 없는 결석생 ${noReply.length}명: ${noReply.join(', ')}\n[출석관리]에서 [학부모 1초 응답 링크 복사]로 다시 보낼 수 있어요.`
+      : '\n\n오늘 결석생 모두 사유를 남겼습니다.';
+    return {
+      text: `${label} 학부모 결석 사유 응답 ${rows.length}건입니다.\n· 🤒 아픔/병원 ${s.SICK || 0} · 🚗 가족 일정 ${s.FAMILY || 0} · 📚 타 일정/기타 ${s.OTHER || 0}\n\n${lines.join('\n')}${tail}`,
+      copyText: `[${ctx.academyName}] ${label} 결석 사유 응답 ${rows.length}건\n${lines.join('\n')}`,
+      chips: ['결석생 보강 현황', '학부모 안심 리포트 작성'],
+    };
+  }
+
+  /* 4. 결석 / 보강 현황 */
   if (/결석|보강/.test(q)) {
     const absentToday = radar.absent_today || [];
     const todays = todayAssignments(data.assignments);
@@ -382,8 +430,13 @@ function buildAnswer(question, data, ctx) {
     const absentLines = absentToday.length
       ? absentToday.map((s, i) => `${i + 1}. ${s.student_name} (${s.class_name || '반 미배정'})`).join('\n')
       : '오늘 결석으로 기록된 학생은 없습니다.';
+    const absenceSummary = data.absence?.summary || {};
+    const responseLine = (absenceSummary.total || 0) > 0
+      ? `\n학부모 사유 응답 ${absenceSummary.total}건 (🤒 ${absenceSummary.SICK || 0} · 🚗 ${absenceSummary.FAMILY || 0} · 📚 ${absenceSummary.OTHER || 0}) — “결석 사유 응답 모아보기”로 확인`
+      : '\n학부모 사유 응답은 아직 없습니다. [출석관리]에서 [학부모 1초 응답 링크 복사]로 링크를 보낼 수 있어요.';
     return {
-      text: `${todayLabelText} 결석 ${absentToday.length}명 · 보강 미션 ${makeups.length}건 발급됨\n\n${absentLines}\n\n결석 학생에게는 [출석관리 > 관리 > 결석 처리 · 보강 미션]으로 단어·문장 게임 세트를 바로 보낼 수 있습니다.`,
+      text: `${todayLabelText} 결석 ${absentToday.length}명 · 보강 미션 ${makeups.length}건 발급됨\n\n${absentLines}\n${responseLine}\n\n결석 학생에게는 [출석관리 > 관리 > 결석 처리 · 보강 미션]으로 단어·문장 게임 세트를 바로 보낼 수 있습니다.`,
+      chips: ['결석 사유 응답 모아보기'],
     };
   }
 
@@ -466,7 +519,7 @@ function buildAnswer(question, data, ctx) {
 
   /* fallback */
   return {
-    text: `이렇게 물어보실 수 있어요.\n· "오늘 숙제 안 한 학생"\n· "결석생 보강 현황"\n· "중2 3단원 단어 10개 만들어줘"\n· "박주은 학부모 안심 리포트"\n· "이탈 위험 학생"\n· "12월 미납 현황"`,
+    text: `이렇게 물어보실 수 있어요.\n· "오늘 숙제 안 한 학생"\n· "결석생 보강 현황"\n· "결석 사유 응답 모아보기"\n· "중2 3단원 단어 10개 만들어줘"\n· "박주은 학부모 안심 리포트"\n· "이탈 위험 학생"\n· "12월 미납 현황"`,
     chips: QUICK_COMMANDS,
   };
 }
