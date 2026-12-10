@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { resolveLoginDestination } from '@/lib/authRedirect';
 import { openFranchiseApply } from '@/lib/franchiseApply';
 import PlayonLogo from '@/components/brand/PlayonLogo';
+import PlayonAppInstall from '@/components/public/PlayonAppInstall';
 
 const NAV = [
   { to: '/features', label: '기능소개' },
@@ -71,6 +72,7 @@ export default function PublicHeader() {
         </nav>
 
         <div className="hidden md:flex items-center gap-2">
+          <PlayonAppInstall variant="header" />
           <Button
             size="sm"
             variant="outline"
@@ -149,6 +151,9 @@ export default function PublicHeader() {
             <Store className="w-4 h-4 mr-1.5" />
             가맹점 신청
           </Button>
+          <div className="pt-1">
+            <PlayonAppInstall variant="menu" />
+          </div>
           {isAuthenticated ? (
             <>
               {roleButton && (

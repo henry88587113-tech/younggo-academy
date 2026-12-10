@@ -154,6 +154,120 @@ export function useAcademyManifest({ academyName, academyCode, logoUrl, primaryC
   }, [academyName, academyCode, logoUrl, primaryColor, startPath, enabled]);
 }
 
+/**
+ * PLAYON 본사(공개 홈) 기본 앱 매니페스트.
+ * - 학원별 매니페스트와 달리 학원 코드 없이 PLAYON 이름·로고·대표색으로 만든다.
+ * - 정적 public/manifest.json 대신 페이지 진입 시점에 주입해
+ *   설치 이름/아이콘/시작 화면이 항상 현재 주소 기준으로 맞는다.
+ */
+export function buildPlayonManifest({ logoUrl, themeColor = '#4F46E5', startPath } = {}) {
+  const icon192 = logoUrl || absoluteUrl('playon-icon-192.png');
+  const icon512 = logoUrl || absoluteUrl('playon-icon-512.png');
+  const maskable = logoUrl || absoluteUrl('playon-icon-maskable-512.png');
+  return {
+    id: '/younggo-academy/',
+    name: 'PLAYON — 게임으로 배우는 학원 플랫폼',
+    short_name: 'PLAYON',
+    description: '학원 자체 문제를 게임 학습으로 바꾸고, 학생·출석·보강을 한 곳에서 관리하는 PLAYON 앱',
+    lang: 'ko',
+    start_url: absoluteUrl(startPath || './'),
+    scope: absoluteUrl('./'),
+    display: 'standalone',
+    orientation: 'portrait',
+    background_color: '#ffffff',
+    theme_color: themeColor,
+    icons: [
+      { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: maskable, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+    categories: ['education', 'productivity'],
+  };
+}
+
+const PLAYON_MANIFEST_ID = 'playon-dynamic-manifest';
+const PLAYON_THEME_ID = 'playon-dynamic-theme-color';
+const PLAYON_APPLE_ID = 'playon-dynamic-apple-icon';
+
+/** 공개 홈(본사)에서 PLAYON 기본 매니페스트·테마색·iOS 아이콘을 주입한다. */
+export function usePlayonManifest({ themeColor = '#4F46E5', logoUrl, enabled = true } = {}) {
+  useEffect(() => {
+    if (!enabled || typeof document === 'undefined') return undefined;
+
+    const prev = {
+      href: null,
+      existed: false,
+      theme: null,
+      themeExisted: false,
+      appleHref: null,
+      appleExisted: false,
+    };
+
+    let link = document.getElementById(PLAYON_MANIFEST_ID);
+    if (link) {
+      prev.existed = true;
+      prev.href = link.getAttribute('href');
+    } else {
+      link = document.createElement('link');
+      link.id = PLAYON_MANIFEST_ID;
+      link.rel = 'manifest';
+      document.head.appendChild(link);
+    }
+    const manifest = buildPlayonManifest({ logoUrl, themeColor });
+    const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+    const url = URL.createObjectURL(blob);
+    link.setAttribute('href', url);
+
+    let themeMeta = document.getElementById(PLAYON_THEME_ID);
+    if (themeMeta) {
+      prev.themeExisted = true;
+      prev.theme = themeMeta.getAttribute('content');
+    } else {
+      themeMeta = document.createElement('meta');
+      themeMeta.id = PLAYON_THEME_ID;
+      themeMeta.setAttribute('name', 'theme-color');
+      document.head.appendChild(themeMeta);
+    }
+    themeMeta.setAttribute('content', themeColor);
+
+    let appleIcon = document.getElementById(PLAYON_APPLE_ID);
+    if (appleIcon) {
+      prev.appleExisted = true;
+      prev.appleHref = appleIcon.getAttribute('href');
+    } else {
+      appleIcon = document.createElement('link');
+      appleIcon.id = PLAYON_APPLE_ID;
+      appleIcon.rel = 'apple-touch-icon';
+      document.head.appendChild(appleIcon);
+    }
+    appleIcon.setAttribute('href', logoUrl || absoluteUrl('playon-icon-192.png'));
+
+    return () => {
+      try {
+        URL.revokeObjectURL(url);
+      } catch (e) {
+        /* noop */
+      }
+      if (prev.existed) {
+        if (prev.href) link.setAttribute('href', prev.href);
+      } else if (link.parentNode) {
+        link.parentNode.removeChild(link);
+      }
+      if (themeMeta) {
+        if (prev.themeExisted && prev.theme) themeMeta.setAttribute('content', prev.theme);
+        else if (themeMeta.parentNode) themeMeta.parentNode.removeChild(themeMeta);
+      }
+      if (appleIcon) {
+        if (prev.appleExisted) {
+          if (prev.appleHref) appleIcon.setAttribute('href', prev.appleHref);
+        } else if (appleIcon.parentNode) {
+          appleIcon.parentNode.removeChild(appleIcon);
+        }
+      }
+    };
+  }, [themeColor, logoUrl, enabled]);
+}
+
 /** beforeinstallprompt 캡처 + 설치 프롬프트 실행 */
 export function useInstallPrompt() {
   const [event, setEvent] = useState(null);

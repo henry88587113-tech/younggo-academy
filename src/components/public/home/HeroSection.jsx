@@ -3,6 +3,7 @@ import { Sparkles, ArrowRight, Store } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import { openFranchiseApply } from '@/lib/franchiseApply';
+import PlayonAppInstall from '@/components/public/PlayonAppInstall';
 import HeroProblems from './HeroProblems';
 import HeroSolution from './HeroSolution';
 import HeroBenefits from './HeroBenefits';
@@ -45,6 +46,7 @@ export default function HeroSection() {
               <Button asChild size="lg" variant="outline">
                 <Link to="/demo">게임 체험</Link>
               </Button>
+              <PlayonAppInstall />
             </div>
             <HeroProblems />
           </div>

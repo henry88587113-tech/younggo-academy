@@ -95,6 +95,51 @@ page.on('pageerror', (e) => errors.push(`[pageerror] ${e.message.slice(0, 300)}`
 
 const bodyText = () => page.evaluate(() => document.body.innerText);
 
+/* ─────────────── 0) 본사 공개 홈 — PLAYON 앱 설치 ─────────────── */
+await page.goto(`${BASE_URL}#/`, { waitUntil: 'load', timeout: 120000 });
+await page.waitForSelector('[data-testid="playon-app-install"]', { timeout: 60000 });
+await page.waitForTimeout(800);
+check('본사 홈에 PLAYON 앱 설치 버튼', true);
+
+const manifestInfo = await page.evaluate(() => {
+  const link = document.getElementById('playon-dynamic-manifest');
+  const apple = document.getElementById('playon-dynamic-apple-icon');
+  const theme = document.getElementById('playon-dynamic-theme-color');
+  return {
+    manifestHref: link ? link.getAttribute('href') : '',
+    appleHref: apple ? apple.getAttribute('href') : '',
+    theme: theme ? theme.getAttribute('content') : '',
+  };
+});
+check('PLAYON 동적 매니페스트 주입', /^blob:/.test(manifestInfo.manifestHref), manifestInfo.manifestHref.slice(0, 40));
+check('apple-touch-icon = PLAYON 아이콘', /playon-icon-192\.png$/.test(manifestInfo.appleHref), manifestInfo.appleHref);
+check('테마색 PLAYON 인디고', manifestInfo.theme === '#4F46E5', manifestInfo.theme);
+
+const manifestBody = await page.evaluate(async () => {
+  const link = document.getElementById('playon-dynamic-manifest');
+  if (!link) return null;
+  const res = await fetch(link.getAttribute('href'));
+  return res.json();
+});
+check('매니페스트 name/short_name = PLAYON', !!manifestBody && /PLAYON/.test(manifestBody.name) && manifestBody.short_name === 'PLAYON', manifestBody ? `${manifestBody.name} / ${manifestBody.short_name}` : 'none');
+check('매니페스트 아이콘 192·512·maskable', !!manifestBody && manifestBody.icons.length >= 3 && manifestBody.icons.some((i) => i.purpose === 'maskable'));
+
+await page.click('[data-testid="playon-app-install"]');
+await page.waitForSelector('[data-testid="playon-app-install-dialog"]', { timeout: 15000 });
+await page.waitForTimeout(600);
+const installText = await page.locator('[data-testid="playon-app-install-dialog"]').innerText();
+check('설치 안내 모달 열림', /PLAYON 앱 설치|앱 설치/.test(installText));
+check('설치 정보 표시', /앱 이름/.test(installText) && /PLAYON/.test(installText));
+check('안드로이드 설치 단계', /홈 화면에 추가/.test(installText));
+await page.getByRole('button', { name: '아이폰' }).first().click();
+await page.waitForTimeout(400);
+const iosText = await page.locator('[data-testid="playon-app-install-dialog"]').innerText();
+check('아이폰 설치 단계', /Safari/.test(iosText) && /공유/.test(iosText));
+await page.screenshot({ path: path.join(OUT, 'v7-playon-app-install.png') });
+check('캐프처 v7-playon-app-install.png', fs.existsSync(path.join(OUT, 'v7-playon-app-install.png')));
+await page.keyboard.press('Escape');
+await page.waitForTimeout(400);
+
 /* ─────────────── 1) HQ AI 비서 ─────────────── */
 await page.goto(`${BASE_URL}#/hq/dashboard`, { waitUntil: 'load', timeout: 120000 });
 await page.waitForSelector('[data-testid="hq-ai-assistant-trigger"]', { timeout: 60000 });
@@ -254,6 +299,14 @@ if ((await reasonChip.count()) > 0) {
   await page.waitForTimeout(1500);
   const drawerText = await bodyText();
   check('AI 비서에 사유 응답 반영', /아픔\/병원/.test(drawerText) && /학부모 결석 사유 응답/.test(drawerText), '');
+}
+
+const makeupChip = page.getByRole('button', { name: '결석생 보강 현황' }).first();
+if ((await makeupChip.count()) > 0) {
+  await makeupChip.click();
+  await page.waitForTimeout(1500);
+  const drawerText2 = await page.locator('[role="dialog"]').innerText();
+  check('결석생 보강 현황에 사유 응답 연결', /학부모 사유 응답/.test(drawerText2), drawerText2.slice(-160).replace(/\n/g, ' | '));
 }
 
 /* ─────────────── 결과 ─────────────── */

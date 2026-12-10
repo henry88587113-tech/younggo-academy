@@ -3,8 +3,12 @@ import { Outlet } from 'react-router-dom';
 import PublicHeader from './PublicHeader';
 import PublicFooter from './PublicFooter';
 import FranchiseApplyDialog from '@/components/public/FranchiseApplyDialog';
+import { usePlayonManifest } from '@/lib/pwaInstall';
 
 export default function PublicLayout() {
+  // 본사 공개 페이지는 PLAYON 이름·로고의 기본 앱 매니페스트로 설치된다.
+  usePlayonManifest({ themeColor: '#4F46E5' });
+
   return (
     <div className="min-h-screen flex flex-col bg-white">
       <PublicHeader />

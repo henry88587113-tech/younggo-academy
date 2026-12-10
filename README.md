@@ -271,7 +271,7 @@ node scripts/verify-v6-ai-tutor.mjs              # 라이브 URL
 - 학생 메뉴 진입 → 아바타 렌더 → `I goed to school yesterday.` 입력 → 교정 카드(`I went to school yesterday.` + 불규칙 동사 설명) + 아바타 응답 → 3D 차단 시 SVG 폴백 → 원장님 OFF 안내 → 공개 사이트 체험 → 원장님 토글·미리보기 → 모바일 390px 넘침 없음 → **콘솔 에러 0** (21 checks)
 - 캡처: `battlelingo/captures/younggo-academy/v6-ai-tutor.png`, `v6-ai-tutor-correction.png` (+ `v6-ai-tutor-public.png`, `v6-ai-tutor-admin.png`)
 
-## V7 — 🏢 본사(HQ) AI 비서 · 📱 학부모 1초 결석 사유 응답
+## V7 — 🏢 본사(HQ) AI 비서 · 📱 학부모 1초 결석 사유 응답 · 📲 PLAYON 앱 설치
 
 ### ① 본사 AI 비서 (`HqAiAssistant` + `src/lib/hqAiAssistant.js`)
 - 본사 헤더의 사용자 정보 앞에 **`✨ AI 비서`** 버튼 (원장님 화면과 같은 위치·같은 스타일).
@@ -309,8 +309,22 @@ node scripts/verify-v6-ai-tutor.mjs              # 라이브 URL
 - `attendance_listDaily` 응답에 학생별 `attendance.parent_reason` 과 `summary.parent_reason_count` 를 추가했다 (출석 현황은 그대로, 사유만 덧붙임).
 - 링크 생성은 서버(`src/server/shared/absenceReply.ts`)와 화면(`src/lib/absenceLink.js`)이 같은 규칙을 쓴다. 현재 주소에서 유도하므로 **GitHub Pages 기본 주소와 개인 도메인 모두에서 맞는다**.
 
+### ③ 본사(공개 홈) PLAYON 앱 설치 (`PlayonAppInstall` + `usePlayonManifest`)
+- 공개 홈 히어로에 **`📱 PLAYON 앱 설치`** 버튼, 헤더(데스크톱 `앱 설치`, 모바일 메뉴 `📱 PLAYON 앱 설치`).
+- 공개 페이지(`/`, `/features`, `/demo`, `/contact`)는 **PLAYON 이름·로고의 기본 매니페스트**를 진입 시점에 주입한다.
+  | 항목 | 값 |
+  | --- | --- |
+  | 앱 이름 / 짧은 이름 | `PLAYON — 게임으로 배우는 학원 플랫폼` / `PLAYON` |
+  | 테마 / 배경 | `#4F46E5` / `#ffffff` · `display: standalone` · `orientation: portrait` |
+  | 아이콘 | `playon-icon-192.png` · `playon-icon-512.png` · `playon-icon-maskable-512.png` |
+  | iOS | `apple-touch-icon` 도 같은 아이콘 (정적 `index.html` + 동적 주입 둘 다) |
+- 설치 모달: PLAYON 폰 미리보기 → **설치 정보(앱 이름·테마)** → 안드로이드/iOS 탭별 4단계 → `설치 링크 복사` · `지금 설치`(beforeinstallprompt 지원 시 네이티브 설치) / 미지원 시 `설치 방법 보기` + 안내 문구.
+- 학원별 앱(`AcademyAppInstall`, `#/a/{학원코드}`)과 같은 헬퍼(`pwaInstall.js`)를 쓰되, 학원 코드 없이 본사 기본값으로 동작한다.
+- 아이콘은 `public/playon-mark.png`(675×525) 를 정사각으로 여백 합성해 생성했다 (`playon-icon-192/512/maskable-512`).
+
 ### 실제 화면에서 확인 (라이브 검증)
 - 본사 AI 비서 드로어 + 5개 칩 응답 → 캡처 `battlelingo/captures/younggo-academy/v7-hq-ai.png`
+- **본사 홈 `📱 PLAYON 앱 설치` → 설치 안내 모달(아이폰/안드로이드 단계·매니페스트 확인) → 캡처 `v7-playon-app-install.png`**
 - 결석 처리 → 학부모 링크 → `🤒 아픔/병원` 탭 저장 → 원장님 출석관리 행·AI 비서 반영 → 캡처 `battlelingo/captures/younggo-academy/v7-parent-absence-reply.png`
 - 검증 스크립트: `node scripts/verify-v7-hq-ai-absence.mjs` (라이브) / `BASE=local node scripts/verify-v7-hq-ai-absence.mjs` (로컬 dist)
 - **데모 한계**: 데이터가 브라우저 `localStorage` 시드이므로, 부모 링크를 **원장님과 같은 브라우저**에서 열면 사유가 바로 보인다. 다른 기기(실제 학부모 폰)에서 열려면 Firebase 등 실제 DB 연결이 필요하다.
