@@ -27,6 +27,8 @@ import { getRetentionRadar } from '@/lib/academyOps';
 import { generateWordSet, formatWordSetText } from '@/lib/wordbank';
 import { buildClassSummary, buildStudentReport, copyText } from '@/lib/parentReport';
 import { loadPayments, monthKey, monthLabel } from '@/lib/tuition';
+import { LEVEL_TAGS, LEVEL_META, buildLevelQuestions } from '@/data/questionBank';
+import { GAME_META } from '@/lib/gameMeta';
 
 /**
  * AcademyAiAssistant
@@ -44,6 +46,39 @@ const QUICK_COMMANDS = [
   '학부모 안심 리포트 작성',
   '이탈 위험 학생',
 ];
+
+/** 레벨별 문제 추천 — 사이드 드로어에서 항상 한눈에 눌리는 칩 */
+const LEVEL_COMMANDS = LEVEL_TAGS.map((tag) => `${tag} 문제 추천`);
+
+function levelQuestionSummary(tag) {
+  const rows = buildLevelQuestions(tag);
+  const byGame = {};
+  rows.forEach((r) => {
+    byGame[r.game_code] = (byGame[r.game_code] || 0) + 1;
+  });
+  return { rows, byGame };
+}
+
+function recommendLevelQuestions(tag) {
+  const { rows, byGame } = levelQuestionSummary(tag);
+  const order = ['GAME-001', 'GAME-006', 'GAME-007', 'GAME-009', 'GAME-002', 'GAME-003', 'GAME-004', 'GAME-005'];
+  const lines = order
+    .filter((code) => byGame[code])
+    .map((code) => `· ${GAME_META[code]?.game_name || code} (${code}) — ${byGame[code]}문제`);
+  const text = [
+    `${tag} 레벨 문제 ${rows.length}개가 준비되어 있습니다. (${LEVEL_META[tag].desc})`,
+    '',
+    lines.join('\n'),
+    '',
+    `추천 순서: ① ${GAME_META['GAME-001'].game_name} → ② ${GAME_META['GAME-006'].game_name} → ③ ${GAME_META[tag === '초등' ? 'GAME-007' : 'GAME-009'].game_name}`,
+    `[게임관리 > 실행]에서 ${tag}을 골라 학생 화면 그대로 미리 플레이해 볼 수 있어요.`,
+  ].join('\n');
+  return {
+    text,
+    copyText: `[${tag} 문제 추천] ${rows.length}문제\n${lines.join('\n')}`,
+    chips: LEVEL_COMMANDS.filter((c) => !c.startsWith(tag)),
+  };
+}
 
 const STATUS_LABEL = {
   PENDING: '학습 전',
@@ -232,7 +267,31 @@ export default function AcademyAiAssistant() {
           <div ref={bottomRef} />
         </div>
 
-        <div className="shrink-0 border-t border-slate-200 bg-white px-3 pt-3 pb-12">
+        <div className="shrink-0 border-t border-slate-200 bg-white px-3 pt-2.5 pb-12">
+          <div className="flex flex-wrap gap-1.5 pb-2.5">
+            {LEVEL_COMMANDS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => ask(c)}
+                disabled={busy}
+                className="rounded-full border border-indigo-200 bg-indigo-50/70 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
+              >
+                {c}
+              </button>
+            ))}
+            {QUICK_COMMANDS.slice(0, 3).map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => ask(c)}
+                disabled={busy}
+                className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+              >
+                {c}
+              </button>
+            ))}
+          </div>
           <div className="flex items-center gap-2">
             <Input
               value={input}
@@ -275,6 +334,12 @@ function buildAnswer(question, data, ctx) {
   const daily = data.daily || {};
   const todayKey = daily.date || new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
   const todayLabelText = `${Number(todayKey.slice(5, 7))}월 ${Number(todayKey.slice(8, 10))}일`;
+
+  /* 0. 레벨별 문제 추천 */
+  const levelMatch = q.match(/(초등|중등|고등|수능)/);
+  if (levelMatch && /(문제|추천|레벨|게임)/.test(q)) {
+    return recommendLevelQuestions(levelMatch[1]);
+  }
 
   /* 1. 단어 세트 생성 */
   if (/단어|vocab|워드|어휘/i.test(q) && /(만들|뽑|생성|세트|개)/.test(q)) {

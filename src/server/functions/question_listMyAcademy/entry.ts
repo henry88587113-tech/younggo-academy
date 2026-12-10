@@ -13,6 +13,7 @@ export default async function (req) {
     if (body.status) filters.status = body.status;
     if (body.category) filters.category = body.category;
     if (body.level) filters.level = body.level;
+    if (body.level_tag) filters.level_tag = body.level_tag;
     const page = body.page || 1;
     const page_size = body.page_size || 100;
     const result = await listQuestionsForAcademy(svc, academy_id, filters, page, page_size);

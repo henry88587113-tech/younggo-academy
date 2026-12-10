@@ -67,7 +67,7 @@ export default function Template03Modern({ academy, config, enabled_games, is_pr
       {/* PLAYON LEARNING — 미니멀 리스트 */}
       <AcademyGameSection config={config} enabled_games={enabled_games} primaryBg={primaryBg} primaryText={primaryText} secondaryBg={secondaryBg} variant="cards" />
 
-      <AcademyRankingSection config={config} primaryText={primaryText} secondaryBg={secondaryBg} variant="light" />
+      <AcademyRankingSection academy={academy} config={config} primaryText={primaryText} secondaryBg={secondaryBg} variant="light" />
 
       <AcademyContactSection config={config} primaryBg={primaryBg} primaryText={primaryText} secondaryBg={secondaryBg} />
 

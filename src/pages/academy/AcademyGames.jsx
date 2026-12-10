@@ -139,6 +139,13 @@ export default function AcademyGames() {
                       <span>·</span>
                       <span>문제 {qCount}개</span>
                     </div>
+                    <div className="flex flex-wrap gap-1">
+                      {['초등', '중등', '고등', '수능'].map((tag) => (
+                        <span key={tag} className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
                     <div className="flex items-center justify-between pt-2 border-t border-slate-100">
                       <div className="flex items-center gap-2">
                         <Switch

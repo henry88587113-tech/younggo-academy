@@ -8,6 +8,8 @@
  * 모든 날짜는 시드 생성 시점 기준 상대 날짜로 계산한다.
  */
 
+import { buildLevelQuestionsAll } from '@/data/questionBank.js';
+
 const DAY = 24 * 60 * 60 * 1000;
 
 function mulberry32(seed) {
@@ -104,89 +106,7 @@ const GAMES = [
   },
 ];
 
-const WORD_TYPING = [
-  ['사과', 'apple'],
-  ['학교', 'school'],
-  ['친구', 'friend'],
-  ['도서관', 'library'],
-  ['선생님', 'teacher'],
-  ['바나나', 'banana'],
-  ['행복한', 'happy'],
-  ['가족', 'family'],
-  ['연필', 'pencil'],
-  ['계절', 'season'],
-];
-
-const MULTIPLE_CHOICE = [
-  ['apple의 뜻은?', '사과', ['사과', '바나나', '포도', '수박'], 'apple은 사과를 의미합니다.'],
-  ['book의 뜻은?', '책', ['책', '연필', '지우개', '자'], 'book은 책을 의미합니다.'],
-  ['school의 뜻은?', '학교', ['학교', '병원', '도서관', '공원'], 'school은 학교를 의미합니다.'],
-  ['friend의 뜻은?', '친구', ['친구', '가족', '이웃', '선생님'], 'friend는 친구를 의미합니다.'],
-  ['happy의 뜻은?', '행복한', ['행복한', '슬픈', '화난', '피곤한'], 'happy는 행복한을 의미합니다.'],
-  ['winter의 뜻은?', '겨울', ['겨울', '여름', '봄', '가을'], 'winter는 겨울을 의미합니다.'],
-  ['doctor의 뜻은?', '의사', ['의사', '요리사', '운전사', '농부'], 'doctor는 의사를 의미합니다.'],
-  ['river의 뜻은?', '강', ['강', '바다', '산', '호수'], 'river는 강을 의미합니다.'],
-  ['quiet의 뜻은?', '조용한', ['조용한', '시끄러운', '빠른', '느린'], 'quiet는 조용한을 의미합니다.'],
-  ['travel의 뜻은?', '여행하다', ['여행하다', '공부하다', '요리하다', '청소하다'], 'travel은 여행하다를 의미합니다.'],
-];
-
-const SENTENCE_ORDER = [
-  ['나는 학교에 간다', 'I go to school'],
-  ['그는 책을 읽는다', 'He reads a book'],
-  ['그녀는 피아노를 친다', 'She plays the piano'],
-  ['우리는 축구를 좋아한다', 'We like soccer'],
-  ['나는 아침을 먹는다', 'I eat breakfast'],
-  ['그들은 공원에 있다', 'They are in the park'],
-  ['그는 매우 친절하다', 'He is very kind'],
-  ['나는 영어를 공부한다', 'I study English'],
-  ['그녀는 커피를 마신다', 'She drinks coffee'],
-  ['우리는 영화를 본다', 'We watch a movie'],
-];
-
-const LISTENING = [
-  ['apple', ['사과', '바나나', '포도', '수박']],
-  ['book', ['책', '연필', '지우개', '노트']],
-  ['school', ['학교', '병원', '공원', '도서관']],
-  ['water', ['물', '불', '흙', '공기']],
-  ['friend', ['친구', '가족', '이웃', '선생님']],
-  ['orange', ['오렌지', '사과', '포도', '복숭아']],
-  ['teacher', ['선생님', '학생', '의사', '요리사']],
-  ['summer', ['여름', '겨울', '봄', '가을']],
-];
-
-const SPELLING = [
-  ['사과', 'apple'],
-  ['학교', 'school'],
-  ['물', 'water'],
-  ['친구', 'friend'],
-  ['가을', 'autumn'],
-  ['겨울', 'winter'],
-];
-
-const GRAMMAR_FILL = [
-  ['I ___ a student.', 'am', 'be동사 현재형: I am'],
-  ['She ___ apples.', 'likes', '3인칭 단수 현재형'],
-  ['They ___ playing soccer.', 'are', '복수 주어 + be동사'],
-  ['He ___ to school yesterday.', 'went', 'go의 과거형'],
-  ['We ___ English every day.', 'study', '현재형 동사'],
-  ['___ you like coffee?', 'Do', '일반동사 의문문'],
-];
-
-const SENTENCE_BUILD = [
-  ['나는 아침마다 조깅을 한다', 'I jog every morning'],
-  ['그녀는 어제 영화를 봤다', 'She watched a movie yesterday'],
-  ['우리는 다음 주에 여행을 간다', 'We will travel next week'],
-  ['그는 영어 선생님이 되고 싶다', 'He wants to be an English teacher'],
-  ['그들은 점심을 먹고 있다', 'They are having lunch'],
-];
-
-const VISUAL_CHOICE = [
-  ['과일 그림에 알맞은 단어는?', 'apple', ['apple', 'car', 'dog', 'book']],
-  ['동물 그림에 알맞은 단어는?', 'cat', ['cat', 'tree', 'cup', 'star']],
-  ['교통수단 그림에 알맞은 단어는?', 'bus', ['bus', 'bread', 'rain', 'milk']],
-  ['날씨 그림에 알맞은 단어는?', 'sunny', ['sunny', 'windy', 'cloudy', 'snowy']],
-  ['가구 그림에 알맞은 단어는?', 'chair', ['chair', 'shoes', 'phone', 'pencil']],
-];
+/* 레벨별 문제 은행(초등·중등·고등·수능) — src/data/questionBank.js */
 
 const STUDENT_NAMES_ACE = [
   '박주은', '박민준', '이서연', '최지호', '정하윤', '강도윤', '조은우', '윤서진',
@@ -447,6 +367,7 @@ export function buildSeed() {
         academy_id: null,
         category: '',
         level: '초급',
+        level_tag: '',
         explanation: '',
         option_1: '',
         option_2: '',
@@ -464,107 +385,8 @@ export function buildSeed() {
     );
   };
 
-  WORD_TYPING.forEach(([ko, en]) => {
-    addQuestion({
-      question_type: 'WORD_TYPING',
-      game_code: 'GAME-001',
-      category: 'VOCABULARY',
-      question_text: ko,
-      answer: en,
-      explanation: `${en}은(는) '${ko}'을(를) 의미합니다.`,
-    });
-  });
-
-  SPELLING.forEach(([ko, en]) => {
-    addQuestion({
-      question_type: 'SPELLING',
-      game_code: 'GAME-002',
-      category: 'VOCABULARY',
-      question_text: ko,
-      answer: en,
-      level: '중급',
-    });
-  });
-
-  GRAMMAR_FILL.forEach(([text, answer, note]) => {
-    addQuestion({
-      question_type: 'GRAMMAR_FILL',
-      game_code: 'GAME-003',
-      category: 'GRAMMAR',
-      question_text: text,
-      answer,
-      explanation: note,
-      level: '중급',
-    });
-  });
-
-  SENTENCE_ORDER.forEach(([ko, en]) => {
-    addQuestion({
-      question_type: 'SENTENCE_ORDER',
-      game_code: 'GAME-004',
-      category: 'SENTENCE',
-      question_text: ko,
-      answer: en,
-      extra_data: { tokens: en.split(' ') },
-    });
-  });
-
-  SENTENCE_BUILD.forEach(([ko, en]) => {
-    addQuestion({
-      question_type: 'SENTENCE_BUILD',
-      game_code: 'GAME-005',
-      category: 'SENTENCE',
-      question_text: ko,
-      answer: en,
-      level: '중급',
-    });
-  });
-
-  MULTIPLE_CHOICE.forEach(([text, answer, options, note]) => {
-    addQuestion({
-      question_type: 'MULTIPLE_CHOICE',
-      game_code: 'GAME-006',
-      category: 'VOCABULARY',
-      question_text: text,
-      answer,
-      option_1: options[0],
-      option_2: options[1],
-      option_3: options[2],
-      option_4: options[3],
-      explanation: note,
-    });
-  });
-
-  VISUAL_CHOICE.forEach(([text, answer, options]) => {
-    addQuestion({
-      question_type: 'VISUAL_CHOICE',
-      game_code: 'GAME-007',
-      category: 'VISUAL',
-      question_text: text,
-      answer,
-      option_1: options[0],
-      option_2: options[1],
-      option_3: options[2],
-      option_4: options[3],
-      level: '초급',
-    });
-  });
-
-  LISTENING.forEach(([answer, options]) => {
-    addQuestion({
-      question_type: 'LISTENING_CHOICE',
-      game_code: 'GAME-009',
-      category: 'LISTENING',
-      question_text: '음성을 듣고 알맞은 뜻을 고르세요.',
-      answer,
-      option_1: options[0],
-      option_2: options[1],
-      option_3: options[2],
-      option_4: options[3],
-      audio_url: `/younggo-academy/audio/${answer}.mp3`,
-      level: '초급',
-    });
-  });
+  // 레벨 태그(초등·중등·고등·수능)가 붙은 8종 게임 문제를 전부 탑재한다.
+  buildLevelQuestionsAll().forEach((row) => addQuestion(row));
 
   /* ---------------- 과제 ---------------- */
   const assignmentPlans = [

@@ -30,12 +30,21 @@ export default async function (req) {
     const gameCheck = await validateGameAvailable(svc, academy_id, body.game_code);
     if (gameCheck.error) return jsonResponse(gameCheck.error);
 
+    // 레벨 선택(초등/중등/고등/수능) — 없으면 전체 레벨
+    const LEVELS = ['초등', '중등', '고등', '수능'];
+    const levelTag = LEVELS.includes(body.level) ? body.level : null;
+    // 한 판에 풀 문제 수 (기본 10, 최대 20)
+    let questionCount = Number(body.question_count);
+    if (!Number.isInteger(questionCount) || questionCount < 1) questionCount = 10;
+    questionCount = Math.min(20, questionCount);
+
     // 세션 생성 — 서버가 academy_id, student_id, started_at 설정
     const now = new Date().toISOString();
     const session = await svc.entities.GameSession.create({
       academy_id,
       student_id,
       game_code: body.game_code,
+      level_tag: levelTag || '전체',
       session_status: 'STARTED',
       started_at: now,
       question_count: 0,
@@ -43,13 +52,13 @@ export default async function (req) {
       source_type: 'ACADEMY_GAME',
     });
 
-    // 문제 로딩: GLOBAL + 자기 학원 ACADEMY, ACTIVE만
+    // 문제 로딩: GLOBAL + 자기 학원 ACADEMY, ACTIVE만 (+ 레벨 태그)
     const questionResult = await listQuestionsForAcademy(
       svc,
       academy_id,
-      { game_code: body.game_code, status: 'ACTIVE' },
+      { game_code: body.game_code, status: 'ACTIVE', ...(levelTag ? { level_tag: levelTag } : {}) },
       1,
-      100
+      300
     );
 
     // 정답 사전 노출 방지: answer 필드 제거, GAME-004 tokens 검증/셔플
@@ -73,8 +82,15 @@ export default async function (req) {
       deduped.push(item);
     }
 
+    // 한 판 분량만 뽑는다 (레벨별 문제가 많으므로 매번 다른 조합)
+    for (let i = deduped.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deduped[i], deduped[j]] = [deduped[j], deduped[i]];
+    }
+    const selectedQuestions = deduped.slice(0, questionCount);
+
     // 플레이 가능한 문제가 0개 → 세션 ERROR 처리
-    if (deduped.length === 0) {
+    if (selectedQuestions.length === 0) {
       await svc.entities.GameSession.update(session.id, { session_status: 'ERROR' });
       return jsonResponse(fail('LEARNING-014', '현재 플레이할 수 있는 문제가 없습니다.'));
     }
@@ -83,8 +99,8 @@ export default async function (req) {
     // correct_answer_snapshot은 Frontend에 반환되지 않음
     const assignmentIds = [];
     try {
-      for (let i = 0; i < deduped.length; i++) {
-        const item = deduped[i];
+      for (let i = 0; i < selectedQuestions.length; i++) {
+        const item = selectedQuestions[i];
         const assignment = await svc.entities.GameSessionQuestion.create({
           academy_id,
           session_id: session.id,
@@ -108,7 +124,7 @@ export default async function (req) {
     }
 
     // Frontend에 반환되는 questions (정답 제거됨) = GameSessionQuestion에 기록된 문제
-    const safeQuestions = deduped.map((item) => item.safe);
+    const safeQuestions = selectedQuestions.map((item) => item.safe);
 
     return jsonResponse({
       success: true,

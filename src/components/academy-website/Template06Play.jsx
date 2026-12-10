@@ -1,12 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Gamepad2, Trophy, Phone, MapPin, ArrowRight, LogIn, Zap } from 'lucide-react';
+import { Zap } from 'lucide-react';
 import {
   useAcademyBrand,
   AcademyLogo,
   AcademyFooter,
   AcademyContactSection,
   AcademyGrowthSection,
+  AcademyGameSection,
   AcademyRankingSection,
   AcademyLoginCta,
   AcademyHeroCta,
@@ -87,89 +88,27 @@ export default function Template06Play({ academy, config, enabled_games, is_prev
 
       <AcademyProgramsSection config={config} primaryBg={primaryBg} primaryText={primaryText} secondaryBg={secondaryBg} variant="play" />
 
-      {/* PLAYON LEARNING — 강조된 게임 카드 (핵심 섹션) */}
-      {config.show_games && enabled_games && enabled_games.length > 0 && (
-        <section
-          className="py-20 sm:py-24"
-          style={{
-            background: `linear-gradient(180deg, var(--academy-secondary) 0%, white 100%)`,
-          }}
-        >
-          <div className="max-w-5xl mx-auto px-4 sm:px-6">
-            <div className="text-center mb-12">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold mb-4 text-white" style={primaryBg}>
-                <Gamepad2 className="w-4 h-4" />
-                PLAYON LEARNING
-              </div>
-              <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-3">
-                게임으로 배우는 영어
-              </h2>
-              <p className="text-base text-slate-500 max-w-xl mx-auto">
-                PLAYON 영어 학습게임으로 즐겁게 학습하세요
-              </p>
-            </div>
+      {/* PLAYON LEARNING — 8종 게임 · 레벨 뱃지 · 바로 체험 (핵심 섹션) */}
+      <AcademyGameSection
+        config={config}
+        enabled_games={enabled_games}
+        primaryBg={primaryBg}
+        primaryText={primaryText}
+        secondaryBg={secondaryBg}
+        variant="play"
+      />
 
-            {/* 게임 카드 — 역동적 디자인 */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {enabled_games.map((g, idx) => (
-                <div
-                  key={g.game_code}
-                  className="relative bg-white rounded-2xl border-2 border-slate-200 overflow-hidden shadow-sm hover:shadow-lg transition-all hover:-translate-y-1"
-                >
-                  {/* 상단 accent bar */}
-                  <div className="h-2" style={primaryBg} />
-                  <div className="p-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="w-14 h-14 rounded-2xl flex items-center justify-center" style={primaryBg}>
-                        <Gamepad2 className="w-7 h-7 text-white" />
-                      </div>
-                      <span className="text-3xl font-bold opacity-10" style={primaryText}>
-                        {String(idx + 1).padStart(2, '0')}
-                      </span>
-                    </div>
-                    <h3 className="font-bold text-slate-900 text-lg mb-2">{g.game_name}</h3>
-                    <p className="text-sm text-slate-500 line-clamp-2 mb-4">{g.description}</p>
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-mono px-2.5 py-1 rounded-full font-semibold" style={{ ...secondaryBg, ...primaryText }}>
-                        {g.game_code}
-                      </span>
-                      {config.show_student_login && (
-                        <Link to="/login" className="inline-flex items-center gap-1 text-xs font-bold" style={primaryText}>
-                          플레이
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </Link>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {config.show_student_login && (
-              <div className="text-center mt-12">
-                <Link
-                  to="/login"
-                  className="inline-flex items-center gap-2 px-10 py-4 rounded-2xl font-bold text-sm text-white shadow-xl"
-                  style={primaryBg}
-                >
-                  <LogIn className="w-5 h-5" />
-                  로그인 후 학습하기
-                </Link>
-              </div>
-            )}
-          </div>
-        </section>
-      )}
-
-      <AcademyRankingSection config={config} primaryText={primaryText} secondaryBg={secondaryBg} variant="tinted" />
-      <AcademyContactSection config={config} primaryBg={primaryBg} primaryText={primaryText} secondaryBg={secondaryBg} />
+      <AcademyRankingSection academy={academy} config={config} primaryText={primaryText} secondaryBg={secondaryBg} variant="tinted" />
 
       <AcademyGrowthSection
         academy={academy}
+        config={config}
         primaryBg={primaryBg}
         primaryText={primaryText}
         secondaryBg={secondaryBg}
       />
+
+      <AcademyContactSection config={config} primaryBg={primaryBg} primaryText={primaryText} secondaryBg={secondaryBg} />
 
       <AcademyFooter
         config={config} academyName={academyName} footerLogo={b.footerLogo} initial={initial}

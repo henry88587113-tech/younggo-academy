@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import {
   Dialog,
@@ -12,7 +12,6 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import {
   Gamepad2,
-  Timer,
   ArrowRight,
   CheckCircle2,
   RotateCcw,
@@ -22,21 +21,27 @@ import {
   Loader2,
   PhoneCall,
   Trophy,
-  Star,
 } from 'lucide-react';
-import { TRIAL_QUESTIONS, TRIAL_SECONDS, gradeTrial, buildTrialResultText } from '@/lib/trialQuiz';
+import { gradeTrialSession, buildLevelTrialText } from '@/lib/trialQuiz';
 import { copyText } from '@/lib/parentReport';
 import AcademyAppInstall from '@/components/academy/AcademyAppInstall';
+import GameRunner from '@/components/game/GameRunner';
+import { LEVEL_TAGS, LEVEL_META } from '@/data/questionBank';
+import { GAME_META, GAME_CODES } from '@/lib/gameMeta';
+import { onLaunchTrial } from '@/lib/trialLauncher';
+import { academySite_getTrialQuiz, academySite_checkTrialAnswer } from '@/lib/academySite';
 
 /**
  * AcademyGrowthSection
  * 학원 공개 사이트의 신규 학부모/원생 유입 구간.
- *  - 🎮 2분 무료 영어 레벨·성향 체험 (가입 없이 3문제 → 결과 카드 → 상담 신청)
+ *  - 🎮 레벨별 무료 체험: 초등/중등/고등/수능 × 8종 게임 실제 문제 3개 → 결과 카드 → 상담 신청
  *  - 📱 학원 전용 앱 설치 안내
+ *  - 🏆 배틀링고 전국 대항전
  * 6개 공개 템플릿 공통으로 footer 직전에 삽입된다.
  */
-export default function AcademyGrowthSection({ academy }) {
-  const [trialOpen, setTrialOpen] = useState(false);
+export default function AcademyGrowthSection({ academy, config }) {
+  const [open, setOpen] = useState(false);
+  const [launch, setLaunch] = useState({ level: '중등', gameCode: 'GAME-006' });
   const academyName = academy?.academy_name || '학원';
   const brandPrimary = academy?.primary_color || '#2563EB';
   const brandSecondary = academy?.secondary_color || '#EFF6FF';
@@ -44,8 +49,16 @@ export default function AcademyGrowthSection({ academy }) {
   const primaryText = { color: brandPrimary };
   const secondaryBg = { backgroundColor: brandSecondary };
 
+  useEffect(() => onLaunchTrial((payload = {}) => {
+    setLaunch((prev) => ({
+      level: LEVEL_TAGS.includes(payload.level) ? payload.level : prev.level,
+      gameCode: GAME_CODES.includes(payload.gameCode) ? payload.gameCode : prev.gameCode,
+    }));
+    setOpen(true);
+  }), []);
+
   return (
-    <section className="py-16 sm:py-20 bg-white border-t border-slate-100">
+    <section id="level-trial" className="py-16 sm:py-20 bg-white border-t border-slate-100">
       <div className="max-w-5xl mx-auto px-4 sm:px-6">
         <div className="text-center mb-9">
           <span
@@ -56,17 +69,17 @@ export default function AcademyGrowthSection({ academy }) {
             처음 오셨나요?
           </span>
           <h2 className="mt-3 text-2xl sm:text-3xl font-bold text-slate-900">
-            우리 아이, 2분이면 수준이 보입니다
+            우리 아이 수준, 2분이면 확인됩니다
           </h2>
           <p className="text-sm text-slate-500 mt-2">
-            가입 없이 3문제만 풀면 레벨과 학습 성향을 바로 알려 드려요.
+            초등 · 중등 · 고등 · 수능 중에서 고르면 실제 게임 문제 3개로 레벨과 학습 성향을 바로 진단해 드려요.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <button
             type="button"
-            onClick={() => setTrialOpen(true)}
+            onClick={() => setOpen(true)}
             className="text-left rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition-shadow"
           >
             <div className="flex items-start gap-4">
@@ -75,14 +88,13 @@ export default function AcademyGrowthSection({ academy }) {
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-base font-bold text-slate-900">🎮 2분 무료 체험</h3>
+                  <h3 className="text-base font-bold text-slate-900">🎮 레벨별 무료 체험</h3>
                   <Badge variant="outline" className="text-[10px]" style={{ ...primaryText, borderColor: 'currentColor' }}>
                     가입 없이
                   </Badge>
                 </div>
                 <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                  어휘·문법·독해 3문제로 영어 레벨과 학습 성향을 확인하고,
-                  우리 아이에게 맞는 반을 추천받으세요.
+                  초등·중등·고등·수능 × 8종 게임에서 골라 실제 문제 3개를 풀어 보세요.
                 </p>
                 <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold" style={primaryText}>
                   체험 시작하기 <ArrowRight className="w-3.5 h-3.5" />
@@ -98,98 +110,125 @@ export default function AcademyGrowthSection({ academy }) {
             primaryColor={academy?.primary_color || '#2563EB'}
             variant="card"
           />
-        </div>
 
-        <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500 flex items-center justify-center shrink-0">
-              <Trophy className="w-5 h-5 text-white" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-900">🏆 배틀링고 전국 대항전</p>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {academyName} 학생들은 학원 대표로 전국 랭킹에 도전합니다.
-              </p>
-            </div>
-          </div>
           <a
-            href="https://battlelingo.com/tournament?utm_source=playon&utm_medium=academy_site"
+            href={`https://battlelingo.com/tournament?utm_source=playon&utm_medium=academy_site&academy=${encodeURIComponent(academyName)}&academy_code=${encodeURIComponent(academy?.academy_code || '')}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            className="rounded-2xl border border-slate-200 bg-slate-50 p-6 shadow-sm hover:shadow-md transition-shadow block"
           >
-            대회 둘러보기
-            <ArrowRight className="w-3.5 h-3.5" />
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 rounded-xl bg-amber-500 flex items-center justify-center shrink-0">
+                <Trophy className="w-6 h-6 text-white" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-base font-bold text-slate-900">🏆 배틀링고 전국 대항전</h3>
+                <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                  {academyName} 학생들이 학원 대표로 전국 랭킹에 도전합니다.
+                </p>
+                <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-amber-700">
+                  대회 둘러보기 <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </div>
+            </div>
           </a>
         </div>
       </div>
 
       <AcademyTrialModal
-        open={trialOpen}
-        onOpenChange={setTrialOpen}
+        open={open}
+        onOpenChange={setOpen}
         academy={academy}
+        config={config}
+        initialLevel={launch.level}
+        initialGameCode={launch.gameCode}
       />
     </section>
   );
 }
 
-function AcademyTrialModal({ open, onOpenChange, academy }) {
+const GAME_LIST = GAME_CODES.map((code) => ({ code, ...GAME_META[code] }));
+
+function AcademyTrialModal({ open, onOpenChange, academy, initialLevel, initialGameCode }) {
   const academyName = academy?.academy_name || '학원';
+  const academyCode = academy?.academy_code;
   const brandPrimary = academy?.primary_color || '#2563EB';
   const brandSecondary = academy?.secondary_color || '#EFF6FF';
   const primaryBg = { backgroundColor: brandPrimary };
   const primaryText = { color: brandPrimary };
   const secondaryBg = { backgroundColor: brandSecondary };
-  const [step, setStep] = useState('intro');
-  const [index, setIndex] = useState(0);
-  const [answers, setAnswers] = useState([]);
-  const [secondsLeft, setSecondsLeft] = useState(TRIAL_SECONDS);
+
+  const [step, setStep] = useState('setup'); // setup | quiz | result | consult | done
+  const [level, setLevel] = useState(initialLevel || '중등');
+  const [gameCode, setGameCode] = useState(initialGameCode || 'GAME-006');
+  const [questions, setQuestions] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(null);
+  const [result, setResult] = useState(null);
+  const [elapsed, setElapsed] = useState(0);
+  const [startedAt, setStartedAt] = useState(null);
   const [copied, setCopied] = useState(false);
   const [form, setForm] = useState({ name: '', phone: '', note: '' });
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState(null);
+  const [runKey, setRunKey] = useState(0);
 
   useEffect(() => {
     if (!open) return;
-    setStep('intro');
-    setIndex(0);
-    setAnswers([]);
-    setSecondsLeft(TRIAL_SECONDS);
+    setStep('setup');
+    setLevel(initialLevel || '중등');
+    setGameCode(initialGameCode || 'GAME-006');
+    setQuestions([]);
+    setResult(null);
     setCopied(false);
     setForm({ name: '', phone: '', note: '' });
     setFormError(null);
     setSubmitting(false);
-  }, [open]);
+  }, [open, initialLevel, initialGameCode]);
 
-  useEffect(() => {
-    if (step !== 'quiz') return undefined;
-    const timer = setInterval(() => {
-      setSecondsLeft((s) => {
-        if (s <= 1) {
-          clearInterval(timer);
-          setStep('result');
-          return 0;
-        }
-        return s - 1;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [step]);
-
-  const result = useMemo(
-    () => gradeTrial(answers, TRIAL_SECONDS - secondsLeft),
-    [answers, secondsLeft]
-  );
-
-  function choose(optionIndex) {
-    const next = [...answers];
-    next[index] = optionIndex;
-    setAnswers(next);
-    if (index < TRIAL_QUESTIONS.length - 1) {
-      setIndex(index + 1);
-    } else {
-      setStep('result');
+  async function startQuiz() {
+    setLoading(true);
+    setLoadError(null);
+    const res = await academySite_getTrialQuiz({ academy_code: academyCode, level, game_code: gameCode });
+    setLoading(false);
+    if (!res?.success || !res.data?.questions?.length) {
+      setLoadError(res?.error_message || '문제를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      return;
     }
+    setQuestions(res.data.questions);
+    setStartedAt(Date.now());
+    setRunKey((k) => k + 1);
+    setStep('quiz');
+  }
+
+  async function checkAnswer(question, submitted) {
+    const res = await academySite_checkTrialAnswer({ question_id: question.id, submitted_answer: submitted });
+    if (!res?.success) {
+      return { error: res?.error_message || '채점에 실패했습니다.' };
+    }
+    return {
+      is_correct: res.data.is_correct,
+      correct_answer: res.data.correct_answer,
+      explanation: res.data.explanation,
+    };
+  }
+
+  function finishTrial(summary) {
+    const secs = startedAt ? Math.round((Date.now() - startedAt) / 1000) : 0;
+    setElapsed(secs);
+    setResult(
+      gradeTrialSession({
+        correct: summary.correct,
+        total: summary.total,
+        level,
+        gameCategory: GAME_META[gameCode]?.category === '듣기' ? 'LISTENING'
+          : GAME_META[gameCode]?.category === '문법' ? 'GRAMMAR'
+            : GAME_META[gameCode]?.category === '문장' ? 'SENTENCE'
+              : GAME_META[gameCode]?.category === '시각' ? 'VISUAL' : 'VOCABULARY',
+        elapsedSeconds: secs,
+      })
+    );
+    setStep('result');
   }
 
   async function submitConsult(e) {
@@ -211,7 +250,7 @@ function AcademyTrialModal({ open, onOpenChange, academy }) {
         phone: form.phone.trim(),
         email: '',
         student_count: '1',
-        message: `[2분 무료 체험] ${academyName} · ${form.name.trim()} · 결과 ${result.correct}/${result.total} (${result.level.label} / ${result.style.label})${form.note.trim() ? ` · ${form.note.trim()}` : ''}`,
+        message: `[레벨 체험] ${academyName} · ${form.name.trim()} · ${level} · ${GAME_META[gameCode]?.game_name} · 결과 ${result.correct}/${result.total} (${result.levelResult.label} / ${result.style.label})${form.note.trim() ? ` · ${form.note.trim()}` : ''}`,
         status: 'NEW',
       });
       setStep('done');
@@ -223,101 +262,104 @@ function AcademyTrialModal({ open, onOpenChange, academy }) {
   }
 
   async function onCopyResult() {
-    const ok = await copyText(buildTrialResultText({ academyName, studentName: form.name, result }));
+    const ok = await copyText(buildLevelTrialText({ academyName, result }));
     setCopied(ok);
     setTimeout(() => setCopied(false), 2000);
   }
 
-  const q = TRIAL_QUESTIONS[index];
-  const mm = String(Math.floor(secondsLeft / 60)).padStart(1, '0');
-  const ss = String(secondsLeft % 60).padStart(2, '0');
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-xl max-h-[92vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-base flex items-center gap-2">
             <Gamepad2 className="w-4 h-4" style={primaryText} />
-            {academyName} · 2분 무료 영어 체험
+            {academyName} · 레벨별 무료 체험
           </DialogTitle>
         </DialogHeader>
 
-        {step === 'intro' && (
-          <div className="space-y-4">
-            <div className="rounded-xl p-5 text-center" style={{ ...secondaryBg }}>
-              <div className="w-14 h-14 mx-auto rounded-2xl flex items-center justify-center" style={primaryBg}>
-                <Star className="w-7 h-7 text-white" />
-              </div>
-              <p className="mt-3 text-sm font-semibold text-slate-900">3문제 · 2분이면 끝나요</p>
+        {step === 'setup' && (
+          <div className="space-y-5">
+            <div className="rounded-xl p-4" style={secondaryBg}>
+              <p className="text-sm font-semibold text-slate-900">3문제 · 2분이면 끝나요</p>
               <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                정답 수와 풀이 속도로 영어 레벨과 학습 성향을 분석해 드립니다.
-                <br />
-                가입 없이 바로 시작할 수 있어요.
+                레벨과 게임을 고르면 실제 학습 문제로 진단합니다. 가입 없이 바로 시작할 수 있어요.
               </p>
             </div>
-            <ul className="text-xs text-slate-600 space-y-1.5">
-              <li className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> 어휘 · 문법 · 독해 각 1문제</li>
-              <li className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> 결과 카드 + 추천 반 안내</li>
-              <li className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> 원하면 상담 신청까지 한 번에</li>
-            </ul>
-            <Button className="w-full" style={primaryBg} onClick={() => setStep('quiz')}>
-              체험 시작하기
-              <ArrowRight className="w-4 h-4 ml-1.5" />
+
+            <div>
+              <p className="text-xs font-semibold text-slate-500 mb-2">① 레벨 선택</p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {LEVEL_TAGS.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => setLevel(tag)}
+                    className={`rounded-xl border-2 px-2 py-3 text-center transition-colors ${
+                      level === tag ? 'border-indigo-500 bg-indigo-50' : 'border-slate-200 hover:border-slate-400'
+                    }`}
+                  >
+                    <span className="block text-sm font-bold text-slate-900">{tag}</span>
+                    <span className="block text-[10px] text-slate-500 mt-0.5">{LEVEL_META[tag].desc.split(' · ')[0]}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="text-xs font-semibold text-slate-500 mb-2">② 게임 선택</p>
+              <div className="grid grid-cols-2 gap-2">
+                {GAME_LIST.map((g) => (
+                  <button
+                    key={g.code}
+                    type="button"
+                    onClick={() => setGameCode(g.code)}
+                    className={`rounded-xl border-2 px-3 py-2 text-left transition-colors ${
+                      gameCode === g.code ? 'border-indigo-500 bg-indigo-50' : 'border-slate-200 hover:border-slate-400'
+                    }`}
+                  >
+                    <span className="block text-xs font-bold text-slate-900">{g.game_name}</span>
+                    <span className="block text-[10px] text-slate-400 font-mono">{g.code}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {loadError && <p className="text-xs text-rose-600">{loadError}</p>}
+
+            <Button className="w-full" style={primaryBg} onClick={startQuiz} disabled={loading}>
+              {loading ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <ArrowRight className="w-4 h-4 mr-1.5" />}
+              {level} · {GAME_META[gameCode]?.game_name} 체험 시작
             </Button>
           </div>
         )}
 
         {step === 'quiz' && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                <span style={primaryText}>{index + 1}</span> / {TRIAL_QUESTIONS.length}
-                <Badge variant="outline" className="ml-1 text-[10px]">{q.typeLabel}</Badge>
-              </div>
-              <span
-                className={`inline-flex items-center gap-1 text-xs font-mono font-semibold ${secondsLeft <= 20 ? 'text-rose-600' : 'text-slate-500'}`}
-              >
-                <Timer className="w-3.5 h-3.5" />
-                {mm}:{ss}
-              </span>
-            </div>
-            <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-              <div
-                className="h-full rounded-full transition-all"
-                style={{ ...primaryBg, width: `${((index + 1) / TRIAL_QUESTIONS.length) * 100}%` }}
-              />
-            </div>
-
-            <p className="text-sm font-semibold text-slate-900 leading-relaxed">{q.prompt}</p>
-
-            <div className="space-y-2">
-              {q.options.map((opt, i) => (
-                <button
-                  key={opt}
-                  type="button"
-                  onClick={() => choose(i)}
-                  className="w-full text-left rounded-xl border border-slate-200 px-4 py-3 text-sm text-slate-700 hover:border-slate-400 hover:bg-slate-50 transition-colors"
-                >
-                  <span className="inline-flex w-5 h-5 rounded-full bg-slate-100 text-[11px] font-semibold text-slate-500 items-center justify-center mr-2">
-                    {String.fromCharCode(65 + i)}
-                  </span>
-                  {opt}
-                </button>
-              ))}
-            </div>
-            <p className="text-[11px] text-slate-400">시간이 끝나면 지금까지의 답으로 결과를 보여 드려요.</p>
+          <div className="py-2">
+            <GameRunner
+              key={runKey}
+              gameCode={gameCode}
+              gameName={GAME_META[gameCode]?.game_name || gameCode}
+              level={level}
+              questions={questions}
+              compact
+              onAnswer={checkAnswer}
+              onFinish={finishTrial}
+              onExit={() => onOpenChange(false)}
+              exitLabel="닫기"
+              onRestart={startQuiz}
+            />
           </div>
         )}
 
-        {step === 'result' && (
+        {step === 'result' && result && (
           <div className="space-y-4">
             <div className="rounded-2xl p-5 text-center" style={secondaryBg}>
-              <p className="text-xs font-semibold" style={primaryText}>체험 결과</p>
+              <p className="text-xs font-semibold" style={primaryText}>체험 결과 · {level}</p>
               <p className="mt-1 text-3xl font-bold text-slate-900">
                 {result.correct}<span className="text-base text-slate-400"> / {result.total}</span>
               </p>
-              <p className="text-sm font-semibold text-slate-800 mt-1">{result.level.label}</p>
-              <p className="text-xs text-slate-500 mt-0.5">{result.summary}</p>
+              <p className="text-sm font-semibold text-slate-800 mt-1">{result.levelResult.label}</p>
+              <p className="text-xs text-slate-500 mt-0.5">{result.summary} · {elapsed}초</p>
             </div>
 
             <div className="rounded-xl border border-slate-200 p-4 space-y-2">
@@ -334,9 +376,9 @@ function AcademyTrialModal({ open, onOpenChange, academy }) {
                 {copied ? <Check className="w-4 h-4 mr-1.5" /> : <Copy className="w-4 h-4 mr-1.5" />}
                 {copied ? '복사됨' : '결과 복사'}
               </Button>
-              <Button variant="outline" className="flex-1" onClick={() => { setStep('intro'); setIndex(0); setAnswers([]); setSecondsLeft(TRIAL_SECONDS); }}>
+              <Button variant="outline" className="flex-1" onClick={() => setStep('setup')}>
                 <RotateCcw className="w-4 h-4 mr-1.5" />
-                다시 하기
+                다른 레벨 해 보기
               </Button>
               <Button className="flex-1" style={primaryBg} onClick={() => setStep('consult')}>
                 <PhoneCall className="w-4 h-4 mr-1.5" />
@@ -346,10 +388,10 @@ function AcademyTrialModal({ open, onOpenChange, academy }) {
           </div>
         )}
 
-        {step === 'consult' && (
+        {step === 'consult' && result && (
           <form onSubmit={submitConsult} className="space-y-3">
             <p className="text-xs text-slate-500 leading-relaxed">
-              {academyName}에서 {result.level.label} 수준에 맞춰 상담해 드립니다.
+              {academyName}에서 {result.levelResult.label} 수준에 맞춰 상담해 드립니다.
             </p>
             <div className="space-y-1.5">
               <Label htmlFor="trial-name">학생 이름 *</Label>
@@ -401,7 +443,7 @@ function AcademyTrialModal({ open, onOpenChange, academy }) {
             <p className="text-xs text-slate-500 mt-1 leading-relaxed">
               {academyName}에서 입력하신 연락처로 안내드립니다.
               <br />
-              결과 카드도 함께 전달됩니다.
+              진단 결과 카드도 함께 전달됩니다.
             </p>
             <Button variant="outline" className="mt-4" onClick={() => onOpenChange(false)}>
               닫기

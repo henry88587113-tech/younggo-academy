@@ -229,13 +229,19 @@ export async function validateQuestionForStudent(svc, question_id, academy_id) {
  */
 export function normalizeAnswer(answer, questionType) {
   const s = String(answer || '').trim();
-  if (questionType === 'WORD_TYPING') {
-    return s.toLowerCase();
+  if (questionType === 'WORD_TYPING' || questionType === 'SPELLING') {
+    return s.toLowerCase().replace(/[.,!?]+$/g, '');
   }
-  if (questionType === 'SENTENCE_ORDER') {
+  if (questionType === 'SENTENCE_ORDER' || questionType === 'SENTENCE_BUILD') {
+    return s
+      .replace(/[.,!?]+$/g, '')
+      .replace(/\s+/g, ' ')
+      .toLowerCase();
+  }
+  if (questionType === 'GRAMMAR_FILL') {
     return s.replace(/\s+/g, ' ').toLowerCase();
   }
-  return s;
+  return s.replace(/\s+/g, ' ');
 }
 
 /**
@@ -273,9 +279,12 @@ export function sanitizeQuestionForPlay(question) {
     }
     rest.extra_data = { ...rest.extra_data, tokens: shuffled };
   }
-  // LISTENING_CHOICE(GAME-009): audio_url 필수 검증
+  // LISTENING_CHOICE(GAME-009): 오디오 파일 또는 TTS 발화문이 있어야 재생 가능
   if (rest.question_type === 'LISTENING_CHOICE') {
-    if (!rest.audio_url || typeof rest.audio_url !== 'string' || rest.audio_url.trim() === '') {
+    const hasAudio = rest.audio_url && typeof rest.audio_url === 'string' && rest.audio_url.trim() !== '';
+    const speakText = rest.extra_data?.speak_text;
+    const hasTts = speakText && typeof speakText === 'string' && speakText.trim() !== '';
+    if (!hasAudio && !hasTts) {
       return null;
     }
   }

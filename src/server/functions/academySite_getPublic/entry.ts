@@ -72,7 +72,9 @@ export default async function (req) {
     let games = [];
     if (gameCodes.length > 0) {
       const catalog = await svc.entities.GameCatalog.filter({ status: 'ACTIVE' });
-      games = catalog.filter((g) => gameCodes.includes(g.game_code));
+      games = catalog
+        .filter((g) => gameCodes.includes(g.game_code))
+        .sort((a, b) => String(a.game_code).localeCompare(String(b.game_code)));
     }
 
     return jsonResponse({

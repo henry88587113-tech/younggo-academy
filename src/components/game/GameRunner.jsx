@@ -1,0 +1,548 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Loader2, CheckCircle2, XCircle, RotateCcw, Trophy,
+  Volume2, Headphones, Keyboard, ListOrdered, Hand, Image as ImageIcon,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import PostGameReview from '@/components/student/PostGameReview';
+import { speakEnglish, speechSupported } from '@/lib/speech';
+
+const GAME_ICON = {
+  'GAME-001': Keyboard,
+  'GAME-002': Keyboard,
+  'GAME-003': Hand,
+  'GAME-004': ListOrdered,
+  'GAME-005': Keyboard,
+  'GAME-006': Hand,
+  'GAME-007': ImageIcon,
+  'GAME-009': Headphones,
+};
+
+const GAME_HINT = {
+  'GAME-001': '우리말에 맞는 영어 단어를 입력하고 Enter',
+  'GAME-002': '철자를 완성하세요 (첫 글자와 글자 수 힌트)',
+  'GAME-003': '빈칸에 알맞은 말을 고르세요',
+  'GAME-004': '단어 카드를 눌러 올바른 어순으로 배열하세요',
+  'GAME-005': '우리말 문장을 영어로 완성하세요',
+  'GAME-006': '알맞은 답을 고르세요',
+  'GAME-007': '카드를 보고 알맞은 단어를 고르세요',
+  'GAME-009': '음성을 듣고 알맞은 답을 고르세요',
+};
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function questionOptions(q) {
+  return [
+    { key: 'option_1', text: q.option_1 },
+    { key: 'option_2', text: q.option_2 },
+    { key: 'option_3', text: q.option_3 },
+    { key: 'option_4', text: q.option_4 },
+  ].filter((o) => o.text);
+}
+
+function LevelBadge({ level }) {
+  if (!level) return null;
+  const tone = {
+    초등: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    중등: 'bg-sky-50 text-sky-700 border-sky-200',
+    고등: 'bg-violet-50 text-violet-700 border-violet-200',
+    수능: 'bg-rose-50 text-rose-700 border-rose-200',
+  }[level] || 'bg-slate-50 text-slate-600 border-slate-200';
+  return (
+    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${tone}`}>
+      {level}
+    </span>
+  );
+}
+
+/**
+ * GameRunner — 8종 게임 공통 플레이 엔진 (표현 컴포넌트)
+ *
+ * 세션 생성/채점/저장은 부모가 책임진다.
+ *  - onAnswer(question, submittedText, responseTimeMs) → { is_correct, correct_answer, explanation? }
+ *  - onFinish(summary) 선택
+ *  - renderResult(summary, { restart }) 를 주면 결과 화면을 부모가 그린다.
+ */
+export default function GameRunner({
+  gameCode,
+  gameName,
+  level,
+  questions = [],
+  onAnswer,
+  onFinish,
+  renderResult,
+  onExit,
+  exitLabel = '나가기',
+  onRestart,
+  compact = false,
+}) {
+  const [idx, setIdx] = useState(0);
+  const [typed, setTyped] = useState('');
+  const [built, setBuilt] = useState([]); // SENTENCE_ORDER: token index 배열
+  const [selected, setSelected] = useState(null);
+  const [feedback, setFeedback] = useState(null); // { is_correct, correct_answer, explanation }
+  const [submitting, setSubmitting] = useState(false);
+  const [results, setResults] = useState([]);
+  const [finished, setFinished] = useState(false);
+  const [error, setError] = useState(null);
+  const [spoken, setSpoken] = useState(false);
+  const startRef = useRef(Date.now());
+  const questionStartRef = useRef(Date.now());
+  const inputRef = useRef(null);
+
+  const current = questions[idx];
+  const total = questions.length;
+  const Icon = GAME_ICON[gameCode] || Keyboard;
+
+  const options = useMemo(() => (current ? shuffle(questionOptions(current)) : []), [current]);
+
+  const resetForQuestion = useCallback(() => {
+    setTyped('');
+    setBuilt([]);
+    setSelected(null);
+    setFeedback(null);
+    setSpoken(false);
+    questionStartRef.current = Date.now();
+  }, []);
+
+  useEffect(() => {
+    resetForQuestion();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idx]);
+
+  // 듣기 문제: 문제가 바뀌면 자동 재생 (브라우저가 막으면 버튼으로 다시 재생)
+  useEffect(() => {
+    if (!current || feedback || finished) return;
+    if (current.question_type !== 'LISTENING_CHOICE') return;
+    const text = current.extra_data?.speak_text;
+    if (!text) return;
+    const timer = setTimeout(() => {
+      const ok = speakEnglish(text, current.extra_data?.speak_lang || 'en-US');
+      setSpoken(ok);
+    }, 350);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idx, finished]);
+
+  useEffect(() => {
+    if (['WORD_TYPING', 'SPELLING', 'SENTENCE_BUILD'].includes(current?.question_type) && !feedback && inputRef.current) {
+      inputRef.current.focus();
+    }
+  }, [idx, feedback, current]);
+
+  async function submitAnswer(value) {
+    if (feedback || submitting || !current) return;
+    const text = String(value ?? '').trim();
+    if (!text) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const responseTime = questionStartRef.current ? Date.now() - questionStartRef.current : 0;
+      const res = await onAnswer(current, text, responseTime);
+      if (!res || res.error) {
+        setError(res?.error || '채점에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+        return;
+      }
+      const record = {
+        key: current.id,
+        question_text: current.question_text,
+        student_answer: text,
+        correct_answer: res.correct_answer,
+        is_correct: !!res.is_correct,
+        explanation: res.explanation || current.explanation,
+      };
+      setFeedback(record);
+      setResults((prev) => [...prev, record]);
+    } catch (e) {
+      setError(e?.message || '채점에 실패했습니다.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function handleChoice(opt) {
+    if (feedback || submitting) return;
+    setSelected(opt);
+    submitAnswer(opt.text);
+  }
+
+  function handleOrderSubmit() {
+    if (!built.length) return;
+    const tokens = current.extra_data?.tokens || [];
+    submitAnswer(built.map((i) => tokens[i]).join(' '));
+  }
+
+  function buildSummary() {
+    const correct = results.filter((r) => r.is_correct).length;
+    const duration = Math.max(1, Math.round((Date.now() - startRef.current) / 1000));
+    return {
+      correct,
+      total: results.length || total,
+      accuracy: results.length ? Math.round((correct / results.length) * 100) : 0,
+      duration,
+      results,
+    };
+  }
+
+  async function handleNext() {
+    if (idx + 1 >= total) {
+      const summary = buildSummary();
+      setFinished(true);
+      if (onFinish) await onFinish(summary);
+    } else {
+      setIdx((i) => i + 1);
+    }
+  }
+
+  function restart() {
+    if (onRestart) {
+      onRestart();
+      return;
+    }
+    setIdx(0);
+    setResults([]);
+    setFinished(false);
+    setFeedback(null);
+    setTyped('');
+    setBuilt([]);
+    setSelected(null);
+    startRef.current = Date.now();
+  }
+
+  if (!questions.length) {
+    return (
+      <div className="text-center py-16 text-sm text-slate-500">플레이할 문제가 없습니다.</div>
+    );
+  }
+
+  if (finished) {
+    const summary = buildSummary();
+    if (renderResult) return renderResult(summary, { restart });
+    return (
+      <div className={`mx-auto text-center space-y-4 ${compact ? 'max-w-sm py-6' : 'max-w-md py-12'}`}>
+        <Trophy className={`mx-auto text-amber-400 ${compact ? 'w-10 h-10' : 'w-14 h-14'}`} />
+        <h2 className={`font-bold ${compact ? 'text-xl' : 'text-2xl'}`}>게임 종료!</h2>
+        <p className="text-sm text-slate-600">
+          맞힌 문제 <span className="font-bold text-indigo-600">{summary.correct}</span> / {summary.total}
+        </p>
+        <div className="grid grid-cols-2 gap-3 max-w-xs mx-auto">
+          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+            <p className="text-xs text-slate-400">정확도</p>
+            <p className="text-lg font-bold text-slate-900">{summary.accuracy}%</p>
+          </div>
+          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+            <p className="text-xs text-slate-400">풀이 시간</p>
+            <p className="text-lg font-bold text-slate-900">{summary.duration}초</p>
+          </div>
+        </div>
+        <div className="flex justify-center gap-2 pt-1">
+          {onExit && (
+            <Button variant="outline" onClick={onExit}>{exitLabel}</Button>
+          )}
+          <Button onClick={restart}>
+            <RotateCcw className="w-4 h-4 mr-1" /> 다시 하기
+          </Button>
+        </div>
+        <PostGameReview reviewList={summary.results} />
+      </div>
+    );
+  }
+
+  const type = current.question_type;
+  const isTyping = ['WORD_TYPING', 'SPELLING', 'SENTENCE_BUILD'].includes(type);
+  const isChoice = ['MULTIPLE_CHOICE', 'VISUAL_CHOICE', 'LISTENING_CHOICE', 'GRAMMAR_FILL'].includes(type);
+  const isOrder = type === 'SENTENCE_ORDER';
+  const tokens = current.extra_data?.tokens || [];
+  const speakText = current.extra_data?.speak_text;
+  const passage = current.extra_data?.passage;
+
+  function optionClass(opt) {
+    const isCorrect = feedback && opt.text === feedback.correct_answer;
+    const isWrong = feedback && selected?.key === opt.key && !feedback.is_correct;
+    if (isCorrect) return 'border-green-500 bg-green-50';
+    if (isWrong) return 'border-red-500 bg-red-50';
+    if (feedback) return 'border-slate-200 opacity-50';
+    return 'border-slate-200 hover:border-indigo-400 hover:bg-indigo-50';
+  }
+
+  return (
+    <div className={`mx-auto space-y-5 ${compact ? 'max-w-md' : 'max-w-2xl'}`}>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center shrink-0">
+            <Icon className="w-5 h-5 text-indigo-600" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <h1 className={`font-bold truncate ${compact ? 'text-base' : 'text-xl'}`}>{gameName}</h1>
+              <LevelBadge level={level} />
+            </div>
+            <p className="text-[11px] text-slate-400">
+              {GAME_HINT[gameCode] || ''} · <span className="font-mono">{gameCode}</span>
+            </p>
+          </div>
+        </div>
+        <div className="text-sm text-slate-500 shrink-0">
+          {idx + 1} / {total}
+        </div>
+      </div>
+
+      <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+        <div
+          className="h-full bg-indigo-500 rounded-full transition-all duration-300"
+          style={{ width: `${((idx + (feedback ? 1 : 0)) / total) * 100}%` }}
+        />
+      </div>
+
+      {/* 문제 본문 */}
+      <Card>
+        <CardContent className={`text-center ${compact ? 'p-5' : 'p-7'}`}>
+          {type === 'LISTENING_CHOICE' && (
+            <div className="space-y-3">
+              <button
+                type="button"
+                onClick={() => {
+                  const ok = speakEnglish(speakText, current.extra_data?.speak_lang || 'en-US');
+                  setSpoken(ok);
+                }}
+                disabled={!!feedback}
+                className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-indigo-600 text-white shadow-lg hover:bg-indigo-700 disabled:opacity-40"
+                aria-label="영어 음성 재생"
+              >
+                <Volume2 className="w-7 h-7" />
+              </button>
+              <p className="text-sm text-slate-500">
+                {spoken ? '다시 듣기 버튼을 누르면 반복 재생됩니다.' : '재생 버튼을 눌러 음성을 들어 보세요.'}
+              </p>
+              {!speechSupported() && (
+                <p className="text-xs text-rose-500">
+                  이 브라우저는 음성 재생을 지원하지 않습니다. (Chrome 권장)
+                </p>
+              )}
+            </div>
+          )}
+
+          {type === 'VISUAL_CHOICE' && (
+            <div className={`flex items-center justify-center ${compact ? 'h-24' : 'h-32'}`}>
+              {current.extra_data?.is_emoji ? (
+                <span className={compact ? 'text-6xl' : 'text-7xl'}>{current.extra_data?.card}</span>
+              ) : (
+                <span className={`font-bold text-slate-900 ${compact ? 'text-2xl' : 'text-3xl'}`}>
+                  {current.extra_data?.card}
+                </span>
+              )}
+            </div>
+          )}
+
+          {type === 'SPELLING' && (
+            <div className="space-y-2">
+              <p className={`font-bold text-slate-900 ${compact ? 'text-2xl' : 'text-4xl'}`}>{current.question_text}</p>
+              <p className="text-sm font-mono text-indigo-600 tracking-widest">
+                {current.extra_data?.hint || ''}
+              </p>
+              <p className="text-xs text-slate-400">{current.extra_data?.word_length || '?'}글자</p>
+            </div>
+          )}
+
+          {type === 'GRAMMAR_FILL' && (
+            <div className="space-y-2">
+              <p className={`font-semibold text-slate-900 leading-relaxed ${compact ? 'text-base' : 'text-xl'}`}>
+                {String(current.question_text).split('___').map((part, i, arr) => (
+                  <React.Fragment key={i}>
+                    {part}
+                    {i < arr.length - 1 && (
+                      <span className="inline-block min-w-[64px] mx-1 border-b-2 border-indigo-400 text-indigo-600">　</span>
+                    )}
+                  </React.Fragment>
+                ))}
+              </p>
+            </div>
+          )}
+
+          {passage && (
+            <div className="mt-3 rounded-lg bg-slate-50 border border-slate-200 p-3 text-left">
+              <p className="text-[10px] font-semibold text-slate-400 mb-1">지문</p>
+              <p className="text-sm text-slate-700 leading-relaxed">{passage}</p>
+            </div>
+          )}
+
+          {!['VISUAL_CHOICE', 'SPELLING', 'GRAMMAR_FILL', 'LISTENING_CHOICE'].includes(type) && (
+            <div className="space-y-1">
+              {type === 'SENTENCE_ORDER' && (
+                <p className="text-xs text-slate-400 mb-1">우리말과 같은 뜻의 영어 문장을 만드세요</p>
+              )}
+              <p className={`font-bold text-slate-900 ${compact ? 'text-xl' : type === 'WORD_TYPING' ? 'text-4xl' : 'text-2xl'} leading-snug`}>
+                {current.question_text}
+              </p>
+              {type === 'SENTENCE_BUILD' && current.extra_data?.word_count ? (
+                <p className="text-xs text-slate-400">{current.extra_data.word_count}단어</p>
+              ) : null}
+            </div>
+          )}
+          {type === 'MULTIPLE_CHOICE' && !passage && (
+            <p className="text-[11px] text-slate-400 mt-1">알맞은 답을 고르세요</p>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* 입력 영역 */}
+      {!feedback && (
+        <>
+          {isTyping && (
+            <div className="space-y-2">
+              <Input
+                ref={inputRef}
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    submitAnswer(typed);
+                  }
+                }}
+                disabled={submitting}
+                placeholder={type === 'SENTENCE_BUILD' ? '영어 문장을 입력하세요' : '영어 단어를 입력하세요'}
+                className="text-center text-lg h-12"
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck="false"
+              />
+              <Button className="w-full h-11" onClick={() => submitAnswer(typed)} disabled={submitting || !typed.trim()}>
+                {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : '정답 제출'}
+              </Button>
+            </div>
+          )}
+
+          {isChoice && (
+            <div className={`grid gap-2.5 ${type === 'GRAMMAR_FILL' ? 'grid-cols-1' : 'sm:grid-cols-2'}`}>
+              {options.map((opt) => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => handleChoice(opt)}
+                  disabled={submitting}
+                  className="flex items-center justify-between p-4 rounded-xl border-2 text-left transition-all border-slate-200 hover:border-indigo-400 hover:bg-indigo-50"
+                >
+                  <span className={`text-slate-800 ${type === 'GRAMMAR_FILL' ? 'text-sm' : 'text-base font-medium'}`}>
+                    {opt.text}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {isOrder && (
+            <div className="space-y-3">
+              <div className="min-h-[64px] rounded-xl border-2 border-dashed border-indigo-200 bg-indigo-50/40 p-3 flex flex-wrap gap-2 items-center">
+                {built.length === 0 && <span className="text-xs text-slate-400">단어 카드를 눌러 문장을 만드세요</span>}
+                {built.map((tokenIndex, pos) => (
+                  <button
+                    key={`${tokenIndex}-${pos}`}
+                    type="button"
+                    onClick={() => setBuilt((prev) => prev.filter((_, i) => i !== pos))}
+                    className="px-3 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium"
+                  >
+                    {tokens[tokenIndex]}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {tokens.map((token, i) => {
+                  const used = built.includes(i);
+                  return (
+                    <button
+                      key={`${token}-${i}`}
+                      type="button"
+                      disabled={used}
+                      onClick={() => setBuilt((prev) => [...prev, i])}
+                      className={`px-3 py-2 rounded-lg border text-sm font-medium transition-colors ${
+                        used
+                          ? 'border-slate-200 text-slate-300 bg-slate-50'
+                          : 'border-slate-300 text-slate-700 bg-white hover:border-indigo-400 hover:bg-indigo-50'
+                      }`}
+                    >
+                      {token}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" className="flex-1" onClick={() => setBuilt([])} disabled={!built.length}>
+                  처음부터
+                </Button>
+                <Button className="flex-1" onClick={handleOrderSubmit} disabled={submitting || !built.length}>
+                  {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : '정답 제출'}
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {error && <p className="text-sm text-rose-600 text-center">{error}</p>}
+
+      {/* 피드백 */}
+      {feedback && (
+        <div className="space-y-3">
+          <div
+            className={`p-4 rounded-xl border-2 text-center space-y-1 ${
+              feedback.is_correct ? 'border-green-500 bg-green-50' : 'border-red-500 bg-red-50'
+            }`}
+          >
+            <div className="flex items-center justify-center gap-2">
+              {feedback.is_correct ? (
+                <CheckCircle2 className="w-5 h-5 text-green-600" />
+              ) : (
+                <XCircle className="w-5 h-5 text-red-600" />
+              )}
+              <span className={`font-bold ${feedback.is_correct ? 'text-green-700' : 'text-red-700'}`}>
+                {feedback.is_correct ? '정답!' : '오답'}
+              </span>
+            </div>
+            <p className="text-sm text-slate-600">
+              내 답: <span className="font-mono font-semibold">{feedback.student_answer}</span>
+            </p>
+            {!feedback.is_correct && (
+              <p className="text-sm text-slate-700">
+                정답: <span className="font-semibold text-green-700">{feedback.correct_answer}</span>
+              </p>
+            )}
+          </div>
+
+          {current.question_type === 'LISTENING_CHOICE' && speakText && (
+            <button
+              type="button"
+              onClick={() => speakEnglish(speakText, current.extra_data?.speak_lang || 'en-US')}
+              className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-800"
+            >
+              <Volume2 className="w-3.5 h-3.5" /> 정답 음성 다시 듣기
+            </button>
+          )}
+
+          {current.explanation && (
+            <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-200">
+              <p className="text-[11px] font-semibold text-slate-500 mb-1">해설</p>
+              <p className="text-sm text-slate-700 whitespace-pre-line">{current.explanation}</p>
+            </div>
+          )}
+
+          <div className="flex justify-end">
+            <Button onClick={handleNext}>
+              {idx + 1 >= total ? '결과 보기' : '다음 문제'}
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

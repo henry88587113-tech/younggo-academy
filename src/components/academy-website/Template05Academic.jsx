@@ -83,7 +83,7 @@ export default function Template05Academic({ academy, config, enabled_games, is_
       <AcademyGameSection config={config} enabled_games={enabled_games} primaryBg={primaryBg} primaryText={primaryText} secondaryBg={secondaryBg} variant="cards" />
 
       {/* 4. 학습 관리/랭킹 */}
-      <AcademyRankingSection config={config} primaryText={primaryText} secondaryBg={secondaryBg} variant="light" />
+      <AcademyRankingSection academy={academy} config={config} primaryText={primaryText} secondaryBg={secondaryBg} variant="light" />
 
       {/* 5. 상담 */}
       <AcademyContactSection config={config} primaryBg={primaryBg} primaryText={primaryText} secondaryBg={secondaryBg} />

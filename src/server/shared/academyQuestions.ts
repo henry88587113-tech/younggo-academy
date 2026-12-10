@@ -91,6 +91,10 @@ export async function listQuestionsForAcademy(svc, academy_id, filters = {}, pag
     baseGlobal.level = filters.level;
     baseAc.level = filters.level;
   }
+  if (filters.level_tag) {
+    baseGlobal.level_tag = filters.level_tag;
+    baseAc.level_tag = filters.level_tag;
+  }
   const limit = Math.min(page * page_size, 500);
   const [hq, ac] = await Promise.all([
     svc.entities.Question.filter(baseGlobal, '-created_date', limit),

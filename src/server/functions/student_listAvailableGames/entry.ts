@@ -6,7 +6,7 @@ import { resolveStudentPlayContext } from '../../shared/studentPlayAuth.ts';
  * 학생 포털 게임 목록 페이지에서 사용.
  * 학생의 academy에 허용된 AcademyGameConfig를 기준으로 사용 가능한 게임을 반환한다.
  * student_id, academy_id는 서버에서 결정한다.
- * MVP READY 4종(GAME-001/004/006/009) playable=true, 나머지는 "준비 중" 표시용.
+ * 8종 게임(GAME-001~009) 모두 playable=true — 레벨(초등/중등/고등/수능)을 골라 플레이한다.
  */
 export default async function (req) {
   try {
@@ -38,7 +38,8 @@ export default async function (req) {
       category: g.category,
       description: g.description,
       enabled: configMap[g.game_code] === true,
-      playable: ['GAME-006', 'GAME-001', 'GAME-004', 'GAME-009'].includes(g.game_code) && configMap[g.game_code] === true,
+      playable: configMap[g.game_code] === true,
+      levels: ['초등', '중등', '고등', '수능'],
     }));
 
     return jsonResponse({ success: true, data: { games: merged } });

@@ -124,7 +124,7 @@ export default function Template02Kids({ academy, config, enabled_games, is_prev
         </section>
       )}
 
-      <AcademyRankingSection config={config} primaryText={primaryText} secondaryBg={secondaryBg} variant="tinted" />
+      <AcademyRankingSection academy={academy} config={config} primaryText={primaryText} secondaryBg={secondaryBg} variant="tinted" />
       <AcademyContactSection config={config} primaryBg={primaryBg} primaryText={primaryText} secondaryBg={secondaryBg} />
 
       <AcademyGrowthSection
