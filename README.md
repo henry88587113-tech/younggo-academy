@@ -384,9 +384,10 @@ node scripts/verify-v6-ai-tutor.mjs              # 라이브 URL
 - 승인 완료 카드와 승인 결과 창에 **`승인 메일 재발송`** 버튼이 있고, 신청서에 마지막 발송 결과(`approval_email_status` · `sent_at` · `error`)가 남습니다.
 - **발송 실패해도 업무는 계속**: 실패 사유(Service/Template/Public Key·Gmail 연결·한도)를 화면에 그대로 보여 주고 **`Gmail 작성 창으로 바로 보내기`** 폴백 버튼을 띄웁니다.
 
-### 2) 자동 메일 설정 (EmailJS) — 본사가 딱 3개 값만 넣으면 끝
-- `가맹신청 관리` 상단 **`자동 메일 설정 (EmailJS)`** 패널: `Service ID` · `Template ID` · `Public Key` 입력·저장 + **테스트 메일 보내기**.
-- 저장 위치: Firestore `hq_settings/emailjs` + 브라우저 `localStorage`(폴백). 다른 PC·휴대폰에서도 같은 설정으로 발송됩니다.
+### 2) 자동 메일 설정 (EmailJS) — 실키 3개가 기본값으로 들어 있음
+- **성헌님 EmailJS 무료 계정의 실키 3개(`service_playon` · `template_ppds46d` · `QHU46Fkq987mj1Tp9`)가 빌드 기본값**으로 들어 있어, 별도 입력 없이 승인 즉시 실제 발송됩니다. (EmailJS Public Key 는 브라우저용 공개 키입니다.)
+- `가맹신청 관리` 상단 **`자동 메일 설정 (EmailJS)`** 패널에서 값을 보고 고쳐 저장하거나 **테스트 메일 보내기**로 바로 확인할 수 있습니다.
+- 저장 위치: Firestore `hq_settings/emailjs` + 브라우저 `localStorage`(폴백). **우선순위는 저장값 > 브라우저 저장값 > 빌드 기본값** — 화면에서 저장한 값이 항상 이깁니다. 다른 PC·휴대폰에서도 같은 설정으로 발송됩니다.
 - 발급 순서 안내가 화면에 그대로 있습니다: ① emailjs.com 가입(무료) → ② Email Services 에서 Gmail 연결 → ③ Email Templates 생성 → ④ Account 의 Public Key 복사.
 - 무료 플랜: **월 200통 · 0원 · 카드 등록 없음**(템플릿 2개). 한도를 넘으면 발송만 멈추고 추가 요금은 없습니다.
 - 템플릿 변수: `{{to_email}}` `{{to_name}}` `{{academy_name}}` `{{academy_code}}` `{{site_url}}` `{{admin_url}}` `{{login_email}}` `{{subject}}` `{{message}}` (본문은 `{{message}}`, 제목은 `{{subject}}`)
@@ -404,3 +405,5 @@ node scripts/verify-v6-ai-tutor.mjs              # 라이브 URL
 - `node scripts/verify-v10-hq-whitelist.mjs` — 본사 이메일 화이트리스트(실로그인 세션 시뮬레이션) · 일반 계정 차단
 - `node scripts/test-hq-emails.mjs` — 화이트리스트 · role 승격 · `auth_uid` 연결 단위 테스트
 - 캡처: `battlelingo/captures/younggo-academy/v10-hq-pin.png` · `v10-auto-email-settings.png` · `v10-auto-email-sent.png` · `v10-auto-email-failed.png` · `v10-hq-whitelist.png`
+- 라이브 검증으로 만들어진 테스트 신청/학원(본사 `가맹신청 관리`·`학원관리`에서 확인): `메일검증 영어학원 86808`(`mail-verify-86808`), `메일검증 영어학원 17074`(`mail-verify-17074`) — 검증용이므로 필요 없으면 본사에서 정리하면 됩니다.
+- 라이브 검증 중 EmailJS 실발송은 **Mock(가로채기)** 으로 처리해 실제 수신함으로 나가지 않습니다.
