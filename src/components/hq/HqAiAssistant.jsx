@@ -188,8 +188,8 @@ export default function HqAiAssistant() {
           <div ref={bottomRef} />
         </div>
 
-        <div className="shrink-0 border-t border-slate-200 bg-white px-3 pt-2.5 pb-12">
-          <div className="flex flex-wrap gap-1.5 pb-2.5">
+        <div className="shrink-0 border-t border-slate-200 bg-white px-3 pt-2.5 pb-6">
+          <div className="flex flex-wrap gap-1.5 pb-2.5 max-h-[72px] overflow-y-auto">
             {HQ_QUICK_COMMANDS.map((c) => (
               <button
                 key={c}
