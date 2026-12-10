@@ -258,12 +258,16 @@ node scripts/verify-v5-franchise.mjs   # 신청→승인→사이트→슬러그
 - 마이크(`SpeechRecognition`) 지원 브라우저는 음성으로, 미지원이면 텍스트·추천 칩으로 답합니다. `speechSynthesis` 로 아바타가 소리 내어 읽고, 음성이 없는 환경에서도 가상 발화 타임라인으로 입이 움직입니다(자막 항상 표시).
 - 화면에 사실대로 표기: **"과금 0원 내장 엔진 동작 중 · Gemini Live API 키 연결 슬롯 준비됨"**. 외부 엔진은 `externalEngineAdapter()` 한 곳만 교체하면 붙습니다(키는 브라우저에 저장하지 않음 — 서버 프록시 전제).
 
+### 라이선스
+- 3D 는 [three.js](https://threejs.org)(MIT) 만 사용하고, TTS·음성인식은 브라우저 내장 Web Speech API 입니다. 유료 아바타·LLM API 호출은 0회입니다.
+- MIT 고지 의무는 `docs/THIRD_PARTY_NOTICES.md` 에 정리했습니다. **상업 판매 전** 앱 푸터나 배포 패키지에 이 고지를 노출해야 합니다.
+
 ### 검증
 ```bash
-BASE=local node scripts/verify-v6-ai-tutor.mjs   # 로컬 dist 14 checks + 캡처 4장
+BASE=local node scripts/verify-v6-ai-tutor.mjs   # 로컬 dist 21 checks + 캡처 6장
 node scripts/verify-v6-ai-tutor.mjs              # 라이브 URL
 ```
-- 학생 메뉴 진입 → 아바타 렌더 → `I goed to school yesterday.` 입력 → 교정 카드(`I went to school yesterday.` + 불규칙 동사 설명) + 아바타 응답 → 공개 사이트 체험 → 원장님 토글·미리보기 → **콘솔 에러 0**
+- 학생 메뉴 진입 → 아바타 렌더 → `I goed to school yesterday.` 입력 → 교정 카드(`I went to school yesterday.` + 불규칙 동사 설명) + 아바타 응답 → 3D 차단 시 SVG 폴백 → 원장님 OFF 안내 → 공개 사이트 체험 → 원장님 토글·미리보기 → 모바일 390px 넘침 없음 → **콘솔 에러 0** (21 checks)
 - 캡처: `battlelingo/captures/younggo-academy/v6-ai-tutor.png`, `v6-ai-tutor-correction.png` (+ `v6-ai-tutor-public.png`, `v6-ai-tutor-admin.png`)
 
 ## 남은 연동 과제
