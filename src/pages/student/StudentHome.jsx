@@ -3,6 +3,7 @@ import { useStudentPlay } from '@/contexts/StudentPlayContext';
 import { User, Users } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import StudentTodayLearning from '@/components/student/StudentTodayLearning';
+import StudentMakeupMissions from '@/components/student/StudentMakeupMissions';
 import AcademyAppInstall from '@/components/academy/AcademyAppInstall';
 import BattlelingoCard from '@/components/academy/BattlelingoCard';
 import { useAcademyManifest } from '@/lib/pwaInstall';
@@ -95,6 +96,9 @@ export default function StudentHome() {
           </CardContent>
         </Card>
       </div>
+
+      {/* 보강 미션 (결석 시 원장님이 발급) */}
+      <StudentMakeupMissions />
 
       {/* 오늘의 학습 + 출석 */}
       <StudentTodayLearning />

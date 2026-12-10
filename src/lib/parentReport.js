@@ -76,7 +76,7 @@ export function buildMakeupMessage({ academyName, studentName, dateLabel, gameTe
     `[${academyName || '학원'}] ${dateLabel || '오늘'} 결석한 ${studentName} 학생에게 집에서 10분 복습할 수 있는 보강 게임 미션이 자동 발송되었습니다.`,
     `· 미션: ${gameText || '오늘의 단어·문장 게임'}`,
     dueLabel ? `· 기한: ${dueLabel}` : null,
-    '· PLAYON 학생 앱 > 오늘의 학습에서 바로 시작할 수 있습니다.',
+    '· PLAYON 학생 앱 > 보강 미션에서 바로 시작할 수 있습니다.',
   ]
     .filter(Boolean)
     .join('\n');

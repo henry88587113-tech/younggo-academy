@@ -25,3 +25,4 @@ export const learning_finishSession = (p) => invoke('learning_finishGameSession'
 export const learning_getMyHistory = () => invoke('learning_getMyHistory', {});
 export const learning_getMySessionDetail = (p) => invoke('learning_getMySessionDetail', p);
 export const getStudentTodayAttendance = () => invoke('attendance_getStudentToday', {});
+export const getMyMakeupMissions = () => invoke('student_getMakeupMissions', {});
