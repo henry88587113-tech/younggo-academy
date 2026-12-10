@@ -1,0 +1,129 @@
+import React from 'react';
+import { NavLink } from 'react-router-dom';
+import { Home, Lock, Gamepad2, History, Trophy } from 'lucide-react';
+import { useStudentPlay } from '@/contexts/StudentPlayContext';
+import { cn } from '@/lib/utils';
+
+/**
+ * StudentSidebar
+ * 학생 Portal 좌측 네비게이션.
+ * Academy branding은 StudentPlayContext에서 단일 출처로 사용한다.
+ * className: 레이아웃 컨테이너에서 반응형 제어 (hidden lg:flex 등).
+ * onNavigate: 모바일 drawer에서 링크 클릭 시 drawer를 닫기 위해 사용.
+ */
+export default function StudentSidebar({ className, onNavigate }) {
+  const { academy_name, logo_url, primary_color, student_name, class_name } = useStudentPlay();
+
+  return (
+    <aside className={cn(
+      "w-60 shrink-0 border-r border-slate-200 bg-white flex flex-col",
+      className
+    )}>
+      {/* Academy Branding */}
+      <div className="p-4 border-b border-slate-200">
+        <div className="flex items-center gap-2.5">
+          {logo_url ? (
+            <img
+              src={logo_url}
+              alt={academy_name || 'academy'}
+              className="w-10 h-10 rounded-lg object-cover border border-slate-200"
+            />
+          ) : (
+            <div
+              className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+              style={{ backgroundColor: primary_color || '#2563EB' }}
+            >
+              <span className="text-white font-semibold text-base">
+                {(academy_name || '?').charAt(0)}
+              </span>
+            </div>
+          )}
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-slate-900 truncate">
+              {academy_name || '학원'}
+            </p>
+            <p className="text-xs text-slate-400 truncate">{student_name || '학생'}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Navigation */}
+      <nav className="flex-1 p-3 space-y-1">
+        <p className="text-xs font-semibold text-slate-400 px-3 py-2">메인</p>
+        <NavLink
+          to="/student/home"
+          onClick={onNavigate}
+          className={({ isActive }) =>
+            `flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+              isActive
+                ? 'bg-slate-900 text-white'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`
+          }
+        >
+          <Home className="w-4 h-4" />
+          홈
+        </NavLink>
+
+        <NavLink
+          to="/student/games"
+          onClick={onNavigate}
+          className={({ isActive }) =>
+            `flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+              isActive
+                ? 'bg-slate-900 text-white'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`
+          }
+        >
+          <Gamepad2 className="w-4 h-4" />
+          게임
+        </NavLink>
+
+        <NavLink
+          to="/student/history"
+          onClick={onNavigate}
+          className={({ isActive }) =>
+            `flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+              isActive
+                ? 'bg-slate-900 text-white'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`
+          }
+        >
+          <History className="w-4 h-4" />
+          학습 이력
+        </NavLink>
+
+        <NavLink
+          to="/student/ranking"
+          onClick={onNavigate}
+          className={({ isActive }) =>
+            `flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+              isActive
+                ? 'bg-slate-900 text-white'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`
+          }
+        >
+          <Trophy className="w-4 h-4" />
+          랭킹
+        </NavLink>
+
+        <p className="text-xs font-semibold text-slate-400 px-3 py-2 pt-4">추후 제공 예정</p>
+        <div className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-slate-300 cursor-not-allowed">
+          통계
+          <Lock className="w-3 h-3 ml-auto" />
+        </div>
+      </nav>
+
+      {/* Class Info */}
+      {class_name && (
+        <div className="p-4 border-t border-slate-200">
+          <p className="text-xs text-slate-400 mb-1">내 반</p>
+          <p className="text-sm font-semibold text-slate-700">{class_name}</p>
+        </div>
+      )}
+    </aside>
+  );
+}

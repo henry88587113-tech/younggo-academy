@@ -1,0 +1,81 @@
+# 플레이온 PLAYON — 게임으로 배우고, 학원을 연결하다
+
+학원 자체 문제를 게임 학습으로 바꾸고, 학생·출석·학습 결과·다학원(본사/지점) 운영을 한 곳에서 관리하는 **게임 기반 학원 플랫폼**입니다.
+
+이 저장소는 Base44 프로젝트(`younggo-admin-central`)를 **Base44 의존성 없이 독립 실행**하도록 이식한 배포판입니다.
+
+- 라이브: https://henry88587113-tech.github.io/younggo-academy/
+- 스택: React 18 + Vite 6 + Tailwind + shadcn/ui + React Router(HashRouter)
+- 호스팅: GitHub Pages (정적 배포)
+
+## 화면 (40개)
+
+| 영역 | 경로 | 설명 |
+| --- | --- | --- |
+| 공개 | `/` `/features` `/demo` `/contact` | B2B 랜딩, 기능 소개, 게임 체험, 도입 문의 |
+| 학원 공개 홈페이지 | `/a/:academyCode` | 학원별 템플릿 6종 공개 사이트 |
+| 본사(HQ) | `/hq/dashboard` `academies` `questions` `students` `analytics` `games` `logs` `billing/plans` `csv-import` | 전체 학원 운영 관리 |
+| 학원(원장/강사) | `/academy/dashboard` `profile` `students` `teachers` `classes` `assignments` `attendance` `games` `website` `analytics` `ranking` `csv-import` `billing` | 학원 운영 |
+| 학생 | `/student/home` `games` `history` `ranking` | 오늘의 학습, 게임 플레이, 학습 이력, 랭킹 |
+
+## 데모 역할 전환 (로그인 없이)
+
+우측 하단 **DEMO** 배지를 누르면 역할을 바꿀 수 있습니다. (별도 로그인 없이 모든 화면이 즉시 동작)
+
+| 역할 | 계정 | 진입 화면 |
+| --- | --- | --- |
+| 본사 슈퍼관리자 | hq@playon.kr | `/hq/dashboard` |
+| 학원 원장 | owner@ace-english.kr | `/academy/dashboard` |
+| 학원 선생님 | jieun.lee@ace-english.kr | `/academy/assignments` |
+| 학생 | jueun.park@ace-english.kr (박주은) | `/student/home` |
+
+`DEMO` 메뉴의 **데모 데이터 초기화**로 시드 데이터를 원래 상태로 되돌릴 수 있습니다.
+
+## 시드 데이터
+
+- 학원 3곳: 에이스 영어학원, 영고 테스트 학원 1호점, 영고 테스트 학원 2호점
+- 반 6개 / 학생 42명 / 강사 3명 / 게임 8종(배틀링고 GAME-001~009)
+- 문제 60문항, 학습 세션·결과 약 270건(최근 14일), 출석 7일치, 과제 9개
+- 요금제 3종, 구독 3건, CSV 업로드 이력, 감사 로그 34건, 상담 문의 4건
+
+## Base44 분리 방식
+
+| 원본(Base44) | 이 배포판 |
+| --- | --- |
+| `@base44/sdk` (`base44.entities.*`, `base44.auth.*`) | `src/api/base44Client.js` — 동일 시그니처의 로컬 클라이언트 |
+| Base44 Entity DB | `src/api/demoDb.js` + `src/api/seedData.js` (localStorage 영속) |
+| Base44 Edge Functions (`base44/functions/*`) | `src/server/functions/*` — 함수 소스를 그대로 브라우저에서 실행 (`src/api/localFunctions.js`) |
+| Base44 shared 모듈 | `src/server/shared/*` |
+| Deno 런타임(`npm:@base44/sdk`, `Response.json`, `base44:runtime`) | `src/server/rt.js` shim |
+| `@base44/vite-plugin` | `vite.config.js` (`base: '/younggo-academy/'`, `@` alias) |
+| Base44 로그인/리다이렉트 | `src/lib/AuthContext.jsx` + `src/api/localSession.js` (데모 역할 세션) |
+
+## 개발 / 배포
+
+```bash
+npm install
+npm run dev      # http://localhost:5173/younggo-academy/
+npm run build    # dist/ (index.html, 404.html, .nojekyll 포함)
+npm run preview
+```
+
+GitHub Pages 배포는 `main` 브랜치를 `gh-pages` 로 배포하는 방식을 사용합니다.
+
+```bash
+npm run build
+npx gh-pages -d dist        # gh-pages 브랜치로 배포
+```
+
+## 남은 연동 과제
+
+1. **Firebase 실시간 DB 연결** — 현재 데이터는 브라우저 localStorage 시드. 다기기/실시간 동기화는 Firebase로 교체 필요.
+2. **배틀링고 8종 게임 엔진 연결** — GAME-001/004/006/009는 플레이 화면이 동작하고, 002/003/005/007은 "준비 중" 상태. 실제 게임 엔진 URL 연결 필요. (GAME-009 오디오 파일 업로드 필요)
+3. **결제(Stripe/Toss)** — 결제 시크릿이 없어 "설정 누락"으로 안전하게 실패하도록 처리. 실 결제는 서버리스 함수 + 시크릿 설정 후 사용.
+4. **이메일 인증/회원가입** — 데모에서는 비활성. 실제 인증 공급자 연결 필요.
+
+## 문서
+
+- `docs/ARCHITECTURE.md` — 도메인/권한/테넌시 구조
+- `docs/ROLE_MATRIX.md` — 역할별 권한 매트릭스
+- `docs/TENANCY_SECURITY.md` — 멀티테넌시 보안 규칙
+- `docs/CSV_CONTRACT.md` — CSV 문제 업로드 규격

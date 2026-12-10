@@ -1,0 +1,70 @@
+import React from 'react';
+import { Sparkles, ArrowRight } from 'lucide-react';
+import HeroProblems from './HeroProblems';
+import HeroSolution from './HeroSolution';
+import HeroBenefits from './HeroBenefits';
+
+export default function HeroSection() {
+  return (
+    <section className="relative overflow-hidden bg-white">
+      <div className="absolute -top-20 right-0 w-72 h-72 bg-indigo-50 rounded-full blur-3xl opacity-40" />
+      <div className="absolute top-40 -left-20 w-72 h-72 bg-violet-50 rounded-full blur-3xl opacity-30" />
+
+      <div className="relative max-w-7xl mx-auto px-6 pt-12 pb-16 lg:pt-16 lg:pb-20">
+        {/* Problem → Solution */}
+        <div className="flex flex-col lg:flex-row gap-6 lg:gap-4 items-start">
+          {/* Left: Headline + Problem Panel */}
+          <div className="lg:w-[40%] lg:flex-shrink-0">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-600 text-xs font-medium mb-4">
+              <Sparkles className="w-3.5 h-3.5" />
+              학원 전용 · 게임 기반 학습 플랫폼
+            </span>
+            {/* Headline: 고정 너비로 줄바꿈 제어 */}
+            <h1 className="font-bold tracking-tight leading-tight text-slate-900 mb-4 text-3xl lg:text-[2.6rem] xl:text-[2.9rem] lg:leading-[1.15]">
+              <span className="block whitespace-nowrap">외우기 싫어하는 학생들,</span>
+              <span className="block whitespace-nowrap bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent mt-1">게임으로 바꿉니다</span>
+            </h1>
+            <p className="text-sm lg:text-base text-slate-500 leading-relaxed mb-6">
+              학원에서 사용하는 문제를 게임형 학습으로 바꾸고,
+              <br className="hidden sm:block" />
+              학생 관리와 학습 결과까지 한 번에 운영하세요.
+            </p>
+            <HeroProblems />
+          </div>
+
+          {/* Center: Direction trail (문제 → 해결) */}
+          <div className="self-center flex items-center justify-center py-2 lg:py-0 lg:px-1">
+            {/* Mobile: 아래 방향 */}
+            <div className="lg:hidden flex flex-col items-center gap-1">
+              <div className="w-px h-8 bg-gradient-to-b from-indigo-300 to-violet-400" />
+              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-md shadow-indigo-200">
+                <ArrowRight className="w-4 h-4 text-white rotate-90" />
+              </div>
+              <div className="w-px h-6 bg-gradient-to-b from-violet-400 to-transparent" />
+            </div>
+            {/* Desktop: 가로 방향 trail */}
+            <div className="hidden lg:flex items-center gap-1">
+              <div className="w-2 h-2 rounded-full bg-indigo-200 flex-shrink-0" />
+              <div className="w-12 h-px bg-gradient-to-r from-indigo-200 via-indigo-400 to-violet-500" />
+              <div className="w-7 h-7 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shadow-md shadow-indigo-200 flex-shrink-0">
+                <ArrowRight className="w-4 h-4 text-white" />
+              </div>
+              <div className="w-12 h-px bg-gradient-to-l from-violet-200 via-violet-400 to-transparent" />
+              <div className="w-2 h-2 rounded-full bg-violet-200 flex-shrink-0" />
+            </div>
+          </div>
+
+          {/* Right: Solution Panel */}
+          <div className="lg:flex-1 lg:min-w-0">
+            <HeroSolution />
+          </div>
+        </div>
+
+        {/* Benefits + Learning Flow */}
+        <div className="mt-16">
+          <HeroBenefits />
+        </div>
+      </div>
+    </section>
+  );
+}

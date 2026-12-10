@@ -1,0 +1,17 @@
+{
+  "name": "플레이온 PLAYON",
+  "short_name": "PLAYON",
+  "description": "게임으로 배우고, 학원을 연결하다",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563EB",
+  "icons": [
+    {
+      "src": "./playon-mark.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

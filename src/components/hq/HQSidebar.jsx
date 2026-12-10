@@ -1,0 +1,78 @@
+import React from 'react';
+import { NavLink, Link } from 'react-router-dom';
+import {
+  LayoutDashboard,
+  Building2,
+  Users,
+  BookOpen,
+  Gamepad2,
+  Upload,
+  BarChart3,
+  CreditCard,
+  ScrollText,
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
+import PlayonLogo from '@/components/brand/PlayonLogo';
+
+const ACTIVE_MENU = [
+  { to: '/hq/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/hq/academies', label: '학원관리', icon: Building2 },
+  { to: '/hq/students', label: '학생관리', icon: Users },
+  { to: '/hq/questions', label: '문제관리', icon: BookOpen },
+  { to: '/hq/games', label: '게임관리', icon: Gamepad2 },
+  { to: '/hq/analytics', label: '통계', icon: BarChart3 },
+  { to: '/hq/csv-import', label: 'CSV 업로드', icon: Upload },
+  { to: '/hq/billing/plans', label: '플랜 관리', icon: CreditCard },
+  { to: '/hq/logs', label: '로그', icon: ScrollText },
+];
+
+export default function HQSidebar() {
+  return (
+    <aside className="hidden lg:flex w-60 shrink-0 flex-col border-r border-slate-200 bg-white">
+      <div className="h-16 flex items-center px-6 border-b border-slate-200">
+        <Link
+          to="/"
+          aria-label="PLAYON 홈으로 이동"
+          className="flex items-center gap-2.5 cursor-pointer transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 rounded-md"
+        >
+          <PlayonLogo size={28} compact showWordmark={false} />
+          <div className="leading-tight">
+            <div className="text-sm font-semibold text-slate-900">PLAYON</div>
+            <div className="text-[11px] text-slate-400 tracking-wider">HQ</div>
+          </div>
+        </Link>
+      </div>
+
+      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        <p className="px-3 pb-1 text-[10px] font-medium uppercase tracking-wider text-slate-400">
+          메인
+        </p>
+        {ACTIVE_MENU.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                cn(
+                  'flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
+                  isActive
+                    ? 'bg-slate-900 text-white'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                )
+              }
+            >
+              <Icon className="w-4 h-4" />
+              {item.label}
+            </NavLink>
+          );
+        })}
+
+      </nav>
+
+      <div className="px-3 py-4 border-t border-slate-200">
+        <p className="px-3 text-[11px] text-slate-400">PLAYON HQ</p>
+      </div>
+    </aside>
+  );
+}
