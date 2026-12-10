@@ -864,7 +864,7 @@ export default function AiTutorPanel({
             </p>
             <p className={cn('mt-1 text-[10px] leading-relaxed', geminiReady ? 'text-emerald-700/80' : 'text-slate-500')}>
               {geminiReady
-                ? `키 ${maskApiKey(gemini.api_key)} · ${gemini.source === 'firestore' ? 'Firestore 저장값' : '이 브라우저 저장값'} · 무료 한도 하루 ${GEMINI_FREE_QUOTA.requests_per_day}회`
+                ? `키 ${maskApiKey(gemini.api_key)} · ${gemini.source === 'firestore' ? 'Firestore 저장값' : '이 브라우저 저장값'} · 일일 한도 ${GEMINI_FREE_QUOTA.requests_per_day}회`
                 : '외부 API 호출 없이 브라우저 안 규칙으로 교정합니다.'}
             </p>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -1137,7 +1137,7 @@ export default function AiTutorPanel({
             <ul className="space-y-1 rounded-lg bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-500">
               <li>· 저장 위치: Firestore <b>hq_settings/gemini</b> + 이 브라우저(localStorage)</li>
               <li>· 소스 코드·배포 번들에는 키를 넣지 않습니다(GitHub 키 스캔으로 폐기되지 않도록)</li>
-              <li>· 무료 등급 하루 {GEMINI_FREE_QUOTA.requests_per_day}회 · 한도를 넘거나 키가 없으면 내장 엔진으로 자동 폴백</li>
+              <li>· 일일 한도 {GEMINI_FREE_QUOTA.requests_per_day}회 · 한도를 넘거나 키가 없으면 내장 엔진으로 자동 폴백</li>
             </ul>
           </div>
         </DialogContent>

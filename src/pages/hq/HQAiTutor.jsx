@@ -143,7 +143,7 @@ export default function HQAiTutor() {
             <div className="h-full rounded-full bg-violet-500" style={{ width: `${quotaPct}%` }} />
           </div>
           <p className="mt-1 text-[10.5px] text-slate-400">
-            Gemini 무료 한도 {GEMINI_DAILY_QUOTA_REF}회/일 대비 약 {quotaPct}% (참고치)
+            Gemini 일일 한도 {GEMINI_DAILY_QUOTA_REF}회/일 대비 약 {quotaPct}% (참고치)
           </p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
