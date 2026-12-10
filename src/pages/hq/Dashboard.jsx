@@ -20,11 +20,14 @@ import {
   BarChart3,
   Loader2,
   AlertCircle,
+  Globe,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { StatusBadge, ContractBadge } from '@/components/hq/AcademyBadges';
+import AcademySiteButton from '@/components/hq/AcademySiteButton';
+import { useAcademySiteConfigMap } from '@/lib/academySiteStatus';
 
 function StatCard({ icon: Icon, label, value, tone }) {
   const tones = {
@@ -52,6 +55,9 @@ function StatCard({ icon: Icon, label, value, tone }) {
   );
 }
 
+// 가맹점 공개 홈페이지 바로가기의 기준이 되는 모범 가맹점
+const MODEL_SITE_CODE = 'ACE-ENG';
+
 const QUICK_ACTIONS = [
   { to: '/hq/academies', label: '학원 관리', icon: Building2 },
   { to: '/hq/students', label: '학생 관리', icon: Users },
@@ -78,6 +84,8 @@ export default function Dashboard() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  // 학원별 공개 홈페이지 상태(AcademySiteConfig.published) — 학원마다 요청하지 않고 1회 batch 조회
+  const { map: siteConfigMap } = useAcademySiteConfigMap();
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -101,6 +109,11 @@ export default function Dashboard() {
   const scopeLabel = selectedAcademy
     ? `${selectedAcademy.academy_name} 현황`
     : '전체 현황';
+
+  // 모범 가맹점(ACE-ENG) — 공개 홈페이지 바로가기 기준
+  const modelAcademy = (data?.recent_academies || []).find(
+    (a) => a.academy_code === MODEL_SITE_CODE
+  ) || null;
 
   return (
     <div className="space-y-6">
@@ -140,6 +153,36 @@ export default function Dashboard() {
         </Card>
       ) : data ? (
         <>
+          {/* 가맹점 공개 홈페이지 바로가기 */}
+          <Card className="border-slate-200 shadow-sm bg-slate-50/60">
+            <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
+                  <Globe className="w-4 h-4 text-slate-500" />
+                  학원 공개 홈페이지
+                </p>
+                <p className="text-xs text-slate-500 mt-1">
+                  가맹점이 실제로 보는 공개 홈페이지를 새 탭에서 바로 확인합니다.
+                  <span className="font-mono ml-1">{'#/a/{학원코드}'}</span>
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <AcademySiteButton
+                  code={MODEL_SITE_CODE}
+                  published={modelAcademy ? siteConfigMap[modelAcademy.id]?.published ?? null : null}
+                  label="학원 홈페이지 보기"
+                  variant="default"
+                />
+                <Button asChild variant="outline" size="sm">
+                  <Link to="/hq/academies">
+                    학원별 바로가기
+                    <ArrowRight className="w-4 h-4 ml-1" />
+                  </Link>
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Academy Overview */}
           <div>
             <p className="text-xs font-medium uppercase tracking-wider text-slate-400 mb-2">
@@ -312,12 +355,14 @@ export default function Dashboard() {
               ) : (
                 <div className="divide-y divide-slate-100">
                   {data.recent_academies.map((a) => (
-                    <Link
+                    <div
                       key={a.id}
-                      to={`/hq/academies/${a.id}`}
-                      className="flex items-center justify-between py-3 hover:bg-slate-50 -mx-2 px-2 rounded-lg transition-colors"
+                      className="flex items-center justify-between py-3 hover:bg-slate-50 -mx-2 px-2 rounded-lg transition-colors gap-2"
                     >
-                      <div className="flex items-center gap-3 min-w-0">
+                      <Link
+                        to={`/hq/academies/${a.id}`}
+                        className="flex items-center gap-3 min-w-0 flex-1"
+                      >
                         <div
                           className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
                           style={{ backgroundColor: a.primary_color || '#2563EB' }}
@@ -334,12 +379,18 @@ export default function Dashboard() {
                             {a.academy_code}
                           </p>
                         </div>
-                      </div>
-                      <div className="flex items-center gap-2">
+                      </Link>
+                      <div className="flex items-center gap-2 shrink-0">
                         <StatusBadge value={a.status} />
                         <ContractBadge value={a.contract_status} />
+                        <AcademySiteButton
+                          code={a.academy_code}
+                          published={siteConfigMap[a.id]?.published ?? null}
+                          label="홈페이지"
+                          variant="ghost"
+                        />
                       </div>
-                    </Link>
+                    </div>
                   ))}
                 </div>
               )}

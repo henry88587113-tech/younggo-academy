@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -63,14 +64,14 @@ export default function AcademyWebsiteStatus({ academyId, academyCode }) {
             </div>
             <div className="flex items-center gap-2 text-sm">
               <span className="text-slate-500">공개 경로:</span>
-              <a
-                href={`/a/${academyCode}`}
+              <Link
+                to={`/a/${academyCode}`}
                 target="_blank"
                 rel="noreferrer"
                 className="text-blue-600 hover:underline font-mono text-xs"
               >
-                /a/{academyCode}
-              </a>
+                #/a/{academyCode}
+              </Link>
             </div>
             {config.site_title && (
               <p className="text-sm text-slate-600 truncate">{config.site_title}</p>

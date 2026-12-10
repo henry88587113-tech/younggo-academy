@@ -13,6 +13,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { StatusBadge, ContractBadge } from '@/components/hq/AcademyBadges';
+import AcademySiteButton from '@/components/hq/AcademySiteButton';
+import { useAcademySiteConfigMap } from '@/lib/academySiteStatus';
 import { useSelectedAcademy } from '@/contexts/SelectedAcademyContext';
 
 const STATUS_OPTIONS = ['ALL', 'ACTIVE', 'SUSPENDED', 'TEST', 'TERMINATED'];
@@ -20,6 +22,7 @@ const CONTRACT_OPTIONS = ['ALL', 'TRIAL', 'ACTIVE', 'OVERDUE', 'TERMINATED'];
 
 export default function AcademyList() {
   const { selectedAcademy, selectAcademy } = useSelectedAcademy();
+  const { map: siteConfigMap } = useAcademySiteConfigMap();
   const [academies, setAcademies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -112,6 +115,7 @@ export default function AcademyList() {
                   <th className="px-5 py-3 font-medium">운영 상태</th>
                   <th className="px-5 py-3 font-medium">계약 상태</th>
                   <th className="px-5 py-3 font-medium">생성일</th>
+                  <th className="px-5 py-3 font-medium">홈페이지</th>
                   <th className="px-5 py-3 font-medium text-right">관리</th>
                   <th className="px-5 py-3 font-medium text-right">선택</th>
                 </tr>
@@ -119,13 +123,13 @@ export default function AcademyList() {
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="px-5 py-12 text-center text-slate-400">
+                    <td colSpan={8} className="px-5 py-12 text-center text-slate-400">
                       불러오는 중...
                     </td>
                   </tr>
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-5 py-12 text-center text-slate-400">
+                    <td colSpan={8} className="px-5 py-12 text-center text-slate-400">
                       <Building2 className="w-8 h-8 mx-auto mb-2 text-slate-300" />
                       조회된 학원이 없습니다.
                     </td>
@@ -155,6 +159,14 @@ export default function AcademyList() {
                         {a.created_date
                           ? new Date(a.created_date).toLocaleDateString('ko-KR')
                           : '-'}
+                      </td>
+                      <td className="px-5 py-3">
+                        <AcademySiteButton
+                          code={a.academy_code}
+                          published={siteConfigMap[a.id]?.published ?? null}
+                          label="홈페이지"
+                          variant="ghost"
+                        />
                       </td>
                       <td className="px-5 py-3 text-right">
                         <Button asChild variant="ghost" size="sm">

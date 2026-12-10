@@ -133,7 +133,17 @@ bash scripts/deploy-gh-pages.sh   # dist 를 gh-pages 브랜치로 푸시
 ```bash
 node scripts/serve-ghpages.mjs 4180 dist   # gh-pages 동작 재현 서버
 node scripts/capture-live.mjs              # 라이브 URL 5화면 × 2뷰포트 캡처 + 콘솔 에러 리포트
+node scripts/verify-hq-site-link.mjs       # HQ '학원 홈페이지 보기' 버튼 검증 (BASE=<라이브 URL> 로 라이브 검증)
 ```
+
+## HQ 학원 공개 홈페이지 바로가기
+
+- 본사 화면에서 각 가맹점의 공개 홈페이지(`#/a/{academy_code}`)를 새 탭으로 바로 연다.
+  - **Dashboard** 상단 `학원 공개 홈페이지` 카드: `학원 홈페이지 보기`(모범 가맹점 ACE-ENG) + `최근 등록 학원` 행마다 🌐 홈페이지 버튼
+  - **학원관리** 목록: `홈페이지` 컬럼에 행마다 🌐 홈페이지 버튼 (공개 / `비공개` / `미설정` 뱃지로 구분)
+  - **학원 상세**: 헤더 `홈페이지 보기` 버튼 + `학원 홈페이지` 카드의 공개 경로 `#/a/{academy_code}` 링크
+- 공개 여부는 `AcademySiteConfig.published` 기준. 비공개·미설정 학원도 버튼은 항상 노출(누르면 공개 사이트 안내 화면) — HQ가 상태와 무관하게 실제 화면을 확인할 수 있게 한다.
+- `src/components/hq/AcademySiteButton.jsx` · `src/lib/academySiteStatus.js`
 
 ## 남은 연동 과제
 

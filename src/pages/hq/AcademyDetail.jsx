@@ -16,6 +16,8 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
 import { StatusBadge, ContractBadge } from '@/components/hq/AcademyBadges';
+import AcademySiteButton from '@/components/hq/AcademySiteButton';
+import { useAcademySiteConfigMap } from '@/lib/academySiteStatus';
 import { useSelectedAcademy } from '@/contexts/SelectedAcademyContext';
 import AcademyOperationalSummary from '@/components/hq/academy-detail/AcademyOperationalSummary';
 import AcademyQuickActions from '@/components/hq/academy-detail/AcademyQuickActions';
@@ -39,6 +41,7 @@ export default function AcademyDetail() {
   const { toast } = useToast();
   const { selectedAcademy, selectAcademy } = useSelectedAcademy();
   const isSelected = selectedAcademy?.id === id;
+  const { map: siteConfigMap } = useAcademySiteConfigMap();
 
   const [academy, setAcademy] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -157,6 +160,11 @@ export default function AcademyDetail() {
               개통(Onboarding)
             </Link>
           </Button>
+          <AcademySiteButton
+            code={academy.academy_code}
+            published={siteConfigMap[academy.id]?.published ?? null}
+            label="홈페이지 보기"
+          />
         </div>
       </div>
 
