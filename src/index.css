@@ -97,3 +97,41 @@
     min-width: 0;
   }
 }
+
+/* ── AI 아바타 튜터: SVG 폴백 아바타의 립싱크·눈깜박·호흡 애니메이션 ── */
+.tutor-svg .tutor-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tutor-blink 4.6s ease-in-out infinite;
+}
+
+.tutor-svg .tutor-head {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: tutor-breathe 3.8s ease-in-out infinite;
+}
+
+.tutor-svg .tutor-mouth {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scaleY(0.7);
+}
+
+.tutor-svg.is-speaking .tutor-mouth {
+  animation: tutor-mouth 0.24s ease-in-out infinite alternate;
+}
+
+@keyframes tutor-blink {
+  0%, 91%, 100% { transform: scaleY(1); }
+  94%, 96% { transform: scaleY(0.08); }
+}
+
+@keyframes tutor-mouth {
+  0% { transform: scaleY(0.7) scaleX(1); }
+  100% { transform: scaleY(2.1) scaleX(0.92); }
+}
+
+@keyframes tutor-breathe {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}

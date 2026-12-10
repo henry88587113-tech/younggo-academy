@@ -16,7 +16,7 @@
 | 학원 공개 홈페이지 | `/a/:academyCode` | 학원별 템플릿 6종 공개 사이트 |
 | 본사(HQ) | `/hq/dashboard` `franchise-inquiries` `academies` `questions` `students` `analytics` `games` `logs` `billing/plans` `csv-import` | 전체 학원 운영 관리 · 가맹신청 승인 |
 | 학원(원장/강사) | `/academy/dashboard` `profile` `students` `teachers` `classes` `assignments` `attendance` `games` `website` `analytics` `ranking` `csv-import` `tuition` `billing` | 학원 운영 |
-| 학생 | `/student/home` `games` `history` `ranking` | 오늘의 학습, 게임 플레이, 학습 이력, 랭킹 |
+| 학생 | `/student/home` `games` `tutor` `history` `ranking` | 오늘의 학습, 게임 플레이, **AI 아바타 영어 튜터**, 학습 이력, 랭킹 |
 
 ## 데모 역할 전환 (로그인 없이)
 
@@ -232,6 +232,39 @@ node scripts/verify-hq-site-link.mjs   # HQ '학원 홈페이지 보기' 버튼 
 ```bash
 node scripts/verify-v5-franchise.mjs   # 신청→승인→사이트→슬러그→도메인 전 과정 (25 checks, 캡처 3장)
 ```
+
+## V6 — 🎙️ AI 아바타 영어 튜터 (프리미엄 시범)
+
+3D 아바타와 영어로 대화하고, 틀린 문장을 그 자리에서 교정받는 **과금 0원** 튜터입니다.
+
+### 어디에 있나
+| 위치 | 경로 / 동작 |
+| --- | --- |
+| 학생 사이드바 · 홈 | `#/student/tutor` — 메뉴 `AI 아바타 튜터`, 홈 상단 카드 `대화 시작하기` |
+| 학원 공개 사이트 | `#/a/ACE-ENG` 체험 섹션의 `🎙️ AI 아바타 영어 튜터` 배너 → 다이얼로그 체험 (가입 없이) |
+| 원장님 콘솔 | `#/academy/games` 맨 위 `프리미엄 기능: AI 아바타 튜터` 카드 — **ON/OFF 토글 + 미리보기** |
+
+원장님이 토글을 끄면 학생 메뉴·학생 홈 카드·공개 사이트 배너가 즉시 숨겨지고, 학생이 직접 `/student/tutor` 로 들어오면 "원장님이 꺼 두었습니다" 안내가 나옵니다. (설정은 브라우저 `localStorage` — 시범 배포판 기준, 실서비스에서는 `AcademySiteConfig` 로 옮길 자리)
+
+### 3D 아바타 (`src/components/tutor/TutorAvatar.jsx`)
+- `three` (MIT, 프로젝트 의존성) 를 **동적 import** 해 689KB 청크를 필요할 때만 불러옵니다. 외부 CDN·유료 API 호출 없음.
+- 말할 때 입(립싱크)·눈 깜빡임·숨쉬기·고개 움직임(마우스 추적) 이 동작합니다.
+- **WebGL 미지원·3D 청크 로드 실패 시 같은 디자인의 SVG 인터랙티브 아바타로 자동 폴백** (`data-avatar-mode="svg"`), CSS 키프레임으로 입·눈·호흡이 계속 움직입니다. → 빈 화면·콘솔 에러 0.
+
+### 대화 엔진 (`src/lib/aiTutor.js`) — 과금 0원
+- 상황별 시나리오 4종: 자기소개·일상 / 카페·여행 주문 / 중·고등 학교 생활 / 자유 토픽.
+- 문법·표현 교정 규칙 40여 개: 불규칙 과거형(`I goed → I went`), 3인칭 -s, be동사, do/does/did, 조동사+to, 나이 표현, `like + 동명사`, 관사, 불가산 명사, 철자, 대문자·마침표 등 → **원문 → 교정문 + 한국어 설명** 카드.
+- 교정 결과에 맞춘 다음 영어 질문 + 추천 답변 칩. 대화 턴·교정 건수·오류 없는 문장 수를 화면에 표시.
+- 마이크(`SpeechRecognition`) 지원 브라우저는 음성으로, 미지원이면 텍스트·추천 칩으로 답합니다. `speechSynthesis` 로 아바타가 소리 내어 읽고, 음성이 없는 환경에서도 가상 발화 타임라인으로 입이 움직입니다(자막 항상 표시).
+- 화면에 사실대로 표기: **"과금 0원 내장 엔진 동작 중 · Gemini Live API 키 연결 슬롯 준비됨"**. 외부 엔진은 `externalEngineAdapter()` 한 곳만 교체하면 붙습니다(키는 브라우저에 저장하지 않음 — 서버 프록시 전제).
+
+### 검증
+```bash
+BASE=local node scripts/verify-v6-ai-tutor.mjs   # 로컬 dist 14 checks + 캡처 4장
+node scripts/verify-v6-ai-tutor.mjs              # 라이브 URL
+```
+- 학생 메뉴 진입 → 아바타 렌더 → `I goed to school yesterday.` 입력 → 교정 카드(`I went to school yesterday.` + 불규칙 동사 설명) + 아바타 응답 → 공개 사이트 체험 → 원장님 토글·미리보기 → **콘솔 에러 0**
+- 캡처: `battlelingo/captures/younggo-academy/v6-ai-tutor.png`, `v6-ai-tutor-correction.png` (+ `v6-ai-tutor-public.png`, `v6-ai-tutor-admin.png`)
 
 ## 남은 연동 과제
 

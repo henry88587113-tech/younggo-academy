@@ -61,6 +61,7 @@ import StudentGames from '@/pages/student/StudentGames';
 import StudentGamePlay from '@/pages/student/StudentGamePlay';
 import StudentHistory from '@/pages/student/StudentHistory';
 import StudentRanking from '@/pages/student/StudentRanking';
+import StudentAiTutor from '@/pages/student/StudentAiTutor';
 // Add page imports here
 
 /** 로컬 세션(로그아웃/로그인 이동)에서 react-router navigate 를 쓸 수 있게 연결 */
@@ -163,6 +164,7 @@ const AuthenticatedApp = () => {
           <Route path="/student/home" element={<StudentHome />} />
           <Route path="/student/games" element={<StudentGames />} />
           <Route path="/student/games/:gameCode" element={<StudentGamePlay />} />
+          <Route path="/student/tutor" element={<StudentAiTutor />} />
           <Route path="/student/history" element={<StudentHistory />} />
           <Route path="/student/ranking" element={<StudentRanking />} />
         </Route>

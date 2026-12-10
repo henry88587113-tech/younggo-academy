@@ -6,6 +6,7 @@ import StudentTodayLearning from '@/components/student/StudentTodayLearning';
 import StudentMakeupMissions from '@/components/student/StudentMakeupMissions';
 import AcademyAppInstall from '@/components/academy/AcademyAppInstall';
 import BattlelingoCard from '@/components/academy/BattlelingoCard';
+import StudentAiTutorCard from '@/components/student/StudentAiTutorCard';
 import { useAcademyManifest } from '@/lib/pwaInstall';
 
 /**
@@ -130,6 +131,9 @@ export default function StudentHome() {
           </CardContent>
         </Card>
       </div>
+
+      {/* AI 아바타 영어 튜터 — 학생이 바로 대화로 들어간다 */}
+      <StudentAiTutorCard />
 
       {/* 보강 미션 (결석 시 원장님이 발급) */}
       <StudentMakeupMissions />

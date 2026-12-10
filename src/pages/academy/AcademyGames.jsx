@@ -1,13 +1,18 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BookOpen, Play, Loader2 } from 'lucide-react';
+import { BookOpen, Play, Loader2, Sparkles, Mic } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
 import { gameCatalog_list, gameConfig_list, question_list, gameConfig_setEnabled } from '@/lib/academyQuestions';
 import QuestionManageDialog from '@/components/academy/games/QuestionManageDialog';
+import AiTutorPanel from '@/components/tutor/AiTutorPanel';
+import useAiTutorSetting from '@/hooks/useAiTutorSetting';
+import { setAiTutorEnabled } from '@/lib/aiTutor';
+import { useCurrentAcademy } from '@/contexts/CurrentAcademyContext';
 
 const CATEGORY_LABELS = {
   VOCABULARY: '어휘',
@@ -27,6 +32,9 @@ const PRIORITY_STYLES = {
 export default function AcademyGames() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { academy_id, academy_name, primary_color } = useCurrentAcademy();
+  const aiTutorEnabled = useAiTutorSetting(academy_id);
+  const [tutorPreviewOpen, setTutorPreviewOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [games, setGames] = useState([]);
   const [configs, setConfigs] = useState([]);
@@ -105,7 +113,49 @@ export default function AcademyGames() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">게임관리</h1>
-        <p className="text-sm text-slate-500 mt-1">게임 카탈로그, 학원별 사용 설정, 문제 관리</p>
+        <p className="text-sm text-slate-500 mt-1">게임 카탈로그, 학원별 사용 설정, 문제 관리, 프리미엄 기능</p>
+      </div>
+
+      {/* 프리미엄 기능: AI 아바타 튜터 ON/OFF + 미리보기 */}
+      <div
+        className="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 via-white to-violet-50 p-5"
+        data-testid="academy-ai-tutor-card"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-xl text-white">🎙️</div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <h2 className="text-base font-bold text-slate-900">프리미엄 기능: AI 아바타 튜터</h2>
+                <Badge className="bg-indigo-100 text-indigo-700 hover:bg-indigo-100">프리미엄</Badge>
+                <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">과금 0원</Badge>
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                3D 아바타 Ava와 영어 회화 + 문법 즉시 교정. 켜면 <b>학생 메뉴</b>와 <b>학원 공개 사이트 체험</b>에 바로 나타납니다.
+              </p>
+              <p className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold text-indigo-600">
+                <Sparkles className="h-3 w-3" />
+                {aiTutorEnabled ? '지금 학생에게 공개 중' : '꺼짐 — 학생 메뉴·공개 사이트 체험에서 숨겨집니다'}
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-3">
+            <div className="flex items-center gap-2">
+              <Switch
+                checked={aiTutorEnabled}
+                onCheckedChange={(v) => {
+                  setAiTutorEnabled(academy_id, v);
+                  toast({ title: v ? 'AI 아바타 튜터 ON' : 'AI 아바타 튜터 OFF', description: v ? '학생 메뉴와 학원 홈페이지 체험에 표시됩니다.' : '학생·방문자 화면에서 숨겨집니다.' });
+                }}
+                aria-label="AI 아바타 튜터 사용 여부"
+              />
+              <span className="text-xs font-semibold text-slate-600">{aiTutorEnabled ? 'ON' : 'OFF'}</span>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => setTutorPreviewOpen(true)}>
+              <Mic className="h-3.5 w-3.5" /> 미리보기
+            </Button>
+          </div>
+        </div>
       </div>
 
       {Object.entries(categories).map(([cat, catGames]) => (
@@ -178,6 +228,18 @@ export default function AcademyGames() {
       ))}
 
       <QuestionManageDialog game={manageGame} onClose={() => setManageGame(null)} onChanged={load} />
+
+      <Dialog open={tutorPreviewOpen} onOpenChange={setTutorPreviewOpen}>
+        <DialogContent className="max-h-[92vh] overflow-y-auto p-4 sm:max-w-5xl sm:p-6">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <span className="text-lg">🎙️</span>
+              {academy_name || '학원'} · AI 아바타 튜터 미리보기
+            </DialogTitle>
+          </DialogHeader>
+          <AiTutorPanel variant="preview" academyName={academy_name} primaryColor={primary_color || '#2563EB'} />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

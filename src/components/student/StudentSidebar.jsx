@@ -1,7 +1,8 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Home, Lock, Gamepad2, History, Trophy, Swords } from 'lucide-react';
+import { Home, Lock, Gamepad2, History, Trophy, Swords, Mic } from 'lucide-react';
 import { useStudentPlay } from '@/contexts/StudentPlayContext';
+import useAiTutorSetting from '@/hooks/useAiTutorSetting';
 import { cn } from '@/lib/utils';
 
 function battlelingoUrl({ academyName, academyCode, studentName }) {
@@ -22,7 +23,8 @@ function battlelingoUrl({ academyName, academyCode, studentName }) {
  * onNavigate: 모바일 drawer에서 링크 클릭 시 drawer를 닫기 위해 사용.
  */
 export default function StudentSidebar({ className, onNavigate }) {
-  const { academy_name, academy_code, logo_url, primary_color, student_name, class_name } = useStudentPlay();
+  const { academy_id, academy_name, academy_code, logo_url, primary_color, student_name, class_name } = useStudentPlay();
+  const aiTutorEnabled = useAiTutorSetting(academy_id);
   const battlelingoHref = battlelingoUrl({ academyName: academy_name, academyCode: academy_code, studentName: student_name });
 
   return (
@@ -90,6 +92,26 @@ export default function StudentSidebar({ className, onNavigate }) {
           <Gamepad2 className="w-4 h-4" />
           게임
         </NavLink>
+
+        {aiTutorEnabled && (
+          <NavLink
+            to="/student/tutor"
+            onClick={onNavigate}
+            className={({ isActive }) =>
+              `flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                isActive
+                  ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white'
+                  : 'text-indigo-700 hover:bg-indigo-50'
+              }`
+            }
+          >
+            <Mic className="w-4 h-4" />
+            AI 아바타 튜터
+            <span className="ml-auto rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700">
+              과금0원
+            </span>
+          </NavLink>
+        )}
 
         <NavLink
           to="/student/history"
