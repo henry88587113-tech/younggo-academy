@@ -369,7 +369,9 @@ const summary = {
   results,
 };
 
-fs.writeFileSync('/workspace/reports/verify-admin-v3.json', JSON.stringify(summary, null, 2));
+fs.writeFileSync(`${OUT}/verify-admin-v3.json`, JSON.stringify(summary, null, 2));
+fs.mkdirSync('/workspace/reports', { recursive: true });
+fs.copyFileSync(`${OUT}/verify-admin-v3.json`, '/workspace/reports/verify-admin-v3.json');
 console.log('\n=== SUMMARY ===');
 console.log(JSON.stringify({ ...summary, results: undefined }, null, 2));
 
