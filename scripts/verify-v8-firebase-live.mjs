@@ -241,6 +241,46 @@ try {
 
   check('콘솔 에러 0 (컨텍스트 A)', errors.A.length === 0, errors.A.slice(0, 3).join(' | '));
   check('콘솔 에러 0 (컨텍스트 B)', errors.B.length === 0, errors.B.slice(0, 3).join(' | '));
+
+  /* ---------- 실제 로그인(Firebase Auth) 경로 확인 ---------- */
+  const ctxD = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+    locale: 'ko-KR',
+    timezoneId: 'Asia/Seoul',
+  });
+  // 데모 세션을 로그아웃 상태로 두어야 /login 화면이 실제로 열린다.
+  await ctxD.addInitScript(() => {
+    try {
+      window.localStorage.setItem('younggo_academy_demo_role_v1', 'guest');
+    } catch (e) {
+      /* noop */
+    }
+  });
+  const pageD = await ctxD.newPage();
+  watch(pageD, errors.B);
+  await pageD.goto(`${BASE_URL}#/login`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  await pageD.waitForTimeout(6000);
+  const emailInput = pageD.locator('input[type="email"]').first();
+  const pwInput = pageD.locator('input[type="password"]').first();
+  const loginFormSeen = await emailInput
+    .waitFor({ timeout: 30000 })
+    .then(() => true)
+    .catch(() => false);
+  check('실제 로그인 화면(이메일/비밀번호 + Google 버튼) 열림', loginFormSeen);
+  let authErr = false;
+  if (loginFormSeen) {
+    await emailInput.fill(`nobody${tag}@playon-verify.kr`);
+    await pwInput.fill('WrongPass!2345');
+    await pageD.getByRole('button', { name: /Sign in|로그인|Log in/i }).first().click();
+    authErr = await pageD
+      .getByText(/비밀번호가 올바르지 않습니다|등록된 계정을 찾을 수 없습니다|이메일 또는 비밀번호/)
+      .first()
+      .waitFor({ timeout: 25000 })
+      .then(() => true)
+      .catch(() => false);
+  }
+  check('Firebase Auth 응답 — 잘못된 계정은 한국어 안내로 실패', authErr);
+  await pageD.screenshot({ path: path.join(OUT, 'v8-login-auth.png'), fullPage: false });
 } catch (error) {
   check('검증 스크립트 실행', false, error.message);
   try {
