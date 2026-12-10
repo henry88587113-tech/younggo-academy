@@ -240,7 +240,7 @@ export default function IntroPage() {
           <p className="mt-5 text-[15px] leading-relaxed text-slate-600 sm:text-base">
             우리 학원 전용 <strong className="font-bold text-slate-900">영어 학습 · 출결 · 수납 올인원 플랫폼, PLAYON</strong>.
             <br className="hidden sm:block" />
-            학원에서 쓰던 문제 그대로 학생은 게임으로 배우고, 원장님은 화면 하나로 학원을 운영합니다.
+            쓰던 문제 그대로 학생은 게임으로 배우고, 원장님은 화면 하나로 학원을 운영합니다.
           </p>
 
           {/* CTA */}
