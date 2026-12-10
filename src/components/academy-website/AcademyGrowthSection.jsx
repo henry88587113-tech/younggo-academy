@@ -28,7 +28,7 @@ import AcademyAppInstall from '@/components/academy/AcademyAppInstall';
 import GameRunner from '@/components/game/GameRunner';
 import AiTutorPanel from '@/components/tutor/AiTutorPanel';
 import useAiTutorSetting from '@/hooks/useAiTutorSetting';
-import { LEVEL_TAGS, LEVEL_META } from '@/data/questionBank';
+import { LEVEL_TAGS, LEVEL_META } from '@/data/questionBank/levels.js';
 import { GAME_META, GAME_CODES } from '@/lib/gameMeta';
 import { onLaunchTrial } from '@/lib/trialLauncher';
 import { academySite_getTrialQuiz, academySite_checkTrialAnswer } from '@/lib/academySite';
@@ -345,13 +345,13 @@ function AcademyTrialModal({ open, onOpenChange, academy, initialLevel, initialG
             <div className="rounded-xl p-4" style={secondaryBg}>
               <p className="text-sm font-semibold text-slate-900">3문제 · 2분이면 끝나요</p>
               <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                레벨과 게임을 고르면 실제 학습 문제로 진단합니다. 가입 없이 바로 시작할 수 있어요.
+                레벨·교재와 게임을 고르면 실제 학습 문제로 진단합니다. 가입 없이 바로 시작할 수 있어요.
               </p>
             </div>
 
             <div>
               <p className="text-xs font-semibold text-slate-500 mb-2">① 레벨 선택</p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {LEVEL_TAGS.map((tag) => (
                   <button
                     key={tag}

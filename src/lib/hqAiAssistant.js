@@ -1,6 +1,6 @@
 import { base44 } from '@/api/base44Client';
 import { listFranchiseInquiries, listDomainRequests } from '@/lib/franchise';
-import { LEVEL_TAGS, LEVEL_META } from '@/data/questionBank';
+import { LEVEL_TAGS, LEVEL_META } from '@/data/questionBank/levels.js';
 import { GAME_META } from '@/lib/gameMeta';
 
 /**

@@ -1,12 +1,13 @@
 import { createClientFromRequest, jsonResponse } from '../../rt.js';
 import { resolveStudentPlayContext } from '../../shared/studentPlayAuth.ts';
+import { QUESTION_LEVELS } from '../../shared/questionLevels.ts';
 
 /**
  * student_listAvailableGames
  * 학생 포털 게임 목록 페이지에서 사용.
  * 학생의 academy에 허용된 AcademyGameConfig를 기준으로 사용 가능한 게임을 반환한다.
  * student_id, academy_id는 서버에서 결정한다.
- * 8종 게임(GAME-001~009) 모두 playable=true — 레벨(초등/중등/고등/수능)을 골라 플레이한다.
+ * 8종 게임(GAME-001~009) 모두 playable=true — 코스(초등/중등/고등/수능/초등 교재용/수능시험 교재용)를 골라 플레이한다.
  */
 export default async function (req) {
   try {
@@ -39,7 +40,7 @@ export default async function (req) {
       description: g.description,
       enabled: configMap[g.game_code] === true,
       playable: configMap[g.game_code] === true,
-      levels: ['초등', '중등', '고등', '수능'],
+      levels: QUESTION_LEVELS,
     }));
 
     return jsonResponse({ success: true, data: { games: merged } });

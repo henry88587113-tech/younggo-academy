@@ -4,7 +4,7 @@ import { Gamepad2, Lock, CheckCircle2, Loader2, Play } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { student_listGames } from '@/lib/studentLearning';
-import { LEVEL_TAGS } from '@/data/questionBank';
+import { LEVEL_TAGS } from '@/data/questionBank/levels.js';
 
 /**
  * StudentGames
@@ -40,7 +40,7 @@ export default function StudentGames() {
       <div>
         <h1 className="text-2xl font-bold text-slate-900">게임</h1>
         <p className="text-sm text-slate-500 mt-1">
-          게임을 고르고 <b className="text-slate-700">초등 · 중등 · 고등 · 수능</b> 레벨을 선택해 플레이하세요
+          게임을 고르고 <b className="text-slate-700">초등 · 중등 · 고등 · 수능</b> 또는 <b className="text-slate-700">초등 교재용 · 수능시험 교재용</b>을 선택해 플레이하세요
         </p>
       </div>
 

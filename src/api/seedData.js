@@ -106,7 +106,7 @@ const GAMES = [
   },
 ];
 
-/* 레벨별 문제 은행(초등·중등·고등·수능) — src/data/questionBank.js */
+/* 레벨·교재별 문제 은행(초등·중등·고등·수능·초등 교재용·수능시험 교재용) — src/data/questionBank.js */
 
 const STUDENT_NAMES_ACE = [
   '박주은', '박민준', '이서연', '최지호', '정하윤', '강도윤', '조은우', '윤서진',
@@ -386,7 +386,7 @@ export function buildSeed() {
     );
   };
 
-  // 레벨 태그(초등·중등·고등·수능)가 붙은 8종 게임 문제를 전부 탑재한다.
+  // 코스 태그 6종 × 8게임 = 900문항을 전부 탑재한다.
   buildLevelQuestionsAll().forEach((row) => addQuestion(row));
 
   /* ---------------- 과제 ---------------- */

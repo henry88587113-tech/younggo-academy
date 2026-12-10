@@ -3,13 +3,15 @@ import { Link } from 'react-router-dom';
 import { Gamepad2, ArrowRight, Play, Sparkles, Headphones, Keyboard, ListOrdered, Image as ImageIcon, Hand } from 'lucide-react';
 import SectionBadge from './SectionBadge';
 import { launchTrial } from '@/lib/trialLauncher';
-import { LEVEL_TAGS } from '@/data/questionBank';
+import { LEVEL_TAGS } from '@/data/questionBank/levels.js';
 
 const LEVEL_TONE = {
   초등: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   중등: 'bg-sky-50 text-sky-700 border-sky-200',
   고등: 'bg-violet-50 text-violet-700 border-violet-200',
   수능: 'bg-rose-50 text-rose-700 border-rose-200',
+  '초등 교재용': 'bg-teal-50 text-teal-700 border-teal-200',
+  '수능시험 교재용': 'bg-amber-50 text-amber-700 border-amber-200',
 };
 
 const GAME_ICON = {
@@ -37,7 +39,7 @@ const GAME_SKILL = {
 /**
  * AcademyGameSection
  * TEMPLATE-01~06 공통 PLAYON LEARNING 섹션.
- *  - 8종 게임 카드 + 레벨 뱃지(초등/중등/고등/수능)
+ *  - 8종 게임 카드 + 레벨 뱃지(초등/중등/고등/수능/초등 교재용/수능시험 교재용)
  *  - 레벨 필터 + 카드의 "바로 체험" → 레벨 체험 모달 실행 (가입 없이)
  *
  * variant: 'cards' | 'list' | 'feature' | 'play'

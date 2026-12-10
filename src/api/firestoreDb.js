@@ -11,8 +11,9 @@
  *  - 쓰기는 곧바로 Firestore 에 반영하고, 성공한 뒤에만 미러를 갱신한다.
  *  - 페이지를 새로고침하면(다른 기기·다른 브라우저 포함) 다시 읽으므로
  *    서버에 저장된 최신 데이터가 그대로 보인다.
- *  - 첫 가동 시 Firestore 가 비어 있으면 시드(모범 가맹점 ACE-ENG · 218문항 ·
+ *  - 첫 가동 시 Firestore 가 비어 있으면 시드(모범 가맹점 ACE-ENG · 900문항 ·
  *    8종 게임 · 학생/학습기록)를 1회 자동 주입한다. (트랜잭션으로 중복 방지)
+ *  - 문제 은행은 버전(_meta/question-bank-*) 단위로 증분 동기화한다.
  */
 import { signInAnonymously, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from 'firebase/auth';
 import {
@@ -212,6 +213,107 @@ async function seedIfNeeded() {
   return true;
 }
 
+/* ---------------- 문제 은행 증분 동기화 ---------------- */
+
+const QUESTION_FIELDS = [
+  'game_code', 'question_type', 'category', 'level', 'level_tag', 'owner_type', 'academy_id',
+  'status', 'source_type', 'question_text', 'answer', 'option_1', 'option_2', 'option_3', 'option_4',
+  'explanation', 'image_url', 'audio_url',
+];
+const EXTRA_FIELDS = [
+  'tokens', 'speak_text', 'speak_lang', 'card', 'is_emoji', 'hint', 'word_length', 'word_count',
+  'passage', 'unit', 'sentence_parts',
+];
+
+function sameExtra(a, b) {
+  const ea = a || {};
+  const eb = b || {};
+  return EXTRA_FIELDS.every((k) => JSON.stringify(ea[k] ?? null) === JSON.stringify(eb[k] ?? null));
+}
+
+function sameQuestion(a, b) {
+  return QUESTION_FIELDS.every((k) => String(a?.[k] ?? '') === String(b?.[k] ?? '')) && sameExtra(a?.extra_data, b?.extra_data);
+}
+
+/**
+ * 문제 은행 증분 동기화.
+ *
+ * - 코스·게임 문항 900개를 로컬(questionBank.js)에서 만든다.
+ * - Firestore Question 컬렉션을 1회 읽어(이 버전 최초 1명만) 새 문항/바뀐 문항만 batch upsert.
+ * - 예전 시드 문항(q_0001 형식) 중 새 목록에 없는 것은 삭제하지 않고 ARCHIVED로 보관.
+ * - 완료 후 _meta/question-bank-<version> 문서를 남겨 다음 접속부터는 1 read로 끝낸다.
+ * Spark 무료 한도(읽기 5만/일, 쓰기 2만/일) 안에서 1회만 동작한다.
+ */
+async function syncQuestionBank(db) {
+  const { QUESTION_BANK_VERSION } = await import('@/data/questionBank/version.js');
+  const metaRef = doc(db, SEED_META_COLLECTION, `question-bank-${QUESTION_BANK_VERSION}`);
+  const metaSnap = await getDoc(metaRef);
+  if (metaSnap.exists() && metaSnap.data()?.ready) return { skipped: true };
+
+  const { buildLevelQuestionsAll } = await import('@/data/questionBank.js');
+  await loadCollection('Question', { force: true });
+
+  const rows = buildLevelQuestionsAll();
+  const existing = new Map((mirror.Question || []).map((r) => [String(r.id), r]));
+  const nextIds = new Set(rows.map((r) => r.id));
+
+  const upserts = rows.filter((row) => {
+    const prev = existing.get(String(row.id));
+    return !prev || !sameQuestion(prev, row);
+  });
+
+  const legacyArchive = (mirror.Question || [])
+    .filter((r) => /^q_\d+$/.test(String(r.id)) && r.owner_type === 'GLOBAL' && !nextIds.has(String(r.id)) && r.status !== 'ARCHIVED')
+    .map((r) => String(r.id));
+
+  if (upserts.length || legacyArchive.length) {
+    for (let i = 0; i < upserts.length; i += 350) {
+      const chunk = upserts.slice(i, i + 350);
+      const batch = writeBatch(db);
+      for (const row of chunk) {
+        batch.set(doc(db, 'Question', String(row.id)), stripUndefined({ ...row, id: String(row.id) }));
+      }
+      await batch.commit();
+    }
+    for (let i = 0; i < legacyArchive.length; i += 350) {
+      const chunk = legacyArchive.slice(i, i + 350);
+      const batch = writeBatch(db);
+      for (const id of chunk) batch.update(doc(db, 'Question', String(id)), { status: 'ARCHIVED' });
+      await batch.commit();
+    }
+  }
+
+  // 메모리 미러 갱신 (새로고침 없이 바로 화면에 반영)
+  if (!Array.isArray(mirror.Question)) mirror.Question = [];
+  const byId = new Map(mirror.Question.map((r) => [String(r.id), r]));
+  for (const row of rows) {
+    const next = { ...(byId.get(String(row.id)) || {}), ...row, id: String(row.id) };
+    byId.set(String(row.id), next);
+  }
+  for (const id of legacyArchive) {
+    const prev = byId.get(String(id));
+    if (prev) byId.set(String(id), { ...prev, status: 'ARCHIVED' });
+  }
+  mirror.Question = [...byId.values()];
+  loaded.add('Question');
+
+  await setDoc(
+    metaRef,
+    {
+      ready: true,
+      version: QUESTION_BANK_VERSION,
+      total: rows.length,
+      upserted: upserts.length,
+      archived: legacyArchive.length,
+      synced_at: new Date().toISOString(),
+      project: 'playon-academy',
+    },
+    { merge: true }
+  );
+
+  return { upserted: upserts.length, archived: legacyArchive.length };
+}
+
 /* ---------------- 인증 ---------------- */
 
 function resolveUserDoc(uid, email) {
@@ -350,6 +452,16 @@ export async function initDataStore() {
       emptyMirror();
       useExternalMirror(mirror);
       mode = 'firestore';
+
+      // 문제 은행 900문항 증분 동기화 (버전당 1회)
+      try {
+        const syncResult = await syncQuestionBank(getFbDb());
+        if (syncResult && !syncResult.skipped) {
+          console.info('[PLAYON] 문제 은행 동기화', syncResult);
+        }
+      } catch (syncError) {
+        console.warn('[PLAYON] 문제 은행 동기화에 실패했습니다. 기존 문항으로 계속합니다.', syncError);
+      }
 
       // 이미 실제 계정으로 로그인된 세션이면 이어서 연결한다.
       if (auth.currentUser && !auth.currentUser.isAnonymous) {

@@ -122,8 +122,8 @@ export async function listAllQuestionsForHQ(svc, filters = {}, page = 1, page_si
   if (filters.question_type) query.question_type = filters.question_type;
   if (filters.status) query.status = filters.status;
   if (filters.category) query.category = filters.category;
-  const limit = Math.min(page * page_size, 500);
-  let questions = await svc.entities.Question.filter(query, '-created_date', limit);
+  if (filters.level_tag) query.level_tag = filters.level_tag;
+  let questions = await svc.entities.Question.filter(query, '-created_date');
   if (filters.search) {
     const s = String(filters.search).toLowerCase();
     questions = questions.filter(

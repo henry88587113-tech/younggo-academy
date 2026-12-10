@@ -4,7 +4,7 @@ import { ArrowLeft, Loader2, AlertCircle, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { student_listGames, learning_startSession, learning_submitAnswer, learning_finishSession } from '@/lib/studentLearning';
-import { LEVEL_META, LEVEL_TAGS, levelGameCounts } from '@/data/questionBank';
+import { LEVEL_GROUPS, LEVEL_META, LEVEL_TAGS, levelGameCounts } from '@/data/questionBank';
 import GameRunner from '@/components/game/GameRunner';
 
 const LEVEL_POINTS = {
@@ -12,6 +12,8 @@ const LEVEL_POINTS = {
   중등: ['내신 필수 어휘', '시제·수동태', '관계대명사'],
   고등: ['동의어/반의어', '어법 오류', '긴 문장'],
   수능: ['빈칸추론', '문맥독해', '고난도 어휘'],
+  '초등 교재용': ['교과 단원', '생활영어', '기초 표현'],
+  '수능시험 교재용': ['수능 유형', '어법·구문', '고난도 어휘'],
 };
 
 const FALLBACK_GAMES = {
@@ -27,7 +29,7 @@ const FALLBACK_GAMES = {
 
 /**
  * StudentGamePlay
- * 학생 게임 플레이 — 먼저 레벨(초등/중등/고등/수능)을 고르고 8종 게임을 플레이한다.
+ * 학생 게임 플레이 — 먼저 레벨·교재(초등/중등/고등/수능/초등 교재용/수능시험 교재용)를 고르고 8종 게임을 플레이한다.
  * 세션 생성·채점·결과 저장은 모두 서버 함수(learning_*)가 담당한다.
  */
 export default function StudentGamePlay() {
@@ -68,31 +70,41 @@ export default function StudentGamePlay() {
           <p className="text-sm text-slate-500 mt-1">{game?.description || ''}</p>
         </div>
 
-        <div>
-          <p className="text-sm font-semibold text-slate-700 mb-3">어떤 레벨로 플레이할까요?</p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {LEVEL_TAGS.map((tag) => (
-              <button
-                key={tag}
-                type="button"
-                onClick={() => setParams({ level: tag })}
-                className="text-left rounded-2xl border-2 border-slate-200 bg-white p-5 hover:border-indigo-400 hover:bg-indigo-50/40 transition-colors"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-lg font-bold text-slate-900">{tag}</span>
-                  <span className="text-[10px] font-semibold text-indigo-600">
-                    {Math.min(10, levelGameCounts()[tag]?.[gameCode] || 10)}문제
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500 mt-1">{LEVEL_META[tag].desc}</p>
-                <div className="flex flex-wrap gap-1 mt-2.5">
-                  {LEVEL_POINTS[tag].map((p) => (
-                    <span key={p} className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-600">{p}</span>
-                  ))}
-                </div>
-              </button>
-            ))}
-          </div>
+        <div className="space-y-5">
+          <p className="text-sm font-semibold text-slate-700">어떤 레벨·교재로 플레이할까요?</p>
+          {LEVEL_GROUPS.map((group) => (
+            <div key={group.key} className="space-y-2.5">
+              <div className="flex items-center gap-2">
+                <p className="text-xs font-bold text-slate-500">{group.title}</p>
+                <span className="text-[10px] text-slate-400">
+                  {group.key === 'textbook' ? '교재 진도에 맞춘 8종 게임' : '학교 학년 수준'}
+                </span>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {group.tags.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => setParams({ level: tag })}
+                    className="text-left rounded-2xl border-2 border-slate-200 bg-white p-5 hover:border-indigo-400 hover:bg-indigo-50/40 transition-colors"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-lg font-bold text-slate-900">{tag}</span>
+                      <span className="text-[10px] font-semibold text-indigo-600">
+                        {Math.min(10, levelGameCounts()[tag]?.[gameCode] || 10)}문제
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1">{LEVEL_META[tag].desc}</p>
+                    <div className="flex flex-wrap gap-1 mt-2.5">
+                      {LEVEL_POINTS[tag].map((p) => (
+                        <span key={p} className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-600">{p}</span>
+                      ))}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
 
         <Card>

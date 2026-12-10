@@ -56,6 +56,8 @@ function LevelBadge({ level }) {
     중등: 'bg-sky-50 text-sky-700 border-sky-200',
     고등: 'bg-violet-50 text-violet-700 border-violet-200',
     수능: 'bg-rose-50 text-rose-700 border-rose-200',
+    '초등 교재용': 'bg-teal-50 text-teal-700 border-teal-200',
+    '수능시험 교재용': 'bg-amber-50 text-amber-700 border-amber-200',
   }[level] || 'bg-slate-50 text-slate-600 border-slate-200';
   return (
     <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${tone}`}>
@@ -287,6 +289,7 @@ export default function GameRunner({
               <LevelBadge level={level} />
             </div>
             <p className="text-[11px] text-slate-400">
+              {current.extra_data?.unit ? `${current.extra_data.unit} · ` : ''}
               {GAME_HINT[gameCode] || ''} · <span className="font-mono">{gameCode}</span>
             </p>
           </div>

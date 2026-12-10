@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Loader2, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { question_list } from '@/lib/academyQuestions';
-import { LEVEL_META, LEVEL_TAGS } from '@/data/questionBank';
+import { LEVEL_GROUPS, LEVEL_META, levelGameCounts } from '@/data/questionBank';
 import GameRunner from '@/components/game/GameRunner';
 import { GAME_META } from '@/lib/gameMeta';
 
@@ -74,17 +74,29 @@ export default function GamePlay() {
             <span className="font-mono text-xs">{gameCode}</span> · 레벨을 고르면 학생 화면과 같은 게임이 시작됩니다.
           </p>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {LEVEL_TAGS.map((tag) => (
-            <button
-              key={tag}
-              type="button"
-              onClick={() => setLevel(tag)}
-              className="text-left rounded-2xl border-2 border-slate-200 bg-white p-5 hover:border-indigo-400 hover:bg-indigo-50/40 transition-colors"
-            >
-              <span className="text-lg font-bold text-slate-900">{tag}</span>
-              <p className="text-xs text-slate-500 mt-1">{LEVEL_META[tag].desc}</p>
-            </button>
+        <div className="space-y-5">
+          {LEVEL_GROUPS.map((group) => (
+            <div key={group.key} className="space-y-2.5">
+              <p className="text-xs font-bold text-slate-500">{group.title}</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {group.tags.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => setLevel(tag)}
+                    className="text-left rounded-2xl border-2 border-slate-200 bg-white p-5 hover:border-indigo-400 hover:bg-indigo-50/40 transition-colors"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-lg font-bold text-slate-900">{tag}</span>
+                      <span className="text-[10px] font-semibold text-indigo-600">
+                        {levelGameCounts()[tag]?.[gameCode] || 0}문제
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1">{LEVEL_META[tag].desc}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       </div>

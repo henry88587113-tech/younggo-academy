@@ -9,6 +9,7 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
 import { question_list, question_create, question_update, question_archive } from '@/lib/academyQuestions';
+import { LEVEL_TAGS, LEVEL_META } from '@/data/questionBank/levels.js';
 
 const CHOICE_TYPES = [
   'MULTIPLE_CHOICE', 'FILL_BLANK', 'CORRECT_SENTENCE', 'IMAGE_WORD',
@@ -46,6 +47,7 @@ export default function QuestionManageDialog({ game, onClose, onChanged }) {
   const [form, setForm] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
+  const [levelFilter, setLevelFilter] = useState('전체');
 
   const load = useCallback(async () => {
     if (!game) return;
@@ -64,9 +66,13 @@ export default function QuestionManageDialog({ game, onClose, onChanged }) {
   const isChoice = CHOICE_TYPES.includes(game.question_type);
   const set = (k, v) => setForm((p) => ({ ...p, [k]: v }));
 
-  const visibleQuestions = showArchived
-    ? questions
-    : questions.filter((q) => q.status !== 'ARCHIVED');
+  const levelCounts = questions.reduce((acc, q) => {
+    const tag = q.level_tag || '미지정';
+    acc[tag] = (acc[tag] || 0) + 1;
+    return acc;
+  }, {});
+  const visibleQuestions = (showArchived ? questions : questions.filter((q) => q.status !== 'ARCHIVED'))
+    .filter((q) => levelFilter === '전체' || q.level_tag === levelFilter);
 
   const startNew = () => {
     setForm({ ...EMPTY, question_type: game.question_type, game_code: game.game_code });
@@ -266,6 +272,29 @@ export default function QuestionManageDialog({ game, onClose, onChanged }) {
                 <Plus className="w-4 h-4" /> 문제 추가
               </Button>
             </div>
+            <div className="mb-3 flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setLevelFilter('전체')}
+                className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+                  levelFilter === '전체' ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-slate-200 text-slate-500'
+                }`}
+              >
+                전체 {questions.length}
+              </button>
+              {LEVEL_TAGS.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => setLevelFilter(tag)}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+                    levelFilter === tag ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-slate-200 text-slate-500'
+                  }`}
+                >
+                  {LEVEL_META[tag]?.label || tag} {levelCounts[tag] || 0}
+                </button>
+              ))}
+            </div>
             {loading ? (
               <div className="flex justify-center py-8">
                 <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
@@ -288,6 +317,9 @@ export default function QuestionManageDialog({ game, onClose, onChanged }) {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1">
                           <Badge className={owner.style}>{owner.label}</Badge>
+                          {q.level_tag && (
+                            <Badge variant="outline" className="border-slate-200 text-slate-500">{q.level_tag}</Badge>
+                          )}
                           {isArchived && <Badge variant="outline">보관됨</Badge>}
                         </div>
                         <p className="text-sm font-medium text-slate-800 truncate">{q.question_text}</p>

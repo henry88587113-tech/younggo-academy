@@ -4,6 +4,7 @@ import {
   resolveStudentForLearning, validateGameAvailable, sanitizeQuestionForPlay,
 } from '../../shared/learningHistory.ts';
 import { listQuestionsForAcademy } from '../../shared/academyQuestions.ts';
+import { QUESTION_LEVELS } from '../../shared/questionLevels.ts';
 
 /**
  * learning_startGameSession
@@ -30,9 +31,8 @@ export default async function (req) {
     const gameCheck = await validateGameAvailable(svc, academy_id, body.game_code);
     if (gameCheck.error) return jsonResponse(gameCheck.error);
 
-    // 레벨 선택(초등/중등/고등/수능) — 없으면 전체 레벨
-    const LEVELS = ['초등', '중등', '고등', '수능'];
-    const levelTag = LEVELS.includes(body.level) ? body.level : null;
+    // 코스 선택(초등/중등/고등/수능 + 초등 교재용/수능시험 교재용) — 없으면 전체
+    const levelTag = QUESTION_LEVELS.includes(body.level) ? body.level : null;
     // 한 판에 풀 문제 수 (기본 10, 최대 20)
     let questionCount = Number(body.question_count);
     if (!Number.isInteger(questionCount) || questionCount < 1) questionCount = 10;

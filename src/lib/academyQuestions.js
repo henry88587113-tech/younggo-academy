@@ -22,6 +22,7 @@ export const question_list = (p) => invoke('question_listMyAcademy', p || {});
 export const question_create = (p) => invoke('question_create', p);
 export const question_update = (p) => invoke('question_update', p);
 export const question_archive = (p) => invoke('question_update', { id: p.id, status: 'ARCHIVED' });
+export const question_stats = () => invoke('question_stats', {});
 // question_delete: Hard Delete (테스트 데이터 정리 전용, 일반 UI 미노출)
 export const question_delete = (p) => invoke('question_delete', p);
 

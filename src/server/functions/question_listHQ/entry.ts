@@ -14,6 +14,7 @@ export default async function (req) {
     if (body.game_code) filters.game_code = body.game_code;
     if (body.question_type) filters.question_type = body.question_type;
     if (body.status) filters.status = body.status;
+    if (body.level_tag) filters.level_tag = body.level_tag;
     if (body.category) filters.category = body.category;
     if (body.search) filters.search = body.search;
     const page = body.page || 1;

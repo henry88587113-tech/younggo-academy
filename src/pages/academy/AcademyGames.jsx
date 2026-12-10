@@ -7,12 +7,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
-import { gameCatalog_list, gameConfig_list, question_list, gameConfig_setEnabled } from '@/lib/academyQuestions';
+import { gameCatalog_list, gameConfig_list, question_list, question_stats, gameConfig_setEnabled } from '@/lib/academyQuestions';
 import QuestionManageDialog from '@/components/academy/games/QuestionManageDialog';
 import AiTutorPanel from '@/components/tutor/AiTutorPanel';
 import useAiTutorSetting from '@/hooks/useAiTutorSetting';
 import { setAiTutorEnabled } from '@/lib/aiTutor';
 import { useCurrentAcademy } from '@/contexts/CurrentAcademyContext';
+import { LEVEL_TAGS, LEVEL_META } from '@/data/questionBank/levels.js';
 
 const CATEGORY_LABELS = {
   VOCABULARY: '어휘',
@@ -38,30 +39,41 @@ export default function AcademyGames() {
   const [loading, setLoading] = useState(true);
   const [games, setGames] = useState([]);
   const [configs, setConfigs] = useState([]);
-  const [counts, setCounts] = useState({});
+  const [counts, setCounts] = useState({ byGame: {}, byGameLevel: {}, active_total: 0 });
   const [manageGame, setManageGame] = useState(null);
   const [toggling, setToggling] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [gRes, cRes, qRes] = await Promise.all([
+    const [gRes, cRes, sRes, qRes] = await Promise.all([
       gameCatalog_list(),
       gameConfig_list(),
-      question_list({}),
+      question_stats(),
+      question_list({ page_size: 500 }),
     ]);
     let gamesList = [];
     let configsList = [];
-    let questions = [];
     if (gRes.success) gamesList = gRes.data.games;
     if (cRes.success) configsList = cRes.data.configs;
-    if (qRes.success) questions = qRes.data.questions;
     setGames(gamesList);
     setConfigs(configsList);
-    const c = {};
-    questions.forEach((q) => {
-      c[q.game_code] = (c[q.game_code] || 0) + 1;
-    });
-    setCounts(c);
+    if (sRes?.success) {
+      setCounts({
+        byGame: sRes.data.byGame || {},
+        byGameLevel: sRes.data.byGameLevel || {},
+        active_total: sRes.data.active_total || 0,
+      });
+    } else if (qRes?.success) {
+      // 통계 함수를 못 쓰는 환경(구버전) 폴백
+      const c = {};
+      const gl = {};
+      (qRes.data.questions || []).forEach((q) => {
+        c[q.game_code] = (c[q.game_code] || 0) + 1;
+        if (!gl[q.game_code]) gl[q.game_code] = {};
+        gl[q.game_code][q.level_tag] = (gl[q.game_code][q.level_tag] || 0) + 1;
+      });
+      setCounts({ byGame: c, byGameLevel: gl, active_total: qRes.data.total || 0 });
+    }
     setLoading(false);
   }, []);
 
@@ -113,7 +125,9 @@ export default function AcademyGames() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">게임관리</h1>
-        <p className="text-sm text-slate-500 mt-1">게임 카탈로그, 학원별 사용 설정, 문제 관리, 프리미엄 기능</p>
+        <p className="text-sm text-slate-500 mt-1">
+          게임 카탈로그, 학원별 사용 설정, 문제 관리, 프리미엄 기능 · 현재 사용 중인 문제 <b className="text-slate-700">{counts.active_total.toLocaleString()}개</b>
+        </p>
       </div>
 
       {/* 프리미엄 기능: AI 아바타 튜터 ON/OFF + 미리보기 */}
@@ -166,7 +180,8 @@ export default function AcademyGames() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {catGames.map((game) => {
               const enabled = isEnabled(game);
-              const qCount = counts[game.game_code] || 0;
+              const qCount = counts.byGame[game.game_code] || 0;
+              const levelCounts = counts.byGameLevel[game.game_code] || {};
               return (
                 <Card key={game.game_code} className="flex flex-col">
                   <CardHeader className="pb-3">
@@ -190,9 +205,15 @@ export default function AcademyGames() {
                       <span>문제 {qCount}개</span>
                     </div>
                     <div className="flex flex-wrap gap-1">
-                      {['초등', '중등', '고등', '수능'].map((tag) => (
-                        <span key={tag} className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
-                          {tag}
+                      {LEVEL_TAGS.map((tag) => (
+                        <span
+                          key={tag}
+                          title={`${LEVEL_META[tag].label} ${levelCounts[tag] || 0}문제`}
+                          className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                            levelCounts[tag] ? 'bg-slate-100 text-slate-600' : 'bg-slate-50 text-slate-300'
+                          }`}
+                        >
+                          {tag} {levelCounts[tag] || 0}
                         </span>
                       ))}
                     </div>
