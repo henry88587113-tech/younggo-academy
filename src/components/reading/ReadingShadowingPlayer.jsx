@@ -209,17 +209,7 @@ export default function ReadingShadowingPlayer({ variant = 'student', academyNam
     const half = stage.clientHeight / 2;
     const target = el.offsetTop + el.offsetHeight / 2 - half;
     setOffset(-target);
-  }, [lineIndex, lines, hintOn, courseKey, pieceIndex, pad]);
-
-  const [pad, setPad] = useState(0);
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-    const update = () => setPad(Math.round(stage.clientHeight / 2));
-    update();
-    window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
-  }, []);
+  }, [lineIndex, lines, hintOn, courseKey, pieceIndex]);
 
   useEffect(() => () => stopAll(), [stopAll]);
 
@@ -343,8 +333,8 @@ export default function ReadingShadowingPlayer({ variant = 'student', academyNam
           style={{ maskImage: 'linear-gradient(to bottom, transparent, black 8%, black 92%, transparent)' }}
         >
           <div
-            className="relative transition-transform duration-700 ease-out"
-            style={{ transform: `translateY(${offset}px)`, paddingTop: pad, paddingBottom: pad }}
+            className="relative pt-[180px] pb-[180px] transition-transform duration-700 ease-out sm:pt-[210px] sm:pb-[210px]"
+            style={{ transform: `translateY(${offset}px)` }}
           >
             {lines.map((line, i) => {
               const isActive = i === lineIndex;
