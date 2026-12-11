@@ -21,6 +21,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import PlayonLogo from '@/components/brand/PlayonLogo';
+import NewLearningSection from '@/components/public/home/NewLearningSection';
 import FranchiseApplyDialog from '@/components/public/FranchiseApplyDialog';
 import { openFranchiseApply } from '@/lib/franchiseApply';
 import { copyText } from '@/lib/siteAddress';
@@ -372,6 +373,9 @@ export default function IntroPage() {
       </section>
 
       {/* ── 숫자 요약 ──────────────────────────────────────── */}
+      {/* 📖 새 학습 기능 2종 — 원장님이 학부모·학생에게 바로 보여 주는 기능 */}
+      <NewLearningSection compact />
+
       <section className="border-y border-slate-100 bg-slate-50/70">
         <div className="mx-auto grid max-w-5xl grid-cols-2 gap-px overflow-hidden bg-slate-200/60 px-0 sm:grid-cols-3 lg:grid-cols-5">
           {STATS.map((s, i) => (

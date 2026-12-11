@@ -1,6 +1,7 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useStudentPlay } from '@/contexts/StudentPlayContext';
-import { User, Users } from 'lucide-react';
+import { User, Users, BookOpen, ArrowRight, Hexagon } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import StudentTodayLearning from '@/components/student/StudentTodayLearning';
 import StudentMakeupMissions from '@/components/student/StudentMakeupMissions';
@@ -131,6 +132,59 @@ export default function StudentHome() {
           </CardContent>
         </Card>
       </div>
+
+      {/* 벌집 알파벳 1:1 대결 (신규) */}
+      <Link
+        to="/student/honeycomb"
+        data-testid="student-honeycomb-card"
+        className="block overflow-hidden rounded-2xl p-5 text-white shadow-sm transition hover:shadow-md"
+        style={{ background: 'linear-gradient(135deg, #0b1020 0%, #152a5e 55%, #1e3a8a 100%)' }}
+      >
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="flex items-center gap-1.5 text-[11px] font-bold text-sky-300">
+              <Hexagon className="h-3.5 w-3.5" /> HONEYCOMB ALPHABET BATTLE
+              <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[9px] font-bold text-white">NEW</span>
+            </p>
+            <p className="mt-1 text-base font-bold">벌집 판에서 알파벳을 톡톡, 1:1 대결</p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-white/60">
+              유치원·초등 알파벳 순서 · 그림 단어 완성 · 학원 친구와 방 코드 대결
+            </p>
+          </div>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 ring-1 ring-inset ring-white/15">
+            <ArrowRight className="h-4 w-4" />
+          </span>
+        </div>
+      </Link>
+
+      {/* 읽기 쉐도잉 — 가사 싱크형 따라 읽기 (신규) */}
+      <Link
+        to="/student/reading"
+        data-testid="student-reading-card"
+        className="block overflow-hidden rounded-2xl bg-[#0b0b16] p-5 text-white shadow-sm transition hover:shadow-md"
+        style={{ background: 'linear-gradient(135deg, #0b0b16 0%, #1b1240 55%, #2b1a63 100%)' }}
+      >
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="flex items-center gap-1.5 text-[11px] font-bold text-indigo-300">
+              <BookOpen className="h-3.5 w-3.5" /> READING SHADOWING
+              <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[9px] font-bold text-white">NEW</span>
+            </p>
+            <p className="mt-1 text-base font-bold">가사처럼 흐르는 문장을 따라 읽어요</p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-white/60">
+              지금 줄만 크게 밝게 · 발음 힌트 ON/OFF · 0.75x·1.0x · 마이크 채점까지
+            </p>
+          </div>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 ring-1 ring-inset ring-white/15">
+            <ArrowRight className="h-4 w-4" />
+          </span>
+        </div>
+        <div className="mt-3 flex items-end gap-1 opacity-70">
+          {[38, 22, 46, 30, 52].map((w, i) => (
+            <span key={i} className="h-1.5 rounded-full bg-white/40" style={{ width: w }} />
+          ))}
+        </div>
+      </Link>
 
       {/* AI 아바타 영어 튜터 — 학생이 바로 대화로 들어간다 */}
       <StudentAiTutorCard />

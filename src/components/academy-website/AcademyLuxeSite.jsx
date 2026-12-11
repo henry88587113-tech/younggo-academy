@@ -650,7 +650,7 @@ function Programs({ th, config }) {
   );
 }
 
-function Games({ th, config, enabledGames }) {
+function Games({ th, config, enabledGames, academy }) {
   const { t } = th;
   if (!config.show_games || !enabledGames?.length) return null;
   return (
@@ -691,6 +691,59 @@ function Games({ th, config, enabledGames }) {
       <p className="mt-5 text-center text-xs" style={{ color: t.muted }}>
         레벨·교재를 누르면 가입 없이 실제 문제 3개로 바로 체험할 수 있습니다.
       </p>
+
+      {/* 새 학습 기능 2종 — 로그인 없이 체험 (원장님이 학부모·학생에게 바로 보여 줌) */}
+      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        <div className="flex flex-col justify-between gap-3 rounded-2xl p-4 sm:p-5" style={{ backgroundColor: t.panel, border: `1px solid ${t.border}` }}>
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center" style={{ backgroundColor: th.accentSoft, color: th.accentText.color, borderRadius: 12 }}>
+              <BookOpen className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold" style={{ color: t.ink }}>
+                읽기 쉐도잉
+                <span className="rounded-full px-1.5 py-0.5 text-[9px] font-bold" style={{ backgroundColor: th.accentSoft, color: th.accentText.color }}>NEW</span>
+              </p>
+              <p className="mt-0.5 text-xs leading-relaxed" style={{ color: t.muted }}>
+                노래방 가사처럼 한 줄씩 흐르는 문장을 따라 읽어요. 발음 힌트·뜻 ON/OFF, 0.75x·1.0x, 마이크 채점.
+              </p>
+            </div>
+          </div>
+          <Link
+            to={`/reading?academy=${encodeURIComponent(academy?.academy_name || '')}&code=${encodeURIComponent(academy?.academy_code || '')}`}
+            data-testid="academy-reading-cta"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold"
+            style={{ ...th.accentBg, borderRadius: 999 }}
+          >
+            체험해 보기 <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="flex flex-col justify-between gap-3 rounded-2xl p-4 sm:p-5" style={{ backgroundColor: t.panel, border: `1px solid ${t.border}` }}>
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center" style={{ backgroundColor: th.accentSoft, color: th.accentText.color, borderRadius: 12 }}>
+              <Trophy className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold" style={{ color: t.ink }}>
+                벌집 알파벳 1:1
+                <span className="rounded-full px-1.5 py-0.5 text-[9px] font-bold" style={{ backgroundColor: th.accentSoft, color: th.accentText.color }}>NEW</span>
+              </p>
+              <p className="mt-0.5 text-xs leading-relaxed" style={{ color: t.muted }}>
+                유치원·초등 알파벳을 벌집 판에서 순서대로 톡톡. 원어민 발음 · 그림 단어 완성 · 친구와 1:1 대결.
+              </p>
+            </div>
+          </div>
+          <Link
+            to={`/honeycomb?academy=${encodeURIComponent(academy?.academy_name || '')}&code=${encodeURIComponent(academy?.academy_code || '')}`}
+            data-testid="academy-honeycomb-cta"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold"
+            style={{ ...th.accentBg, borderRadius: 999 }}
+          >
+            체험해 보기 <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      </div>
     </section>
   );
 }
@@ -972,7 +1025,7 @@ export default function AcademyLuxeSite({ academy, config, enabled_games, is_pre
         <Programs th={th} config={config} />
       </div>
 
-      <Games th={th} config={config} enabledGames={enabled_games} />
+      <Games th={th} config={config} enabledGames={enabled_games} academy={academy} />
 
       <Ranking th={th} academy={academy} config={config} />
 

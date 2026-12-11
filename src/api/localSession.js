@@ -63,7 +63,8 @@ export function getDemoRoleKey() {
   } catch (e) {
     /* noop */
   }
-  return 'hq'; // 데모 기본값: 본사 관리자로 로그인된 상태
+  // 기본값은 로그아웃(guest). 본사·원장·학생 화면은 본사 관리자 접속 번호(PIN)로만 열린다.
+  return 'guest';
 }
 
 /**

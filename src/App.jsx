@@ -37,6 +37,8 @@ import FeaturesPage from '@/pages/public/FeaturesPage';
 import ContactPage from '@/pages/public/ContactPage';
 import IntroPage from '@/pages/public/IntroPage';
 import IntroTutorPage from '@/pages/public/IntroTutorPage';
+import ReadingPage from '@/pages/public/ReadingPage';
+import HoneycombPage from '@/pages/public/HoneycombPage';
 import AcademySitePage from '@/pages/public/AcademySitePage';
 import ParentAbsenceReply from '@/pages/public/ParentAbsenceReply';
 import DemoHome from '@/pages/demo/DemoHome';
@@ -68,6 +70,8 @@ import StudentGamePlay from '@/pages/student/StudentGamePlay';
 import StudentHistory from '@/pages/student/StudentHistory';
 import StudentRanking from '@/pages/student/StudentRanking';
 import StudentAiTutor from '@/pages/student/StudentAiTutor';
+import StudentReading from '@/pages/student/StudentReading';
+import StudentHoneycomb from '@/pages/student/StudentHoneycomb';
 // Add page imports here
 
 /** 로컬 세션(로그아웃/로그인 이동)에서 react-router navigate 를 쓸 수 있게 연결 */
@@ -133,6 +137,10 @@ const AuthenticatedApp = () => {
       {/* INTRO - 학원 관계자용 원페이지 소개서 (공개, 헤더·푸터 없이 독립 렌더링) */}
       <Route path="/intro" element={<IntroPage />} />
       <Route path="/intro/tutor" element={<IntroTutorPage />} />
+      {/* READING SHADOWING - 로그인 없이 체험 (가맹점 홈·소개서에서 연결) */}
+      <Route path="/reading" element={<ReadingPage />} />
+      {/* HONEYCOMB ALPHABET BATTLE - 로그인 없이 체험 */}
+      <Route path="/honeycomb" element={<HoneycombPage />} />
 
       {/* ACADEMY PUBLIC SITE - 인증 불필요, 독립 렌더링 */}
       <Route path="/a/:academyCode" element={<AcademySitePage />} />
@@ -194,6 +202,8 @@ const AuthenticatedApp = () => {
           <Route path="/student/games" element={<StudentGames />} />
           <Route path="/student/games/:gameCode" element={<StudentGamePlay />} />
           <Route path="/student/tutor" element={<StudentAiTutor />} />
+          <Route path="/student/reading" element={<StudentReading />} />
+          <Route path="/student/honeycomb" element={<StudentHoneycomb />} />
           <Route path="/student/history" element={<StudentHistory />} />
           <Route path="/student/ranking" element={<StudentRanking />} />
         </Route>

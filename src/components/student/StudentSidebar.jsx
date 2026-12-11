@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Home, Lock, Gamepad2, History, Trophy, Swords, Mic } from 'lucide-react';
+import { Home, Lock, Gamepad2, History, Trophy, Swords, Mic, BookOpen, Hexagon } from 'lucide-react';
 import { useStudentPlay } from '@/contexts/StudentPlayContext';
 import useAiTutorSetting from '@/hooks/useAiTutorSetting';
 import { cn } from '@/lib/utils';
@@ -91,6 +91,38 @@ export default function StudentSidebar({ className, onNavigate }) {
         >
           <Gamepad2 className="w-4 h-4" />
           게임
+        </NavLink>
+
+        <NavLink
+          to="/student/reading"
+          onClick={onNavigate}
+          className={({ isActive }) =>
+            `flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+              isActive
+                ? 'bg-slate-900 text-white'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`
+          }
+        >
+          <BookOpen className="w-4 h-4" />
+          읽기 쉐도잉
+          <span className="ml-auto rounded-full bg-indigo-100 px-1.5 py-0.5 text-[9px] font-bold text-indigo-700">NEW</span>
+        </NavLink>
+
+        <NavLink
+          to="/student/honeycomb"
+          onClick={onNavigate}
+          className={({ isActive }) =>
+            `flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+              isActive
+                ? 'bg-slate-900 text-white'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`
+          }
+        >
+          <Hexagon className="w-4 h-4" />
+          벌집 알파벳 대결
+          <span className="ml-auto rounded-full bg-fuchsia-100 px-1.5 py-0.5 text-[9px] font-bold text-fuchsia-700">NEW</span>
         </NavLink>
 
         {aiTutorEnabled && (

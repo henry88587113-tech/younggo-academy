@@ -43,6 +43,7 @@ export const ENTITY_NAMES = [
   'StudentProfile',
   'TeacherProfile',
   // 본사 전용 결제 테스트실(비공개) — 일반 화면에서는 쓰지 않는 컬렉션
+  'HoneycombRoom',
   'hq_payment_test_orders',
   'hq_payment_test_logs',
 ];

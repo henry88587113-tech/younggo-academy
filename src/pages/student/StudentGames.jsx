@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Gamepad2, Lock, CheckCircle2, Loader2, Play } from 'lucide-react';
+import { Gamepad2, Lock, CheckCircle2, Loader2, Play, BookOpen, ArrowRight, Hexagon } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { student_listGames } from '@/lib/studentLearning';
@@ -43,6 +43,50 @@ export default function StudentGames() {
           게임을 고르고 <b className="text-slate-700">초등 · 중등 · 고등 · 수능</b> 또는 <b className="text-slate-700">초등 교재용 · 수능시험 교재용</b>을 선택해 플레이하세요
         </p>
       </div>
+
+      {/* 벌집 알파벳 1:1 대결 */}
+      <button
+        type="button"
+        onClick={() => navigate('/student/honeycomb')}
+        data-testid="student-honeycomb-banner"
+        className="w-full rounded-2xl p-4 text-left text-white shadow-sm transition hover:shadow-md"
+        style={{ background: 'linear-gradient(120deg, #0b1020 0%, #1e3a8a 60%, #6d28d9 100%)' }}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15">
+              <Hexagon className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-bold">벌집 알파벳 1:1 대결 <span className="ml-1 rounded-full bg-white/20 px-1.5 py-0.5 text-[9px]">NEW</span></p>
+              <p className="truncate text-[11px] text-white/70">A~Z 순서 찾기 · 그림 단어 완성 · 학원 친구와 대결</p>
+            </div>
+          </div>
+          <ArrowRight className="h-4 w-4 shrink-0 text-white/70" />
+        </div>
+      </button>
+
+      {/* 읽기 쉐도잉 */}
+      <button
+        type="button"
+        onClick={() => navigate('/student/reading')}
+        data-testid="student-reading-banner"
+        className="w-full rounded-2xl p-4 text-left text-white shadow-sm transition hover:shadow-md"
+        style={{ background: 'linear-gradient(120deg, #1b1240 0%, #3b1e78 60%, #5b21b6 100%)' }}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15">
+              <BookOpen className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-bold">읽기 쉐도잉 <span className="ml-1 rounded-full bg-white/20 px-1.5 py-0.5 text-[9px]">NEW</span></p>
+              <p className="truncate text-[11px] text-white/70">가사처럼 흐르는 문장을 한 줄씩 따라 읽고 발음까지 확인해요</p>
+            </div>
+          </div>
+          <ArrowRight className="h-4 w-4 shrink-0 text-white/70" />
+        </div>
+      </button>
 
       {games.length === 0 ? (
         <Card>
