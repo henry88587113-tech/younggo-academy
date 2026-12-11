@@ -4,7 +4,7 @@ import {
   ArrowLeft, Loader2, Zap, Volume2, Crown, AlertCircle,
 } from 'lucide-react';
 import {
-  ALPHABET_LESSONS, HONEYCOMB_WORDS, buildHexBoard, buildWordBoard, shuffle,
+  ALPHABET_LESSONS, HONEYCOMB_WORDS, buildHexBoard, buildWordBoard, pickSpread, shuffle,
   letterLabel, formatClock, GAME_LIMIT_MS,
 } from '@/data/honeycomb';
 import { speakEnglish } from '@/lib/speech';
@@ -83,30 +83,32 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
   const remaining = Math.max(0, limitMs - (now - startedAt));
 
   const buildRound = useCallback(({ type, lessonItem, lower, word }) => {
+    const place = (layout, labels) => {
+      const picked = pickSpread(layout, labels.length);
+      const map = new Map(picked.map((c, i) => [c.key, labels[i]]));
+      return layout.map((c) => ({
+        key: c.key,
+        left: c.left,
+        top: c.top,
+        w: c.w,
+        h: c.h,
+        label: map.get(c.key) || '',
+      }));
+    };
     if (type === 'word') {
       const { target, tiles } = buildWordBoard(word);
-      const layout = buildHexBoard(2).cells;
-      const picked = shuffle(layout).slice(0, tiles.length);
-      const placed = shuffle(tiles.map((label, i) => ({ label, cell: picked[i] })));
       return {
         sequence: target,
         limit: GAME_LIMIT_MS.word,
-        cells: placed.map(({ label, cell }) => ({
-          key: cell.key, left: cell.left, top: cell.top, w: cell.w, h: cell.h, label,
-        })),
+        cells: place(buildHexBoard(2).cells, shuffle(tiles)),
       };
     }
     const letters = lessonItem.letters;
     const radius = letters.length > 10 ? 3 : 2;
-    const layout = buildHexBoard(radius).cells;
-    const picked = shuffle(layout).slice(0, letters.length);
-    const placed = shuffle(letters.map((letter, i) => ({ label: letter, cell: picked[i] })));
     return {
       sequence: letters,
       limit: GAME_LIMIT_MS[letters.length > 10 ? 26 : 10],
-      cells: placed.map(({ label, cell }) => ({
-        key: cell.key, left: cell.left, top: cell.top, w: cell.w, h: cell.h, label,
-      })),
+      cells: place(buildHexBoard(radius).cells, shuffle(letters)),
     };
   }, []);
 
@@ -563,9 +565,29 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
               <div className="absolute inset-0 rounded-full bg-gradient-to-b from-sky-500/20 to-indigo-900/30 ring-1 ring-white/10" />
               <div className="absolute inset-[3%] rounded-full border border-white/10" />
               {cells.map((cell, i) => {
+                const blank = !cell.label;
                 const isDone = !!doneCells[cell.key];
                 const isWrong = wrongCell === cell.key;
-                const isNext = !isDone && String(cell.label).toUpperCase() === String(sequence[step] || '').toUpperCase();
+                const isNext = !blank && !isDone && String(cell.label).toUpperCase() === String(sequence[step] || '').toUpperCase();
+                if (blank) {
+                  return (
+                    <span
+                      key={cell.key}
+                      aria-hidden="true"
+                      className="hc-cell absolute"
+                      style={{
+                        left: `${cell.left}%`,
+                        top: `${cell.top}%`,
+                        width: `${cell.w}%`,
+                        height: `${cell.h}%`,
+                        transform: 'translate(-50%, -50%)',
+                        clipPath: 'polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)',
+                        background: 'rgba(255,255,255,0.05)',
+                        animationDelay: `${(i % 7) * 40}ms`,
+                      }}
+                    />
+                  );
+                }
                 return (
                   <button
                     key={cell.key}

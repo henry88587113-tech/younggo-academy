@@ -201,14 +201,25 @@ export default function ReadingShadowingPlayer({ variant = 'student', academyNam
     setTranscript('');
   }, [lineIndex]);
 
-  // 현재 줄을 가운데로
+  // 현재 줄을 가운데로 (첫 줄·마지막 줄도 가운데에 올 수 있게 위/아래 여백을 둔다)
   useEffect(() => {
     const stage = stageRef.current;
     const el = lineRefs.current[lineIndex];
     if (!stage || !el) return;
-    const target = el.offsetTop + el.offsetHeight / 2 - stage.clientHeight / 2;
-    setOffset(-Math.max(0, target));
+    const half = stage.clientHeight / 2;
+    const target = el.offsetTop + el.offsetHeight / 2 - half;
+    setOffset(-target);
   }, [lineIndex, lines, hintOn, courseKey, pieceIndex]);
+
+  const [pad, setPad] = useState(0);
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const update = () => setPad(Math.round(stage.clientHeight / 2));
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
 
   useEffect(() => () => stopAll(), [stopAll]);
 
@@ -333,7 +344,7 @@ export default function ReadingShadowingPlayer({ variant = 'student', academyNam
         >
           <div
             className="relative transition-transform duration-700 ease-out"
-            style={{ transform: `translateY(${offset}px)` }}
+            style={{ transform: `translateY(${offset}px)`, paddingTop: pad, paddingBottom: pad }}
           >
             {lines.map((line, i) => {
               const isActive = i === lineIndex;

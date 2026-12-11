@@ -45,6 +45,30 @@ export function buildHexCells(radius) {
   return buildHexBoard(radius).cells;
 }
 
+/**
+ * 원형 판에 글자를 고르게 흩뿌린다 — 가장 먼 칸부터 차례로 고르는 방식.
+ * (무작위로 고르면 한쪽에 뭉치는 문제가 있어 시각적으로 고르게 배치한다)
+ */
+export function pickSpread(cells, count) {
+  if (count >= cells.length) return shuffle(cells);
+  const chosen = [];
+  const dist = (a) => Math.min(...chosen.map((c) => (c.x - a.x) ** 2 + (c.y - a.y) ** 2));
+  // 첫 칸: 위쪽(가장 작은 y)에서 시작
+  chosen.push([...cells].sort((a, b) => a.y - b.y)[0]);
+  while (chosen.length < count) {
+    let best = null;
+    let bestD = -1;
+    for (const c of cells) {
+      if (chosen.includes(c)) continue;
+      const d = dist(c);
+      if (d > bestD) { bestD = d; best = c; }
+    }
+    if (!best) break;
+    chosen.push(best);
+  }
+  return chosen;
+}
+
 export function shuffle(arr) {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i -= 1) {
