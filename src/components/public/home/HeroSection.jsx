@@ -37,7 +37,7 @@ export default function HeroSection() {
               <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">게임으로 가능</span>
             </p>
             <p className="text-sm lg:text-base text-slate-500 leading-relaxed mb-6">
-              학원에서 사용하는 문제를 게임형 학습으로 바꾸고,
+              학원에서 사용하는 문제를 게임형 학습으로 바꾸고,{' '}
               <br className="hidden sm:block" />
               학생 관리와 학습 결과까지 한 번에 운영하세요.
             </p>

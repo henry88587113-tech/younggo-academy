@@ -115,7 +115,8 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
       const target = String(word?.word || HONEYCOMB_WORDS[0].word).split('');
       return {
         sequence: target,
-        limit: GAME_LIMIT_MS.word,
+        // 긴 단어(UMBRELLA 등)는 글자당 15초를 더 준다 — 최소 60초 보장
+        limit: Math.max(GAME_LIMIT_MS.word, target.length * 15000),
         cells: place(buildHexBoard(3).cells, shuffle(ALPHABET)),
       };
     }
