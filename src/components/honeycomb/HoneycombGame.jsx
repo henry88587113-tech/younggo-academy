@@ -4,8 +4,8 @@ import {
   ArrowLeft, Loader2, Zap, Volume2, Crown, AlertCircle,
 } from 'lucide-react';
 import {
-  ALPHABET_LESSONS, HONEYCOMB_WORDS, buildHexBoard, buildWordBoard, pickSpread, shuffle,
-  letterLabel, formatClock, GAME_LIMIT_MS,
+  ALPHABET, ALPHABET_LESSONS, HONEYCOMB_WORDS, buildHexBoard, pickSpread, shuffle,
+  letterLabel, formatClock, GAME_LIMIT_MS, DEFAULT_LESSON_ID,
 } from '@/data/honeycomb';
 import { speakEnglish } from '@/lib/speech';
 import { createRoom, findRoomByCode, getRoom, updateRoom } from '@/lib/honeycombRooms';
@@ -14,6 +14,15 @@ const MODES = [
   { id: 'solo', label: '혼자 연습', icon: User, desc: '내 기록에 도전' },
   { id: 'duo', label: '한 폰 2인 대결', icon: Users, desc: '같은 폰으로 번갈아' },
   { id: 'online', label: '온라인 1:1', icon: Wifi, desc: '방 코드로 학원 친구와' },
+];
+
+/**
+ * 벌집 단어 맞추기 단어 묶음 — 유치원(짧은 단어) → 초등(긴 단어) 순서로 이어진다.
+ */
+export const WORD_SETS = [
+  { id: 'step1', label: '1단계 · 짧은 단어', desc: '3~4글자', words: HONEYCOMB_WORDS.filter((w) => w.word.length <= 4) },
+  { id: 'step2', label: '2단계 · 긴 단어', desc: '5글자 이상', words: HONEYCOMB_WORDS.filter((w) => w.word.length >= 5) },
+  { id: 'all', label: '전체 단어', desc: '26단어', words: HONEYCOMB_WORDS },
 ];
 
 function buzz() {
@@ -33,9 +42,12 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
   const [screen, setScreen] = useState('setup'); // setup | board | result | lobby | join
   const [mode, setMode] = useState('solo');
   const [roundType, setRoundType] = useState('alphabet'); // alphabet | word
-  const [lessonId, setLessonId] = useState('A-J');
+  const [lessonId, setLessonId] = useState(DEFAULT_LESSON_ID); // 기본 A~Z 26칸
   const [lowercase, setLowercase] = useState(false);
-  const [wordObj, setWordObj] = useState(HONEYCOMB_WORDS[0]);
+  const [wordSetId, setWordSetId] = useState('step1'); // step1 | step2 | all
+  const [wordIndex, setWordIndex] = useState(0);
+  const [wordObj, setWordObj] = useState(WORD_SETS[0].words[0]); // 1단계 첫 단어
+  const [hintCount, setHintCount] = useState(0);
 
   const [cells, setCells] = useState([]);
   const [sequence, setSequence] = useState([]);
@@ -65,6 +77,9 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
   const screenRef = useRef('setup');
 
   const lesson = ALPHABET_LESSONS.find((l) => l.id === lessonId) || ALPHABET_LESSONS[0];
+  const wordSet = WORD_SETS.find((s) => s.id === wordSetId) || WORD_SETS[0];
+  const wordList = wordSet.words;
+  const nextWordNo = (Math.max(0, wordList.findIndex((w) => w.word === wordObj.word)) + 1) % Math.max(1, wordList.length);
 
   useEffect(() => { screenRef.current = screen; }, [screen]);
 
@@ -96,11 +111,12 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
       }));
     };
     if (type === 'word') {
-      const { target, tiles } = buildWordBoard(word);
+      // 벌집 단어 맞추기 — 판에는 A~Z 26글자가 모두 깔리고, 아이가 직접 스펠링을 찾아 누른다.
+      const target = String(word?.word || HONEYCOMB_WORDS[0].word).split('');
       return {
         sequence: target,
         limit: GAME_LIMIT_MS.word,
-        cells: place(buildHexBoard(2).cells, shuffle(tiles)),
+        cells: place(buildHexBoard(3).cells, shuffle(ALPHABET)),
       };
     }
     const letters = lessonItem.letters;
@@ -120,6 +136,7 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
     setLimitMs(built.limit);
     setStep(0);
     setWrong(0);
+    setHintCount(0);
     setDoneCells({});
     setWrongCell('');
     setResult(null);
@@ -167,9 +184,11 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
     if (String(cell.label).toUpperCase() === String(expected).toUpperCase()) {
       setLastTap(say);
       speakEnglish(String(say), 'en-US');
-      setDoneCells((prev) => ({ ...prev, [cell.key]: true }));
-      setWrongCell('');
       const next = step + 1;
+      // 같은 글자가 단어에 다시 나오면(APPLE 의 P 두 개) 그 칸은 남겨 둔다.
+      const neededLater = sequence.slice(next).some((ch) => String(ch).toUpperCase() === String(cell.label).toUpperCase());
+      setDoneCells((prev) => (neededLater ? prev : { ...prev, [cell.key]: true }));
+      setWrongCell('');
       setStep(next);
       if (next >= sequence.length) {
         // 마지막 글자 발음이 끝난 뒤 결과로 (아이가 소리를 듣고 끝나도록)
@@ -181,6 +200,16 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
       setWrongCell(cell.key);
       setTimeout(() => setWrongCell((k) => (k === cell.key ? '' : k)), 500);
     }
+  };
+
+  /** 단어 모드: 다음 단어로 이어서 (연속 플레이) */
+  const nextWord = () => {
+    const i = Math.max(0, wordList.findIndex((w) => w.word === wordObj.word));
+    const nw = wordList[(i + 1) % Math.max(1, wordList.length)];
+    setWordObj(nw);
+    setWordIndex((n) => n + 1);
+    setResult(null);
+    startRound(buildRound({ type: 'word', word: nw }));
   };
 
   const retry = () => startRound();
@@ -299,7 +328,7 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
   const cellStyle = (cell, index) => {
     const isDone = doneCells[cell.key];
     const isWrong = wrongCell === cell.key;
-    const isNext = !isDone && String(cell.label).toUpperCase() === String(sequence[step] || '').toUpperCase();
+    const isNext = roundType !== 'word' && !isDone && String(cell.label).toUpperCase() === String(sequence[step] || '').toUpperCase();
     return {
       left: `${cell.left}%`,
       top: `${cell.top}%`,
@@ -334,7 +363,7 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
                 </p>
                 <h2 className="mt-1 text-xl font-extrabold sm:text-2xl">벌집 알파벳 1:1 대결</h2>
                 <p className="mt-1 text-xs leading-relaxed text-white/60">
-                  원형 판에 흩어진 벌집 조각을 순서대로 톡톡! 누를 때마다 원어민 발음이 나와요.
+                  원형 판에 흩어진 벌집 조각을 순서대로 톡톡! 기본은 A~Z 26칸이고, 누를 때마다 원어민 발음이 나요.
                 </p>
               </div>
               <div className="relative h-24 w-24 shrink-0 sm:h-28 sm:w-28">
@@ -357,9 +386,51 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
             </div>
           </div>
 
+          {/* 게임 종류 — 1) A~Z 알파벳 순서 / 2) 벌집 단어 맞추기 */}
+          <div>
+            <p className="mb-2 text-xs font-bold text-slate-500">① 게임 종류</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setRoundType('alphabet')}
+                data-testid="hc-type-alphabet"
+                className={`relative rounded-2xl border-2 p-3 text-left transition ${
+                  roundType === 'alphabet' ? 'border-indigo-500 bg-indigo-50/70' : 'border-slate-200 bg-white hover:border-indigo-200'
+                }`}
+              >
+                <span className={`absolute right-2.5 top-2.5 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black ${
+                  roundType === 'alphabet' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-500'
+                }`}>1</span>
+                <p className="text-sm font-extrabold text-slate-900">A~Z 알파벳 순서</p>
+                <p className="mt-0.5 text-[11px] leading-snug text-slate-500">26간 벌집을 A부터 Z까지</p>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setRoundType('word');
+                  // 지금 고른 단어가 그 단계 목록에 없으면 그 단계 첫 단어로 맞춘다.
+                  if (!wordSet.words.some((w) => w.word === wordObj.word)) {
+                    setWordObj(wordSet.words[0]);
+                    setWordIndex(0);
+                  }
+                }}
+                data-testid="hc-type-word"
+                className={`relative rounded-2xl border-2 p-3 text-left transition ${
+                  roundType === 'word' ? 'border-indigo-500 bg-indigo-50/70' : 'border-slate-200 bg-white hover:border-indigo-200'
+                }`}
+              >
+                <span className={`absolute right-2.5 top-2.5 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black ${
+                  roundType === 'word' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-500'
+                }`}>2</span>
+                <p className="text-sm font-extrabold text-slate-900">벌집 단어 맞추기</p>
+                <p className="mt-0.5 text-[11px] leading-snug text-slate-500">그림 보고 스펠링 직접 찾기</p>
+              </button>
+            </div>
+          </div>
+
           {/* 대결 방식 */}
           <div>
-            <p className="mb-2 text-xs font-bold text-slate-500">① 대결 방식</p>
+            <p className="mb-2 text-xs font-bold text-slate-500">② 대결 방식</p>
             <div className="grid gap-2 sm:grid-cols-3">
               {MODES.map(({ id, label, icon: Icon, desc }) => (
                 <button
@@ -381,63 +452,79 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
 
           {/* 학습 내용 */}
           <div>
-            <p className="mb-2 text-xs font-bold text-slate-500">② 학습 내용</p>
-            <div className="flex flex-wrap gap-1.5">
-              {ALPHABET_LESSONS.map((l) => (
-                <button
-                  key={l.id}
-                  type="button"
-                  onClick={() => { setRoundType('alphabet'); setLessonId(l.id); }}
-                  data-testid={`hc-lesson-${l.id}`}
-                  className={`rounded-full px-3 py-1.5 text-xs font-bold ring-1 ring-inset transition ${
-                    roundType === 'alphabet' && lessonId === l.id
-                      ? 'bg-slate-900 text-white ring-slate-900'
-                      : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'
-                  }`}
-                >
-                  {l.label}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setRoundType('word')}
-                data-testid="hc-lesson-word"
-                className={`rounded-full px-3 py-1.5 text-xs font-bold ring-1 ring-inset transition ${
-                  roundType === 'word'
-                    ? 'bg-slate-900 text-white ring-slate-900'
-                    : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'
-                }`}
-              >
-                그림 단어 완성
-              </button>
-            </div>
-
+            <p className="mb-2 text-xs font-bold text-slate-500">
+              ③ {roundType === 'word' ? '단어 단계' : '학습 내용'}
+            </p>
             {roundType === 'alphabet' ? (
-              <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-[11px] font-semibold text-slate-500">
-                <input type="checkbox" checked={lowercase} onChange={(e) => setLowercase(e.target.checked)} className="h-3.5 w-3.5 accent-indigo-600" />
-                소문자로 연습 (a b c …)
-              </label>
-            ) : (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {HONEYCOMB_WORDS.slice(0, 12).map((w) => (
+              <div className="flex flex-wrap gap-1.5">
+                {ALPHABET_LESSONS.map((l) => (
                   <button
-                    key={w.word}
+                    key={l.id}
                     type="button"
-                    onClick={() => setWordObj(w)}
-                    className={`flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold ring-1 ring-inset transition ${
-                      wordObj.word === w.word ? 'bg-indigo-50 text-indigo-700 ring-indigo-300' : 'bg-white text-slate-600 ring-slate-200'
+                    onClick={() => setLessonId(l.id)}
+                    data-testid={`hc-lesson-${l.id}`}
+                    className={`rounded-full px-3 py-1.5 text-xs font-bold ring-1 ring-inset transition ${
+                      lessonId === l.id
+                        ? 'bg-slate-900 text-white ring-slate-900'
+                        : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'
                     }`}
                   >
-                    <span className="text-sm">{w.emoji}</span> {w.ko}
+                    {l.label}
+                    {l.id === DEFAULT_LESSON_ID ? <span className="ml-1 text-[10px] font-black text-indigo-500">26칸</span> : null}
                   </button>
                 ))}
+                <label className="ml-1 inline-flex cursor-pointer items-center gap-2 text-[11px] font-semibold text-slate-500">
+                  <input type="checkbox" checked={lowercase} onChange={(e) => setLowercase(e.target.checked)} className="h-3.5 w-3.5 accent-indigo-600" />
+                  소문자로 연습 (a b c …)
+                </label>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <div className="flex flex-wrap gap-1.5">
+                  {WORD_SETS.map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => {
+                        setWordSetId(s.id);
+                        setWordObj(s.words[0]);
+                        setWordIndex(0);
+                      }}
+                      data-testid={`hc-wordset-${s.id}`}
+                      className={`rounded-full px-3 py-1.5 text-xs font-bold ring-1 ring-inset transition ${
+                        wordSetId === s.id
+                          ? 'bg-slate-900 text-white ring-slate-900'
+                          : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'
+                      }`}
+                    >
+                      {s.label} <span className={`text-[10px] ${wordSetId === s.id ? 'text-white/60' : 'text-slate-400'}`}>{s.desc}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="flex max-h-[92px] flex-wrap gap-1.5 overflow-y-auto pr-1">
+                  {wordSet.words.map((w) => (
+                    <button
+                      key={w.word}
+                      type="button"
+                      onClick={() => { setWordObj(w); setWordIndex(Math.max(0, wordSet.words.findIndex((x) => x.word === w.word))); }}
+                      className={`flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-bold ring-1 ring-inset transition ${
+                        wordObj.word === w.word ? 'bg-indigo-50 text-indigo-700 ring-indigo-300' : 'bg-white text-slate-600 ring-slate-200'
+                      }`}
+                    >
+                      <span className="text-sm">{w.emoji}</span> {w.ko}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[11px] leading-snug text-slate-400">
+                  한 단어를 끝내면 결과에서 <b className="text-slate-600">다음 단어</b>를 눌러 목록을 이어서 풀 수 있어요.
+                </p>
               </div>
             )}
           </div>
 
           {/* 이름 + 시작 */}
           <div className="space-y-2">
-            <label className="block text-xs font-bold text-slate-500">③ 내 이름</label>
+            <label className="block text-xs font-bold text-slate-500">④ 내 이름</label>
             <input
               value={playerName}
               onChange={(e) => setPlayerName(e.target.value.slice(0, 12))}
@@ -490,7 +577,7 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
           {notice && <p className="flex items-center gap-1 text-[11px] font-semibold text-rose-600"><AlertCircle className="h-3.5 w-3.5" />{notice}</p>}
           <p className="text-[11px] text-slate-400">
             {variant === 'guest' && academyName ? `${academyName} 체험 · ` : ''}
-            유치원·초등 눈높이에 맞춘 순서 찾기 게임입니다. 한 판은 45~90초, 서버 비용은 0원(브라우저 음성)입니다.
+            유치원·초등 눈높이에 맞춘 순서 찾기 게임입니다. 기본 A~Z 26칸 한 판은 약 90초, 서버 비용은 0원(브라우저 음성)입니다.
           </p>
         </div>
       )}
@@ -535,7 +622,9 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
               </div>
               <div className="min-w-0 text-center">
                 <p className="text-[10px] font-bold tracking-wider text-white/40">NOW</p>
-                <p className="text-xl font-black text-amber-300" data-testid="hc-next">{nextLabel || '끝'}</p>
+                <p className="text-xl font-black text-amber-300" data-testid="hc-next">
+                  {roundType === 'word' ? (step >= sequence.length ? '끝' : '· ? ·') : (nextLabel || '끝')}
+                </p>
               </div>
               <div className="rounded-xl bg-black/40 px-3 py-1.5 text-right ring-1 ring-white/10">
                 <p className="text-[10px] font-bold text-white/40">진행</p>
@@ -548,14 +637,30 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
             </div>
 
             {roundType === 'word' && (
-              <div className="mt-2 flex items-center justify-center gap-3 rounded-2xl bg-white/5 px-3 py-2 ring-1 ring-white/10">
-                <span className="text-3xl leading-none" data-testid="hc-word-emoji">{wordObj.emoji}</span>
-                <div>
-                  <p className="text-sm font-extrabold text-white">{wordObj.ko} <span className="text-white/50">({wordObj.word})</span></p>
-                  <p className="font-mono text-[11px] tracking-[0.25em] text-amber-300" data-testid="hc-spelled">
-                    {sequence.slice(0, step).join('') || '· · ·'}
-                    <span className="text-white/25">{sequence.slice(step).join('')}</span>
-                  </p>
+              <div className="mt-2 rounded-2xl bg-white/5 px-3 py-2.5 ring-1 ring-white/10">
+                <div className="flex items-center justify-center gap-3">
+                  <span className="text-3xl leading-none" data-testid="hc-word-emoji">{wordObj.emoji}</span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-extrabold text-white">
+                      {wordObj.ko}{' '}
+                      <span className="text-[11px] font-bold text-white/40" data-testid="hc-word-progress">
+                        {step}/{sequence.length}글자 · {wordIndex + 1}번째 단어
+                      </span>
+                    </p>
+                    {/* 정답 스펠링은 가리고 빈칸으로만 — 힌트를 쓰면 한 글자씩 열린다 */}
+                    <p className="mt-0.5 font-mono text-base font-black tracking-[0.35em] text-amber-300" data-testid="hc-blanks">
+                      {sequence.map((ch, i) => (i < step || i < hintCount ? ch : '_')).join(' ')}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setHintCount((n) => Math.max(n, step + 1))}
+                    data-testid="hc-hint"
+                    disabled={step >= sequence.length}
+                    className="ml-auto shrink-0 rounded-xl bg-amber-400/15 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 ring-1 ring-inset ring-amber-300/30 disabled:opacity-40"
+                  >
+                    💡 힌트
+                  </button>
                 </div>
               </div>
             )}
@@ -568,7 +673,7 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
                 const blank = !cell.label;
                 const isDone = !!doneCells[cell.key];
                 const isWrong = wrongCell === cell.key;
-                const isNext = !blank && !isDone && String(cell.label).toUpperCase() === String(sequence[step] || '').toUpperCase();
+                const isNext = roundType !== 'word' && !blank && !isDone && String(cell.label).toUpperCase() === String(sequence[step] || '').toUpperCase();
                 if (blank) {
                   return (
                     <span
@@ -638,9 +743,17 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
       {screen === 'result' && result && (
         <div className="rounded-3xl bg-[#0b1020] p-6 text-center text-white ring-1 ring-white/10" data-testid="hc-result">
           <Trophy className="mx-auto h-10 w-10 text-amber-300" />
-          <h2 className="mt-2 text-xl font-extrabold">
-            {mode === 'duo' && duoPlayer === 0 ? '1P 기록 완료!' : mode === 'online' ? '내 기록 완료!' : '완주!'}
-          </h2>
+          {roundType === 'word' ? (
+            <>
+              <p className="mt-2 text-4xl leading-none" data-testid="hc-result-emoji">{wordObj.emoji}</p>
+              <h2 className="mt-2 text-xl font-extrabold">단어 완성! <span className="font-mono text-amber-300" data-testid="hc-result-word">{wordObj.word}</span></h2>
+              <p className="mt-0.5 text-xs text-white/50">{wordObj.ko}</p>
+            </>
+          ) : (
+            <h2 className="mt-2 text-xl font-extrabold">
+              {mode === 'duo' && duoPlayer === 0 ? '1P 기록 완료!' : mode === 'online' ? '내 기록 완료!' : '26칸 완주!'}
+            </h2>
+          )}
           <p className="mt-1 text-3xl font-black tabular-nums">{formatClock(result.ms)}</p>
           <p className="mt-1 text-xs text-white/60">실수 {result.wrong} · 정확도 {result.accuracy}%</p>
 
@@ -689,6 +802,16 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
           )}
 
           <div className="mt-5 flex flex-wrap justify-center gap-2">
+            {roundType === 'word' && mode === 'solo' && (
+              <button
+                type="button"
+                onClick={nextWord}
+                data-testid="hc-next-word"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 py-2.5 text-xs font-extrabold"
+              >
+                다음 단어 ({nextWordNo + 1}번째) <Play className="h-3.5 w-3.5" />
+              </button>
+            )}
             <button type="button" onClick={backToSetup} className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-4 py-2.5 text-xs font-bold ring-1 ring-inset ring-white/15 hover:bg-white/15">
               <ArrowLeft className="h-3.5 w-3.5" /> 모드 바꾸기
             </button>

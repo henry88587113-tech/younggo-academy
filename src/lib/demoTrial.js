@@ -1,0 +1,116 @@
+/**
+ * demoTrial.js — 공개 홈페이지(본사 · 가맹점)의 "로그인 없는 8종 게임 체험" 로컬 엔진.
+ *
+ * 원칙
+ *  1) 체험은 100% 브라우저 안에서 돈다. Firestore 읽기/쓰기 0회 → 비용 0원,
+ *     GameSession · QuestionResult · 랭킹 컬렉션에 아무 것도 남기지 않는다.
+ *  2) 문제는 이미 번들에 들어 있는 문제 은행(src/data/questionBank)에서만 고른다.
+ *     → 실서버가 느리거나 꺼져 있어도 학부모·학생이 바로 1판을 끝낼 수 있다.
+ *  3) 채점은 이 파일만 한다. 플레이 화면(GameRunner)에는 정답을 넘기지 않는다
+ *     (정답은 이 모듈의 클로저 안에만 있다).
+ *  4) 서버 채점(academySite_checkTrialAnswer)과 같은 기준: 대소문자·문장부호·중복 공백 무시.
+ */
+import { buildLevelQuestions, LEVEL_TAGS } from '@/data/questionBank';
+import { GAME_CODES, GAME_META } from '@/lib/gameMeta';
+
+/** 한 판 체험 문항 수 (기본 5문항) */
+export const DEMO_QUESTIONS_PER_ROUND = 5;
+
+/** 코스 하나의 150문항을 한 번만 만든다 (문제 은행 생성은 순수 함수) */
+const COURSE_CACHE = new Map();
+function courseQuestions(level) {
+  if (!COURSE_CACHE.has(level)) {
+    COURSE_CACHE.set(level, buildLevelQuestions(level));
+  }
+  return COURSE_CACHE.get(level);
+}
+
+export function isDemoLevel(level) {
+  return LEVEL_TAGS.includes(level);
+}
+
+export function isDemoGameCode(code) {
+  return GAME_CODES.includes(code);
+}
+
+/** 채점용 정규화 — 서버 채점과 같은 규칙 */
+export function normalizeAnswer(value) {
+  return String(value ?? '')
+    .toLowerCase()
+    .replace(/[’‘`]/g, "'")
+    .replace(/[.,!?;:"]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function shuffle(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** 플레이 화면에 넘겨도 되는 필드만 (answer 는 절대 포함하지 않는다) */
+function toPlayableQuestion(q) {
+  return {
+    id: q.id,
+    game_code: q.game_code,
+    question_type: q.question_type,
+    category: q.category,
+    level: q.level,
+    level_tag: q.level_tag,
+    question_text: q.question_text,
+    option_1: q.option_1,
+    option_2: q.option_2,
+    option_3: q.option_3,
+    option_4: q.option_4,
+    explanation: q.explanation,
+    extra_data: q.extra_data || null,
+  };
+}
+
+/**
+ * 체험 1판을 만든다.
+ * @param {{level?:string, gameCode?:string, count?:number}} p
+ * @returns {{level:string, gameCode:string, gameName:string, questions:Array, grade:Function}}
+ */
+export function buildDemoRound({ level = '중등', gameCode = 'GAME-001', count = DEMO_QUESTIONS_PER_ROUND } = {}) {
+  const safeLevel = isDemoLevel(level) ? level : '중등';
+  const safeGame = isDemoGameCode(gameCode) ? gameCode : 'GAME-001';
+
+  const bank = courseQuestions(safeLevel).filter((q) => q.game_code === safeGame);
+  const picked = shuffle(bank).slice(0, Math.min(count, bank.length));
+
+  // 정답은 이 클로저 안에만 산다.
+  const answers = new Map(picked.map((q) => [q.id, q.answer]));
+
+  const questions = picked.map(toPlayableQuestion);
+
+  /**
+   * GameRunner 의 onAnswer(question, submitted) 계약을 그대로 따른다.
+   * @returns {{is_correct:boolean, correct_answer:string, explanation:string}}
+   */
+  const grade = (question, submitted) => {
+    const answer = answers.get(question?.id) ?? '';
+    return {
+      is_correct: normalizeAnswer(answer) === normalizeAnswer(submitted) && normalizeAnswer(submitted) !== '',
+      correct_answer: answer,
+      explanation: question?.explanation || '',
+    };
+  };
+
+  return {
+    level: safeLevel,
+    gameCode: safeGame,
+    gameName: GAME_META[safeGame]?.game_name || safeGame,
+    questions,
+    grade,
+  };
+}
+
+/** 8종 게임 카드용 메타 목록 (GAME-001 → GAME-009 순서) */
+export function demoGameList() {
+  return GAME_CODES.map((code) => ({ code, ...GAME_META[code] }));
+}

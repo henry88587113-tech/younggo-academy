@@ -67,7 +67,7 @@ export default function NewLearningSection({ compact = false }) {
           </div>
           <p className="mt-2 text-lg font-extrabold">유치원·초등 벌집 알파벳 1:1</p>
           <p className="mt-1 text-xs leading-relaxed text-white/60">
-            원형 판에 흩어진 조각을 A→B→C 순서로 톡톡. 원어민 발음 · 그림 단어 완성 · 학원 친구와 대결.
+            A→B→C … Z까지 26칸 순서 톡톡 + 그림 보고 스펠링 찾는 단어 맞추기. 원어민 발음 · 학원 친구와 대결.
           </p>
 
           <div className="relative mt-4 h-[104px] rounded-2xl bg-gradient-to-b from-sky-500/10 to-indigo-900/20 ring-1 ring-white/5">

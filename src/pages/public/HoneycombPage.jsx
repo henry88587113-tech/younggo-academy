@@ -40,7 +40,7 @@ export default function HoneycombPage() {
         </div>
         <h1 className="mt-3 text-[22px] font-extrabold tracking-tight sm:text-[26px]">벌집 알파벳 1:1 대결 체험</h1>
         <p className="mt-1.5 text-[13px] leading-relaxed text-slate-500 sm:text-sm">
-          원형 벌집 판에 흩어진 알파벳 조각을 순서대로 톡톡. 누를 때마다 원어민 발음이 나오고, 학원 친구와 방 코드로 1:1 대결도 할 수 있어요.
+          벌집 알파벳 순서 찾기(기본 A~Z 26칸)와 그림만 보고 스펠링을 찾아내는 벌집 단어 맞추기. 두 모드 모두 누를 때마다 원어민 발음이 나오고, 학원 친구와 방 코드로 1:1 대결도 할 수 있어요.
           {academyName ? <span className="font-semibold text-slate-600"> {academyName} 학생 화면과 같은 게임입니다.</span> : null}
         </p>
 

@@ -652,6 +652,8 @@ function Programs({ th, config }) {
 
 function Games({ th, config, enabledGames, academy }) {
   const { t } = th;
+  // 게임 카드에서 마지막으로 고른 코스 — '1판 체험' 버튼의 기본값
+  const [trialLevel, setTrialLevel] = useState('중등');
   if (!config.show_games || !enabledGames?.length) return null;
   return (
     <section id="games" className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
@@ -676,7 +678,10 @@ function Games({ th, config, enabledGames, academy }) {
                   <button
                     key={lv}
                     type="button"
-                    onClick={() => launchTrial({ level: lv, gameCode: g.game_code })}
+                    onClick={() => {
+                      setTrialLevel(lv);
+                      launchTrial({ level: lv, gameCode: g.game_code });
+                    }}
                     className="px-2 py-0.5 text-[10px] font-semibold transition-colors"
                     style={{ border: `1px solid ${t.border}`, color: t.muted, borderRadius: 999 }}
                   >
@@ -684,12 +689,22 @@ function Games({ th, config, enabledGames, academy }) {
                   </button>
                 ))}
               </div>
+              {/* 게임 하나를 눌러 바로 1판(5문항) — 로그인·저장 없이 브라우저 안에서만 */}
+              <button
+                type="button"
+                onClick={() => launchTrial({ level: trialLevel, gameCode: g.game_code })}
+                data-testid={`academy-demo-${g.game_code}`}
+                className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold"
+                style={{ ...th.accentBg, borderRadius: Math.min(t.radius, 999) }}
+              >
+                <Play className="h-3 w-3" /> 1판 체험 (5문항)
+              </button>
             </div>
           );
         })}
       </div>
       <p className="mt-5 text-center text-xs" style={{ color: t.muted }}>
-        레벨·교재를 누르면 가입 없이 실제 문제 3개로 바로 체험할 수 있습니다.
+        레벨·교재를 누르면 가입 없이 실제 문제 5개로 1판을 바로 체험할 수 있습니다. (점수·랭킹 저장 없음)
       </p>
 
       {/* 새 학습 기능 2종 — 로그인 없이 체험 (원장님이 학부모·학생에게 바로 보여 줌) */}
@@ -730,7 +745,7 @@ function Games({ th, config, enabledGames, academy }) {
                 <span className="rounded-full px-1.5 py-0.5 text-[9px] font-bold" style={{ backgroundColor: th.accentSoft, color: th.accentText.color }}>NEW</span>
               </p>
               <p className="mt-0.5 text-xs leading-relaxed" style={{ color: t.muted }}>
-                유치원·초등 알파벳을 벌집 판에서 순서대로 톡톡. 원어민 발음 · 그림 단어 완성 · 친구와 1:1 대결.
+                유치원·초등 알파벳을 벌집 판에서 A→Z 26칸 순서대로 톡톡. 그림만 보고 스펠링을 찾는 단어 맞추기 · 원어민 발음 · 친구와 1:1 대결.
               </p>
             </div>
           </div>

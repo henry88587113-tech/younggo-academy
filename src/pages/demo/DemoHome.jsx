@@ -1,74 +1,37 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Gamepad2 } from 'lucide-react';
-import { DEMO_GAMES } from '@/components/demo/DemoData';
-import DemoGameCard from '@/components/demo/DemoGameCard';
-import DemoGame01 from '@/components/demo/DemoGame01';
-import DemoGame02 from '@/components/demo/DemoGame02';
-import DemoResult from '@/components/demo/DemoResult';
 import { Button } from '@/components/ui/button';
+import PublicDemoSection from '@/components/public/home/PublicDemoSection';
 
+/**
+ * /demo — 헤더 '게임체험' 페이지.
+ * 본사 홈(#/)과 같은 8종 게임 로컬 체험 구간을 그대로 쓰므로,
+ * 어디서 들어와도 로그인 없이 5문항 1판을 바로 시작할 수 있다.
+ */
 export default function DemoHome() {
-  const [view, setView] = useState('list'); // list | play | result
-  const [gameIndex, setGameIndex] = useState(null);
-  const [result, setResult] = useState(null);
-
-  const startGame = (game) => {
-    const i = DEMO_GAMES.findIndex((g) => g.id === game.id);
-    setGameIndex(i);
-    setView('play');
-  };
-
-  const finishGame = (r) => {
-    setResult(r);
-    setView('result');
-  };
-
-  const playAgain = () => {
-    setResult(null);
-    setView('play');
-  };
-
-  const backToList = () => {
-    setView('list');
-    setGameIndex(null);
-    setResult(null);
-  };
-
   return (
-    <div className="max-w-5xl mx-auto px-6 py-12">
-      <div className="mb-8">
-        <Button asChild variant="ghost" size="sm" className="mb-3 -ml-2 text-slate-500">
+    <div className="pb-6">
+      <div className="mx-auto max-w-6xl px-5 pt-10 sm:px-6">
+        <Button asChild variant="ghost" size="sm" className="-ml-2 mb-3 text-slate-500">
           <Link to="/">
-            <ArrowLeft className="w-4 h-4 mr-1" />
+            <ArrowLeft className="mr-1 h-4 w-4" />
             메인으로
           </Link>
         </Button>
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center">
-            <Gamepad2 className="w-5 h-5 text-white" />
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600">
+            <Gamepad2 className="h-5 w-5 text-white" />
           </div>
           <div>
             <h1 className="text-2xl font-bold text-slate-900">게임 체험</h1>
-            <p className="text-sm text-slate-500">로그인 없이 샘플 영어게임을 플레이해보세요.</p>
+            <p className="text-sm text-slate-500">
+              로그인 없이 8종 게임을 5문항씩 플레이해보세요. 점수·랭킹은 저장되지 않습니다.
+            </p>
           </div>
         </div>
       </div>
-
-      {view === 'list' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          {DEMO_GAMES.map((g) => (
-            <DemoGameCard key={g.id} game={g} onStart={startGame} />
-          ))}
-        </div>
-      )}
-
-      {view === 'play' && gameIndex === 0 && <DemoGame01 onFinish={finishGame} />}
-      {view === 'play' && gameIndex === 1 && <DemoGame02 onFinish={finishGame} />}
-
-      {view === 'result' && result && (
-        <DemoResult result={result} onPlayAgain={playAgain} onBackToList={backToList} />
-      )}
+      <PublicDemoSection />
     </div>
   );
 }

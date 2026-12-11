@@ -82,11 +82,15 @@ export function shuffle(arr) {
 export const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
 export const ALPHABET_LESSONS = [
+  // 기본은 A~Z 26칸 전체 — 들어가자마자 A부터 Z까지 한 판을 끝낼 수 있다.
+  { id: 'A-Z', label: 'A ~ Z', letters: ALPHABET },
   { id: 'A-J', label: 'A ~ J', letters: ALPHABET.slice(0, 10) },
   { id: 'K-T', label: 'K ~ T', letters: ALPHABET.slice(10, 20) },
   { id: 'U-Z', label: 'U ~ Z', letters: ALPHABET.slice(20) },
-  { id: 'A-Z', label: 'A ~ Z', letters: ALPHABET },
 ];
+
+/** 기본 코스(레벨) — A~Z 26칸 */
+export const DEFAULT_LESSON_ID = 'A-Z';
 
 /** 그림·뜻 보고 알파벳 조각으로 단어 완성 */
 export const HONEYCOMB_WORDS = [

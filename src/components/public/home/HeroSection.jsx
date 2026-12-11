@@ -24,10 +24,18 @@ export default function HeroSection() {
               학원 전용 · 게임 기반 학습 플랫폼
             </span>
             {/* Headline: 고정 너비로 줄바꿈 제어 */}
-            <h1 className="font-bold tracking-tight leading-tight text-slate-900 mb-4 text-3xl lg:text-[2.6rem] xl:text-[2.9rem] lg:leading-[1.15]">
+            <h1 className="font-bold tracking-tight leading-tight text-slate-900 mb-3 text-3xl lg:text-[2.6rem] xl:text-[2.9rem] lg:leading-[1.15]">
               <span className="block whitespace-nowrap">외우기 싫어하는 학생들,</span>
               <span className="block whitespace-nowrap bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent mt-1">게임으로 바꿉니다</span>
             </h1>
+            {/* 성헌님 요청 메인 문구 — 학원이 이미 쓰는 교재가 그대로 게임이 된다는 핵심 메시지 */}
+            <p
+              className="mb-4 break-keep text-lg font-extrabold leading-snug text-slate-900 sm:text-xl lg:text-[1.35rem]"
+              data-testid="hero-textbook-copy"
+            >
+              <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-indigo-700">당신들이 사용하는 교재도</span>{' '}
+              <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">게임으로 가능</span>
+            </p>
             <p className="text-sm lg:text-base text-slate-500 leading-relaxed mb-6">
               학원에서 사용하는 문제를 게임형 학습으로 바꾸고,
               <br className="hidden sm:block" />
@@ -54,7 +62,16 @@ export default function HeroSection() {
                 </Link>
               </Button>
               <Button asChild size="lg" variant="outline">
-                <Link to="/demo">게임 체험</Link>
+                <a href="#public-demo" data-testid="hero-demo-cta" onClick={(e) => {
+                  // 해시 라우터에서 #public-demo 이동이 라우팅을 건드리지 않도록 직접 스크롤한다.
+                  const el = document.getElementById('public-demo');
+                  if (el) {
+                    e.preventDefault();
+                    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }
+                }}>
+                  게임 체험 (5문항)
+                </a>
               </Button>
               <PlayonAppInstall />
             </div>

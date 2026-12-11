@@ -20,14 +20,14 @@ export default function StudentHoneycomb() {
           <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">추가 과금 0원</span>
         </div>
         <p className="mt-1 text-sm text-slate-500">
-          원형 벌집 판에 흩어진 조각을 알파벳 순서대로 톡톡! 누를 때마다 원어민 발음이 나오고, 학원 친구와 1:1로 겨룰 수 있어요.
+          벌집 알파벳 순서 찾기(기본 A~Z 26칸)와 그림을 보고 스펠링을 직접 찾는 벌집 단어 맞추기 — 두 가지 모드로 톡톡! 누를 때마다 원어민 발음이 나오고, 학원 친구와 1:1로 겨룰 수 있어요.
         </p>
       </div>
 
       <div className="grid gap-2 sm:grid-cols-3">
         {[
-          { icon: Zap, title: '유치원·기초', desc: 'A~J · K~T · U~Z 대·소문자' },
-          { icon: Timer, title: '초등', desc: 'A~Z 전체 + 그림 단어 완성' },
+          { icon: Zap, title: '① A~Z 26칸 (기본)', desc: '들어가자마자 A부터 Z까지 · 대/소문자' },
+          { icon: Timer, title: '② 벌집 단어 맞추기', desc: '그림 보고 스펠링 · 힌트 · 연속 플레이' },
           { icon: Users, title: '1:1 대결', desc: '혼자 · 한 폰 2인 · 온라인 방 코드' },
         ].map(({ icon: Icon, title, desc }) => (
           <div key={title} className="rounded-2xl border border-slate-200 bg-white p-3">
