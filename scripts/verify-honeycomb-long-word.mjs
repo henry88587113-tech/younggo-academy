@@ -1,0 +1,26 @@
+import { chromium } from 'playwright';
+const BASE = process.env.BASE || 'https://henry88587113-tech.github.io/younggo-academy/';
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const page = await ctx.newPage();
+const errors = [];
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
+await page.goto(`${BASE}#/honeycomb`, { waitUntil: 'load' });
+await page.waitForSelector('[data-testid="honeycomb-game"]', { timeout: 40000 });
+await page.waitForTimeout(600);
+await page.locator('[data-testid="hc-type-word"]').click();
+await page.waitForTimeout(300);
+await page.locator('[data-testid="hc-wordset-all"]').click();
+await page.waitForTimeout(300);
+// UMBRELLA 선택
+await page.getByRole('button', { name: /우산/ }).first().click();
+await page.locator('[data-testid="hc-start"]').click();
+await page.waitForTimeout(700);
+const timer = (await page.locator('[data-testid="hc-timer"]').innerText()).trim();
+const blanks = (await page.locator('[data-testid="hc-blanks"]').innerText()).trim();
+const ko = (await page.locator('[data-testid="hc-word-progress"]').innerText()).trim();
+console.log('UMBRELLA 타이머:', timer, '| 빈칸:', blanks, '|', ko);
+console.log(timer === '02:00' && blanks === '_ _ _ _ _ _ _ _' ? 'LONG_WORD_TIMER_OK' : 'CHECK');
+await page.screenshot({ path: '/workspace/battlelingo/captures/playon-public-demo-honeycomb-mobile-word-long.png' });
+console.log('콘솔 에러:', errors.length, errors.slice(0, 2).join(' | '));
+await browser.close();
