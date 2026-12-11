@@ -23,8 +23,9 @@ export function buildHexBoard(radius) {
     }
   }
   const maxR = Math.max(...raw.map((c) => Math.hypot(c.x, c.y)));
-  const HALF = 47; // 판 반지름(%) — 테두리 여유 3%
-  const unit = HALF / (maxR + 1);
+  const HALF = 49; // 판 반지름(%) — 테두리 여유 1%
+  // 육각형 꼭짓점(외접 반지름 = √3/2 × unit)까지 판 안에 들어오도록 크기를 정한다
+  const unit = HALF / (maxR + Math.sqrt(3) / 2);
   return {
     unit,
     maxR,
@@ -46,27 +47,27 @@ export function buildHexCells(radius) {
 }
 
 /**
- * 원형 판에 글자를 고르게 흩뿌린다 — 가장 먼 칸부터 차례로 고르는 방식.
- * (무작위로 고르면 한쪽에 뭉치는 문제가 있어 시각적으로 고르게 배치한다)
+ * 원형 판에 글자를 고르게 흩뿌린다.
+ * 각도를 기준으로 정렬한 뒤 일정 간격으로 골라(시작점은 매번 무작위) 한쪽에 뭉치지 않게 한다.
  */
 export function pickSpread(cells, count) {
   if (count >= cells.length) return shuffle(cells);
-  const chosen = [];
-  const dist = (a) => Math.min(...chosen.map((c) => (c.x - a.x) ** 2 + (c.y - a.y) ** 2));
-  // 첫 칸: 위쪽(가장 작은 y)에서 시작
-  chosen.push([...cells].sort((a, b) => a.y - b.y)[0]);
-  while (chosen.length < count) {
-    let best = null;
-    let bestD = -1;
-    for (const c of cells) {
-      if (chosen.includes(c)) continue;
-      const d = dist(c);
-      if (d > bestD) { bestD = d; best = c; }
-    }
-    if (!best) break;
-    chosen.push(best);
+  const ring = [...cells].sort(
+    (a, b) => Math.atan2(a.y, a.x) - Math.atan2(b.y, b.x) || Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y)
+  );
+  const step = ring.length / count;
+  const offset = Math.floor(Math.random() * ring.length);
+  const picked = [];
+  for (let i = 0; i < count; i += 1) {
+    const idx = Math.floor(offset + i * step) % ring.length;
+    picked.push(ring[idx]);
   }
-  return chosen;
+  // 중복이 생기면 남은 칸에서 채운다
+  for (const c of shuffle(ring)) {
+    if (picked.length >= count) break;
+    if (!picked.includes(c)) picked.push(c);
+  }
+  return picked;
 }
 
 export function shuffle(arr) {
