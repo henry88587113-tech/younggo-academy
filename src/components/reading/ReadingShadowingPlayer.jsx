@@ -209,7 +209,7 @@ export default function ReadingShadowingPlayer({ variant = 'student', academyNam
     const half = stage.clientHeight / 2;
     const target = el.offsetTop + el.offsetHeight / 2 - half;
     setOffset(-target);
-  }, [lineIndex, lines, hintOn, courseKey, pieceIndex]);
+  }, [lineIndex, lines, hintOn, courseKey, pieceIndex, pad]);
 
   const [pad, setPad] = useState(0);
   useEffect(() => {
