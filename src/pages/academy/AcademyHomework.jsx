@@ -18,10 +18,10 @@ export default function AcademyHomework() {
             게임 플레이 이력을 숙제와 매칭해 미완료·지연 학생을 자동으로 찾아냅니다.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
           <Link
             to="/academy/growth"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-700"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-medium text-indigo-600 hover:text-indigo-700"
           >
             <Gamepad2 className="w-4 h-4" />
             학습 효과 상승 그래프
@@ -29,7 +29,7 @@ export default function AcademyHomework() {
           </Link>
           <Link
             to="/academy/assignments"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-medium text-slate-600 hover:text-slate-900"
           >
             숙제관리
             <ArrowRight className="w-3.5 h-3.5" />
