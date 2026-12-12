@@ -19,3 +19,5 @@ async function invoke(name, payload) {
 
 export const hq_getDashboardOverview = (p) =>
   invoke('hq_getDashboardOverview', p);
+
+export const hq_getLearningOps = (p) => invoke('hq_getLearningOps', p);

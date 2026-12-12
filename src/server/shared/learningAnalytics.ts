@@ -30,6 +30,9 @@ export function resolveDateRange(date_filter) {
   if (date_filter === '30d') {
     return { days: 30, cutoff: new Date(Date.now() - 30 * 86400000) };
   }
+  if (date_filter === '90d') {
+    return { days: 90, cutoff: new Date(Date.now() - 90 * 86400000) };
+  }
   return { days: null, cutoff: null };
 }
 

@@ -174,6 +174,7 @@ export function buildSeed() {
     GameResult: [],
     GameSession: [],
     GameSessionQuestion: [],
+    HomeworkReminder: [],
     LearningAssignment: [],
     LearningAssignmentItem: [],
     Question: [],

@@ -63,6 +63,8 @@ import AcademyStudentHistory from '@/pages/academy/StudentHistory';
 import AcademyAnalytics from '@/pages/academy/AcademyAnalytics';
 import ClassAnalyticsDetail from '@/pages/academy/ClassAnalyticsDetail';
 import AcademyRanking from '@/pages/academy/AcademyRanking';
+import AcademyHomework from '@/pages/academy/AcademyHomework';
+import AcademyGrowth from '@/pages/academy/AcademyGrowth';
 import HQCsvImport from '@/pages/hq/HQCsvImport';
 import StudentLayout from '@/components/student/StudentLayout';
 import StudentHome from '@/pages/student/StudentHome';
@@ -185,6 +187,8 @@ const AuthenticatedApp = () => {
           <Route path="/academy/teachers" element={<AcademyTeachers />} />
           <Route path="/academy/classes" element={<AcademyClasses />} />
           <Route path="/academy/assignments" element={<AcademyAssignments />} />
+          <Route path="/academy/homework" element={<AcademyHomework />} />
+          <Route path="/academy/growth" element={<AcademyGrowth />} />
           <Route path="/academy/attendance" element={<AcademyAttendance />} />
           <Route path="/academy/games" element={<AcademyGames />} />
           <Route path="/academy/ai-tutor" element={<AcademyAiTutor />} />

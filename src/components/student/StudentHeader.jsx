@@ -4,6 +4,7 @@ import { useStudentPlay } from '@/contexts/StudentPlayContext';
 import { LogOut, Menu } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import AcademyAppInstall from '@/components/academy/AcademyAppInstall';
+import StudentHomeworkBell from './StudentHomeworkBell';
 
 /**
  * StudentHeader
@@ -38,6 +39,7 @@ export default function StudentHeader({ onMenuClick }) {
         </div>
       </div>
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <StudentHomeworkBell />
         <AcademyAppInstall
           academyName={academy_name}
           academyCode={academy_code}

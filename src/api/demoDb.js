@@ -36,6 +36,7 @@ export const ENTITY_NAMES = [
   'GameResult',
   'GameSession',
   'GameSessionQuestion',
+  'HomeworkReminder',
   'LearningAssignment',
   'LearningAssignmentItem',
   'Question',

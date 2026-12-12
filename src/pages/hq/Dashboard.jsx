@@ -29,6 +29,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { StatusBadge, ContractBadge } from '@/components/hq/AcademyBadges';
 import AcademySiteButton from '@/components/hq/AcademySiteButton';
+import HQLearningOpsPanel from '@/components/hq/HQLearningOpsPanel';
 import { useAcademySiteConfigMap } from '@/lib/academySiteStatus';
 
 function StatCard({ icon: Icon, label, value, tone }) {
@@ -292,6 +293,9 @@ export default function Dashboard() {
               />
             </div>
           </div>
+
+          {/* 게임 숙제 미완료 · 학습 효과 상승 (전 학원) */}
+          <HQLearningOpsPanel />
 
           {/* Learning Summary + Recent Activity */}
           <div className="grid lg:grid-cols-2 gap-4">

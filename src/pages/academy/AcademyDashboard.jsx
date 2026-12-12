@@ -9,12 +9,12 @@ import { StatusBadge, ContractBadge } from '@/components/hq/AcademyBadges';
 import AcademyLogo from '@/components/academy/AcademyLogo';
 import BattlelingoCard from '@/components/academy/BattlelingoCard';
 import ParentReportDialog from '@/components/academy/ParentReportDialog';
+import HomeworkIncompletePanel from '@/components/academy/HomeworkIncompletePanel';
 import {
   Lock,
   Users,
   UserCog,
   Layers,
-  Bell,
   Copy,
   ArrowRight,
   CalendarCheck,
@@ -24,6 +24,8 @@ import {
   AlertCircle,
   CheckCircle2,
   BellRing,
+  ClipboardCheck,
+  TrendingUp,
 } from 'lucide-react';
 import * as people from '@/lib/academyPeople';
 import * as attendanceApi from '@/lib/academyAttendance';
@@ -66,6 +68,8 @@ const RISK_TONE = {
 const QUICK_ACTIONS = [
   { to: '/academy/attendance', label: '출석관리', desc: '결석 → 보강 발급', icon: CalendarCheck },
   { to: '/academy/assignments', label: '숙제관리', desc: '오늘 학습 세트', icon: ClipboardList },
+  { to: '/academy/homework', label: '게임 숙제 현황', desc: '미완료·지연 학생', icon: ClipboardCheck },
+  { to: '/academy/growth', label: '성장 그래프', desc: '주간·회차 상승 추이', icon: TrendingUp },
   { to: '/academy/tuition', label: '원생 수납관리', desc: '할인·미납 정산', icon: Wallet },
   { to: '/academy/analytics', label: '학습통계', desc: '반·학생 추이', icon: BarChart3 },
 ];
@@ -375,6 +379,9 @@ export default function AcademyDashboard() {
           )}
         </CardContent>
       </Card>
+
+      {/* 게임 숙제 미완료자 현황 */}
+      <HomeworkIncompletePanel variant="compact" />
 
       {/* 오늘 운영 요약 (READ-ONLY Backend 집계) */}
       {overviewLoading ? (

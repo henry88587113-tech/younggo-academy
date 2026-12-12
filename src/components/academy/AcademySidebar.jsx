@@ -20,6 +20,8 @@ import {
   Menu,
   Wallet,
   Swords,
+  ClipboardCheck,
+  TrendingUp,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import AcademyLogo from './AcademyLogo';
@@ -39,6 +41,8 @@ const ACTIVE_MENU = [
   { to: '/academy/teachers', label: '강사관리', icon: UserCog },
   { to: '/academy/classes', label: '반관리', icon: Layers },
   { to: '/academy/assignments', label: '숙제관리', icon: ClipboardList },
+  { to: '/academy/homework', label: '게임 숙제 현황', icon: ClipboardCheck },
+  { to: '/academy/growth', label: '성장 그래프', icon: TrendingUp },
   { to: '/academy/attendance', label: '출석관리', icon: CalendarCheck },
   { to: '/academy/games', label: '게임관리', icon: Gamepad2 },
   { to: '/academy/ai-tutor', label: 'AI 튜터', icon: Sparkles },
