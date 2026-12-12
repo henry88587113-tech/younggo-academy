@@ -14,6 +14,7 @@ import {
   Home,
 } from 'lucide-react';
 import { useInstallPrompt, isIOS, isAndroid, isStandalone, buildPlayonManifest } from '@/lib/pwaInstall';
+import { startInstall } from '@/lib/openInstall';
 import { copyText } from '@/lib/parentReport';
 import PlayonLogo from '@/components/brand/PlayonLogo';
 
@@ -33,6 +34,14 @@ export default function PlayonAppInstall({ variant = 'hero', className = '' }) {
   const { canPrompt, installed, promptInstall } = useInstallPrompt();
   const { toast } = useToast();
   const standalone = isStandalone();
+
+  // 설치 버튼은 공용 설치 안내(InstallUX)로 바로 연결한다: 설치창이 있으면 그 창을,
+  // 없으면(카톡·삼성인터넷·iOS 등) 그 브라우저에 맞는 안내를 즉시 띄우고, 수락 뒤에는
+  // "설치 중" → "설치 완료"까지 보여 준다. InstallUX 를 못 불러온 경우에만 예전 모달을 쓴다.
+  const openInstall = () => {
+    if (startInstall('ko')) return;
+    setOpen(true);
+  };
 
   const manifest = buildPlayonManifest();
   const installUrl =
@@ -63,7 +72,7 @@ export default function PlayonAppInstall({ variant = 'hero', className = '' }) {
         <button
           type="button"
           data-testid="playon-app-install-header"
-          onClick={() => setOpen(true)}
+          onClick={openInstall}
           className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50/60 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition-colors"
         >
           <Smartphone className="w-3.5 h-3.5" />
@@ -77,7 +86,7 @@ export default function PlayonAppInstall({ variant = 'hero', className = '' }) {
           size="sm"
           variant="outline"
           className="w-full border-indigo-200 text-indigo-700 hover:bg-indigo-50"
-          onClick={() => setOpen(true)}
+          onClick={openInstall}
         >
           <Smartphone className="w-4 h-4 mr-1.5" />
           📱 PLAYON 앱 설치
@@ -90,7 +99,7 @@ export default function PlayonAppInstall({ variant = 'hero', className = '' }) {
         variant="outline"
         data-testid="playon-app-install"
         className={`border-indigo-200 text-indigo-700 hover:bg-indigo-50 ${className}`}
-        onClick={() => setOpen(true)}
+        onClick={openInstall}
       >
         <Smartphone className="w-4 h-4 mr-2" />
         PLAYON 앱 설치

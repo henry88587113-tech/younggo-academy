@@ -19,6 +19,7 @@ import {
   Home,
 } from 'lucide-react';
 import { useInstallPrompt, isIOS, isAndroid, isStandalone, buildAcademyManifest } from '@/lib/pwaInstall';
+import { startInstall } from '@/lib/openInstall';
 import { copyText } from '@/lib/parentReport';
 
 /**
@@ -45,6 +46,14 @@ export default function AcademyAppInstall({
   const { canPrompt, installed, promptInstall } = useInstallPrompt();
   const { toast } = useToast();
   const standalone = isStandalone();
+
+  // 설치 버튼은 공용 설치 안내(InstallUX)로 바로 연결한다: 설치창이 있으면 그 창을,
+  // 없으면(카톡·삼성인터넷·iOS 등) 그 브라우저에 맞는 안내를 즉시 띄우고, 수락 뒤에는
+  // "설치 중" → "설치 완료"까지 보여 준다. InstallUX 를 못 불러온 경우에만 예전 모달을 쓴다.
+  const openInstall = () => {
+    if (startInstall('ko')) return;
+    setOpen(true);
+  };
 
   const manifest = buildAcademyManifest({ academyName, academyCode, logoUrl, primaryColor });
   const installUrl = typeof window !== 'undefined' ? window.location.href : '';
@@ -73,7 +82,7 @@ export default function AcademyAppInstall({
       return (
         <button
           type="button"
-          onClick={() => setOpen(true)}
+          onClick={openInstall}
           className={`w-full text-left rounded-2xl border border-slate-200 bg-white p-5 shadow-sm hover:shadow-md transition-shadow ${className}`}
         >
           <div className="flex items-start gap-3">
@@ -101,7 +110,7 @@ export default function AcademyAppInstall({
       return (
         <button
           type="button"
-          onClick={() => setOpen(true)}
+          onClick={openInstall}
           className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 border border-white/30 text-white text-sm font-semibold hover:bg-white/20 transition-colors ${className}`}
         >
           <Smartphone className="w-4 h-4" />
@@ -115,7 +124,7 @@ export default function AcademyAppInstall({
       return (
         <button
           type="button"
-          onClick={() => setOpen(true)}
+          onClick={openInstall}
           className={`inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold transition-colors ${className}`}
           style={{
             borderRadius: 999,
@@ -134,7 +143,7 @@ export default function AcademyAppInstall({
       return (
         <button
           type="button"
-          onClick={() => setOpen(true)}
+          onClick={openInstall}
           className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold hover:opacity-80 transition-opacity ${className}`}
           style={{ color: primaryColor, border: `1px solid ${primaryColor}55`, borderRadius: 999 }}
         >
@@ -146,7 +155,7 @@ export default function AcademyAppInstall({
     return (
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={openInstall}
         className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm hover:opacity-90 transition-opacity ${className}`}
         style={{ backgroundColor: primaryColor, color: textColor }}
       >

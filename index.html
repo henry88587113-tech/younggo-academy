@@ -39,6 +39,15 @@
         window.history.replaceState(null, '', window.location.pathname + '#/hq/payment-lab' + q);
       })();
     </script>
+    <script>
+      // 서비스워커 등록 — 설치형 앱(PWA) 요건과 오프라인 최소 동작.
+      // (삼성인터넷·구형 크롬은 서비스워커가 없으면 앱 설치를 막는다.)
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('%BASE_URL%sw.js').catch(function () {});
+        });
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
