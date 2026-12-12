@@ -115,6 +115,18 @@ function accuracyOf(list: any[]): number {
   return round1((correct / questions) * 100);
 }
 
+/**
+ * 반 이름 맵은 문자열(id→이름) 또는 buildClassMap 객체(id→{class_name}) 둘 다 허용한다.
+ * 객체가 실수로 React 자식으로 렌더되는 사고를 막기 위해 항상 문자열로 만든다.
+ */
+function classLabel(classMap: Record<string, any>, classId: string | null): string {
+  if (!classId) return '반 미배정';
+  const v = classMap[classId];
+  if (!v) return '반';
+  if (typeof v === 'string') return v;
+  return v.class_name || '반';
+}
+
 function avg(list: number[]): number | null {
   if (!list.length) return null;
   return round1(list.reduce((s, v) => s + v, 0) / list.length);
@@ -223,7 +235,7 @@ export function buildGrowth({
       student_id: studentId,
       student_name: profile.student_name || profile.student_number || '학생',
       class_id: profile.class_id || null,
-      class_name: (profile.class_id && classMap[profile.class_id]) || '반 미배정',
+      class_name: classLabel(classMap, profile.class_id || null),
       sessions: series.length,
       questions: series.reduce((s, x) => s + x.questions, 0),
       avg_accuracy: accuracyOf(ordered),
@@ -284,7 +296,7 @@ export function buildGrowth({
         : 0;
     return {
       class_id: cid || null,
-      class_name: cid ? classMap[cid] || '반' : '반 미배정',
+      class_name: classLabel(classMap, cid || null),
       students: members.length,
       sessions: members.reduce((s, m) => s + m.sessions, 0),
       avg_accuracy: accuracyOf(scoped.filter((r) => members.some((m) => m.student_id === r.student_id))),

@@ -42,11 +42,18 @@ export default async function (req) {
 
     const date_filter = weeks >= 8 ? '90d' : '30d';
 
-    const [allResults, studentMap, classMap] = await Promise.all([
+    const [allResults, studentMap, classMapRaw] = await Promise.all([
       fetchAcademyGameResults(svc, academy_id, { date_filter, game_code }),
       buildStudentMap(svc, academy_id),
       buildClassMap(svc, academy_id),
     ]);
+
+    // buildClassMap 은 { class_name, class_code, ... } 객체 맵이다.
+    // 성장 엔진은 class_id → 반 이름(문자열) 맵을 기대하므로 여기서 변환한다.
+    const classMap: Record<string, string> = {};
+    for (const [id, c] of Object.entries(classMapRaw || {})) {
+      classMap[id] = (c && c.class_name) || '반';
+    }
 
     let students = Object.entries(studentMap).map(([id, s]) => ({
       id,
@@ -74,7 +81,7 @@ export default async function (req) {
     });
 
     const classOptions = Object.entries(classMap)
-      .map(([id, c]) => ({ class_id: id, class_name: c.class_name }))
+      .map(([id, name]) => ({ class_id: id, class_name: name }))
       .sort((a, b) => String(a.class_name).localeCompare(String(b.class_name), 'ko'));
 
     return jsonResponse({
