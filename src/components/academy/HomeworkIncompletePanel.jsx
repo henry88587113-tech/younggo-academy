@@ -384,6 +384,7 @@ export default function HomeworkIncompletePanel({ variant = 'compact' }) {
             )}
             <p className="text-[10.5px] text-slate-400 pt-2">
               기준 {refreshedAt ? refreshedAt.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '-'} · 출석 판정과 같은 규칙(마감 전 완료·정확도 기준)으로 계산됩니다.
+              지난 숙제를 아직 마치지 않았으면 계속 ‘지연’으로 잡힙니다.
             </p>
           </>
         )}
