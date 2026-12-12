@@ -144,8 +144,8 @@ export default function AiTutorPanel({
   const [callState, setCallState] = useState('idle'); // idle | speaking | listening | thinking | paused
   const [callHeard, setCallHeard] = useState('');
   const [callTip, setCallTip] = useState(readCallTip);
-  /* ── 무료 AI 체험 횟수 — Gemini 호출만 셈. 비로그인 5회 · 로그인 하루 30회 ── */
-  const memberSession = !!user?.is_real_session;
+  /* ── 무료 AI 체험 횟수 — Gemini 호출만 셈. 비로그인 5회 · 로그인/데모 하루 30회 ── */
+  const memberSession = !!user?.is_real_session || !!user?.is_demo_role;
   const quotaId = quotaUserId(user);
   const [aiQuota, setAiQuota] = useState(() => getAiQuota({ isMember: memberSession, userId: quotaId }));
 
