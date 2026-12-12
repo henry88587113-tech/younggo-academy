@@ -66,6 +66,11 @@ function saveBest(course, ms) {
  */
 export default function EscapeGame({ variant = 'guest', academyName = '', initialJoinCode = '' }) {
   const myPid = useMemo(() => getEscapePid(), []);
+  const roomLinkOf = (code) => {
+    if (!code) return '';
+    const { origin, pathname } = window.location;
+    return `${origin}${pathname}#/escape?room=${code}`;
+  };
   const [screen, setScreen] = useState('setup'); // setup | lobby | play | result | watch
   const screenRef = useRef('setup');
   const [mode, setMode] = useState(initialJoinCode ? 'class' : 'solo');
@@ -123,6 +128,11 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
   useEffect(() => { deckRef.current = deck; }, [deck]);
 
   useEffect(() => { screenRef.current = screen; }, [screen]);
+
+  // 화면이 바뀌면 맨 위로 — 게임 시작 시 HUD·미로가 한눈에 들어오게 (모바일에서 특히)
+  useEffect(() => {
+    try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) { /* noop */ }
+  }, [screen]);
   useEffect(() => { roomRef.current = room; }, [room]);
   useEffect(() => { watchPidRef.current = watchPid; }, [watchPid]);
 
@@ -584,6 +594,20 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
                 >
                   {copied ? <Check className="h-4 w-4 text-emerald-300" /> : <Copy className="h-4 w-4" />}
                 </button>
+                <button
+                  type="button"
+                  data-testid="escape-copy-link"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(roomLinkOf(room?.code));
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 1500);
+                    } catch (e) { /* noop */ }
+                  }}
+                  className="rounded-lg bg-white/10 px-2.5 py-2 text-[11px] font-bold text-white/70 hover:bg-white/20"
+                >
+                  학생 링크 복사
+                </button>
               </div>
             </div>
             <p data-testid="escape-lobby-count" className="rounded-xl bg-white/10 px-3 py-2 text-[15px] font-black">
@@ -632,7 +656,7 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
 
   if (screen === 'watch') {
     return (
-      <Panel>
+      <div className="mx-auto w-full max-w-5xl">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-[#0b1226] px-4 py-3 text-white">
             <p className="flex items-center gap-2 text-[13px] font-bold">
@@ -666,7 +690,7 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
             현황판은 1~3초마다 가볍게 새로 읽습니다(방 문서 1건). 문 통과·탈출은 즉시 반영됩니다.
           </p>
         </div>
-      </Panel>
+      </div>
     );
   }
 
