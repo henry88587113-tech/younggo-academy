@@ -524,6 +524,25 @@ node scripts/verify-v13-tutor-usage.mjs               # 라이브
 
 ---
 
+## V14 — 🤖 Gemini 자유 주제 티키타카 · 무료 AI 테스트 5회 후 유료 전환 (2026-12-13)
+
+새로 받은 무료 티어 키(`GEMINI_FREE_LIVE_KEY`, `gemini-3.5-flash-lite` 200 OK)를 플레이온 전용
+Firestore(`playon-academy` → `hq_settings/gemini`)에 넣고, 대화는 **어떤 자유 주제든** 이어지게 바꿨습니다.
+공개 체험은 **무료 AI 테스트 5회**까지만 열어 주고, 다 쓰면 입력·통화를 잠그고 유료 플랜(가맹) 안내를 띄웁니다.
+
+- **키 저장 위치**: Firestore `hq_settings/gemini` 의 `api_key` 한 곳(프론트는 이 값을 읽어 호출). 소스·커밋·빌드 번들에 키 문자열 없음(화면에는 마스킹만).
+- **자유 주제 티키타카** (`src/lib/geminiTutor.js`): 시스템 지시에 "FREE TOPIC — THE MOST IMPORTANT RULE" 추가 — 시나리오는 워밍업일 뿐이고 학생이 꺼낸 주제로 갈아타 반응+되묻기, 앞 턴 내용(이름·학교·좋아하는 음식) 기억. 대화 맥락은 **최근 8턴**을 `user`/`model` 로 전송.
+- **무료 AI 5회 제한** (`src/lib/aiQuota.js`):
+  - 비로그인 공개 체험 = 이 브라우저에서 **Gemini 호출 5회**(`localStorage.playon_ai_call_quota_v1`). 배지 `🎟 남은 무료 AI 체험 N/5`.
+  - 5회를 다 쓰면 **입력창·마이크·`📞 실시간 음성 대화 시작` 잠금** + **🎟 무료 테스트 5회를 모두 사용했습니다.** 카드(`📝 가맹/유료 이용 문의하기` → `#/contact`, `🏫 학원 찾기` → `#/a/ACE-ENG`).
+  - 로그인 학생·원장님·본사 = 사람당 **하루 30회**(한국 날짜 기준 자정 리셋). 한도를 채우면 안내만 하고 잠그지 않으며 내장 엔진으로 계속 연습(관리자 테스트 보장).
+  - 정상 응답을 받은 턴만 1회로 센다 — 402·429·오류로 폴백한 턴은 사용자 횟수를 깎지 않는다.
+- **즉시 폴백**: 402(키 크레딧 소진)·429(한도)·400/403/404·5xx·네트워크 오류는 재시도 없이(5xx만 짧게 재시도) 한국어 안내와 함께 내장 엔진으로 답한다. 402 안내 문구 추가.
+- 검증(라이브 `#/intro/tutor`): "What do you think about Korean spicy ramen?" → Gemini가 라면 주제로 반응+되묻기 응답, 배지 `5/5 → 4/5`; 5턴 소진 후 잠금 카드·통화 버튼 비활성 확인. 캡처 `browser/playon-gemini-free-talk-4of5-*.png` · `browser/playon-ai-5-locked-paywall-*.png`.
+- `scripts/verify-v13-tutor-usage.mjs` 의 체험 관련 검사도 새 정책(배지 문구·`tutor-ai-quota-done`·`playon_ai_call_quota_v1`)에 맞게 갱신.
+
+---
+
 ## 🔒 본사 전용 비공개 결제 테스트실 (`#/hq/payment-lab`)
 
 일반 고객·원장님·학생에게는 **절대 노출되지 않는** 본사(HQ) 관리자 전용 결제 테스트실입니다.

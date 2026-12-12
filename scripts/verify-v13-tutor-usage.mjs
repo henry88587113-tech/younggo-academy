@@ -1,6 +1,6 @@
 /**
- * verify-v13-tutor-usage.mjs — V13 추가분 검증
- *   ① 공개 체험(#/intro/tutor) 5회 제한 · 남은 횟수 배지 · 5회 후 잠금/안내 카드
+ * verify-v13-tutor-usage.mjs — V13 추가분 검증 (2026-12-13 정책 반영)
+ *   ① 공개 체험(#/intro/tutor) 무료 AI 5회 · `남은 무료 AI 체험 N/5` 배지 · 5회 후 입력/통화 잠금 + 유료 전환 안내 카드
  *   ② 이용 이력(tutor_usage_logs) 기록 → 원장님 #/academy/ai-tutor · 본사 #/hq/ai-tutor 표에 실제로 쌓이는지
  *   ③ 원장님 메뉴(사이드바) · 본사 메뉴(사이드바)에 'AI 튜터' 추가 확인
  *
@@ -107,7 +107,7 @@ async function sendTurn(page, text, turnNo) {
   await page.locator('[data-testid="ai-tutor-panel"]').first().waitFor({ timeout: 30000 }).catch(() => {});
 
   const b0 = await badgeText(page);
-  check('공개 체험: 상단 남은 횟수 배지(5 / 5)', /남은 무료 체험/.test(b0) && /\b5\b/.test(b0) && /\/ 5회/.test(b0), b0);
+  check('공개 체험: 상단 남은 횟수 배지(남은 무료 AI 체험 5/5)', /남은 무료 AI 체험/.test(b0) && /\b5\b/.test(b0) && /\/5/.test(b0), b0);
 
   const turns = [];
   for (let i = 1; i <= 5; i += 1) {
@@ -123,13 +123,13 @@ async function sendTurn(page, text, turnNo) {
   const b5 = await badgeText(page);
   check('공개 체험: 5턴 후 남은 횟수 0회', /\b0\b/.test(b5), b5);
 
-  const doneCard = page.locator('[data-testid="tutor-trial-done"]').first();
+  const doneCard = page.locator('[data-testid="tutor-ai-quota-done"]').first();
   const doneSeen = await doneCard.isVisible().catch(() => false);
-  check('공개 체험: 5회 완료 안내 카드 표시', doneSeen,
+  check('공개 체험: 5회 소진 후 유료 전환 안내 카드', doneSeen,
     (await doneCard.innerText().catch(() => '')).replace(/\n+/g, ' | ').slice(0, 110));
-  check('공개 체험: 안내 문구(무료 체험 5회가 완료되었습니다)',
-    /무료 체험 5회가 완료되었습니다/.test(await doneCard.innerText().catch(() => '')));
-  check('공개 체험: 가맹 문의 버튼', await page.locator('[data-testid="tutor-trial-franchise"]').first().isVisible().catch(() => false));
+  check('공개 체험: 안내 문구(무료 테스트 5회를 모두 사용했습니다)',
+    /무료 테스트 5회를 모두 사용했습니다/.test(await doneCard.innerText().catch(() => '')));
+  check('공개 체험: 가맹/유료 이용 문의 버튼', await page.locator('[data-testid="tutor-quota-inquiry"]').first().isVisible().catch(() => false));
   check('공개 체험: 학원 찾기 버튼', await page.locator('[data-testid="tutor-trial-academies"]').first().isVisible().catch(() => false));
 
   const inputGone = await page.locator('[data-testid="tutor-input"]').first().isVisible().catch(() => false);
@@ -137,8 +137,8 @@ async function sendTurn(page, text, turnNo) {
   const callDisabled = await page.locator('[data-testid="tutor-call-start"]').first().isDisabled().catch(() => false);
   check('공개 체험: 실시간 음성 대화 시작 버튼 잠금', callDisabled);
 
-  const stored = await page.evaluate(() => window.localStorage.getItem('playon_ai_tutor_guest_trial_v1'));
-  check('공개 체험: 브라우저에 체험 횟수 저장(5)', !!stored && /"used":5/.test(stored), stored || '');
+  const stored = await page.evaluate(() => window.localStorage.getItem('playon_ai_call_quota_v1'));
+  check('공개 체험: 브라우저에 AI 호출 횟수 저장(5)', !!stored && /"used":5/.test(stored), stored || '');
 
   // 6번째 시도 — 빠른 문장 칩을 눌러도 더 이상 전송되지 않아야 한다
   const beforeLen = (await page.locator('[data-testid="tutor-thread"]').first().innerText()).length;
@@ -261,7 +261,7 @@ let academyRow = null;
   await page.goto(`${BASE_URL}#/intro/tutor`, { waitUntil: 'load', timeout: 90000 });
   await page.locator('[data-testid="ai-tutor-panel"]').first().waitFor({ timeout: 30000 }).catch(() => {});
   const badge = await badgeText(page);
-  check('모바일 390: 남은 무료 체험 배지', /남은 무료 체험/.test(badge), badge);
+  check('모바일 390: 남은 무료 AI 체험 배지', /남은 무료 AI 체험/.test(badge), badge);
   const w1 = await overflow(page);
   check('모바일 390: 공개 체험 가로 오버플로 0', w1.sw <= w1.cw + 1, `${w1.sw}/${w1.cw}`);
   await page.screenshot({ path: path.join(OUT, 'v13-tutor-limit-mobile.png') });

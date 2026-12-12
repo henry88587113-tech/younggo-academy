@@ -677,6 +677,8 @@ export default function AiTutorPanel({
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-indigo-50 px-3 py-2 text-[11px] font-medium text-indigo-700">
           <Sparkles className="w-3.5 h-3.5" />
           {isPreview ? '원장님 미리보기 — 학생이 보는 화면과 동일합니다.' : '체험 모드 — 가입 없이 바로 대화할 수 있어요. 기록은 저장되지 않습니다.'}
+          {isGuest && (
+          <>
           <span
             className={cn(
               'ml-auto inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset',
@@ -689,12 +691,14 @@ export default function AiTutorPanel({
             data-testid="tutor-trial-badge"
             data-ai-quota-left={aiQuotaLeft}
           >
-            🎟 {aiQuota.kind === 'guest' ? '남은 무료 AI 체험' : '오늘 남은 AI 대화'} <b>{aiQuotaLeft}</b>/{aiQuota.limit}
+            🎟 남은 무료 AI 체험 <b>{aiQuotaLeft}</b>/{aiQuota.limit}
           </span>
           {aiQuotaOver && (
-            <span className="w-full text-[11px] font-semibold text-slate-600" data-testid="tutor-ai-quota-done">
+            <span className="w-full text-[11px] font-semibold text-slate-600" data-testid="tutor-ai-quota-notice">
               {aiQuota.doneText}
             </span>
+          )}
+          </>
           )}
         </div>
       )}
@@ -1048,7 +1052,7 @@ export default function AiTutorPanel({
               <Wand2 className="h-3 w-3" />
               문법·표현을 바로 고쳐 드리고, Ava가 영어로 소리 내어 답합니다.
               {listening && <span className="ml-1 font-semibold text-rose-500">● 녹음 중</span>}
-              {!aiQuotaOver && (
+              {(isGuest || variant === 'page') && !aiQuotaOver && (
                 <span className="ml-1 font-semibold text-indigo-500" data-testid="tutor-trial-note">
                   · {aiQuotaLabel}
                 </span>
