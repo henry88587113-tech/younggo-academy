@@ -416,9 +416,21 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
   const openQuiz = useCallback((door) => {
     const q = drawEscapeQuiz(deckRef.current, usedIdsRef.current);
     if (!q) return;
-    const st = { doorId: door.id, q, result: '', choice: '' };
+    // 문제 풀이 시간은 넉넉하게(초등 30초 ~ 수능 45초). 시간이 다 되어도 감점 없이 다시 도전한다.
+    const seconds = levelRef.current?.meta?.quizSeconds || 30;
+    const st = { doorId: door.id, q, result: '', choice: '', seconds, deadline: Date.now() + seconds * 1000 };
     quizRef.current = st;
     setQuiz(st);
+  }, []);
+
+  /** 제한 시간 초과 — 오답으로 치지 않는다(감점·잠금 없음). 같은 문에서 다시 도전. */
+  const timeoutQuiz = useCallback(() => {
+    const st = quizRef.current;
+    if (!st || st.result) return;
+    quizRef.current = null;
+    setQuiz(null);
+    cooldownRef.current[st.doorId] = 0;
+    setNotice('⏱ 시간 초과! 감점 없이 바로 다시 도전할 수 있어요 — 문을 다시 눌러 주세요.');
   }, []);
 
   const answerQuiz = useCallback((choice) => {
@@ -537,6 +549,8 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
               options: quizRef.current.q.options,
               answer: quizRef.current.q.answer,
               result: quizRef.current.result,
+              seconds: quizRef.current.seconds,
+              deadline: quizRef.current.deadline,
             }
           : null,
       }),
@@ -870,7 +884,7 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
           </div>
         </div>
 
-        {quiz ? <QuizModal quiz={quiz} onAnswer={answerQuiz} /> : null}
+        {quiz ? <QuizModal quiz={quiz} onAnswer={answerQuiz} onTimeout={timeoutQuiz} /> : null}
       </Panel>
     );
   }
@@ -1173,9 +1187,28 @@ function Panel({ children }) {
   return <div className="mx-auto w-full max-w-3xl">{children}</div>;
 }
 
-function QuizModal({ quiz, onAnswer }) {
+function QuizModal({ quiz, onAnswer, onTimeout }) {
   const q = quiz.q;
   const answered = !!quiz.result;
+  const [leftMs, setLeftMs] = useState(() => Math.max(0, quiz.deadline - Date.now()));
+  const firedRef = useRef(false);
+
+  useEffect(() => {
+    if (answered) return undefined;
+    const t = setInterval(() => {
+      const left = Math.max(0, quiz.deadline - Date.now());
+      setLeftMs(left);
+      if (left <= 0 && !firedRef.current) {
+        firedRef.current = true;
+        if (onTimeout) onTimeout();
+      }
+    }, 200);
+    return () => clearInterval(t);
+  }, [answered, quiz.deadline, onTimeout]);
+
+  const leftSec = Math.max(0, Math.ceil(leftMs / 1000));
+  const totalSec = quiz.seconds || 30;
+  const barPct = Math.max(0, Math.min(100, (leftMs / (totalSec * 1000)) * 100));
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center" data-testid="escape-quiz">
       <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl">
@@ -1183,7 +1216,15 @@ function QuizModal({ quiz, onAnswer }) {
           <p className="flex items-center gap-1.5 text-[12px] font-black">
             <Lock className="h-4 w-4" /> 잠긴 문 · 영어 문제
           </p>
-          <p className="font-mono text-[10.5px] font-bold opacity-70">{q.gameCode === 'GAME-003' ? '문법' : q.gameCode === 'GAME-007' ? '그림·단어' : '어휘·독해'}</p>
+          <div className="flex items-center gap-2">
+            <span data-testid="escape-quiz-timer" className={`rounded-md px-1.5 py-0.5 font-mono text-[11px] font-black ${leftSec <= 10 && !answered ? 'bg-rose-600 text-white' : 'bg-white/40 text-slate-900'}`}>
+              ⏱ {leftSec}초
+            </span>
+            <p className="font-mono text-[10.5px] font-bold opacity-70">{q.gameCode === 'GAME-003' ? '문법' : q.gameCode === 'GAME-007' ? '그림·단어' : '어휘·독해'}</p>
+          </div>
+        </div>
+        <div className="h-1.5 w-full bg-amber-200/60">
+          <div className={`h-full transition-[width] duration-200 ${leftSec <= 10 && !answered ? 'bg-rose-500' : 'bg-amber-500'}`} style={{ width: `${answered ? 100 : barPct}%` }} />
         </div>
         <div className="max-h-[70vh] overflow-y-auto px-4 py-3">
           {q.card ? <p className="mb-2 text-center text-[42px] leading-none">{q.card}</p> : null}
@@ -1228,7 +1269,9 @@ function QuizModal({ quiz, onAnswer }) {
               {q.explanation ? <p className="mt-1 font-semibold text-slate-500">{q.explanation}</p> : null}
             </div>
           ) : (
-            <p className="mt-2 text-center text-[10.5px] text-slate-400">정답 1개 = 100점 · 오답 시 5초 잠금</p>
+            <p className="mt-2 text-center text-[10.5px] text-slate-400">
+              정답 1개 = 100점 · 오답 시 5초 잠금 · <b className="text-slate-500">시간 초과는 감점 없이 다시 도전</b>
+            </p>
           )}
         </div>
       </div>

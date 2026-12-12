@@ -201,7 +201,22 @@ async function autoEscape(page, { wrongDoor = false, maxSteps = 400, onStep } = 
   if (quizShown) {
     const q = await state(page);
     check('퀴즈: 문제 + 4개 보기', /.{5,}/.test(q.quiz.prompt) && q.quiz.options.length === 4, q.quiz.prompt.slice(0, 40));
+    const leftSec = Math.round((q.quiz.deadline - Date.now()) / 1000);
+    check('문제 풀이 제한 시간 30초 이상(넉넉하게)', (q.quiz.seconds || 0) >= 30 && leftSec >= 25, `제한=${q.quiz.seconds}초 · 남은 ${leftSec}초`);
+    const timerTxt = await page.getByTestId('escape-quiz-timer').innerText().catch(() => '');
+    check('퀴즈 화면에 남은 시간 표시', /\d+초/.test(timerTxt), timerTxt.replace(/\s+/g, ' '));
     await shot(page, 'playon-escape-02-quiz-mobile.png');
+
+    // 시간 초과 → 오답 처리 없이 다시 도전
+    const timedOut = await page.getByTestId('escape-quiz').waitFor({ state: 'detached', timeout: 45000 }).then(() => true).catch(() => false);
+    const afterTimeout = await state(page);
+    check('제한 시간 초과 시 감점·잠금 없음', timedOut && afterTimeout.wrong === 0 && afterTimeout.quiz === null && afterTimeout.doors === 0, `wrong=${afterTimeout.wrong} doors=${afterTimeout.doors}`);
+    const timeoutNotice = await page.getByTestId('escape-notice').innerText().catch(() => '');
+    check('시간 초과 안내 문구', /시간 초과/.test(timeoutNotice), timeoutNotice.replace(/\s+/g, ' ').slice(0, 44));
+    await page.keyboard.press(KEY[dirToDoor1]);
+    await page.getByTestId('escape-quiz').waitFor({ timeout: 8000 });
+    await shot(page, 'playon-escape-02b-quiz-retry-mobile.png');
+
     await answer(page, true);
     await page.waitForTimeout(400);
     const afterDoor = await state(page);
@@ -255,9 +270,15 @@ async function autoEscape(page, { wrongDoor = false, maxSteps = 400, onStep } = 
   await page.getByTestId('escape-play').waitFor({ timeout: 15000 });
   const lv = await levelOf(page);
   check('고등 코스: 13x13 · 잠긴 문 7개 · 손전등 시야', lv.cols === 13 && lv.doors.length === 7 && lv.fog === true, `${lv.cols}x${lv.rows} doors=${lv.doors.length} fog=${lv.fog}`);
-  const openDir = ['e', 's', 'n', 'w'].find((d) => !lv.cells[0][d]);
-  await page.keyboard.press(KEY[openDir]);
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(400); // 키 이벤트 리스너가 붙을 여유
+  const openDirs = ['e', 's', 'n', 'w'].filter((d) => !lv.cells[0][d]);
+  for (const d of openDirs.slice(0, 2)) {
+    await page.keyboard.press(KEY[d]);
+    await page.waitForTimeout(220);
+    const cur = await state(page);
+    if (cur.pos.x !== 0 || cur.pos.y !== 0) break;
+  }
+  await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(OUT, 'playon-escape-05-desktop-fog.png'), fullPage: false });
   // 캔버스가 실제로 그려졌는지(픽셀 다양성)
   const painted = await page.evaluate(() => {

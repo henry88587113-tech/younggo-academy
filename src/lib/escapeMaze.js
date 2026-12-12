@@ -30,19 +30,19 @@ export function mulberry32(seed) {
  */
 export const ESCAPE_COURSES = [
   {
-    id: '초등', label: '초등', cols: 9, rows: 9, doors: 3, fog: false, braid: 0.3,
+    id: '초등', label: '초등', cols: 9, rows: 9, doors: 3, fog: false, braid: 0.3, quizSeconds: 30,
     tagline: '밝은 미로 · 잠긴 문 3개', desc: '기초 단어·문법 문제로 문을 열어요',
   },
   {
-    id: '중등', label: '중등', cols: 11, rows: 11, doors: 5, fog: false, braid: 0.5,
+    id: '중등', label: '중등', cols: 11, rows: 11, doors: 5, fog: false, braid: 0.5, quizSeconds: 35,
     tagline: '갈림길 미로 · 잠긴 문 5개', desc: '갈림길과 지름길 속에서 문 5개를 열어요',
   },
   {
-    id: '고등', label: '고등', cols: 13, rows: 13, doors: 7, fog: true, braid: 0.55,
+    id: '고등', label: '고등', cols: 13, rows: 13, doors: 7, fog: true, braid: 0.55, quizSeconds: 40,
     tagline: '손전등 시야 · 잠긴 문 7개', desc: '내 주변만 보이는 손전등 미로 · 고등 문제',
   },
   {
-    id: '수능', label: '수능', cols: 15, rows: 15, doors: 9, fog: true, braid: 0.6,
+    id: '수능', label: '수능', cols: 15, rows: 15, doors: 9, fog: true, braid: 0.6, quizSeconds: 45,
     tagline: '손전등 · 잠긴 문 9개 · 수능 문제', desc: '수능 문제은행으로 문 9개를 뚫는 최고 난도',
   },
 ];
