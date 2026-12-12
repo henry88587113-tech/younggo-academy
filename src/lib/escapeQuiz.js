@@ -21,7 +21,12 @@ function shuffle(list, rand = Math.random) {
 }
 
 function toQuiz(row) {
-  const options = [row.option_1, row.option_2, row.option_3, row.option_4].filter((o) => o !== undefined && o !== null && o !== '');
+  // 보기가 겹치면 같은 답이 두 번 보여 헷갈리므로 중복을 없앤다 (원문 데이터는 그대로 둔다)
+  const options = [...new Set(
+    [row.option_1, row.option_2, row.option_3, row.option_4]
+      .filter((o) => o !== undefined && o !== null && o !== '')
+      .map(String)
+  )];
   return {
     id: row.id,
     gameCode: row.game_code,
@@ -44,6 +49,7 @@ export function buildEscapeQuizPool(course) {
   const rows = buildLevelQuestions(key).filter(
     (r) => QUIZ_GAME_CODES.includes(r.game_code) && r.answer && r.option_1 && r.option_2 && r.option_3 && r.option_4
       && [r.option_1, r.option_2, r.option_3, r.option_4].includes(r.answer)
+      && new Set([r.option_1, r.option_2, r.option_3, r.option_4]).size === 4
   );
   const pool = shuffle(rows.map(toQuiz));
   poolCache.set(key, pool);
