@@ -125,7 +125,7 @@ export default function AcademyGrowth() {
     () =>
       weekly.map((w) => ({
         ...w,
-        정답률: w.accuracy,
+        정답률: w.sessions > 0 ? w.accuracy : null,
         세션: w.sessions,
       })),
     [weekly]
