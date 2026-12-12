@@ -80,8 +80,8 @@ export default function EscapeSpotlightSection({ compact = false }) {
                   return (
                     <span
                       key={`${x}-${y}`}
-                      className={`flex aspect-square items-center justify-center rounded-[3px] text-[10px] ${
-                        wall ? 'bg-slate-600/70' : 'bg-white/[0.06]'
+                      className={`flex aspect-square items-center justify-center rounded-[4px] text-[11px] ${
+                        wall ? 'bg-transparent' : 'bg-indigo-300/15 ring-1 ring-inset ring-indigo-200/20'
                       } ${isExit ? 'bg-emerald-400/40 ring-1 ring-emerald-300/70' : ''}`}
                     >
                       {isPlayer ? <span className="h-2 w-2 rounded-full bg-indigo-300 shadow-[0_0_8px_2px_rgba(129,140,248,0.8)]" /> : null}
