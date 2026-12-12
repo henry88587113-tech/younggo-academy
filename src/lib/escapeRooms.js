@@ -1,0 +1,431 @@
+/**
+ * escapeRooms.js — 미로 방탈출 방(방 코드) 저장소
+ *
+ * 🔥 Firebase 요금 폭탄 방지 설계 (성헌님 확정 사항)
+ *  - 방 하나 = Firestore 문서 **1개**(EscapeRoom/{방코드}). 참가자 명단·진행도·탈출 기록을
+ *    이 문서 안의 players 배열에 담는다. 30명이 들어와도 "읽기 1건"으로 전체 순위표가 나온다.
+ *  - 실시간 소켓 대신 0.8~4초 폴링(1회 = 1 read). 매초 쓰지 않는다.
+ *  - 쓰기는 **입장할 때 · 문이 열렸을 때 · 탈출했을 때 · 방장이 시작/닫을 때**만 발생한다.
+ *  - 30명 한 판(약 6분) 기준: 읽기 약 5,000건 · 쓰기 약 350건 → 무료 한도(5만/2만) 안,
+ *    넘겨도 Blaze에서 1판당 1원 미만이다.
+ *  - 게임이 끝나면 방장이 방 문서를 지우고, 3시간 지난 방은 새 방을 만들 때 자동 정리한다.
+ */
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  query,
+  runTransaction,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
+import { FIREBASE_ENABLED, getFbDb } from '../api/firebase.js';
+import { isFirestore } from '../api/firestoreDb.js';
+
+export const ESCAPE_ROOM_COLLECTION = 'EscapeRoom';
+export const ESCAPE_CODE_LENGTH = 6;
+export const ESCAPE_MAX_PLAYERS = 30;
+export const ESCAPE_START_DELAY_MS = 4500; // 3·2·1 + GO (여유 1.5초)
+
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // O/0, I/1 같은 헷갈리는 글자 제외
+const PID_KEY = 'playon_escape_pid';
+const LOCAL_KEY = 'playon_escape_rooms_v1';
+
+function canUseRemote() {
+  return FIREBASE_ENABLED && isFirestore() && !!getFbDb();
+}
+
+export function getEscapePid() {
+  try {
+    const saved = localStorage.getItem(PID_KEY);
+    if (saved) return saved;
+    const pid = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    localStorage.setItem(PID_KEY, pid);
+    return pid;
+  } catch (e) {
+    return `p${Math.random().toString(36).slice(2, 10)}`;
+  }
+}
+
+export function makeEscapeCode() {
+  let out = '';
+  for (let i = 0; i < ESCAPE_CODE_LENGTH; i += 1) {
+    out += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+  }
+  return out;
+}
+
+export function normalizeEscapeCode(input) {
+  return String(input || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, ESCAPE_CODE_LENGTH);
+}
+
+/* ---------------- 공통 형식 ---------------- */
+
+function toMs(value) {
+  if (!value) return null;
+  if (typeof value === 'number') return value;
+  if (typeof value?.toMillis === 'function') return value.toMillis();
+  if (typeof value?.seconds === 'number') return value.seconds * 1000;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function normalizeRoom(raw) {
+  if (!raw) return null;
+  const players = Array.isArray(raw.players) ? raw.players.map((p) => ({ ...p })) : [];
+  return {
+    ...raw,
+    id: raw.id || raw.code,
+    players,
+    start_ms: toMs(raw.start_at) ?? raw.start_ms ?? raw.start_ms_pending ?? null,
+    created_ms: raw.created_ms ?? toMs(raw.created_at) ?? null,
+    total: raw.total ?? raw.door_total ?? 0,
+  };
+}
+
+function newRoomPayload({ code, course, capacity, mode, hostName, pid, doorTotal, seed, nickname, hostPlays = true }) {
+  const now = Date.now();
+  return {
+    code,
+    course,
+    mode,
+    capacity,
+    seed,
+    total: doorTotal,
+    status: 'waiting',
+    host_pid: pid,
+    host_name: hostName || nickname,
+    host_plays: !!hostPlays,
+    watch_pid: '',
+    start_at: null,
+    start_ms: null,
+    start_ms_pending: null,
+    start_delay_ms: ESCAPE_START_DELAY_MS,
+    created_ms: now,
+    closed_ms: null,
+    players: hostPlays
+      ? [
+          {
+            pid,
+            name: nickname || hostName || '방장',
+            doors: 0,
+            wrong: 0,
+            correct: 0,
+            score: 0,
+            escaped_ms: null,
+            joined_ms: now,
+            left: false,
+            px: 0,
+            py: 0,
+            open: [],
+          },
+        ]
+      : [],
+  };
+}
+
+/* ---------------- Firestore 구현 ---------------- */
+
+async function fsRead(code) {
+  const snap = await getDoc(doc(getFbDb(), ESCAPE_ROOM_COLLECTION, code));
+  if (!snap.exists()) return null;
+  return normalizeRoom({ ...snap.data(), id: snap.id });
+}
+
+/**
+ * 서버 시각 - 이 기기 시계 차이(ms) 측정.
+ *
+ * 모두 같은 출발 시각에 서야 하므로(3·2·1 동시 출발) 서버 Timestamp 와 내 시계를 한 번 맞춰 둔다.
+ * 쓰기 한 번 + 읽기 한 번(왕복 지연의 절반을 보정) → 참가자당 1회만 측정한다.
+ */
+export async function probeEscapeClock(code) {
+  if (!canUseRemote()) return 0;
+  const ref = doc(getFbDb(), ESCAPE_ROOM_COLLECTION, normalizeEscapeCode(code));
+  let best = null; // 가장 왕복이 짧았던 표본 = 가장 정확한 시계 차이
+  for (let i = 0; i < 3; i += 1) {
+    try {
+      const t0 = Date.now();
+      await updateDoc(ref, { probe_c: Date.now(), probe_s: serverTimestamp() });
+      const t1 = Date.now();
+      const snap = await getDoc(ref);
+      const data = snap.data() || {};
+      const serverMs = toMs(data.probe_s);
+      if (!serverMs) continue;
+      const rtt = t1 - t0;
+      const skew = serverMs - (t0 + rtt / 2);
+      if (!best || rtt < best.rtt) best = { rtt, skew };
+    } catch (e) { /* 표본 실패는 건너뛴다 */ }
+  }
+  if (!best) return 0;
+  return Math.max(-3000, Math.min(3000, best.skew));
+}
+
+export async function createEscapeRoom({ course, capacity, mode = 'class', nickname, doorTotal, seed, hostPlays = true }) {
+  const pid = getEscapePid();
+  const cap = Math.max(2, Math.min(ESCAPE_MAX_PLAYERS, Number(capacity) || 2));
+  if (!canUseRemote()) return localCreate({ course, capacity: cap, mode, nickname, doorTotal, seed, pid, hostPlays });
+
+  const db = getFbDb();
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const code = makeEscapeCode();
+    const ref = doc(db, ESCAPE_ROOM_COLLECTION, code);
+    const exists = await getDoc(ref);
+    if (exists.exists()) continue;
+    const payload = newRoomPayload({
+      code, course, capacity: cap, mode, hostName: nickname, pid, doorTotal, seed, nickname, hostPlays,
+    });
+    await setDoc(ref, { ...payload, created_at: serverTimestamp() });
+    const skewMs = await probeEscapeClock(code);
+    return { ...normalizeRoom({ ...payload, id: code, created_at: Date.now() }), skewMs };
+  }
+  throw new Error('방 코드를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+}
+
+export async function getEscapeRoom(code) {
+  const clean = normalizeEscapeCode(code);
+  if (!clean) return null;
+  if (!canUseRemote()) return localRead(clean);
+  return fsRead(clean);
+}
+
+/**
+ * 대기실 입장. 같은 브라우저(pid)로 다시 들어오면 중복 추가하지 않는다.
+ * 시계 오차(skew)를 함께 재서 3·2·1 카운트다운이 모두 같은 순간에 시작되게 한다.
+ */
+export async function joinEscapeRoom(code, nickname) {
+  const clean = normalizeEscapeCode(code);
+  const pid = getEscapePid();
+  const name = String(nickname || '').trim().slice(0, 12) || '학생';
+  if (!canUseRemote()) return localJoin(clean, name, pid);
+
+  const db = getFbDb();
+  const ref = doc(db, ESCAPE_ROOM_COLLECTION, clean);
+  let result = null;
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) {
+      result = { error: 'not_found' };
+      return;
+    }
+    const room = normalizeRoom({ ...snap.data(), id: snap.id });
+    if (room.status !== 'waiting') {
+      result = { error: 'already_started' };
+      return;
+    }
+    const players = room.players || [];
+    const existing = players.find((p) => p.pid === pid && !p.left);
+    if (existing) {
+      result = { room: { ...room, players }, skewMs: 0 };
+      return;
+    }
+    if (players.filter((p) => !p.left).length >= (room.capacity || 2)) {
+      result = { error: 'full' };
+      return;
+    }
+    const entry = {
+      pid, name, doors: 0, wrong: 0, correct: 0, score: 0, escaped_ms: null,
+      joined_ms: Date.now(), left: false, px: 0, py: 0, open: [],
+    };
+    const nextPlayers = [...players, entry];
+    tx.update(ref, { players: nextPlayers });
+    result = { room: { ...room, players: nextPlayers }, skewMs: 0 };
+  });
+  if (result?.error) return result;
+
+  const skewMs = await probeEscapeClock(clean);
+  return { room: result.room, skewMs };
+}
+
+export async function startEscapeRoom(code) {
+  const clean = normalizeEscapeCode(code);
+  if (!canUseRemote()) return localStart(clean);
+  const db = getFbDb();
+  const ref = doc(db, ESCAPE_ROOM_COLLECTION, clean);
+  await updateDoc(ref, {
+    status: 'playing',
+    start_at: serverTimestamp(),
+    // 서버 시각이 아직 안 내려온 화면이 읽어도 카운트다운이 바로 뜨도록 보조값을 함께 남긴다.
+    start_ms_pending: Date.now(),
+    start_delay_ms: ESCAPE_START_DELAY_MS,
+  });
+  return true;
+}
+
+/** 문이 열렸을 때·탈출했을 때·위치 스냅샷 — 한 번의 쓰기로 진행도/점수/위치를 함께 저장 */
+export async function updateEscapeProgress(code, pid, patch) {
+  const clean = normalizeEscapeCode(code);
+  if (!canUseRemote()) return localPatchPlayer(clean, pid, patch);
+  const db = getFbDb();
+  const ref = doc(db, ESCAPE_ROOM_COLLECTION, clean);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return;
+    const room = normalizeRoom({ ...snap.data(), id: snap.id });
+    const players = (room.players || []).map((p) => (p.pid === pid ? { ...p, ...patch } : p));
+    tx.update(ref, { players });
+  });
+  return true;
+}
+
+/** 탈출 완료 — 탈출 시간(ms)과 점수를 남긴다 */
+export async function finishEscapePlayer(code, pid, patch) {
+  const clean = normalizeEscapeCode(code);
+  if (!canUseRemote()) return localPatchPlayer(clean, pid, { ...patch, finished: true });
+  const db = getFbDb();
+  const ref = doc(db, ESCAPE_ROOM_COLLECTION, clean);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return;
+    const room = normalizeRoom({ ...snap.data(), id: snap.id });
+    const players = (room.players || []).map((p) => (p.pid === pid ? { ...p, ...patch } : p));
+    tx.update(ref, { players });
+  });
+  return true;
+}
+
+/** 관전 대상 지정 (선생님 중계화면) — 1회 쓰기로 그 학생만 1초 간격 위치 동기화 */
+export async function setEscapeWatch(code, pid) {
+  const clean = normalizeEscapeCode(code);
+  if (!canUseRemote()) {
+    localWrite(clean, { watch_pid: pid || '' });
+    return true;
+  }
+  try {
+    await updateDoc(doc(getFbDb(), ESCAPE_ROOM_COLLECTION, clean), { watch_pid: pid || '' });
+  } catch (e) { /* 관전 대상 저장 실패는 무시 (3초 스냅샷으로 계속 보임) */ }
+  return true;
+}
+
+export async function leaveEscapeRoom(code, pid) {
+  const clean = normalizeEscapeCode(code);
+  if (!canUseRemote()) return localPatchPlayer(clean, pid, { left: true });
+  const db = getFbDb();
+  const ref = doc(db, ESCAPE_ROOM_COLLECTION, clean);
+  try {
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) return;
+      const room = normalizeRoom({ ...snap.data(), id: snap.id });
+      if (room.status === 'waiting') {
+        const players = (room.players || []).filter((p) => p.pid !== pid);
+        tx.update(ref, { players });
+      } else {
+        const players = (room.players || []).map((p) => (p.pid === pid ? { ...p, left: true } : p));
+        tx.update(ref, { players });
+      }
+    });
+  } catch (e) { /* 나가기 실패는 무시 */ }
+  return true;
+}
+
+export async function closeEscapeRoom(code) {
+  const clean = normalizeEscapeCode(code);
+  if (!canUseRemote()) return localClose(clean);
+  try {
+    await deleteDoc(doc(getFbDb(), ESCAPE_ROOM_COLLECTION, clean));
+  } catch (e) { /* 이미 지워졌으면 무시 */ }
+  return true;
+}
+
+/** 3시간 지난 방 정리 — 새 방을 만들 때 최대 5건만 확인 (읽기 5건) */
+export async function purgeStaleEscapeRooms() {
+  if (!canUseRemote()) return 0;
+  try {
+    const db = getFbDb();
+    const q = query(
+      collection(db, ESCAPE_ROOM_COLLECTION),
+      where('created_ms', '<', Date.now() - 3 * 60 * 60 * 1000),
+      limit(5)
+    );
+    const snap = await getDocs(q);
+    let removed = 0;
+    for (const d of snap.docs) {
+      await deleteDoc(d.ref);
+      removed += 1;
+    }
+    return removed;
+  } catch (e) {
+    return 0;
+  }
+}
+
+/* ---------------- 로컬(데모/오프라인) 구현 ---------------- */
+/*  Firebase 연결이 없을 때도 같은 브라우저 탭에서는 방을 열어 흐름을 볼 수 있게 한다. */
+
+function readLocalRooms() {
+  try {
+    return JSON.parse(localStorage.getItem(LOCAL_KEY) || '{}') || {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function writeLocalRooms(rooms) {
+  try {
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(rooms));
+  } catch (e) { /* 저장 실패 무시 */ }
+}
+
+function localCreate({ course, capacity, mode, nickname, doorTotal, seed, pid, hostPlays }) {
+  const rooms = readLocalRooms();
+  let code = makeEscapeCode();
+  while (rooms[code]) code = makeEscapeCode();
+  const payload = newRoomPayload({
+    code, course, capacity, mode, hostName: nickname, pid, doorTotal, seed, nickname, hostPlays,
+  });
+  rooms[code] = { ...payload, created_at: Date.now() };
+  writeLocalRooms(rooms);
+  return normalizeRoom({ ...rooms[code], id: code });
+}
+
+function localRead(code) {
+  const rooms = readLocalRooms();
+  return rooms[code] ? normalizeRoom({ ...rooms[code], id: code }) : null;
+}
+
+function localWrite(code, patch) {
+  const rooms = readLocalRooms();
+  if (!rooms[code]) return null;
+  rooms[code] = { ...rooms[code], ...patch };
+  writeLocalRooms(rooms);
+  return normalizeRoom({ ...rooms[code], id: code });
+}
+
+function localJoin(code, name, pid) {
+  const room = localRead(code);
+  if (!room) return { error: 'not_found' };
+  if (room.status !== 'waiting') return { error: 'already_started' };
+  const players = room.players || [];
+  if (players.some((p) => p.pid === pid && !p.left)) return { room, skewMs: 0 };
+  if (players.filter((p) => !p.left).length >= (room.capacity || 2)) return { error: 'full' };
+  const next = [...players, { pid, name, doors: 0, wrong: 0, escaped_ms: null, joined_ms: Date.now(), left: false }];
+  const updated = localWrite(code, { players: next });
+  return { room: updated, skewMs: 0 };
+}
+
+function localStart(code) {
+  const room = localRead(code);
+  if (!room) return false;
+  localWrite(code, { status: 'playing', start_ms: Date.now(), start_ms_pending: Date.now(), start_delay_ms: ESCAPE_START_DELAY_MS });
+  return true;
+}
+
+function localPatchPlayer(code, pid, patch) {
+  const room = localRead(code);
+  if (!room) return false;
+  const players = (room.players || []).map((p) => (p.pid === pid ? { ...p, ...patch } : p));
+  localWrite(code, { players });
+  return true;
+}
+
+function localClose(code) {
+  const rooms = readLocalRooms();
+  delete rooms[code];
+  writeLocalRooms(rooms);
+  return true;
+}

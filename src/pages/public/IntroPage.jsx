@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import PlayonLogo from '@/components/brand/PlayonLogo';
 import NewLearningSection from '@/components/public/home/NewLearningSection';
+import EscapeSpotlightSection from '@/components/public/home/EscapeSpotlightSection';
 import FranchiseApplyDialog from '@/components/public/FranchiseApplyDialog';
 import { openFranchiseApply } from '@/lib/franchiseApply';
 import { copyText } from '@/lib/siteAddress';
@@ -373,6 +374,8 @@ export default function IntroPage() {
       </section>
 
       {/* ── 숫자 요약 ──────────────────────────────────────── */}
+      {/* 🗝️ 미로 방탈출 — 원장님이 반 전체로 돌릴 수 있는 대표 게임 */}
+      <EscapeSpotlightSection compact />
       {/* 📖 새 학습 기능 2종 — 원장님이 학부모·학생에게 바로 보여 주는 기능 */}
       <NewLearningSection compact />
 

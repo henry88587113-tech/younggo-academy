@@ -1,0 +1,49 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, DoorOpen, KeyRound, Radio, Users } from 'lucide-react';
+import EscapeGame from '@/components/escape/EscapeGame';
+
+/**
+ * StudentEscape — 학생 포털 '미로 방탈출 영어 퀴즈'
+ * 혼자 연습 · 1:1 대결 · 학원 단체(최대 30명) · 선생님 중계 화면.
+ */
+export default function StudentEscape() {
+  return (
+    <div className="mx-auto max-w-3xl space-y-4">
+      <div>
+        <Link to="/student/home" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800">
+          <ArrowLeft className="h-4 w-4" /> 홈
+        </Link>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <h1 className="text-2xl font-bold text-slate-900">미로 방탈출 영어 퀴즈</h1>
+          <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">NEW</span>
+          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">추가 과금 0원</span>
+        </div>
+        <p className="mt-1 text-sm text-slate-500">
+          미로를 걸어 잠긴 문(🔒)을 열고 탈출하세요. 문마다 플레이온 문제은행에서 영어 문제가 랜덤으로 나오고,
+          맞히면 열쇠를 얻습니다. 친구와 1:1, 또는 학원 친구 30명과 같은 미로에서 동시에 레이스를 즐겨 보세요.
+        </p>
+      </div>
+
+      <div className="grid gap-2 sm:grid-cols-3">
+        {[
+          { icon: DoorOpen, title: '혼자 연습', desc: '로그인 없이 바로 · 초등~수능' },
+          { icon: KeyRound, title: '잠긴 문 = 영어 문제', desc: '정답 100점 · 오답 5초 잠금' },
+          { icon: Users, title: '1:1 · 30명 레이스', desc: '방 코드 하나로 동시 출발' },
+        ].map(({ icon: Icon, title, desc }) => (
+          <div key={title} className="rounded-2xl border border-slate-200 bg-white p-3">
+            <Icon className="h-4 w-4 text-indigo-500" />
+            <p className="mt-1.5 text-xs font-bold text-slate-800">{title}</p>
+            <p className="text-[11px] leading-snug text-slate-500">{desc}</p>
+          </div>
+        ))}
+      </div>
+
+      <EscapeGame variant="student" />
+
+      <p className="flex items-center gap-1 text-[11px] text-slate-400">
+        <Radio className="h-3.5 w-3.5" /> 선생님은 방을 만들 때 '관전만'을 고르면 2분할 중계 화면으로 학급 전체를 볼 수 있습니다.
+      </p>
+    </div>
+  );
+}

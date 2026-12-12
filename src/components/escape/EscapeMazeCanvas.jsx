@@ -1,0 +1,263 @@
+import React, { useEffect, useRef } from 'react';
+
+/**
+ * EscapeMazeCanvas — 미로를 위에서 내려다보는 화면 (Canvas 2D)
+ *
+ * · 내 아바타(●)가 칸 단위로 움직이고, 화면은 그 칸을 천천히 따라간다.
+ * · 고등·수능 코스는 손전등 시야(내 주변만 밝음) + 다녀간 길이 희미하게 남는다.
+ * · 잠긴 문(🔒)은 금색, 열린 문은 초록, 탈출구(🚪)는 초록 불빛으로 표시한다.
+ */
+export default function EscapeMazeCanvas({
+  level, pos, openedDoors, cooldownUntil, frozen, size = 360, wrongFlash = 0, noFog = false,
+}) {
+  const canvasRef = useRef(null);
+  const viewRef = useRef({ x: pos.x, y: pos.y });
+  const visitedRef = useRef(new Set());
+  const stateRef = useRef({ pos, openedDoors, cooldownUntil, frozen, wrongFlash });
+
+  useEffect(() => {
+    stateRef.current = { pos, openedDoors, cooldownUntil, frozen, wrongFlash };
+  }, [pos, openedDoors, cooldownUntil, frozen, wrongFlash]);
+
+  useEffect(() => {
+    visitedRef.current = new Set();
+    viewRef.current = { x: pos.x, y: pos.y };
+  }, [level]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !level) return undefined;
+    const ctx = canvas.getContext('2d');
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    canvas.width = Math.round(size * dpr);
+    canvas.height = Math.round(size * dpr);
+    canvas.style.width = `${size}px`;
+    canvas.style.height = `${size}px`;
+
+    const cell = size / Math.max(level.cols, level.rows);
+    let raf = 0;
+    let last = performance.now();
+
+    const draw = (now) => {
+      const dt = Math.min(64, now - last);
+      last = now;
+      const st = stateRef.current;
+      const target = st.pos;
+      const view = viewRef.current;
+      const ease = Math.min(1, (dt / 1000) * 13);
+      view.x += (target.x - view.x) * ease;
+      view.y += (target.y - view.y) * ease;
+      if (Math.abs(target.x - view.x) < 0.004) view.x = target.x;
+      if (Math.abs(target.y - view.y) < 0.004) view.y = target.y;
+      visitedRef.current.add(`${target.x},${target.y}`);
+
+      const oy = (size - level.rows * cell) / 2;
+      const ox = (size - level.cols * cell) / 2;
+      const px = (cx) => ox + cx * cell;
+      const py = (cy) => oy + cy * cell;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, size, size);
+
+      // 바닥
+      const bg = ctx.createLinearGradient(0, 0, size, size);
+      bg.addColorStop(0, '#0b1226');
+      bg.addColorStop(1, '#131a33');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, size, size);
+
+      // 다녀간 길
+      ctx.fillStyle = 'rgba(129,140,248,0.10)';
+      for (const key of visitedRef.current) {
+        const [vx, vy] = key.split(',').map(Number);
+        ctx.fillRect(px(vx) + cell * 0.18, py(vy) + cell * 0.18, cell * 0.64, cell * 0.64);
+      }
+
+      // 탈출구 불빛
+      const exitPulse = 0.45 + Math.sin(now / 500) * 0.15;
+      const ex = px(level.exit.x) + cell / 2;
+      const ey = py(level.exit.y) + cell / 2;
+      const glow = ctx.createRadialGradient(ex, ey, 0, ex, ey, cell * 2.4);
+      glow.addColorStop(0, `rgba(34,197,94,${exitPulse})`);
+      glow.addColorStop(1, 'rgba(34,197,94,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(ex - cell * 2.4, ey - cell * 2.4, cell * 4.8, cell * 4.8);
+
+      // 잠긴 문 / 열린 문
+      for (const d of level.doors) {
+        const open = st.openedDoors?.has ? st.openedDoors.has(d.id) : !!st.openedDoors?.[d.id];
+        const cx = px(d.x) + cell / 2;
+        const cy = py(d.y) + cell / 2;
+        const r = cell * 0.36;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.beginPath();
+        ctx.roundRect(-r, -r, r * 2, r * 2, cell * 0.16);
+        if (open) {
+          ctx.fillStyle = 'rgba(16,185,129,0.22)';
+          ctx.strokeStyle = 'rgba(52,211,153,0.85)';
+        } else {
+          ctx.fillStyle = 'rgba(250,204,21,0.18)';
+          ctx.strokeStyle = 'rgba(250,204,21,0.95)';
+          ctx.shadowColor = 'rgba(250,204,21,0.55)';
+          ctx.shadowBlur = cell * 0.5;
+        }
+        ctx.lineWidth = Math.max(1.4, cell * 0.07);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        // 자물쇠 모양 직접 그리기 (기기별 이모지 차이 없이 또렷하게)
+        const lw = cell * 0.1;
+        ctx.strokeStyle = open ? '#6ee7b7' : '#fde68a';
+        ctx.fillStyle = open ? '#6ee7b7' : '#fde68a';
+        ctx.lineWidth = Math.max(1.2, lw);
+        const bw = cell * 0.34;
+        const bh = cell * 0.26;
+        ctx.beginPath();
+        ctx.roundRect(-bw / 2, -bh * 0.15, bw, bh, cell * 0.05);
+        ctx.fill();
+        if (!open) {
+          ctx.beginPath();
+          ctx.arc(0, -bh * 0.2, cell * 0.12, Math.PI, 0);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(12,18,38,0.85)';
+          ctx.beginPath();
+          ctx.arc(0, bh * 0.0, cell * 0.045, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(-cell * 0.1, -bh * 0.22, cell * 0.11, Math.PI * 0.9, Math.PI * 2.1);
+          ctx.stroke();
+        }
+        // 재도전 대기(5초 잠금) 남은 시간
+        const cd = st.cooldownUntil?.[d.id] || 0;
+        if (!open && cd > now) {
+          ctx.fillStyle = 'rgba(15,23,42,0.85)';
+          ctx.beginPath();
+          ctx.roundRect(-r * 1.05, -r * 1.05, r * 2.1, r * 2.1, cell * 0.16);
+          ctx.fill();
+          ctx.fillStyle = '#fca5a5';
+          ctx.font = `800 ${Math.round(cell * 0.46)}px system-ui, sans-serif`;
+          ctx.fillText(String(Math.ceil((cd - now) / 1000)), 0, 0);
+        }
+        ctx.restore();
+      }
+
+      // 탈출구 문
+      ctx.save();
+      ctx.fillStyle = 'rgba(16,185,129,0.22)';
+      ctx.strokeStyle = 'rgba(52,211,153,0.9)';
+      ctx.lineWidth = Math.max(1.4, cell * 0.07);
+      ctx.beginPath();
+      ctx.roundRect(px(level.exit.x) + cell * 0.14, py(level.exit.y) + cell * 0.1, cell * 0.72, cell * 0.8, cell * 0.12);
+      ctx.fill();
+      ctx.stroke();
+      // 탈출구 표시 (문 + 불빛)
+      ctx.fillStyle = 'rgba(167,243,208,0.95)';
+      const dx = px(level.exit.x) + cell * 0.2;
+      const dy = py(level.exit.y) + cell * 0.16;
+      const dw = cell * 0.6;
+      const dh = cell * 0.7;
+      ctx.beginPath();
+      ctx.roundRect(dx, dy, dw, dh, cell * 0.08);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(6,40,26,0.85)';
+      ctx.beginPath();
+      ctx.arc(dx + dw * 0.78, dy + dh * 0.55, cell * 0.045, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 벽
+      ctx.strokeStyle = '#5b6b8c';
+      ctx.lineWidth = Math.max(1.8, cell * 0.13);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (const c of level.cells) {
+        const x0 = px(c.x);
+        const y0 = py(c.y);
+        if (c.n) {
+          ctx.moveTo(x0 + cell * 0.06, y0);
+          ctx.lineTo(x0 + cell * 0.94, y0);
+        }
+        if (c.s) {
+          ctx.moveTo(x0 + cell * 0.06, y0 + cell);
+          ctx.lineTo(x0 + cell * 0.94, y0 + cell);
+        }
+        if (c.w) {
+          ctx.moveTo(x0, y0 + cell * 0.06);
+          ctx.lineTo(x0, y0 + cell * 0.94);
+        }
+        if (c.e) {
+          ctx.moveTo(x0 + cell, y0 + cell * 0.06);
+          ctx.lineTo(x0 + cell, y0 + cell * 0.94);
+        }
+      }
+      ctx.stroke();
+
+      // 아바타
+      const ax = ox + (view.x + 0.5) * cell;
+      const ay = oy + (view.y + 0.5) * cell;
+      const torch = ctx.createRadialGradient(ax, ay, 0, ax, ay, cell * 2.1);
+      torch.addColorStop(0, 'rgba(253,224,71,0.28)');
+      torch.addColorStop(1, 'rgba(253,224,71,0)');
+      ctx.fillStyle = torch;
+      ctx.fillRect(ax - cell * 2.1, ay - cell * 2.1, cell * 4.2, cell * 4.2);
+
+      const dirX = target.x - view.x;
+      const dirY = target.y - view.y;
+      const body = ctx.createRadialGradient(ax - cell * 0.1, ay - cell * 0.12, cell * 0.04, ax, ay, cell * 0.34);
+      body.addColorStop(0, '#c7d2fe');
+      body.addColorStop(0.55, '#6366f1');
+      body.addColorStop(1, '#4338ca');
+      ctx.beginPath();
+      ctx.arc(ax, ay, cell * 0.3, 0, Math.PI * 2);
+      ctx.fillStyle = body;
+      ctx.fill();
+      ctx.lineWidth = Math.max(1.2, cell * 0.055);
+      ctx.strokeStyle = 'rgba(224,231,255,0.9)';
+      ctx.stroke();
+      // 눈
+      const lookX = Math.max(-1, Math.min(1, dirX * 4));
+      const lookY = Math.max(-1, Math.min(1, dirY * 4));
+      ctx.fillStyle = '#0f172a';
+      const eyeR = Math.max(1.1, cell * 0.055);
+      ctx.beginPath();
+      ctx.arc(ax - cell * 0.09 + lookX * cell * 0.03, ay - cell * 0.02 + lookY * cell * 0.03, eyeR, 0, Math.PI * 2);
+      ctx.arc(ax + cell * 0.09 + lookX * cell * 0.03, ay - cell * 0.02 + lookY * cell * 0.03, eyeR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 손전등 시야 (고등·수능) — 관전 화면에서는 전체 지도를 보여 준다
+      if (level.fog && !noFog) {
+        const fog = ctx.createRadialGradient(ax, ay, cell * 1.6, ax, ay, cell * 4.4);
+        fog.addColorStop(0, 'rgba(4,7,18,0)');
+        fog.addColorStop(0.5, 'rgba(4,7,18,0.42)');
+        fog.addColorStop(1, 'rgba(4,7,18,0.88)');
+        ctx.fillStyle = fog;
+        ctx.fillRect(0, 0, size, size);
+      }
+
+      // 오답 흔들림
+      if (st.wrongFlash && now - st.wrongFlash < 320) {
+        ctx.fillStyle = 'rgba(248,113,113,0.16)';
+        ctx.fillRect(0, 0, size, size);
+      }
+      if (st.frozen) {
+        ctx.fillStyle = 'rgba(8,12,24,0.35)';
+        ctx.fillRect(0, 0, size, size);
+      }
+
+      raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, [level, size, noFog]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      data-testid="escape-canvas"
+      className="block touch-none rounded-2xl ring-1 ring-white/10"
+      style={{ width: size, height: size }}
+    />
+  );
+}

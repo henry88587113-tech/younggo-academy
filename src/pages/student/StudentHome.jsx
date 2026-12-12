@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useStudentPlay } from '@/contexts/StudentPlayContext';
-import { User, Users, BookOpen, ArrowRight, Hexagon } from 'lucide-react';
+import { User, Users, BookOpen, ArrowRight, Hexagon, DoorOpen } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import StudentTodayLearning from '@/components/student/StudentTodayLearning';
 import StudentMakeupMissions from '@/components/student/StudentMakeupMissions';
@@ -132,6 +132,30 @@ export default function StudentHome() {
           </CardContent>
         </Card>
       </div>
+
+      {/* 미로 방탈출 영어 퀴즈 (신규) */}
+      <Link
+        to="/student/escape"
+        data-testid="student-escape-card"
+        className="block overflow-hidden rounded-2xl p-5 text-white shadow-sm transition hover:shadow-md"
+        style={{ background: 'linear-gradient(135deg, #120d04 0%, #3a2606 55%, #92400e 100%)' }}
+      >
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="flex items-center gap-1.5 text-[11px] font-bold text-amber-300">
+              <DoorOpen className="h-3.5 w-3.5" /> MAZE ESCAPE
+              <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[9px] font-bold text-white">NEW</span>
+            </p>
+            <p className="mt-1 text-base font-bold">미로를 걸어 잠긴 문을 영어 문제로 열고 탈출</p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-white/60">
+              혼자 연습 · 1:1 대결 · 학원 30명 동시 레이스 · 수능 문제까지
+            </p>
+          </div>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 ring-1 ring-inset ring-white/15">
+            <ArrowRight className="h-4 w-4" />
+          </span>
+        </div>
+      </Link>
 
       {/* 벌집 알파벳 1:1 대결 (신규) */}
       <Link

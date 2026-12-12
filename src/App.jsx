@@ -39,6 +39,7 @@ import IntroPage from '@/pages/public/IntroPage';
 import IntroTutorPage from '@/pages/public/IntroTutorPage';
 import ReadingPage from '@/pages/public/ReadingPage';
 import HoneycombPage from '@/pages/public/HoneycombPage';
+import EscapePage from '@/pages/public/EscapePage';
 import AcademySitePage from '@/pages/public/AcademySitePage';
 import ParentAbsenceReply from '@/pages/public/ParentAbsenceReply';
 import DemoHome from '@/pages/demo/DemoHome';
@@ -72,6 +73,7 @@ import StudentRanking from '@/pages/student/StudentRanking';
 import StudentAiTutor from '@/pages/student/StudentAiTutor';
 import StudentReading from '@/pages/student/StudentReading';
 import StudentHoneycomb from '@/pages/student/StudentHoneycomb';
+import StudentEscape from '@/pages/student/StudentEscape';
 // Add page imports here
 
 /** 로컬 세션(로그아웃/로그인 이동)에서 react-router navigate 를 쓸 수 있게 연결 */
@@ -141,6 +143,8 @@ const AuthenticatedApp = () => {
       <Route path="/reading" element={<ReadingPage />} />
       {/* HONEYCOMB ALPHABET BATTLE - 로그인 없이 체험 */}
       <Route path="/honeycomb" element={<HoneycombPage />} />
+      {/* MAZE ESCAPE - 로그인 없이 체험 (미로 방탈출 영어 퀴즈) */}
+      <Route path="/escape" element={<EscapePage />} />
 
       {/* ACADEMY PUBLIC SITE - 인증 불필요, 독립 렌더링 */}
       <Route path="/a/:academyCode" element={<AcademySitePage />} />
@@ -204,6 +208,7 @@ const AuthenticatedApp = () => {
           <Route path="/student/tutor" element={<StudentAiTutor />} />
           <Route path="/student/reading" element={<StudentReading />} />
           <Route path="/student/honeycomb" element={<StudentHoneycomb />} />
+          <Route path="/student/escape" element={<StudentEscape />} />
           <Route path="/student/history" element={<StudentHistory />} />
           <Route path="/student/ranking" element={<StudentRanking />} />
         </Route>

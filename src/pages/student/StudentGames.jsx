@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Gamepad2, Lock, CheckCircle2, Loader2, Play, BookOpen, ArrowRight, Hexagon } from 'lucide-react';
+import { Gamepad2, Lock, CheckCircle2, Loader2, Play, BookOpen, ArrowRight, Hexagon, DoorOpen } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { student_listGames } from '@/lib/studentLearning';
@@ -60,6 +60,28 @@ export default function StudentGames() {
             <div className="min-w-0">
               <p className="text-sm font-bold">벌집 알파벳 1:1 대결 <span className="ml-1 rounded-full bg-white/20 px-1.5 py-0.5 text-[9px]">NEW</span></p>
               <p className="truncate text-[11px] text-white/70">A~Z 순서 찾기 · 그림 단어 완성 · 학원 친구와 대결</p>
+            </div>
+          </div>
+          <ArrowRight className="h-4 w-4 shrink-0 text-white/70" />
+        </div>
+      </button>
+
+      {/* 미로 방탈출 영어 퀴즈 */}
+      <button
+        type="button"
+        onClick={() => navigate('/student/escape')}
+        data-testid="student-escape-banner"
+        className="w-full rounded-2xl p-4 text-left text-white shadow-sm transition hover:shadow-md"
+        style={{ background: 'linear-gradient(120deg, #1a1207 0%, #3f2a08 55%, #b45309 100%)' }}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15">
+              <DoorOpen className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-bold">미로 방탈출 영어 퀴즈 <span className="ml-1 rounded-full bg-white/20 px-1.5 py-0.5 text-[9px]">NEW</span></p>
+              <p className="truncate text-[11px] text-white/70">잠긴 문 = 영어 문제 · 혼자·1:1·학원 30명 동시 레이스</p>
             </div>
           </div>
           <ArrowRight className="h-4 w-4 shrink-0 text-white/70" />
