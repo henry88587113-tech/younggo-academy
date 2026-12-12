@@ -173,6 +173,8 @@ export default function AiTutorPanel({
   const realTutorSession = memberSession;
   const aiQuotaLeft = aiQuota.remaining;
   const aiQuotaOver = aiQuotaLeft <= 0;
+  /* 공개 방문자가 5회를 다 쓰면 입력·통화를 잠근다. 로그인 학생·원장님은 안내만 하고 계속 대화 */
+  const aiQuotaLocked = aiQuota.kind === 'guest' && aiQuotaOver;
   const aiQuotaLabel = aiQuota.kind === 'guest'
     ? `남은 무료 AI 체험 ${aiQuotaLeft}/${aiQuota.limit}`
     : `오늘 남은 AI 대화 ${aiQuotaLeft}/${aiQuota.limit}`;
@@ -423,6 +425,10 @@ export default function AiTutorPanel({
   const send = useCallback(async (raw, opts = {}) => {
     const text = String(raw ?? input).trim();
     if (!text || busy) return;
+    if (aiQuotaLocked) {
+      setNotice('무료 테스트 5회를 모두 사용했습니다. 계속 실시간 AI 아바타와 대화하시려면 유료 플랜(또는 학원 가맹) 신청이 필요합니다.');
+      return;
+    }
     stopAllAudio();
     setInput('');
     setNotice('');
@@ -531,7 +537,7 @@ export default function AiTutorPanel({
       }
     });
     if (inputRef.current) inputRef.current.focus();
-  }, [busy, input, scenarioId, speak, speakTipKo, stopAllAudio, gemini, studentName, setCallPhase, aiQuotaLeft, memberSession, quotaId, variant, user, academyName, academyCode, usageSource]);
+  }, [busy, input, scenarioId, speak, speakTipKo, stopAllAudio, gemini, studentName, setCallPhase, aiQuotaLeft, aiQuotaLocked, memberSession, quotaId, variant, user, academyName, academyCode, usageSource]);
   sendRef.current = send;
 
   const toggleListening = useCallback(() => {
@@ -731,7 +737,14 @@ export default function AiTutorPanel({
                 <button
                   type="button"
                   onClick={startCall}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-3 py-3 text-[13px] font-bold text-white shadow-sm transition active:scale-[0.99] hover:from-indigo-700 hover:to-violet-700"
+                  disabled={aiQuotaLocked}
+                  aria-disabled={aiQuotaLocked}
+                  className={cn(
+                    'flex w-full items-center justify-center gap-2 rounded-xl px-3 py-3 text-[13px] font-bold text-white shadow-sm transition active:scale-[0.99]',
+                    aiQuotaLocked
+                      ? 'cursor-not-allowed bg-slate-300'
+                      : 'bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700'
+                  )}
                   data-testid="tutor-call-start"
                 >
                   <span className="text-[15px] leading-none">📞</span>
@@ -741,9 +754,14 @@ export default function AiTutorPanel({
                   <Phone className="mt-0.5 h-3 w-3 shrink-0" />
                   버튼 한 번이면 손 안 대고 말로만 대화해요. 선생님이 먼저 인사하고, 말이 끝나면 자동으로 알아듣고 다시 질문합니다.
                 </p>
-                {aiQuotaOver && (
+                {aiQuotaLocked && (
                   <p className="mt-1 text-[10px] font-semibold leading-relaxed text-slate-500">
-                    AI 체험 횟수를 모두 사용해 지금은 내장 엔진으로 대화해요. 통화는 그대로 됩니다.
+                    무료 테스트를 모두 사용해 새 대화는 유료 플랜(학원 가맹) 후 시작됩니다.
+                  </p>
+                )}
+                {aiQuota.kind === 'member' && aiQuotaOver && (
+                  <p className="mt-1 text-[10px] font-semibold leading-relaxed text-slate-500">
+                    오늘 AI 대화 한도를 채워 내장 엔진으로 대화해요. 통화는 그대로 됩니다.
                   </p>
                 )}
                 {!micSupported && (
@@ -847,16 +865,20 @@ export default function AiTutorPanel({
               {geminiReady && !aiQuotaOver ? <Zap className="mt-0.5 w-3.5 h-3.5 shrink-0" /> : <ShieldCheck className="mt-0.5 w-3.5 h-3.5 shrink-0" />}
               {geminiReady && !aiQuotaOver
                 ? `실시간 Gemini 연결됨 · ${gemini.model || GEMINI_MODEL}`
-                : aiQuotaOver
-                  ? '내장 대화 엔진으로 연습 중 — AI 체험 횟수 사용 완료'
-                  : '내장 대화 엔진 동작 중 — Gemini 키를 넣으면 실시간 티키타카'}
+                : aiQuotaLocked
+                  ? '무료 테스트 5회 사용 완료 — 유료 플랜·학원 가맹 후 다시 대화할 수 있어요'
+                  : aiQuotaOver
+                    ? '내장 대화 엔진으로 연습 중 — 오늘 AI 대화 한도 사용 완료'
+                    : '내장 대화 엔진 동작 중 — Gemini 키를 넣으면 실시간 티키타카'}
             </p>
             <p className={cn('mt-1 text-[10px] leading-relaxed', geminiReady && !aiQuotaOver ? 'text-emerald-700/80' : 'text-slate-500')}>
               {geminiReady && !aiQuotaOver
                 ? `키 ${maskApiKey(gemini.api_key)} · ${gemini.source === 'firestore' ? 'Firestore 저장값' : '이 브라우저 저장값'} · 일일 한도 ${GEMINI_FREE_QUOTA.requests_per_day}회 · ${aiQuotaLabel}`
-                : aiQuotaOver
-                  ? `외부 API 호출 없는 내장 엔진으로 교정합니다 · ${aiQuotaLabel}`
-                  : '외부 API 호출 없이 브라우저 안 규칙으로 교정합니다.'}
+                : aiQuotaLocked
+                  ? `무료 AI 체험 ${aiQuota.limit}회를 모두 사용했습니다 · ${aiQuotaLabel}`
+                  : aiQuotaOver
+                    ? `외부 API 호출 없는 내장 엔진으로 교정합니다 · ${aiQuotaLabel}`
+                    : '외부 API 호출 없이 브라우저 안 규칙으로 교정합니다.'}
             </p>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
               <button
@@ -950,22 +972,38 @@ export default function AiTutorPanel({
                 {engineNotice}
               </p>
             )}
-            {aiQuotaOver && (
+            {aiQuotaLocked ? (
               <div
-                className="mb-2 rounded-xl border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-indigo-50 px-3 py-2"
+                className="rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-indigo-50 p-4 text-center"
                 data-testid="tutor-ai-quota-done"
               >
-                <p className="text-[11.5px] font-semibold leading-relaxed text-slate-700">
-                  🎉 {aiQuota.doneText}
+                <p className="text-[15px] font-extrabold text-slate-900">🎟 무료 테스트 {aiQuota.limit}회를 모두 사용했습니다.</p>
+                <p className="mt-1.5 text-[12px] leading-relaxed text-slate-600">
+                  계속 실시간 AI 아바타와 대화하시려면 <b className="font-bold text-indigo-700">유료 플랜(또는 학원 가맹)</b> 신청이 필요합니다.
                 </p>
-                <Link
-                  to="/contact"
-                  className="mt-1 inline-flex items-center gap-1 text-[10.5px] font-bold text-indigo-600 underline underline-offset-2"
-                  data-testid="tutor-trial-franchise"
-                >
-                  가맹 학원·학생 계정은 AI 대화 하루 {aiQuota.kind === 'guest' ? '30회' : `${aiQuota.limit}회`} 받을 수 있어요
-                </Link>
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                  <Link
+                    to="/contact"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2.5 text-[12.5px] font-bold text-white transition hover:bg-indigo-700"
+                    data-testid="tutor-quota-inquiry"
+                  >
+                    📝 가맹/유료 이용 문의하기
+                  </Link>
+                  <Link
+                    to="/a/ACE-ENG"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[12.5px] font-bold text-slate-700 transition hover:border-indigo-200 hover:text-indigo-600"
+                    data-testid="tutor-trial-academies"
+                  >
+                    🏫 학원 찾기
+                  </Link>
+                </div>
               </div>
+            ) : (
+            <>
+            {aiQuota.kind === 'member' && aiQuotaOver && (
+              <p className="mb-2 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] text-slate-600" data-testid="tutor-ai-quota-notice">
+                {aiQuota.doneText}
+              </p>
             )}
             <div className="flex items-center gap-2">
               <Button
@@ -1016,6 +1054,8 @@ export default function AiTutorPanel({
                 </span>
               )}
             </p>
+            </>
+            )}
           </div>
         </div>
       </div>

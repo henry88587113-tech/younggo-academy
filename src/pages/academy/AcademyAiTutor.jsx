@@ -168,7 +168,7 @@ export default function AcademyAiTutor() {
           <ul className="mt-2 space-y-1.5 text-[12.5px] leading-relaxed text-slate-600">
             <li>· 로그인하지 않은 방문자(학부모·원장님)는 이 브라우저에서 <b>Gemini AI 호출 {GUEST_AI_LIMIT}회</b>까지 대화합니다.</li>
             <li>· 화면 상단에 <b>남은 무료 AI 체험 X/{GUEST_AI_LIMIT}</b> 배지가 표시됩니다.</li>
-            <li>· {GUEST_AI_LIMIT}회를 모두 써도 대화는 끊기지 않고 <b>0원 내장 엔진</b>으로 계속 이어집니다.</li>
+            <li>· {GUEST_AI_LIMIT}회를 모두 쓰면 입력창·통화 버튼이 잠기고 <b>유료 플랜(학원 가맹) 안내</b>가 뜹니다.</li>
             <li>· 로그인 학생·원장님은 사람당 <b>하루 {MEMBER_DAILY_LIMIT}회</b>까지 Gemini로 대화합니다.</li>
           </ul>
           <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -203,7 +203,7 @@ export default function AcademyAiTutor() {
             </li>
             <li className="flex items-start gap-1.5">
               <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-              원장님은 이 화면 아래 <b>미리보기</b>에서 같은 횟수로 그대로 테스트할 수 있습니다.
+              원장님·본사 계정은 이 화면 아래 <b>미리보기</b>에서 같은 횟수로 테스트할 수 있습니다.
             </li>
           </ul>
           <Button asChild size="sm" className="mt-3 bg-slate-900 hover:bg-slate-800">
