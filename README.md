@@ -18,7 +18,7 @@
 | 학부모 1초 응답 | `/p/absence` | **로그인 없이** 링크만 열어 결석 사유를 버튼 하나로 전송 |
 | 학원 공개 홈페이지 | `/a/:academyCode` | 학원별 템플릿 6종 공개 사이트 |
 | 본사(HQ) | `/hq/dashboard` `franchise-inquiries` `academies` `questions` `students` `analytics` `games` `ai-tutor` `logs` `billing/plans` `csv-import` | 전체 학원 운영 관리 · 가맹신청 승인 · **AI 튜터 이용 현황** |
-| 학원(원장/강사) | `/academy/dashboard` `profile` `students` `teachers` `classes` `assignments` `attendance` `games` `ai-tutor` `website` `analytics` `ranking` `csv-import` `tuition` `billing` | 학원 운영 · **AI 튜터 설정/이용 기록** |
+| 학원(원장/강사) | `/academy/dashboard` `profile` `students` `teachers` `classes` `assignments` `homework` `growth` `attendance` `games` `ai-tutor` `website` `analytics` `ranking` `csv-import` `tuition` `billing` | 학원 운영 · **게임 숙제 미완료 현황 · 학습 효과 상승 그래프** |
 | 학생 | `/student/home` `games` `tutor` `history` `ranking` | 오늘의 학습, 게임 플레이, **AI 아바타 영어 튜터**, 학습 이력, 랭킹 |
 
 ## 데모 역할 전환 (로그인 없이)
@@ -561,3 +561,44 @@ Firestore(`playon-academy` → `hq_settings/gemini`)에 넣고, 대화는 **어�
   `functions/README.md` 에 준비되어 있습니다.
 - **문서**: `docs/PAYMENT_LAB.md` · **검증**: `node scripts/verify-payment-lab.mjs` (로컬은 `BASE=local`)
 - **데이터**: `hq_payment_test_orders`, `hq_payment_test_logs`
+
+---
+
+## V15 — 📋 게임 숙제 이력 분석 · 미완료 알림 · 관리자 연동 + 학습 효과 상승 그래프 (2026-12-13)
+
+성헌님 지시: "사이트들이 게임 숙제 이력을 분석하고 숙제를 안 한 사람들은 알림창 및 관리자에서 확인 가능하게" +
+"관리자/원장 페이지에 학습자 게임 이력을 추적해서 **학습 효과 상승 그래프**(회차별/주간별 점수·정답률 추이 + 개인별/반별 성장 요약)".
+
+### ① 게임 숙제 이력 분석 엔진 (`src/server/shared/homeworkAnalytics.ts`)
+- `LearningAssignment`(PUBLISHED) + `LearningAssignmentItem` 과 `GameSession`(COMPLETED)·`GameResult` 를 매칭.
+- 학생별 **완료 / 진행중 / 기한 임박(오늘 마감) / 지연 / 시작 전** 을 자동 계산.
+- 소비 규칙은 출석 판정(`attendanceEvaluator`)과 동일: `completed_at ∈ [published_at, due_at]`, `min_accuracy_percent` 이상, 같은 결과는 1회만 소비 → **출석과 "완료"가 어긋나지 않음**.
+- 최근 14일(조정 가능) 창. 지난 숙제를 아직 마치지 않았으면 계속 지연으로 잡힌다.
+
+### ② 학생 알림창 (상단 종)
+- `homework_getStudentAlerts` → `"미완료 게임 숙제 N건이 있습니다 (지연 a · 오늘 마감 b · 진행중 c)"`.
+- 항목을 누르면 **그 숙제에서 빠진 게임으로 바로 이동**(`#/student/games/{game_code}`).
+- 원장님이 등록한 **선생님 알림**(`HomeworkReminder`)도 같은 알림창 위쪽에 표시(더 보기/접기).
+- `src/components/student/StudentHomeworkBell.jsx` · 60초마다 갱신 · `browser/` 캡처 `final-student-bell-*`.
+
+### ③ 원장/관리자 화면
+- `#/academy/dashboard` 카드 **게임 숙제 미완료자 현황**(요약 4칸 + 지연/오늘 마감/진행중 필터 + 상위 5명 + 문구 복사·알림 등록).
+- `#/academy/homework` 전체 명단: 반 필터·학생/게임 검색·명단 복사·**일괄 알림 등록**·학생별 문구/알림.
+- 알림 문구는 카톡·문자에 그대로 붙여넣는 형식(`[학원] 게임 숙제 안내 · 날짜 / 학생(반) / 미완료 N건 / 빠진 게임 / 앱 안내`).
+- **알림 등록** = 학생 앱 알림창에 뜨는 `HomeworkReminder` 생성(`homework_sendReminder`, 같은 학생·같은 날 중복 방지, 학원 소속 ACTIVE 학생만).
+- 본사 `#/hq/dashboard` — 전 학원 숙제 미완료 현황(학원별 미완료 인원·지연 건수·상위 미완료 학생) + 학습 성장 탭.
+
+### ④ 학습 효과 상승 그래프 (`src/server/shared/learningGrowth.ts` · `#/academy/growth`)
+- GameResult 원장만으로 실시간 집계 (별도 통계 테이블 없음).
+- **주간 학습 효과 추이**(정답률 선 + 세션 막대, 4·8·12주), **반별 성장 비교**(%p), **회차별 성장 추이**(학생 선택: 정답률·점수), **개인별 성장 요약**(첫 3회 평균 → 최근 3회 평균, 상승/유지/하락).
+- 성장 판정: Δ ≥ +5%p 상승 · Δ ≤ −5%p 하락 · 4세션 미만은 '신규'.
+
+### ⑤ 신규 백엔드 함수 / 컬렉션
+- `homework_listAcademyIncomplete` (원장/관리자) · `homework_getStudentAlerts` (학생) · `homework_sendReminder` · `homework_ackReminders`
+- `analytics_getLearningGrowth` (원장/관리자) · `hq_getLearningOps` (본사)
+- 신규 컬렉션 `HomeworkReminder` (`src/api/demoDb.js` ENTITY_NAMES 등록, `firestore.rules` catch-all 로 세션 사용자 쓰기 허용)
+
+### ⑥ 검증 (2026-12-13 라이브)
+- 엔진 단위 검증: `node`(esbuild 번들) `scripts/unit-homework-growth.mjs` — 16/16 PASS(완료/정확도 미달/2회 필요/ABANDONED 제외/지연 일수/성장 Δ·주간 버킷·반 요약).
+- 라이브 클릭 검수: 원장 대시보드 패널 → `#/academy/homework`(반 필터·검색·문구 복사·알림 등록) → 학생 알림창("미완료 게임 숙제 3건", 클릭 시 `GAME-006`으로 이동, 선생님 알림 표시) → `#/academy/growth`(차트 3종 + 개인별 표, 8·12주 필터) → 본사 숙제/성장 탭. 콘솔 에러 0건.
+- 참고: 데모 시드 숙제가 12/8~12/10에 만들어져 지금은 전부 '지연'으로 보인다(오늘 숙제를 게시하면 완료·진행중이 함께 표시). 캡처 `reports/homework-growth/`.

@@ -215,6 +215,18 @@
 ### 게임 이름 매핑
 → `src/lib/gameNames.js` — `useGameNames` 훅 (GameCatalog 연동)
 
+### 게임 숙제 이력 분석 / 미완료 알림
+→ `src/server/shared/homeworkAnalytics.ts` — `analyzeHomework()`, `summarizeStudentHomework()` (출석 판정과 같은 소비 규칙)
+→ 관련 함수:
+  - `homework_listAcademyIncomplete` (원장/관리자 · 미완료자 현황)
+  - `homework_getStudentAlerts` / `homework_ackReminders` (학생 알림창)
+  - `homework_sendReminder` (학생 앱 알림 등록 · `HomeworkReminder`)
+→ 프론트엔드:
+  - `src/components/student/StudentHomeworkBell.jsx` (학생 헤더 알림 종)
+  - `src/components/academy/HomeworkIncompletePanel.jsx` (대시보드 compact / 페이지 full)
+  - `src/pages/academy/AcademyHomework.jsx` (`#/academy/homework`)
+  - `src/lib/homeworkAlerts.js` (호출 래퍼 · 안내 문구 생성 · 복사)
+
 ---
 
 ## 8. 통계
@@ -247,6 +259,11 @@
   - 학생: `src/pages/student/StudentRanking.jsx`
   - `src/lib/ranking.js`
 
+### 학습 효과 상승 그래프
+→ `src/server/shared/learningGrowth.ts` — `buildGrowth()` (회차별/주간별 정답률·점수, 개인·반 성장 Δ)
+→ 관련 함수: `analytics_getLearningGrowth` (원장/관리자), `hq_getLearningOps` (본사 통합 스냅샷)
+→ 프론트엔드: `src/pages/academy/AcademyGrowth.jsx` (`#/academy/growth`), `src/lib/academyGrowth.js`, `src/components/hq/HQLearningOpsPanel.jsx`
+
 ### 랭킹 정책 변경 (동점 처리 등)
 → `base44/shared/ranking.ts` — `sortRankingEntries()` 함수 내 정렬 기준 수정
 → 주의: 변경 시 `docs/` 내 랭킹 정책 문서도 업데이트
@@ -262,7 +279,7 @@
 → 라우트: `src/App.jsx` 내 `/hq/*` 라우트 그룹
 
 ### 학원 화면
-→ `src/pages/academy/` — AcademyDashboard, AcademyProfile, AcademyStudents, AcademyTeachers, AcademyClasses, AcademyGames, GamePlay, AcademyAnalytics, ClassAnalyticsDetail, AcademyRanking, AcademyCsvImport, StudentHistory
+→ `src/pages/academy/` — AcademyDashboard, AcademyProfile, AcademyStudents, AcademyTeachers, AcademyClasses, AcademyGames, GamePlay, AcademyAnalytics, ClassAnalyticsDetail, AcademyRanking, AcademyCsvImport, StudentHistory, AcademyHomework, AcademyGrowth
 → `src/components/academy/` — AcademyLayout, AcademySidebar, AcademyHeader, AcademyRouteGuard, AcademyLogo, games/, people/, analytics/
 → Context: `src/contexts/CurrentAcademyContext.jsx`
 → 라우트: `src/App.jsx` 내 `/academy/*` 라우트 그룹
