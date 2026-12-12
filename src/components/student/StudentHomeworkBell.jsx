@@ -133,7 +133,7 @@ export default function StudentHomeworkBell() {
           )}
         </div>
 
-        <div className="max-h-[320px] overflow-y-auto">
+        <div className="max-h-[360px] overflow-y-auto">
           {loading ? (
             <div className="flex items-center justify-center py-8 text-slate-400">
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -150,6 +150,22 @@ export default function StudentHomeworkBell() {
             </div>
           ) : (
             <>
+              {reminders.length > 0 && (
+                <div className="border-b border-amber-100 bg-amber-50/50">
+                  <p className="px-4 pt-2.5 text-[11px] font-semibold text-amber-700 flex items-center gap-1">
+                    <Megaphone className="w-3 h-3" />
+                    선생님 알림
+                  </p>
+                  {reminders.slice(0, 2).map((r) => (
+                    <div key={r.id} className="px-4 py-2">
+                      <p className="text-xs font-medium text-slate-800">{r.title}</p>
+                      <p className="text-[11.5px] text-slate-600 whitespace-pre-line line-clamp-3">{r.message}</p>
+                      {r.teacher_name && <p className="text-[10px] text-slate-400 mt-0.5">{r.teacher_name}</p>}
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {(data?.assignments || []).map((a) => {
                 const meta = statusMeta(a.status);
                 const games = (a.games || []).filter((g) => !g.completed);
@@ -181,21 +197,6 @@ export default function StudentHomeworkBell() {
                 );
               })}
 
-              {reminders.length > 0 && (
-                <div className="border-t border-slate-100 bg-slate-50/60">
-                  <p className="px-4 pt-2.5 text-[11px] font-semibold text-slate-500 flex items-center gap-1">
-                    <Megaphone className="w-3 h-3" />
-                    선생님 알림
-                  </p>
-                  {reminders.slice(0, 3).map((r) => (
-                    <div key={r.id} className="px-4 py-2">
-                      <p className="text-xs font-medium text-slate-700">{r.title}</p>
-                      <p className="text-[11.5px] text-slate-500 whitespace-pre-line line-clamp-3">{r.message}</p>
-                      {r.teacher_name && <p className="text-[10px] text-slate-400 mt-0.5">{r.teacher_name}</p>}
-                    </div>
-                  ))}
-                </div>
-              )}
             </>
           )}
         </div>
