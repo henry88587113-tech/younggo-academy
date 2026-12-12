@@ -39,7 +39,16 @@
         window.history.replaceState(null, '', window.location.pathname + '#/hq/payment-lab' + q);
       })();
     </script>
-    <script type="module" crossorigin src="/younggo-academy/assets/index-C-nZBHh1.js"></script>
+    <script>
+      // 서비스워커 등록 — 설치형 앱(PWA) 요건과 오프라인 최소 동작.
+      // (삼성인터넷·구형 크롬은 서비스워커가 없으면 앱 설치를 막는다.)
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/younggo-academy/sw.js').catch(function () {});
+        });
+      }
+    </script>
+    <script type="module" crossorigin src="/younggo-academy/assets/index-Dn_4ds-j.js"></script>
     <link rel="stylesheet" crossorigin href="/younggo-academy/assets/index-BU19AGuR.css">
   </head>
   <body>
