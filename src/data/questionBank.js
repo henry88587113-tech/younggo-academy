@@ -82,12 +82,22 @@ function slice(list, start, count) {
   return list.slice(start, start + count);
 }
 
+/** 뜻이 겁치는 단어 — 오답 보기에 쓰면 정답이 둘처럼 보이므로 서로 제외한다. */
+const MEANING_CONFLICTS = {
+  '널리 퍼진': ['어디에나 있는'],
+  '어디에나 있는': ['널리 퍼진'],
+  '능가하다': ['앞서다'],
+  '앞서다': ['능가하다'],
+};
+
 /** 단어 목록에서 정답 뜻과 겹치지 않는 오답 뜻 3개 (회전 시작점으로 보기 조합을 분산) */
 function otherMeanings(words, answerKo, count, start = 0) {
   const out = [];
-  for (let k = 0; out.length < count && k < words.length; k += 1) {
+  const avoid = MEANING_CONFLICTS[answerKo] || [];
+  for (let k = 0; out.length < count && k < words.length + avoid.length; k += 1) {
     const w = words[(start + k) % words.length];
     if (w.ko === answerKo) continue;
+    if (avoid.includes(w.ko)) continue;
     if (out.includes(w.ko)) continue;
     out.push(w.ko);
   }

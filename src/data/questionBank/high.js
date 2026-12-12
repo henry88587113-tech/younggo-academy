@@ -79,7 +79,7 @@ export default {
     { ko: '중요한 것은 시간의 양이 아니라 그것을 어떻게 사용하는가이다', en: 'It is not the amount of time that matters, but how you use it' },
     { ko: '그녀의 지원이 없었다면, 나는 오래전에 포기했을 것이다', en: 'Had it not been for her support, I would have given up long ago' },
     { ko: '그 보고서는 매출 감소가 원활하지 못한 의사소통 때문이었다고 시사한다', en: 'The report suggests that the decline in sales was caused by poor communication' },
-    { ko: '많은 종이 과학자들이 우려할 만한 속도로 사라지고 있다', en: 'Many species are disappearing at a rate that scientists find alarming' },
+    { ko: '많은 생물 종이 과학자들이 우려할 만한 속도로 사라지고 있다', en: 'Many species are disappearing at a rate that scientists find alarming' },
     { ko: '회의가 끝난 후에야 우리는 그 문제가 얼마나 심각한지 깨달았다', en: 'Only after the meeting ended did we realize how serious the problem was' },
     { ko: '작년에 문을 연 그 박물관은 매달 수천 명의 방문객을 끌어들인다', en: 'The museum, which opened last year, attracts thousands of visitors every month' },
     { ko: '반복된 경고에도 불구하고, 일부 주민들은 그 지역을 떠나기를 거부했다', en: 'Despite repeated warnings, some residents refused to leave the area' },

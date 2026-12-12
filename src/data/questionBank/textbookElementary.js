@@ -96,7 +96,7 @@ export default {
     { ko: '우리는 점심을 학교에서 먹어', en: 'We eat lunch at school', unit: 'Unit 5 Food and Drinks' },
     { ko: '그녀는 주스를 마셔', en: 'She drinks juice', unit: 'Unit 5 Food and Drinks' },
     { ko: '우리는 피자를 주문해', en: 'We order pizza', unit: 'Unit 5 Food and Drinks' },
-    { ko: '이 쿠키는 정말 맛있어', en: 'These cookies are really delicious', unit: 'Unit 5 Food and Drinks' },
+    { ko: '이 쿠키는 정말 맛있어', en: 'This cookie is really delicious', unit: 'Unit 5 Food and Drinks' },
     { ko: '나는 차보다 커피를 더 좋아해', en: 'I like coffee more than tea', unit: 'Unit 5 Food and Drinks' },
     { ko: '샌드위치 하나 주세요', en: 'I would like a sandwich, please', unit: 'Unit 5 Food and Drinks' },
     { ko: '저녁으로 국수를 먹자', en: 'Let us have noodles for dinner', unit: 'Unit 5 Food and Drinks' },

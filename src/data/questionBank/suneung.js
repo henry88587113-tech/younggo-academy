@@ -116,7 +116,7 @@ export default {
     { ko: '그 축제는 매년 가을 전 세계에서 방문객을 끌어들인다', en: 'The festival attracts visitors from all over the world every autumn' },
     { ko: '우리는 이미 믿고 있는 것을 확인해 주는 정보를 기억하는 경향이 있다', en: 'We tend to remember information that confirms what we already believe' },
     { ko: '위원회는 모든 신청서를 검토한 후 최종 결정을 발표할 것이다', en: 'The committee will announce its final decision after reviewing all applications' },
-    { ko: '새로운 규정이 시행된 이후 도시의 공기 질이 개선되었다', en: 'The quality of the air in the city has improved since the new regulations took effect' },
+    { ko: '새로운 규정이 시행된 이후 도시의 공기 질이 개선되었다', en: "The city's air quality has improved since the new regulations took effect" },
   ],
 
   grammar: [
