@@ -22,6 +22,7 @@ export default function StudentHomeworkBell() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [data, setData] = useState(null);
+  const [expanded, setExpanded] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -159,8 +160,21 @@ export default function StudentHomeworkBell() {
                   {reminders.slice(0, 2).map((r) => (
                     <div key={r.id} className="px-4 py-2">
                       <p className="text-xs font-medium text-slate-800">{r.title}</p>
-                      <p className="text-[11.5px] text-slate-600 whitespace-pre-line line-clamp-3">{r.message}</p>
-                      {r.teacher_name && <p className="text-[10px] text-slate-400 mt-0.5">{r.teacher_name}</p>}
+                      <p
+                        className={
+                          'text-[11.5px] text-slate-600 whitespace-pre-line leading-relaxed ' +
+                          (expanded[r.id] ? '' : 'line-clamp-3')
+                        }
+                      >
+                        {r.message}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setExpanded((prev) => ({ ...prev, [r.id]: !prev[r.id] }))}
+                        className="text-[10.5px] font-medium text-indigo-600 hover:text-indigo-700 mt-0.5"
+                      >
+                        {expanded[r.id] ? '접기' : '더 보기'}
+                      </button>
                     </div>
                   ))}
                 </div>
