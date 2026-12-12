@@ -21,6 +21,8 @@ export const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 export const GEMINI_MODEL_PATH = `models/${GEMINI_MODEL}`;
 export const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/${GEMINI_MODEL_PATH}:generateContent`;
 export const GEMINI_STUDIO_URL = 'https://aistudio.google.com/apikey';
+/** 대화 기억 — 최근 8턴(학생·선생님 말 포함)을 함께 보낸다 */
+export const GEMINI_HISTORY_TURNS = 8;
 export const GEMINI_FREE_QUOTA = {
   model: GEMINI_MODEL,
   requests_per_day: 500,
@@ -146,6 +148,14 @@ function buildSystemInstruction({ scenarioId, scenario, studentName }) {
     '- React to what the student actually said. Do not sound like a textbook or a chatbot.',
     '- Never lecture for long. Never repeat the student whole sentence back.',
     '',
+    'FREE TOPIC — THE MOST IMPORTANT RULE',
+    '- The student may say anything, on any topic (food, games, K-pop, sports, school, worries, the weather, the world).',
+    '- When the student brings a new topic, drop the script completely and follow THEIR topic: react to their opinion,',
+    '  share one short personal-sounding reaction, then ask a natural follow-up that goes deeper (why, how, what happened next, their favourite).',
+    '- Keep the thread: use what they said earlier in this conversation (their name, their school, their favourite food) so it feels like a real teacher remembers.',
+    '- Be a real conversation partner, not a quiz: agree, be surprised, joke lightly, give your own take. Never answer with a fixed script.',
+    '- The scenario below is only a warm-up starting point. A free topic always wins over the scenario.',
+    '',
     'HOW YOU CORRECT (this is the point of the lesson)',
     '- If the student English has any grammar, word-choice, spelling, or unnatural phrasing problem, list every problem:',
     '  "from" = the exact wrong fragment the student said, "to" = the correct fragment,',
@@ -203,7 +213,7 @@ const RESPONSE_SCHEMA = {
 function toContents(history, studentText) {
   const turns = (Array.isArray(history) ? history : [])
     .filter((m) => m && m.text && (m.role === 'student' || m.role === 'tutor'))
-    .slice(-10)
+    .slice(-GEMINI_HISTORY_TURNS)
     .map((m) => ({
       role: m.role === 'student' ? 'user' : 'model',
       parts: [{ text: String(m.text) }],
@@ -271,6 +281,9 @@ export function describeGeminiError(status, body) {
   const apiMessage = String(body?.error?.message || '');
   if (status === 429) {
     return 'Gemini 무료 한도(하루 500회)를 다 썼어요. 잠시 뒤 다시 시도하거나 내장 엔진으로 계속 대화할 수 있어요.';
+  }
+  if (status === 402) {
+    return 'Gemini 키의 결제·크레딧이 소진된 상태예요(402). 내장 엔진으로 계속 대화합니다.';
   }
   if (status === 400 && /API key/i.test(apiMessage)) {
     return 'API 키가 올바르지 않아요. 키 설정에서 다시 넣어 주세요. 지금은 내장 엔진으로 답합니다.';
@@ -347,7 +360,8 @@ export async function requestGeminiTutor({
     } finally {
       if (timer) clearTimeout(timer);
     }
-    const transient = networkError || [429, 500, 502, 503, 504].includes(response?.status);
+    // 402(크레딧 소진)·429(한도)는 다시 시도해도 같은 답이므로 즉시 폴백한다.
+    const transient = networkError || [500, 502, 503, 504].includes(response?.status);
     if (!transient || attempt === retryDelays.length) break;
     await new Promise((resolve) => { setTimeout(resolve, retryDelays[attempt]); });
   }

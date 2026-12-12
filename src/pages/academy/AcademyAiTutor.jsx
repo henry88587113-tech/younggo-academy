@@ -19,11 +19,14 @@ import { useCurrentAcademy } from '@/contexts/CurrentAcademyContext';
 import useAiTutorSetting from '@/hooks/useAiTutorSetting';
 import {
   setAiTutorEnabled,
-  GUEST_TRIAL_LIMIT,
-  getGuestTrialRemaining,
-  onGuestTrialChange,
-  resetGuestTrial,
 } from '@/lib/aiTutor';
+import {
+  GUEST_AI_LIMIT,
+  MEMBER_DAILY_LIMIT,
+  getAiQuota,
+  onAiQuotaChange,
+  resetGuestAiQuota,
+} from '@/lib/aiQuota';
 import AiTutorPanel from '@/components/tutor/AiTutorPanel';
 import TutorUsageTable from '@/components/tutor/TutorUsageTable';
 import { listTutorUsageLogs, summarizeUsage } from '@/lib/tutorUsageLog';
@@ -32,21 +35,22 @@ import { listTutorUsageLogs, summarizeUsage } from '@/lib/tutorUsageLog';
  * AcademyAiTutor — 원장님 콘솔(#/academy/ai-tutor)의 'AI 튜터' 메뉴.
  *
  *  1) 우리 학원 AI 튜터 사용 ON/OFF — 끄면 학생 메뉴·학원 공개 홈페이지 메인 배너에서 숨는다(기본 ON).
- *  2) 사람 선생님 AI 실시간 음성 대화 바로 테스트 — 원장님 화면은 횟수 제한 없음.
- *  3) 공개 사이트(비로그인) 체험은 5회 제한 — 이 브라우저의 남은 횟수와 초기화 버튼.
+ *  2) 사람 선생님 AI 실시간 음성 대화 바로 테스트 — 원장님 화면은 로그인 사용자로 하루 30회.
+ *  3) 공개 사이트(비로그인) 체험은 Gemini 호출 5회 — 5회를 다 써도 내장 엔진으로 대화는 계속된다.
  */
 export default function AcademyAiTutor() {
   const { academy_id, academy_name, academy_code } = useCurrentAcademy();
   const { toast } = useToast();
   const aiTutorEnabled = useAiTutorSetting(academy_id);
-  const [remaining, setRemaining] = useState(() => getGuestTrialRemaining());
+  const [remaining, setRemaining] = useState(() => getAiQuota({ isMember: false }).remaining);
   const [logs, setLogs] = useState([]);
   const [logsLoading, setLogsLoading] = useState(true);
   const [sourceFilter, setSourceFilter] = useState('ALL');
 
   useEffect(() => {
-    setRemaining(getGuestTrialRemaining());
-    return onGuestTrialChange(() => setRemaining(getGuestTrialRemaining()));
+    const refresh = () => setRemaining(getAiQuota({ isMember: false }).remaining);
+    refresh();
+    return onAiQuotaChange(refresh);
   }, []);
 
   useEffect(() => {
@@ -159,26 +163,26 @@ export default function AcademyAiTutor() {
         <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-5" data-testid="ai-tutor-trial-notice">
           <div className="flex items-center gap-2">
             <Ticket className="h-4 w-4 text-amber-600" />
-            <h2 className="text-base font-bold text-slate-900">공개 사이트 체험은 5회까지</h2>
+            <h2 className="text-base font-bold text-slate-900">공개 사이트는 무료 AI {GUEST_AI_LIMIT}회까지</h2>
           </div>
           <ul className="mt-2 space-y-1.5 text-[12.5px] leading-relaxed text-slate-600">
-            <li>· 로그인하지 않은 방문자(학부모·원장님)는 <b>{GUEST_TRIAL_LIMIT}턴</b>까지 무료로 대화합니다.</li>
-            <li>· 화면 상단에 <b>남은 무료 체험: X / {GUEST_TRIAL_LIMIT}회</b> 배지가 표시됩니다.</li>
-            <li>· {GUEST_TRIAL_LIMIT}회를 채우면 입력창·통화 버튼이 잠기고 가맹 문의 안내가 뜹니다.</li>
-            <li>· 학생 로그인·원장님 화면은 횟수 제한이 없습니다.</li>
+            <li>· 로그인하지 않은 방문자(학부모·원장님)는 이 브라우저에서 <b>Gemini AI 호출 {GUEST_AI_LIMIT}회</b>까지 대화합니다.</li>
+            <li>· 화면 상단에 <b>남은 무료 AI 체험 X/{GUEST_AI_LIMIT}</b> 배지가 표시됩니다.</li>
+            <li>· {GUEST_AI_LIMIT}회를 모두 써도 대화는 끊기지 않고 <b>0원 내장 엔진</b>으로 계속 이어집니다.</li>
+            <li>· 로그인 학생·원장님은 사람당 <b>하루 {MEMBER_DAILY_LIMIT}회</b>까지 Gemini로 대화합니다.</li>
           </ul>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-amber-800 ring-1 ring-inset ring-amber-200">
-              이 브라우저 남은 체험: {remaining} / {GUEST_TRIAL_LIMIT}회
+              이 브라우저 남은 무료 AI 체험: {remaining}/{GUEST_AI_LIMIT}
             </span>
             <Button
               variant="outline"
               size="sm"
               className="h-7 px-2 text-[11px]"
               onClick={() => {
-                resetGuestTrial();
-                setRemaining(getGuestTrialRemaining());
-                toast({ title: '체험 횟수 초기화', description: `이 브라우저의 공개 체험 횟수를 ${GUEST_TRIAL_LIMIT}회로 되돌렸습니다.` });
+                resetGuestAiQuota();
+                setRemaining(getAiQuota({ isMember: false }).remaining);
+                toast({ title: '체험 횟수 초기화', description: `이 브라우저의 무료 AI 체험 횟수를 ${GUEST_AI_LIMIT}회로 되돌렸습니다.` });
               }}
               data-testid="ai-tutor-trial-reset"
             >
@@ -190,16 +194,16 @@ export default function AcademyAiTutor() {
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-emerald-500" />
-            <h2 className="text-base font-bold text-slate-900">학생·원장님은 제한 없음</h2>
+            <h2 className="text-base font-bold text-slate-900">학생·원장님은 하루 {MEMBER_DAILY_LIMIT}회</h2>
           </div>
           <ul className="mt-2 space-y-1.5 text-[12.5px] leading-relaxed text-slate-600">
             <li className="flex items-start gap-1.5">
               <Users className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-              학생은 로그인 후 <b>#/student/tutor</b>에서 무제한으로 대화합니다.
+              학생은 로그인 후 <b>#/student/tutor</b>에서 오늘 {MEMBER_DAILY_LIMIT}회까지 Gemini로 대화합니다(내일 다시 충전).
             </li>
             <li className="flex items-start gap-1.5">
               <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-              원장님은 이 화면 아래 <b>미리보기</b>에서 횟수 제한 없이 그대로 테스트할 수 있습니다.
+              원장님은 이 화면 아래 <b>미리보기</b>에서 같은 횟수로 그대로 테스트할 수 있습니다.
             </li>
           </ul>
           <Button asChild size="sm" className="mt-3 bg-slate-900 hover:bg-slate-800">

@@ -32,12 +32,12 @@ export default function StudentAiTutorCard() {
               <p className="text-sm font-bold">AI 아바타 영어 튜터</p>
               <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold">프리미엄</span>
               <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-400/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-100">
-                <Sparkles className="h-2.5 w-2.5" /> 무제한 대화
+                <Sparkles className="h-2.5 w-2.5" /> AI 대화 하루 30회
               </span>
             </div>
             <p className="mt-0.5 text-xs leading-relaxed text-white/80">
               {enabled
-                ? '3D 아바타 Ava와 영어로 대화하면 틀린 문장을 바로 고쳐 주고, 발음까지 들려줘요.'
+                ? '3D 아바타 Ava와 영어로 대화하면 틀린 문장을 바로 고쳐 주고, 발음까지 들려줘요. AI 대화는 오늘 30회까지, 그 뒤엔 내장 엔진으로 계속 연습해요.'
                 : '원장님이 프리미엄 기능을 켜면 3D 아바타와 영어 대화를 시작할 수 있어요.'}
             </p>
             <p className="mt-1 flex items-center gap-1 text-[10px] text-white/60">
