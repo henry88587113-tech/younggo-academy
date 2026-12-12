@@ -34,7 +34,16 @@ export default function EscapeMazeCanvas({
     canvas.style.width = `${size}px`;
     canvas.style.height = `${size}px`;
 
-    const cell = size / Math.max(level.cols, level.rows);
+    // 고등(13)·수능(15) 미로는 폰에서 칸이 너무 작아진다 → 아바타 주변을 확대해 따라가는 카메라를 쓴다.
+    // 폰에서는 칸이 커야 아바타·길이 잘 보인다 → 아바타를 따라가는 확대 카메라.
+    // 관전(중계) 화면은 전체 지도가 보여야 하므로 확대하지 않는다.
+    let viewCells;
+    if (noFog) viewCells = Math.max(level.cols, level.rows);
+    else if (level.cols >= 13) viewCells = size < 420 ? 9 : 11;
+    else viewCells = size < 420 ? Math.max(7, level.cols - 2) : level.cols;
+    const cell = size / viewCells;
+    canvas.dataset.viewCells = String(viewCells);
+    canvas.dataset.cell = String(Math.round(cell * 10) / 10);
     let raf = 0;
     let last = performance.now();
 
@@ -51,8 +60,11 @@ export default function EscapeMazeCanvas({
       if (Math.abs(target.y - view.y) < 0.004) view.y = target.y;
       visitedRef.current.add(`${target.x},${target.y}`);
 
-      const oy = (size - level.rows * cell) / 2;
-      const ox = (size - level.cols * cell) / 2;
+      const clampCam = (v, maxV) => Math.max(0, Math.min(maxV, v));
+      const camX = viewCells < level.cols ? clampCam(view.x + 0.5 - viewCells / 2, level.cols - viewCells) : (level.cols - viewCells) / 2;
+      const camY = viewCells < level.rows ? clampCam(view.y + 0.5 - viewCells / 2, level.rows - viewCells) : (level.rows - viewCells) / 2;
+      const ox = -camX * cell;
+      const oy = -camY * cell;
       const px = (cx) => ox + cx * cell;
       const py = (cy) => oy + cy * cell;
 
@@ -205,33 +217,100 @@ export default function EscapeMazeCanvas({
 
       const dirX = target.x - view.x;
       const dirY = target.y - view.y;
-      const body = ctx.createRadialGradient(ax - cell * 0.1, ay - cell * 0.12, cell * 0.04, ax, ay, cell * 0.34);
-      body.addColorStop(0, '#c7d2fe');
-      body.addColorStop(0.55, '#6366f1');
-      body.addColorStop(1, '#4338ca');
-      ctx.beginPath();
-      ctx.arc(ax, ay, cell * 0.3, 0, Math.PI * 2);
-      ctx.fillStyle = body;
-      ctx.fill();
-      ctx.lineWidth = Math.max(1.2, cell * 0.055);
-      ctx.strokeStyle = 'rgba(224,231,255,0.9)';
-      ctx.stroke();
-      // 눈
       const lookX = Math.max(-1, Math.min(1, dirX * 4));
       const lookY = Math.max(-1, Math.min(1, dirY * 4));
-      ctx.fillStyle = '#0f172a';
-      const eyeR = Math.max(1.1, cell * 0.055);
+
+      // 그림자
       ctx.beginPath();
-      ctx.arc(ax - cell * 0.09 + lookX * cell * 0.03, ay - cell * 0.02 + lookY * cell * 0.03, eyeR, 0, Math.PI * 2);
-      ctx.arc(ax + cell * 0.09 + lookX * cell * 0.03, ay - cell * 0.02 + lookY * cell * 0.03, eyeR, 0, Math.PI * 2);
+      ctx.ellipse(ax, ay + cell * 0.3, cell * 0.3, cell * 0.11, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
       ctx.fill();
+
+      // 몸통(후드)
+      ctx.beginPath();
+      ctx.arc(ax, ay + cell * 0.12, cell * 0.29, 0, Math.PI * 2);
+      ctx.fillStyle = '#4f46e5';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(199,210,254,0.85)';
+      ctx.lineWidth = Math.max(1, cell * 0.035);
+      ctx.stroke();
+
+      // 얼굴
+      const faceR = cell * 0.3;
+      const faceX = ax;
+      const faceY = ay - cell * 0.04;
+      const face = ctx.createRadialGradient(faceX - faceR * 0.3, faceY - faceR * 0.35, faceR * 0.2, faceX, faceY, faceR);
+      face.addColorStop(0, '#fff7ed');
+      face.addColorStop(1, '#fed7aa');
+      ctx.beginPath();
+      ctx.arc(faceX, faceY, faceR, 0, Math.PI * 2);
+      ctx.fillStyle = face;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(120,53,15,0.25)';
+      ctx.lineWidth = Math.max(0.8, cell * 0.02);
+      ctx.stroke();
+
+      // 앞머리 (방향에 따라 살짝 흔들림)
+      ctx.beginPath();
+      ctx.arc(faceX, faceY - faceR * 0.18, faceR * 0.98, Math.PI * 1.02, Math.PI * 1.98);
+      ctx.fillStyle = '#312e81';
+      ctx.fill();
+
+      // 눈 (반짝이는 흰 점 + 눈동자)
+      const eyeDX = faceR * 0.38;
+      const eyeY = faceY + faceR * 0.1 + lookY * faceR * 0.08;
+      const eyeRr = Math.max(1.2, faceR * 0.19);
+      for (const sgn of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(faceX + sgn * eyeDX + lookX * faceR * 0.08, eyeY, eyeRr, 0, Math.PI * 2);
+        ctx.fillStyle = '#1e1b4b';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(faceX + sgn * eyeDX + lookX * faceR * 0.08 - eyeRr * 0.3, eyeY - eyeRr * 0.35, eyeRr * 0.34, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+      }
+
+      // 입 (미소) + 볼
+      ctx.beginPath();
+      ctx.arc(faceX + lookX * faceR * 0.05, faceY + faceR * 0.42, faceR * 0.22, Math.PI * 0.15, Math.PI * 0.85);
+      ctx.strokeStyle = '#9a3412';
+      ctx.lineWidth = Math.max(0.9, cell * 0.03);
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(faceX - faceR * 0.62, faceY + faceR * 0.3, faceR * 0.16, 0, Math.PI * 2);
+      ctx.arc(faceX + faceR * 0.62, faceY + faceR * 0.3, faceR * 0.16, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(248,113,113,0.45)';
+      ctx.fill();
+
+      // 확대 화면에서 탈출구가 화면 밖이면 가장자리에 초록 화살표로 방향을 알려 준다
+      if (viewCells < level.cols || viewCells < level.rows) {
+        const exitCx = px(level.exit.x) + cell / 2;
+        const exitCy = py(level.exit.y) + cell / 2;
+        if (exitCx < 0 || exitCx > size || exitCy < 0 || exitCy > size) {
+          const cxp = Math.max(cell * 0.6, Math.min(size - cell * 0.6, exitCx));
+          const cyp = Math.max(cell * 0.6, Math.min(size - cell * 0.6, exitCy));
+          ctx.save();
+          ctx.translate(cxp, cyp);
+          ctx.rotate(Math.atan2(exitCy - cyp || exitCy - size / 2, exitCx - cxp || exitCx - size / 2));
+          ctx.fillStyle = 'rgba(52,211,153,0.9)';
+          ctx.beginPath();
+          ctx.moveTo(cell * 0.26, 0);
+          ctx.lineTo(-cell * 0.14, cell * 0.18);
+          ctx.lineTo(-cell * 0.14, -cell * 0.18);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+      }
 
       // 손전등 시야 (고등·수능) — 관전 화면에서는 전체 지도를 보여 준다
       if (level.fog && !noFog) {
-        const fog = ctx.createRadialGradient(ax, ay, cell * 1.6, ax, ay, cell * 4.4);
+        const fog = ctx.createRadialGradient(ax, ay, cell * 2.0, ax, ay, cell * 4.8);
         fog.addColorStop(0, 'rgba(4,7,18,0)');
-        fog.addColorStop(0.5, 'rgba(4,7,18,0.42)');
-        fog.addColorStop(1, 'rgba(4,7,18,0.88)');
+        fog.addColorStop(0.45, 'rgba(4,7,18,0.3)');
+        fog.addColorStop(1, 'rgba(4,7,18,0.86)');
         ctx.fillStyle = fog;
         ctx.fillRect(0, 0, size, size);
       }

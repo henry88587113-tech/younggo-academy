@@ -41,16 +41,39 @@ if (process.env.BASE !== 'live') {
   BASE = 'http://127.0.0.1:4212/younggo-academy/';
 }
 
+// GitHub Pages CDN 이 이전 index.html 을 잠시 캐시하므로 라이브 검수는 쿼리로 한 번 비켜 간다.
+const BUST = process.env.BASE === 'live' ? `?v=${Date.now()}` : '';
+const url = (hashPath) => `${BASE}${BUST}#${hashPath}`;
+
 const browser = await chromium.launch();
+
+/** 같은 탭에서 #/escape 로 해시만 바꾸면 화면이 그대로 남으므로, 홈을 거쳐 새로 연다. */
+async function openEscape(page, suffix = '') {
+  await page.goto(`${url('/')}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.waitForTimeout(250);
+  await page.goto(`${url('/escape' + suffix)}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.getByTestId('escape-game').waitFor({ timeout: 60000 });
+}
 const errors = [];
 function watchErrors(page, tag) {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`${tag}:c:${m.text().slice(0, 180)}`); });
   page.on('pageerror', (e) => errors.push(`${tag}:p:${e.message.slice(0, 180)}`));
 }
-async function newPage(viewport = { width: 390, height: 844 }, opts = {}) {
-  const ctx = await browser.newContext({ viewport, locale: 'ko-KR', ...opts });
-  const page = await ctx.newPage();
-  return { ctx, page };
+// 익명 로그인(계정 생성) 횟수를 아끼려고 브라우저 창(컨텍스트)을 재사용한다.
+const pool = new Map();
+async function newPage(viewport = { width: 390, height: 844 }, key = '', opts = {}) {
+  const k = key || `${viewport.width}x${viewport.height}`;
+  if (!pool.has(k)) {
+    const ctx = await browser.newContext({
+      viewport,
+      locale: 'ko-KR',
+      ...(viewport.width < 500 ? { isMobile: true, hasTouch: true } : {}),
+      ...opts,
+    });
+    const page = await ctx.newPage();
+    pool.set(k, { ctx, page });
+  }
+  return pool.get(k);
 }
 
 const shot = async (page, name, fullPage = false) => {
@@ -142,10 +165,9 @@ async function autoEscape(page, { wrongDoor = false, maxSteps = 400, onStep } = 
 
 /* ================= 1. 혼자 연습 (모바일 390) ================= */
 {
-  const { page } = await newPage({ width: 390, height: 844 });
+  const { page } = await newPage({ width: 390, height: 844 }, 'm390a');
   watchErrors(page, 'solo');
-  await page.goto(`${BASE}#/escape`, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await page.getByTestId('escape-game').waitFor({ timeout: 30000 });
+  await openEscape(page);
   check('공개 미로 방탈출 화면 열림', await page.getByTestId('escape-mode-solo').count() > 0);
   await page.screenshot({ path: path.join(OUT, 'playon-escape-01-setup-mobile.png'), fullPage: false });
 
@@ -184,6 +206,24 @@ async function autoEscape(page, { wrongDoor = false, maxSteps = 400, onStep } = 
     await page.waitForTimeout(400);
     const afterDoor = await state(page);
     check('정답 → 열쇠 획득·문 열림(+100점)', afterDoor.doors >= 1 && afterDoor.correct >= 1 && afterDoor.score >= 100, `doors=${afterDoor.doors} correct=${afterDoor.correct} score=${afterDoor.score}`);
+    const boxes = await page.evaluate(() => {
+      const hud = document.querySelector('[data-testid="escape-hud"]')?.getBoundingClientRect();
+      const canvas = document.querySelector('[data-testid="escape-canvas"]')?.getBoundingClientRect();
+      return hud && canvas ? { hudBottom: Math.round(hud.bottom), canvasTop: Math.round(canvas.top), canvasH: Math.round(canvas.height), scrollY: window.scrollY } : null;
+    });
+    check('상단 HUD가 미로를 가리지 않음(미로 위쪽 바깥)', !!boxes && boxes.hudBottom <= boxes.canvasTop, JSON.stringify(boxes));
+    const art = await page.evaluate(() => {
+      const c = document.querySelector('[data-testid="escape-canvas"]');
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let skin = 0; let dark = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i]; const g = d[i + 1]; const b = d[i + 2];
+        if (r > 235 && g > 205 && g < 245 && b > 170 && b < 235) skin += 1;
+        if (r < 40 && g < 40 && b < 80) dark += 1;
+      }
+      return { skin, dark, px: Math.round(c.width * c.height) };
+    });
+    check('아바타가 눈·얼굴 있는 캐릭터로 그려짐(살색 얼굴 픽셀)', art.skin > 60, `skin=${art.skin}px of ${art.px}`);
     await shot(page, 'playon-escape-03-maze-mobile.png');
     await page.getByTestId('escape-rank-toggle').click();
     await page.waitForTimeout(200);
@@ -207,10 +247,9 @@ async function autoEscape(page, { wrongDoor = false, maxSteps = 400, onStep } = 
 
 /* ================= 2. 혼자 연습 고등(손전등) 데스크톱 ================= */
 {
-  const { page } = await newPage({ width: 1280, height: 1000 });
+  const { page } = await newPage({ width: 1280, height: 1000 }, 'desk');
   watchErrors(page, 'desktop');
-  await page.goto(`${BASE}#/escape`, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await page.getByTestId('escape-game').waitFor({ timeout: 30000 });
+  await openEscape(page);
   await page.getByTestId('escape-course-고등').click();
   await page.getByTestId('escape-solo-start').click();
   await page.getByTestId('escape-play').waitFor({ timeout: 15000 });
@@ -238,13 +277,12 @@ async function autoEscape(page, { wrongDoor = false, maxSteps = 400, onStep } = 
 /* ================= 3. 1:1 대결 (호스트 + 게스트) ================= */
 let duelRoomCode = '';
 {
-  const host = await newPage({ width: 1280, height: 1000 });
+  const host = await newPage({ width: 1280, height: 1000 }, 'desk');
   watchErrors(host.page, 'duel-host');
-  const guest = await newPage({ width: 390, height: 844 });
+  const guest = await newPage({ width: 390, height: 844 }, 'm390b');
   watchErrors(guest.page, 'duel-guest');
 
-  await host.page.goto(`${BASE}#/escape`, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await host.page.getByTestId('escape-game').waitFor({ timeout: 30000 });
+  await openEscape(host.page);
   await host.page.getByTestId('escape-mode-duel').click();
   await host.page.getByTestId('escape-course-중등').click();
   await host.page.getByTestId('escape-name').fill('호스트');
@@ -253,8 +291,7 @@ let duelRoomCode = '';
   duelRoomCode = (await host.page.getByTestId('escape-room-code').innerText()).trim();
   check('1:1 방 만들기 → 6자리 방 코드 발급', duelRoomCode.length === 6, duelRoomCode);
 
-  await guest.page.goto(`${BASE}#/escape`, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await guest.page.getByTestId('escape-game').waitFor({ timeout: 30000 });
+  await openEscape(guest.page);
   await guest.page.getByTestId('escape-mode-duel').click();
   await guest.page.getByTestId('escape-name').fill('게스트');
   await guest.page.getByTestId('escape-join-code').fill(duelRoomCode);
@@ -355,21 +392,18 @@ let duelRoomCode = '';
   check('현황판에서 학생 클릭 → 왼쪽 미로 생중계', watchCanvas >= 1);
   await shot(guest.page, 'playon-escape-12-board-mobile.png', true);
 
-  await host.ctx.close();
-  await guest.ctx.close();
 }
 
 /* ================= 4. 학원 단체(30명 정원) + 선생님 중계 2분할 ================= */
 {
-  const teacher = await newPage({ width: 1280, height: 1000 });
+  const teacher = await newPage({ width: 1280, height: 1000 }, 'desk');
   watchErrors(teacher.page, 'teacher');
-  const s1 = await newPage({ width: 390, height: 844 });
+  const s1 = await newPage({ width: 390, height: 844 }, 'm390a');
   watchErrors(s1.page, 'student1');
-  const s2 = await newPage({ width: 390, height: 844 });
+  const s2 = await newPage({ width: 390, height: 844 }, 'm390b');
   watchErrors(s2.page, 'student2');
 
-  await teacher.page.goto(`${BASE}#/escape`, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await teacher.page.getByTestId('escape-game').waitFor({ timeout: 30000 });
+  await openEscape(teacher.page);
   await teacher.page.getByTestId('escape-mode-class').click();
   await teacher.page.getByTestId('escape-course-수능').click();
   await teacher.page.getByTestId('escape-name').fill('선생님');
@@ -382,8 +416,7 @@ let duelRoomCode = '';
   check('학원 단체 방: 인원수 12명 설정', /\/\s*12명/.test(await teacher.page.getByTestId('escape-lobby-count').innerText()), await teacher.page.getByTestId('escape-lobby-count').innerText());
 
   for (const [ctxObj, name] of [[s1, '지민'], [s2, '민수']]) {
-    await ctxObj.page.goto(`${BASE}#/escape`, { waitUntil: 'domcontentloaded', timeout: 90000 });
-    await ctxObj.page.getByTestId('escape-game').waitFor({ timeout: 30000 });
+    await openEscape(ctxObj.page);
     await ctxObj.page.getByTestId('escape-mode-class').click();
     await ctxObj.page.getByTestId('escape-name').fill(name);
     await ctxObj.page.getByTestId('escape-join-code').fill(code);
@@ -436,26 +469,21 @@ let duelRoomCode = '';
   console.log(`   (관전 대상 이동 전 ${beforeLive.x},${beforeLive.y})`);
 
   // 모바일에서도 2분할(세로 배치) 확인
-  const m = await newPage({ width: 390, height: 844 });
+  const m = await newPage({ width: 390, height: 844 }, 'm390c');
   watchErrors(m.page, 'teacher-mobile');
-  await m.page.goto(`${BASE}#/escape?room=${code}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await m.page.getByTestId('escape-game').waitFor({ timeout: 30000 });
+  await openEscape(m.page, `?room=${code}`);
   const overflow = await m.page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
   check('모바일 390px: 가로 넘침 없음', !overflow);
 
   await teacher.page.getByTestId('escape-watch-close').click();
   await teacher.page.waitForTimeout(800);
-  await s1.ctx.close();
-  await s2.ctx.close();
-  await m.ctx.close();
-  await teacher.ctx.close();
 }
 
 /* ================= 5. 노출 경로(본사 홈·소개서·학생 메뉴) ================= */
 {
-  const { page } = await newPage({ width: 390, height: 844 });
+  const { page } = await newPage({ width: 390, height: 844 }, 'm390a');
   watchErrors(page, 'exposure');
-  await page.goto(`${BASE}#/`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.goto(`${url('/')}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await page.getByTestId('escape-spotlight').waitFor({ timeout: 30000 });
   check('본사 홈(#/): 미로 방탈출 배너 노출', await page.getByTestId('escape-spotlight').count() > 0);
   await page.getByTestId('home-escape-cta').scrollIntoViewIfNeeded();
@@ -464,29 +492,28 @@ let duelRoomCode = '';
   await page.getByTestId('escape-game').waitFor({ timeout: 20000 });
   check('본사 홈 배너 → #/escape 이동', page.url().includes('/escape'));
 
-  await page.goto(`${BASE}#/intro`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.goto(`${url('/intro')}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await page.waitForTimeout(1200);
   check('소개서(#/intro): 미로 방탈출 배너 노출', await page.getByTestId('escape-spotlight').count() > 0);
 
-  await page.goto(`${BASE}#/student/escape`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await page.goto(`${url('/student/escape')}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await page.waitForTimeout(2500);
   check('비로그인 학생 화면은 로그인으로 안내(기존 보안 유지)', page.url().includes('/login') || (await page.getByTestId('escape-game').count()) === 0, page.url().split('#')[1] || '');
 
   // 학생 계정(데모 학생 역할)으로 학생 메뉴 노출 확인
-  const stu = await newPage({ width: 1280, height: 1000 });
+  const stu = await newPage({ width: 1280, height: 1000 }, 'desk-student');
   watchErrors(stu.page, 'student-role');
   await stu.page.addInitScript(() => {
     try { localStorage.setItem('younggo_academy_demo_role_v1', 'student'); } catch (e) { /* noop */ }
   });
-  await stu.page.goto(`${BASE}#/student/escape`, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await stu.page.getByTestId('escape-game').waitFor({ timeout: 30000 });
+  await stu.page.goto(`${url('/student/escape')}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await stu.page.getByTestId('escape-game').waitFor({ timeout: 60000 });
   const sideLink = await stu.page.getByRole('link', { name: /미로 방탈출/ }).count();
   check('학생 포털 사이드바에 미로 방탈출 메뉴', sideLink > 0);
   await shot(stu.page, 'playon-escape-18-student-portal-desktop.png', true);
-  await stu.page.goto(`${BASE}#/student/games`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  await stu.page.goto(`${url('/student/games')}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await stu.page.waitForTimeout(1800);
   check('학생 게임 목록에 미로 방탈출 배너', await stu.page.getByTestId('student-escape-banner').count() > 0);
-  await stu.ctx.close();
 }
 
 /* ================= 6. 정리(검수 방 삭제) ================= */
@@ -513,6 +540,8 @@ let duelRoomCode = '';
   const left = await fetch(`${base}/EscapeRoom?key=${KEY}&pageSize=5`, { headers: { authorization: `Bearer ${token}` } }).then((r) => r.json());
   check('검수용 방 데이터 정리 완료', !(left.documents || []).length, `삭제 ${removed}건 · 남은 ${(left.documents || []).length}건`);
 }
+
+for (const { ctx } of pool.values()) await ctx.close().catch(() => {});
 
 const failed = results.filter((r) => !r.ok);
 console.log(`\n=== ${results.length - failed.length}/${results.length} PASS ===`);

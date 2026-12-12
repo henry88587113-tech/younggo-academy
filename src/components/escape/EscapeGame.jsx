@@ -702,7 +702,7 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
       <Panel>
         <div data-testid="escape-play" className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="rounded-2xl border border-white/10 bg-[#0b1226] p-3 text-white">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div data-testid="escape-hud" className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <span className="rounded-lg bg-white/10 px-2 py-1 text-[11px] font-bold">{level?.course || course}</span>
                 <span data-testid="escape-hud-doors" className="flex items-center gap-1 rounded-lg bg-amber-400/15 px-2 py-1 text-[11.5px] font-black text-amber-200">
