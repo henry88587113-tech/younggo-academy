@@ -72,6 +72,11 @@
   }
   .login-foot{margin-top:18px;font-size:11.5px;color:#93a2b5;line-height:1.6;text-align:center}
   .pin-hint{margin-top:8px;font-size:11.5px;color:#93a2b5}
+  .apply-link{
+    display:flex;align-items:center;justify-content:center;gap:7px;margin-top:16px;padding:13px 14px;border-radius:13px;
+    border:1.5px dashed #bfe9db;background:#f2fdf9;color:#0b6b52;font-weight:900;font-size:13.2px;transition:.15s;
+  }
+  .apply-link:hover{background:#e6fbf4;border-color:var(--mint);color:#00805f}
 
   /* ---------- 헤더 ---------- */
   header.top{
@@ -148,6 +153,7 @@
   .st-scheduled{background:#fff5e5;color:#a86500}
   .st-completed{background:#e8f0ff;color:#1f4fd1}
   .st-enrolled{background:#f3edff;color:#6d28d9}
+  .st-refunded{background:#fff1f0;color:#c02a20}
 
   .phone-row{display:flex;align-items:center;gap:7px}
   .phone{font-size:16.5px;font-weight:900;letter-spacing:.01em;color:var(--navy);text-decoration:none}
@@ -163,9 +169,9 @@
   .rows{font-size:12.5px;color:var(--ink-soft);line-height:1.65;font-weight:600}
   .rows b{color:var(--ink);font-weight:800}
   .memo-box{background:#f7f9fc;border-left:3px solid #d7e0ea;border-radius:8px;padding:9px 10px;font-size:12.5px;color:#4a5a70;line-height:1.5;font-weight:600}
-  .lead-foot{display:flex;gap:8px;align-items:center;margin-top:2px;padding-top:10px;border-top:1px dashed var(--line)}
+  .lead-foot{display:flex;gap:8px;align-items:center;margin-top:2px;padding-top:10px;border-top:1px dashed var(--line);flex-wrap:wrap}
   .lead-foot select{
-    flex:1;padding:9px 10px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-weight:800;font-size:13px;color:var(--navy);
+    flex:1;min-width:120px;padding:9px 10px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-weight:800;font-size:13px;color:var(--navy);
   }
   .btn-mini{
     border:1.5px solid var(--line);background:#fff;color:var(--navy);font-weight:800;font-size:13px;
@@ -193,6 +199,8 @@
   .rep-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;background:#f7f9fc;border-radius:12px;padding:9px 4px}
   .rep-grid b{display:block;font-size:16px;font-weight:900;letter-spacing:-.4px}
   .rep-grid span{font-size:10.5px;font-weight:800;color:var(--ink-soft)}
+  .rep-money{background:#f0fdf8;border:1px solid #c9f3e6;border-radius:10px;padding:8px 10px;font-size:11.9px;font-weight:700;color:#0b6b52;line-height:1.55}
+  .rep-money b{font-weight:900;color:#043d31}
   .link-row{display:flex;gap:6px}
   .link-row input{
     flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:1.5px solid var(--line);background:#fbfcfe;
@@ -240,6 +248,107 @@
     border:1.5px solid var(--line);background:#fff;color:var(--navy);font-weight:900;font-size:14px;padding:14px 16px;border-radius:12px;
   }
 
+  /* ---------- 파트너 퍼널 현황판 ---------- */
+  .funnel{
+    background:radial-gradient(900px 420px at 100% 0%, #1d3f66 0%, #122c4a 55%, #0b1d33 100%);
+    border-radius:20px;padding:18px;color:#fff;margin-bottom:12px;box-shadow:0 16px 40px rgba(9,24,42,.3);
+  }
+  .funnel-head{display:flex;align-items:center;gap:9px;margin-bottom:14px;flex-wrap:wrap}
+  .funnel-head h3{margin:0;font-size:15px;font-weight:900;letter-spacing:-.3px}
+  .funnel-head .sub{font-size:11.5px;color:#9fb4cc;font-weight:700}
+  .funnel-grid{display:grid;grid-template-columns:1fr 14px 1fr 14px 1fr 14px 1fr;gap:6px;align-items:stretch}
+  .funnel-card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.13);border-radius:14px;padding:12px 11px;min-width:0}
+  .funnel-card .fc-t{font-size:10.5px;font-weight:900;color:#9fe9d6;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .funnel-card .fc-n{font-size:26px;font-weight:900;letter-spacing:-1px;line-height:1.15;margin:3px 0 1px;display:block}
+  .funnel-card .fc-d{font-size:10.5px;font-weight:700;color:#9fb4cc;line-height:1.45;display:block}
+  .funnel-arrow{display:flex;align-items:center;justify-content:center;color:#43688b;font-weight:900;font-size:13px}
+  .funnel-send{display:flex;gap:4px;margin-top:7px;flex-wrap:wrap}
+  .funnel-send button{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#dbe6f2;font-weight:900;font-size:10.5px;padding:4px 6px;border-radius:7px}
+  .funnel-send button:hover{background:rgba(255,255,255,.2);color:#fff}
+  .funnel-send input{width:46px;border:1px solid rgba(255,255,255,.24);background:rgba(0,0,0,.22);color:#fff;border-radius:7px;padding:4px 5px;font-size:10.5px;font-weight:900;text-align:center}
+  .funnel-conv{margin-top:11px;font-size:11px;font-weight:700;color:#9fb4cc;display:flex;gap:12px;flex-wrap:wrap}
+  .funnel-conv b{color:#68f0cb;font-weight:900}
+
+  /* ---------- 파트너 지원 탭 ---------- */
+  .tab .cnt.hot{background:var(--amber);color:#3a2400}
+  .partner-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+  .pcard{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:7px;position:relative;overflow:hidden}
+  .pcard::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--mint)}
+  .pcard.st-approved::before{background:var(--blue)}
+  .pcard.st-hold::before{background:var(--amber)}
+  .pcard.st-rejected::before{background:#c02a20}
+  .pcard-top{display:flex;align-items:flex-start;gap:7px;flex-wrap:wrap}
+  .pcard-name{font-size:17px;font-weight:900;letter-spacing:-.4px;line-height:1.2}
+  .pcard-country{font-size:11px;font-weight:800;color:var(--ink-soft);background:#f1f5fa;padding:3px 7px;border-radius:6px}
+  .pcard .chan{font-size:12.5px;font-weight:800;color:var(--navy);word-break:break-all}
+  .pcard .chan a{text-decoration:underline}
+  .pcard .meta{font-size:12.2px;color:var(--ink-soft);font-weight:600;line-height:1.6;word-break:break-all}
+  .pcard .meta b{color:var(--ink);font-weight:800}
+  .pcard .pmemo{background:#f7f9fc;border-left:3px solid #d7e0ea;border-radius:8px;padding:8px 10px;font-size:12px;color:#4a5a70;line-height:1.5;font-weight:600}
+  .pcard-foot{display:flex;gap:6px;flex-wrap:wrap;padding-top:9px;border-top:1px dashed var(--line);margin-top:2px;align-items:center}
+  .btn-approve{background:var(--mint);border:0;color:#04231a;font-weight:900;font-size:12.5px;padding:9px 12px;border-radius:10px}
+  .btn-approve:hover{background:#00d9a3}
+  .btn-hold{border:1.5px solid #ffe0a3;background:#fffbef;color:#8a5a00;font-weight:900;font-size:12.5px;padding:8px 11px;border-radius:10px}
+  .btn-reject{border:1.5px solid #ffd6d2;background:#fff6f5;color:#c02a20;font-weight:900;font-size:12.5px;padding:8px 11px;border-radius:10px}
+  .approve-box{background:#e9fbf5;border:1px solid #b9f0dd;border-radius:12px;padding:10px 11px;font-size:12px;font-weight:800;color:#00795a;line-height:1.6;word-break:break-all}
+  .approve-box code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#fff;border-radius:6px;padding:1px 5px;color:#0f2740}
+  .pmsg{position:relative}
+  .pmsg-head{display:flex;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+  .pmsg-head b{font-size:11.5px;font-weight:900;color:var(--navy)}
+  .pmsg-head .seg2{display:flex;background:#eef2f7;border-radius:8px;padding:2px;gap:2px}
+  .pmsg-head .seg2 button{border:0;background:transparent;font-weight:900;font-size:10px;color:#5a6a80;padding:3px 7px;border-radius:6px}
+  .pmsg-head .seg2 button.on{background:#fff;color:var(--navy);box-shadow:0 2px 6px rgba(15,39,64,.12)}
+  .pmsg-head .btn-mini{margin-left:auto;padding:5px 9px;font-size:11px}
+  .pmsg-body{margin-top:6px;background:#f7f9fc;border:1px solid var(--line);border-radius:12px;padding:10px 11px;font-size:11.5px;line-height:1.65;color:#3a4d66;font-weight:600;white-space:pre-wrap;max-height:160px;overflow:auto}
+
+  /* ---------- 결제·정산 요약 ---------- */
+  .money-row{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+  .mcard{background:#fff;border:1px solid var(--line);border-radius:15px;padding:12px 12px 11px;box-shadow:var(--shadow);min-width:0}
+  .mcard span{display:block;font-size:10.8px;font-weight:900;color:var(--ink-soft);letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mcard b{display:block;font-size:19px;font-weight:900;letter-spacing:-.8px;line-height:1.2;margin:3px 0 1px;word-break:break-all}
+  .mcard small{font-size:10px;font-weight:700;color:#93a2b5}
+  .mcard.m-sales b{color:var(--navy)}
+  .mcard.m-comm{background:linear-gradient(160deg,#e9fbf5,#fff);border-color:#b9f0dd}
+  .mcard.m-comm b{color:#00875f}
+  .mcard.m-cnt b{color:#2563eb}
+  .mcard.m-period{background:linear-gradient(160deg,#fff8ea,#fff);border-color:#ffe3a8}
+  .mcard.m-period b{color:#a86500}
+  .mcard.m-refund{background:linear-gradient(160deg,#fff1f0,#fff);border-color:#ffd6d2}
+  .mcard.m-refund b{color:#c02a20}
+  .mcard.m-month b{color:#6d28d9}
+
+  .my-money{
+    display:flex;align-items:center;gap:18px;flex-wrap:wrap;border-radius:20px;padding:16px 18px;margin-bottom:12px;
+    background:radial-gradient(700px 300px at 0% 0%, #00c896 0%, #00a67c 55%, #00795a 100%);color:#04231a;
+    box-shadow:0 16px 36px rgba(0,150,115,.28);
+  }
+  .mm-label{display:block;font-size:12px;font-weight:900;letter-spacing:.02em;color:#054f3f;opacity:.9}
+  .mm-amount{display:block;font-size:36px;font-weight:900;letter-spacing:-1.8px;line-height:1.08;color:#fff;text-shadow:0 2px 12px rgba(0,60,45,.25)}
+  .mm-sub{display:block;font-size:11.5px;font-weight:800;color:#045d4a;margin-top:3px}
+  .mm-right{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+  .mm-right div{background:rgba(255,255,255,.72);border-radius:13px;padding:9px 13px;min-width:132px}
+  .mm-right span{display:block;font-size:10.5px;font-weight:800;color:#0b6b52}
+  .mm-right b{display:block;font-size:16px;font-weight:900;color:#043d31;letter-spacing:-.4px;margin-top:2px}
+
+  .pay-badge{
+    display:flex;align-items:center;gap:7px;flex-wrap:wrap;background:#e9fbf5;border:1px solid #b9f0dd;
+    border-radius:11px;padding:8px 11px;font-size:12.5px;font-weight:800;color:#0b6b52;
+  }
+  .pay-badge b{color:#00875f;font-weight:900}
+  .pay-badge.refund{background:#fff1f0;border-color:#ffd6d2;color:#c02a20}
+  .pay-badge.refund b{color:#c02a20}
+  .pay-badge em{font-style:normal;margin-left:auto;font-size:10.5px;background:#fff;border-radius:6px;padding:2px 6px;color:#5a6a80;font-weight:800}
+  .btn-pay{border:0;background:var(--amber);color:#3a2400;font-weight:900;font-size:12.5px;padding:9px 12px;border-radius:10px}
+  .btn-pay:hover{background:#ffb02e}
+
+  .pay-plans{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px}
+  .pay-plan{text-align:left;border:1.5px solid var(--line);background:#fbfcfe;border-radius:12px;padding:9px 11px}
+  .pay-plan .n{display:block;font-size:12.3px;font-weight:900;color:var(--navy)}
+  .pay-plan .a{display:block;font-size:11px;font-weight:700;color:var(--ink-soft);margin-top:1px}
+  .pay-plan.on{border-color:var(--mint);background:var(--mint-soft);box-shadow:0 0 0 3px rgba(0,200,150,.12)}
+  .pay-calc{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f7f9fc;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:800;color:var(--navy);margin-bottom:10px}
+  .pay-calc b{font-size:16px;color:#00875f}
+
   /* ---------- 토스트 ---------- */
   #toast{
     position:fixed;left:50%;bottom:26px;transform:translate(-50%,26px);background:#0f2740;color:#fff;
@@ -256,6 +365,17 @@
 
   @media(max-width:640px){
     main{padding:12px 10px 60px}
+    .funnel{padding:14px 12px}
+    .funnel-grid{grid-template-columns:1fr;gap:6px}
+    .funnel-arrow{display:none}
+    .funnel-card .fc-n{font-size:22px}
+    .partner-list{grid-template-columns:1fr}
+    .money-row{grid-template-columns:1fr 1fr;gap:6px}
+    .mcard b{font-size:16px}
+    .mm-amount{font-size:29px}
+    .mm-right{margin-left:0;width:100%}
+    .mm-right div{flex:1;min-width:0}
+    .pay-plans{grid-template-columns:1fr}
     .stats{grid-template-columns:repeat(5,1fr);gap:5px}
     .stat{padding:9px 3px;border-radius:11px}
     .stat b{font-size:17px}
@@ -311,6 +431,8 @@
       <p class="pin-hint">내 코드로 접수된 신청만 보입니다 · 상태 변경 · 상담 메모</p>
     </form>
 
+    <a class="apply-link" href="./apply.html">🤝 파트너(영업사원) 지원하기 →</a>
+
     <p class="login-foot">영고 YoungGoClick · PLAYON<br/>계정·권한 문의는 본사 관리자에게 연락해 주세요</p>
   </div>
 </div>
@@ -329,15 +451,21 @@
   <main>
     <div id="connBanner" class="banner err hidden"></div>
 
+    <div id="funnelBoard" class="hidden"></div>
+
+    <div id="moneyRow" class="money-row hidden"></div>
+    <div id="myMoney" class="hidden"></div>
+
     <div id="statsRow" class="stats"></div>
 
     <div class="tabs" id="typeTabs">
       <button class="tab on" data-type="all" type="button">전체 <span class="cnt" id="cntAll">0</span></button>
       <button class="tab" data-type="personal_lesson" type="button">영고 개인레슨 <span class="cnt" id="cntLesson">0</span></button>
       <button class="tab" data-type="franchise" type="button">플레이온 가맹점 <span class="cnt" id="cntFran">0</span></button>
+      <button class="tab hidden" data-type="partners" id="tabPartners" type="button">[파트너 지원] <span class="cnt" id="cntPartners">0</span></button>
     </div>
 
-    <div class="toolbar">
+    <div class="toolbar" id="leadToolbar">
       <div class="search-wrap">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input id="leadSearch" type="search" placeholder="이름 · 전화번호 · 사원코드 검색" autocomplete="off" />
@@ -348,10 +476,13 @@
         <option value="scheduled">통화예정</option>
         <option value="completed">상담완료</option>
         <option value="enrolled">등록완료</option>
+        <option value="paid">💳 결제 완료</option>
+        <option value="refunded">환불됨</option>
       </select>
     </div>
 
     <div id="content"></div>
+    <div id="partnerContent" class="hidden"></div>
 
     <div id="repSection" class="hidden">
       <div class="section-title">
@@ -397,7 +528,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {
-  getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, getDocs, query, where,
+  getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, setDoc, getDocs, query, where,
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 /* ── 설정 ─────────────────────────────── */
@@ -419,15 +550,23 @@ const STATUS = {
   scheduled: { label: '통화예정', cls: 'st-scheduled' },
   completed: { label: '상담완료', cls: 'st-completed' },
   enrolled: { label: '등록완료', cls: 'st-enrolled' },
+  refunded: { label: '환불됨', cls: 'st-refunded' },
 };
 
 const SESSION_KEY = 'yg_sales_session_v1';
+const APPLY_URL = 'https://henry88587113-tech.github.io/younggo-academy/sales/apply.html';
+const PARTNER_RATE = 0.25;
 
 const state = {
   mode: null,          // 'hq' | 'rep'
   rep: null,           // 로그인한 사원
   leads: [],
   reps: [],
+  applications: [],    // partner_applications
+  chats: [],           // partner_chats
+  funnel: { sentCount: 0 },
+  view: 'leads',       // 'leads' | 'partners'
+  guideLang: {},       // 파트너 안내 문구 언어 (appId -> 'ko' | 'en')
   type: 'all',
   status: 'all',
   search: '',
@@ -439,6 +578,9 @@ const state = {
 let db = null;
 let unsubLeads = null;
 let unsubReps = null;
+let unsubApps = null;
+let unsubChats = null;
+let unsubFunnel = null;
 let markRepsReady = null;
 const repsReady = new Promise((resolve) => { markRepsReady = resolve; });
 
@@ -580,6 +722,9 @@ function applySession(session) {
     : `<b>${esc(state.rep.name)}</b> · ${esc(state.rep.code)}`;
   $('repSection').classList.toggle('hidden', state.mode !== 'hq');
   $('myLinkSection').classList.toggle('hidden', state.mode !== 'rep');
+  $('tabPartners').classList.toggle('hidden', state.mode !== 'hq');
+  $('funnelBoard').classList.toggle('hidden', state.mode !== 'hq');
+  if (state.mode !== 'hq') { state.view = 'leads'; state.type = 'all'; }
   if (state.mode === 'rep') {
     $('myLink').value = studyLink(state.rep.code);
     $('myFranLink').value = franchiseLink(state.rep.code);
@@ -592,6 +737,8 @@ $('logoutBtn').addEventListener('click', () => {
   try { sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* 무시 */ }
   state.mode = null;
   state.rep = null;
+  state.view = 'leads';
+  state.type = 'all';
   $('app').classList.add('hidden');
   $('login').classList.remove('hidden');
   setSeg('hq');
@@ -681,6 +828,42 @@ function subscribe() {
       showConnBanner();
     },
   );
+
+  /* ── 인플루언서 발굴 퍼넬 ── */
+  unsubApps = onSnapshot(collection(db, 'partner_applications'),
+    (snap) => {
+      state.applications = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+      renderFunnel();
+      if (state.view === 'partners') renderPartners();
+    },
+    (err) => {
+      state.error = '파트너 지원 내역을 읽지 못했습니다: ' + (err?.code || err?.message || err);
+      showConnBanner();
+    },
+  );
+
+  unsubChats = onSnapshot(collection(db, 'partner_chats'),
+    (snap) => {
+      state.chats = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderFunnel();
+    },
+    (err) => {
+      state.error = '파트너 상담 기록을 읽지 못했습니다: ' + (err?.code || err?.message || err);
+      showConnBanner();
+    },
+  );
+
+  unsubFunnel = onSnapshot(doc(db, 'partner_funnel', 'summary'),
+    (snap) => {
+      state.funnel = snap.exists() ? { ...snap.data() } : { sentCount: 0 };
+      renderFunnel();
+    },
+    (err) => {
+      state.error = '퍼넬 현황을 읽지 못했습니다: ' + (err?.code || err?.message || err);
+      showConnBanner();
+    },
+  );
 }
 
 function showConnBanner() {
@@ -698,7 +881,9 @@ function visibleLeads() {
       if (String(l.refCode || '').toLowerCase() !== code) return false;
     }
     if (state.type !== 'all' && l.type !== state.type) return false;
-    if (state.status !== 'all' && l.status !== state.status) return false;
+    if (state.status === 'paid') {
+      if (!(Number(l.paidAmount) > 0)) return false;
+    } else if (state.status !== 'all' && l.status !== state.status) return false;
     if (q) {
       const hay = [l.name, l.phone, l.refCode, l.repName, l.program, l.preferredCallTime, l.memo, l.adminNote, l.repNote]
         .map((v) => String(v || '').toLowerCase()).join(' ');
@@ -755,6 +940,13 @@ function leadCard(l) {
   const rep = `<span class="rep-chip">${esc(repLabel(l))}</span>`;
   const noteSrc = state.mode === 'hq' ? (l.adminNote || l.repNote) : (l.repNote || l.adminNote);
   const memo = [l.memo, noteSrc].filter(Boolean).map(esc).join(' / ');
+  const hasPaid = Number(l.paidAmount) > 0;
+  const refunded = isRefunded(l);
+  const payBlock = hasPaid
+    ? (refunded
+      ? `<div class="pay-badge refund"><span>결제 ${money(l.paidAmount)}</span> → <b>환불 제외</b><em>${fmtDate(l.refundedAt || l.paidAt)}</em></div>`
+      : `<div class="pay-badge"><span>결제 ${money(l.paidAmount)}</span> → <b>${state.mode === 'rep' ? '내 수익' : '사원 정산'} +${money(commissionOf(l))}</b><em>${fmtDate(l.paidAt)}</em></div>`)
+    : '';
 
   return `
     <article class="lead t-${type} ${(l.status || 'new') === 'new' ? 'is-new' : ''}" data-lead="${esc(l.id)}">
@@ -772,10 +964,12 @@ function leadCard(l) {
         담당 ${rep} · 접수 ${fmtDate(l.createdAt)}
       </div>
       ${memo ? `<div class="memo-box">${memo}</div>` : ''}
+      ${payBlock}
       <div class="lead-foot">
         <select class="lead-status" data-lead="${esc(l.id)}" aria-label="상담 상태 변경">
           ${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${(l.status || 'new') === k ? 'selected' : ''}>${v.label}</option>`).join('')}
         </select>
+        ${state.mode === 'hq' ? `<button class="${hasPaid ? 'btn-mini' : 'btn-pay'}" data-pay="${esc(l.id)}" type="button">${hasPaid ? '결제 수정' : '결제 처리'}</button>` : ''}
         <button class="btn-mini" data-detail="${esc(l.id)}" type="button">메모</button>
       </div>
     </article>`;
@@ -794,9 +988,377 @@ function renderList() {
 function renderAll() {
   if (!state.mode) return;
   renderStats();
-  document.querySelectorAll('#typeTabs .tab').forEach((b) => b.classList.toggle('on', b.dataset.type === state.type));
-  renderList();
+  const isPartners = state.mode === 'hq' && state.view === 'partners';
+  renderMoney();
+  document.querySelectorAll('#typeTabs .tab').forEach((b) => {
+    if (b.dataset.type === 'partners') b.classList.toggle('on', isPartners);
+    else b.classList.toggle('on', !isPartners && b.dataset.type === state.type);
+  });
+  $('leadToolbar').classList.toggle('hidden', isPartners);
+  $('content').classList.toggle('hidden', isPartners);
+  $('partnerContent').classList.toggle('hidden', !isPartners);
+  $('statsRow').classList.toggle('hidden', isPartners);
+  if (isPartners) renderPartners();
+  else renderList();
   if (state.mode === 'hq') renderReps();
+  renderFunnel();
+}
+
+/* ══════════ 인플루언서 발굴 퍼넬 ══════════ */
+const money = (n) => '₩' + Math.round(Number(n) || 0).toLocaleString('ko-KR');
+
+/* ══════════ 결제 · 정산 ══════════ */
+const PLAN_PRICES = [
+  { label: '1:1 PERSONAL 60', amount: 199000 },
+  { label: '1:1 PERSONAL 90', amount: 299000 },
+  { label: 'GROUP BASIC', amount: 129000 },
+  { label: 'GROUP STANDARD', amount: 229000 },
+  { label: 'GROUP PREMIUM', amount: 329000 },
+];
+
+function guessAmount(program) {
+  const p = String(program || '').toUpperCase().replace(/\s+/g, ' ');
+  const hit = PLAN_PRICES.find((x) => p.includes(x.label.toUpperCase()));
+  return hit ? hit.amount : 199000;
+}
+
+const commissionOf = (lead) => Number(lead.commissionAmount || Math.round(Number(lead.paidAmount || 0) * PARTNER_RATE));
+const isRefunded = (lead) => String(lead.status || '') === 'refunded' || lead.refunded === true;
+
+function paidSummary(leads) {
+  const now = new Date();
+  const paidAll = leads.filter((l) => Number(l.paidAmount) > 0);
+  const refunded = paidAll.filter(isRefunded);
+  const active = paidAll.filter((l) => !isRefunded(l));
+  const sum = (arr, fn) => arr.reduce((s, l) => s + fn(l), 0);
+  const inMonth = active.filter((l) => {
+    const d = new Date(l.paidAt || l.updatedAt || l.createdAt);
+    return !isNaN(d.getTime()) && d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+  });
+  return {
+    count: active.length,
+    totalPaid: sum(active, (l) => Number(l.paidAmount || 0)),
+    totalCommission: sum(active, commissionOf),
+    monthCommission: sum(inMonth, commissionOf),
+    monthLabel: `${now.getMonth() + 1}월`,
+    refundedCount: refunded.length,
+    refundedPaid: sum(refunded, (l) => Number(l.paidAmount || 0)),
+    refundedCommission: sum(refunded, commissionOf),
+  };
+}
+
+function renderMoney() {
+  const isHq = state.mode === 'hq';
+  const isPartners = isHq && state.view === 'partners';
+  $('moneyRow').classList.toggle('hidden', !isHq || isPartners);
+  $('myMoney').classList.toggle('hidden', isHq);
+
+  if (isHq) {
+    if (isPartners) return;
+    const s = paidSummary(state.leads);
+    $('moneyRow').innerHTML = `
+      <div class="mcard m-sales"><span>총 결제 매출</span><b>${money(s.totalPaid)}</b><small>환불 제외 · 확정 금액</small></div>
+      <div class="mcard m-comm"><span>사원 정산 합계 (25%)</span><b>${money(s.totalCommission)}</b><small>환불 건 자동 제외</small></div>
+      <div class="mcard m-cnt"><span>결제 완료 건수</span><b>${s.count}건</b><small>확정 고객</small></div>
+      <div class="mcard m-month"><span>이번 달 누적 정산</span><b>${money(s.monthCommission)}</b><small>${s.monthLabel} · 환불 제외</small></div>
+      <div class="mcard m-refund"><span>환불 제외</span><b>${s.refundedCount}건</b><small>${money(s.refundedCommission)} 차감</small></div>`;
+    return;
+  }
+
+  // 영업사원 — 내 누적 수익을 가장 크게
+  const myCode = String(state.rep?.code || '').toLowerCase();
+  const mine = state.leads.filter((l) => String(l.refCode || '').toLowerCase() === myCode);
+  const s = paidSummary(mine);
+  $('myMoney').innerHTML = `
+    <div class="my-money">
+      <div>
+        <span class="mm-label">💰 내 누적 수익 (매출 25%)</span>
+        <b class="mm-amount">${money(s.totalCommission)}</b>
+        <span class="mm-sub">결제 완료 ${s.count}명 · 총 매출 ${money(s.totalPaid)} · 환불 제외 ${s.refundedCount}건</span>
+      </div>
+      <div class="mm-right">
+        <div><span>이번 달 누적 수익 · ${s.monthLabel}</span><b>${money(s.monthCommission)}</b></div>
+        <div><span>환불 제외 건수</span><b>${s.refundedCount}건</b></div>
+      </div>
+    </div>`;
+}
+
+function renderFunnel() {
+  const box = $('funnelBoard');
+  if (!box) return;
+  if (state.mode !== 'hq') { box.innerHTML = ''; return; }
+  // 숫자 입력 중이면 다시 그리지 않는다(입력 글자가 사라지지 않게).
+  if (document.activeElement && document.activeElement.id === 'funnelInput') return;
+
+  const sent = Number(state.funnel?.sentCount || 0);
+  const chats = state.chats.length;
+  const apps = state.applications.length;
+  const approvedApps = state.applications.filter((a) => a.status === 'approved').length;
+  const activeReps = state.reps.filter((r) => r.active !== false).length;
+  const pending = state.applications.filter((a) => (a.status || 'pending') === 'pending').length;
+  const cntEl = $('cntPartners');
+  if (cntEl) { cntEl.textContent = state.applications.length; cntEl.classList.toggle('hot', pending > 0); }
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) + '%' : '—');
+
+  box.innerHTML = `
+    <div class="funnel">
+      <div class="funnel-head">
+        <h3>📡 인플루언서 발굴 퍼넬</h3>
+        <span class="sub">제안 발송 → 상담 → 신청 → 승인 (실시간)</span>
+        ${pending ? `<span class="rep-chip" style="background:#fff3d9;color:#8a5a00">승인 대기 ${pending}건</span>` : ''}
+      </div>
+      <div class="funnel-grid">
+        <div class="funnel-card">
+          <span class="fc-t">① 제안 메일 발송</span>
+          <span class="fc-n">${sent}</span>
+          <span class="fc-d">본사가 직접 올릴 수 있어요</span>
+          <div class="funnel-send">
+            <button type="button" data-funnel-add="1">+1</button>
+            <button type="button" data-funnel-add="10">+10</button>
+            <input id="funnelInput" type="number" min="0" step="1" value="${sent}" aria-label="발송 수 입력" />
+            <button type="button" data-funnel-save="1">저장</button>
+          </div>
+        </div>
+        <div class="funnel-arrow">›</div>
+        <div class="funnel-card">
+          <span class="fc-t">② 채팅 상담</span>
+          <span class="fc-n">${chats}</span>
+          <span class="fc-d">AI 상담 질문 수</span>
+        </div>
+        <div class="funnel-arrow">›</div>
+        <div class="funnel-card">
+          <span class="fc-t">③ 파트너 신청</span>
+          <span class="fc-n">${apps}</span>
+          <span class="fc-d">지원서 접수 수</span>
+        </div>
+        <div class="funnel-arrow">›</div>
+        <div class="funnel-card">
+          <span class="fc-t">④ 승인·활동</span>
+          <span class="fc-n">${activeReps}</span>
+          <span class="fc-d">활동 중인 사원 수</span>
+        </div>
+      </div>
+      <div class="funnel-conv">
+        <span>발송→상담 <b>${pct(chats, sent)}</b></span>
+        <span>상담→신청 <b>${pct(apps, chats)}</b></span>
+        <span>신청→승인 <b>${pct(approvedApps, apps)}</b></span>
+      </div>
+    </div>`;
+}
+
+$('funnelBoard').addEventListener('click', async (e) => {
+  const add = e.target.closest('[data-funnel-add]');
+  const save = e.target.closest('[data-funnel-save]');
+  if (!add && !save) return;
+  const cur = Number(state.funnel?.sentCount || 0);
+  const next = add ? cur + Number(add.dataset.funnelAdd) : Math.max(0, Number($('funnelInput')?.value || 0));
+  try {
+    await setDoc(doc(db, 'partner_funnel', 'summary'), {
+      sentCount: next,
+      updatedAt: new Date().toISOString(),
+    }, { merge: true });
+    toast(`제안 발송 수를 ${next}건으로 저장했습니다.`);
+  } catch (err) {
+    toast('저장 실패: ' + (err?.code || err?.message));
+  }
+});
+
+/* ══════════ 파트너 지원 ══════════ */
+const APP_STATUS = {
+  pending: { label: '승인 대기', cls: 'st-scheduled' },
+  approved: { label: '승인완료', cls: 'st-enrolled' },
+  hold: { label: '보류', cls: 'st-completed' },
+  rejected: { label: '반려', cls: 'st-new' },
+};
+
+function commission(price) { return Math.round(Number(price || 0) * PARTNER_RATE); }
+
+function guideText(app, code, pin, which) {
+  const link = studyLink(code);
+  const name = app?.name || '';
+  if (which === 'en') {
+    return `Hi ${name}! You are now an official YOUNGGO partner. 🎉
+
+■ Partner code: ${code}
+■ PIN: ${pin}
+■ Sales Center: https://henry88587113-tech.github.io/younggo-academy/sales/
+■ Your personal link: ${link}
+
+Sign in to the Sales Center with your code and PIN to see every student who comes through your link, in real time.
+Commission is 25% of revenue, accrued and settled every month. Thank you!`;
+  }
+  return `${name}님, 영고 파트너 승인이 완료되었습니다! 🎉
+
+■ 사원코드: ${code}
+■ PIN: ${pin}
+■ 통합 영업센터: https://henry88587113-tech.github.io/younggo-academy/sales/
+■ 내 전용 링크: ${link}
+
+영업센터에 사원코드와 PIN으로 로그인하시면 내 링크로 들어온 학생·상담 신청을 실시간으로 확인하실 수 있습니다.
+수익은 매출의 25%로 매월 누적 정산됩니다. 감삼합니다!`;
+}
+
+function appCard(a) {
+  const st = APP_STATUS[a.status] || APP_STATUS.pending;
+  const followers = Number(a.followers || 0) ? `${Number(a.followers).toLocaleString('ko-KR')}명` : '미입력';
+  const chanName = String(a.channelName || '');
+  const isUrl = /^https?:\/\//i.test(chanName);
+  const chan = `${esc(a.channelType || '-')} · ${isUrl ? `<a href="${esc(chanName)}" target="_blank" rel="noopener">${esc(chanName)}</a>` : esc(chanName || '-')}`;
+  const code = a.repCode || '';
+  const showGuide = a.status === 'approved' && code;
+  const which = state.guideLang[a.id] || (a.lang === 'en' ? 'en' : 'ko');
+  const pin = a.repPin || '';
+
+  return `
+    <article class="pcard st-${esc(a.status || 'pending')}" data-app="${esc(a.id)}">
+      <div class="pcard-top">
+        <span class="pcard-name">${esc(a.name || '(이름 없음)')}</span>
+        <span class="pcard-country">${esc(a.country || '-')}</span>
+        <span class="status-pill ${st.cls}">${st.label}</span>
+      </div>
+      <div class="chan">${chan}</div>
+      <div class="meta">
+        구독자 <b>${followers}</b> · 접수 ${fmtDate(a.createdAt)}<br/>
+        연락처 <b>${esc(a.contact || '-')}</b>${a.contactType ? ` (${esc(a.contactType)})` : ''}<br/>
+        희망 코드 <b>${esc(a.desiredCode || '없음')}</b>
+      </div>
+      ${a.memo ? `<div class="pmemo">${esc(a.memo)}</div>` : ''}
+      ${showGuide ? `<div class="approve-box">승인 완료 · 사원코드 <code>${esc(code)}</code> · PIN <code>${esc(pin || '****')}</code></div>` : ''}
+      ${showGuide ? `
+      <div class="pmsg">
+        <div class="pmsg-head">
+          <b>사원 안내 문구</b>
+          <div class="seg2">
+            <button type="button" class="${which === 'ko' ? 'on' : ''}" data-guide-lang="ko" data-app="${esc(a.id)}">KO</button>
+            <button type="button" class="${which === 'en' ? 'on' : ''}" data-guide-lang="en" data-app="${esc(a.id)}">EN</button>
+          </div>
+          <button class="btn-mini" type="button" data-guide-copy="${esc(a.id)}">1클릭 복사</button>
+        </div>
+        <div class="pmsg-body">${esc(guideText(a, code, pin, which))}</div>
+      </div>` : ''}
+      <div class="pcard-foot">
+        ${(a.status || 'pending') === 'pending' ? `
+          <button class="btn-approve" type="button" data-approve="${esc(a.id)}">승인 및 코드 발급</button>
+          <button class="btn-hold" type="button" data-app-status="hold" data-app-id="${esc(a.id)}">보류</button>
+          <button class="btn-reject" type="button" data-app-status="rejected" data-app-id="${esc(a.id)}">반려</button>` : ''}
+        ${a.status === 'approved' ? '' : `<button class="btn-mini" type="button" data-app-status="pending" data-app-id="${esc(a.id)}">대기로 되돌리기</button>`}
+      </div>
+    </article>`;
+}
+
+function renderPartners() {
+  if (state.mode !== 'hq') return;
+  const box = $('partnerContent');
+  const list = state.applications;
+  const pending = list.filter((a) => (a.status || 'pending') === 'pending').length;
+  $('cntPartners').textContent = list.length;
+  $('cntPartners').classList.toggle('hot', pending > 0);
+  box.innerHTML = list.length
+    ? `<div class="section-title" style="margin-top:0"><h2>파트너 지원서</h2><span class="sub">대기 ${pending}건 · 전체 ${list.length}건</span><button class="btn-mini" type="button" data-copy-apply="1" style="margin-left:auto">모집 링크 복사</button></div>
+       <div class="partner-list">${list.map(appCard).join('')}</div>`
+    : `<div class="empty">아직 파트너 지원서가 없습니다.<br/>모집 페이지를 공유하면 지원서가 여기에 바로 들어옵니다.<br/><br/><button class="btn-mini" type="button" data-copy-apply="1">모집 링크 복사</button></div>`;
+}
+
+/* ── 승인 모달 ── */
+function suggestCode(name, desired) {
+  const taken = new Set(state.reps.map((r) => String(r.code || '').toLowerCase()));
+  const wanted = String(desired || '').toLowerCase();
+  if (/^[a-z0-9]{2,20}$/.test(wanted) && !taken.has(wanted)) return wanted;
+  const base = String(name || 'partner').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'partner';
+  for (let i = 0; i < 60; i += 1) {
+    const cand = `${base}${String(Math.floor(Math.random() * 90) + 10)}`;
+    if (!taken.has(cand)) return cand;
+  }
+  return `partner${Date.now().toString().slice(-5)}`;
+}
+
+function openApprove(appId) {
+  const a = state.applications.find((x) => x.id === appId);
+  if (!a) return;
+  const code = suggestCode(a.name, a.desiredCode);
+  const pin = String(Math.floor(1000 + Math.random() * 9000));
+  $('modalRoot').innerHTML = `
+    <div class="overlay" id="overlay">
+      <div class="modal" role="dialog" aria-modal="true">
+        <div class="modal-head">
+          <div>
+            <h3>${esc(a.name || '(이름 없음)')} 파트너 승인</h3>
+            <div class="rows" style="margin-top:4px">${esc(a.country || '-')} · ${esc(a.channelType || '-')} · ${esc(a.channelName || '-')}</div>
+          </div>
+          <button class="modal-close" id="modalClose" type="button" aria-label="닫기">×</button>
+        </div>
+        <div class="field">
+          <label class="fl" for="apName">사원 이름 (영업센터 표기)</label>
+          <input id="apName" class="ipt" value="${esc(a.name || '')}" />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label class="fl" for="apCode">사원 코드</label>
+            <input id="apCode" class="ipt" value="${esc(code)}" autocapitalize="off" />
+          </div>
+          <div class="field">
+            <label class="fl" for="apPin">사원 PIN (4자리)</label>
+            <input id="apPin" class="ipt" value="${esc(pin)}" maxlength="4" inputmode="numeric" />
+          </div>
+        </div>
+        <div class="field">
+          <label class="fl" for="apPhone">연락처</label>
+          <input id="apPhone" class="ipt" value="${esc(a.contact || '')}" />
+        </div>
+        <p class="form-note">승인하면 사원이 즉시 등록되고, 위 코드·PIN으로 영업센터에 로그인할 수 있습니다. 희망 코드가 이미 사용 중이면 자동으로 다른 코드를 제안했습니다.</p>
+        <div class="modal-actions">
+          <button class="btn-secondary" id="modalCancel" type="button">취소</button>
+          <button class="btn-primary" id="apConfirm" type="button">승인하고 코드 발급</button>
+        </div>
+      </div>
+    </div>`;
+
+  const close = () => { $('modalRoot').innerHTML = ''; };
+  $('modalClose').onclick = close;
+  $('modalCancel').onclick = close;
+  $('overlay').addEventListener('click', (e) => { if (e.target.id === 'overlay') close(); });
+
+  $('apConfirm').onclick = async () => {
+    const name = $('apName').value.trim();
+    const nextCode = $('apCode').value.trim().toLowerCase();
+    const nextPin = $('apPin').value.trim();
+    const phone = $('apPhone').value.trim();
+    if (!name) return toast('사원 이름을 입력해 주세요.');
+    if (!/^[a-z0-9]{2,20}$/.test(nextCode)) return toast('사원 코드는 영문 소문자·숫자 2~20자입니다.');
+    if (!/^\d{4}$/.test(nextPin)) return toast('사원 PIN은 숫자 4자리입니다.');
+    if (state.reps.some((r) => String(r.code || '').toLowerCase() === nextCode)) return toast('이미 사용 중인 사원 코드입니다.');
+
+    $('apConfirm').disabled = true;
+    try {
+      await addDoc(collection(db, 'sales_reps'), {
+        code: nextCode,
+        name,
+        phone,
+        pin: nextPin,
+        active: true,
+        country: a.country || '',
+        channelType: a.channelType || '',
+        channelName: a.channelName || '',
+        followers: Number(a.followers || 0),
+        fromApplication: a.id,
+        createdAt: new Date().toISOString(),
+      });
+      await updateDoc(doc(db, 'partner_applications', a.id), {
+        status: 'approved',
+        repCode: nextCode,
+        repName: name,
+        repPin: nextPin,
+        approvedAt: new Date().toISOString(),
+      });
+      close();
+      toast(`'${name}' 파트너를 승인하고 코드 ${nextCode}를 발급했습니다.`);
+      state.view = 'partners';
+      renderAll();
+    } catch (err) {
+      toast('승인 실패: ' + (err?.code || err?.message));
+      $('apConfirm').disabled = false;
+    }
+  };
 }
 
 function renderReps() {
@@ -810,17 +1372,26 @@ function renderReps() {
   state.leads.forEach((l) => {
     const c = String(l.refCode || '').toLowerCase();
     if (!c) return;
-    byCode[c] = byCode[c] || { total: 0, enrolled: 0, new: 0, franchise: 0 };
+    byCode[c] = byCode[c] || { total: 0, enrolled: 0, new: 0, franchise: 0, paidCount: 0, paidSum: 0, commSum: 0, refunded: 0 };
     byCode[c].total += 1;
     if (l.status === 'enrolled') byCode[c].enrolled += 1;
     if ((l.status || 'new') === 'new') byCode[c].new += 1;
     if (l.type === 'franchise') byCode[c].franchise += 1;
+    if (Number(l.paidAmount) > 0) {
+      if (isRefunded(l)) {
+        byCode[c].refunded += 1;
+      } else {
+        byCode[c].paidCount += 1;
+        byCode[c].paidSum += Number(l.paidAmount || 0);
+        byCode[c].commSum += commissionOf(l);
+      }
+    }
   });
   box.innerHTML = state.reps
     .slice()
     .sort((a, b) => String(a.code).localeCompare(String(b.code)))
     .map((r) => {
-      const s = byCode[String(r.code || '').toLowerCase()] || { total: 0, enrolled: 0, new: 0, franchise: 0 };
+      const s = byCode[String(r.code || '').toLowerCase()] || { total: 0, enrolled: 0, new: 0, franchise: 0, paidCount: 0, paidSum: 0, commSum: 0, refunded: 0 };
       const link = studyLink(r.code);
       return `
       <div class="rep-card" data-rep="${esc(r.id)}">
@@ -841,6 +1412,9 @@ function renderReps() {
           <div><b>${s.new}</b><span>신규</span></div>
           <div><b>${s.enrolled}</b><span>등록완료</span></div>
         </div>
+        <div class="rep-money">
+          결제 완료 <b>${s.paidCount}명</b> · 매출 <b>${money(s.paidSum)}</b> · 정산금(25%) <b>${money(s.commSum)}</b>${s.refunded ? ` · <span style="color:#c02a20">환불 제외 ${s.refunded}건</span>` : ''}
+        </div>
         <div class="link-row">
           <input readonly value="${esc(link)}" data-link="${esc(r.id)}" />
           <button class="btn-mini" data-copy="${esc(r.code)}" type="button">복사</button>
@@ -857,8 +1431,58 @@ function renderReps() {
 $('typeTabs').addEventListener('click', (e) => {
   const btn = e.target.closest('.tab');
   if (!btn) return;
-  state.type = btn.dataset.type;
+  if (btn.dataset.type === 'partners') {
+    state.view = 'partners';
+  } else {
+    state.view = 'leads';
+    state.type = btn.dataset.type;
+  }
   renderAll();
+});
+
+/* 파트너 지원 탭 동작 */
+$('partnerContent').addEventListener('click', async (e) => {
+  const copyApply = e.target.closest('[data-copy-apply]');
+  if (copyApply) {
+    const ok = await copyText(APPLY_URL);
+    toast(ok ? '파트너 모집 페이지 링크를 복사했습니다.' : '복사 실패 — 주소를 직접 선택해 주세요.');
+    return;
+  }
+  const approve = e.target.closest('[data-approve]');
+  if (approve) { openApprove(approve.dataset.approve); return; }
+
+  const status = e.target.closest('[data-app-status]');
+  if (status) {
+    const id = status.dataset.appId;
+    const next = status.dataset.appStatus;
+    try {
+      await updateDoc(doc(db, 'partner_applications', id), {
+        status: next,
+        updatedAt: new Date().toISOString(),
+      });
+      toast(next === 'hold' ? '보류로 바꿨습니다.' : next === 'rejected' ? '반려로 바꿨습니다.' : '승인 대기로 되돌렸습니다.');
+    } catch (err) {
+      toast('변경 실패: ' + (err?.code || err?.message));
+    }
+    return;
+  }
+
+  const gl = e.target.closest('[data-guide-lang]');
+  if (gl) {
+    state.guideLang[gl.dataset.app] = gl.dataset.guideLang;
+    renderPartners();
+    return;
+  }
+
+  const copy = e.target.closest('[data-guide-copy]');
+  if (copy) {
+    const a = state.applications.find((x) => x.id === copy.dataset.guideCopy);
+    if (!a) return;
+    const which = state.guideLang[a.id] || (a.lang === 'en' ? 'en' : 'ko');
+    const ok = await copyText(guideText(a, a.repCode, a.repPin, which));
+    toast(ok ? '사원 안내 문구를 복사했습니다.' : '복사 실패 — 문구를 직접 선택해 주세요.');
+    return;
+  }
 });
 
 $('leadSearch').addEventListener('input', (e) => {
@@ -874,12 +1498,22 @@ $('statusFilter').addEventListener('change', (e) => {
 $('content').addEventListener('change', async (e) => {
   const sel = e.target.closest('.lead-status');
   if (!sel) return;
+  const lead = state.leads.find((l) => l.id === sel.dataset.lead);
+  if (!lead) return;
+  // 본사가 '등록완료'를 고를 때는 결제 금액을 먼저 받는다(결제 전 수익이 집계되지 않게).
+  if (state.mode === 'hq' && sel.value === 'enrolled' && !(Number(lead.paidAmount) > 0)) {
+    renderList();
+    openPay(lead.id);
+    return;
+  }
   await setStatus(sel.dataset.lead, sel.value);
 });
 
 $('content').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-detail]');
   if (btn) openDetail(btn.dataset.detail);
+  const pay = e.target.closest('[data-pay]');
+  if (pay) openPay(pay.dataset.pay);
 });
 
 $('repList').addEventListener('click', (e) => {
@@ -917,12 +1551,99 @@ async function setStatus(id, status) {
   const lead = state.leads.find((l) => l.id === id);
   const payload = { status, updatedAt: new Date().toISOString() };
   if (state.mode === 'rep' && state.rep) payload.repName = lead?.refCode ? (lead.repName || state.rep.name) : state.rep.name;
+  if (status === 'refunded') payload.refundedAt = new Date().toISOString();
+  if (status !== 'refunded' && lead?.refundedAt) payload.refundedAt = '';
   try {
     await updateDoc(doc(db, 'sales_leads', id), payload);
-    toast(`상태를 '${STATUS[status]?.label || status}'(으)로 바꿨습니다.`);
+    toast(status === 'refunded'
+      ? '환불로 처리했습니다. 매출·정산 합계에서 자동 제외됩니다.'
+      : `상태를 '${STATUS[status]?.label || status}'(으)로 바꿨습니다.`);
   } catch (err) {
     toast('상태 변경 실패: ' + (err?.code || err?.message));
   }
+}
+
+/* ── 결제 처리 모달 ───────────────────── */
+function openPay(leadId) {
+  const l = state.leads.find((x) => x.id === leadId);
+  if (!l || state.mode !== 'hq') return;
+  const current = Number(l.paidAmount) > 0 ? Number(l.paidAmount) : guessAmount(l.program);
+  let selected = current;
+
+  $('modalRoot').innerHTML = `
+    <div class="overlay" id="overlay">
+      <div class="modal" role="dialog" aria-modal="true">
+        <div class="modal-head">
+          <div>
+            <h3>결제 처리 — ${esc(l.name || '(이름 없음)')}</h3>
+            <div class="rows" style="margin-top:4px">${esc(l.program || '관심 과정 미입력')} · 담당 ${esc(repLabel(l))}</div>
+          </div>
+          <button class="modal-close" id="modalClose" type="button" aria-label="닫기">×</button>
+        </div>
+
+        <label class="fl">요금제 선택 (금액 기준)</label>
+        <div class="pay-plans" id="payPlans">
+          ${PLAN_PRICES.map((p) => `<button type="button" class="pay-plan ${p.amount === selected ? 'on' : ''}" data-amount="${p.amount}"><span class="n">${p.label}</span><span class="a">월 ${money(p.amount)}</span></button>`).join('')}
+        </div>
+
+        <div class="field">
+          <label class="fl" for="payAmount">결제 금액 (직접 입력 가능)</label>
+          <input id="payAmount" class="ipt" type="number" min="0" step="1000" inputmode="numeric" value="${current}" />
+        </div>
+
+        <div class="pay-calc">
+          <span>사원 정산금 (25%)</span>
+          <b id="payComm">${money(Math.round(current * PARTNER_RATE))}</b>
+        </div>
+        <p class="form-note">결제 완료로 처리하면 고객 상태가 <b>등록완료</b>로 바뀌고, 이 금액이 매출·사원 정산 합계에 반영됩니다. 환불되면 <b>환불됨</b>으로 바꾸면 됩니다.</p>
+        <div class="modal-actions">
+          <button class="btn-secondary" id="modalCancel" type="button">취소</button>
+          <button class="btn-primary" id="payConfirm" type="button">결제 완료 처리</button>
+        </div>
+      </div>
+    </div>`;
+
+  const sync = (amount) => {
+    selected = Math.max(0, Math.round(Number(amount) || 0));
+    $('payComm').textContent = money(Math.round(selected * PARTNER_RATE));
+    document.querySelectorAll('#payPlans .pay-plan').forEach((b) => b.classList.toggle('on', Number(b.dataset.amount) === selected));
+  };
+
+  $('payPlans').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-amount]');
+    if (!b) return;
+    $('payAmount').value = b.dataset.amount;
+    sync(b.dataset.amount);
+  });
+  $('payAmount').addEventListener('input', (e) => sync(e.target.value));
+
+  const close = () => { $('modalRoot').innerHTML = ''; };
+  $('modalClose').onclick = close;
+  $('modalCancel').onclick = close;
+  $('overlay').addEventListener('click', (e) => { if (e.target.id === 'overlay') close(); });
+
+  $('payConfirm').onclick = async () => {
+    const amount = Math.max(0, Math.round(Number($('payAmount').value) || 0));
+    if (!amount) return toast('결제 금액을 입력해 주세요.');
+    const payload = {
+      status: 'enrolled',
+      paidAmount: amount,
+      commissionAmount: Math.round(amount * PARTNER_RATE),
+      paidAt: new Date().toISOString(),
+      paymentBy: 'HQ',
+      refundedAt: '',
+      updatedAt: new Date().toISOString(),
+    };
+    $('payConfirm').disabled = true;
+    try {
+      await updateDoc(doc(db, 'sales_leads', l.id), payload);
+      close();
+      toast(`결제 ${money(amount)} · 정산 ${money(payload.commissionAmount)}을 기록했습니다.`);
+    } catch (err) {
+      toast('저장 실패: ' + (err?.code || err?.message));
+      $('payConfirm').disabled = false;
+    }
+  };
 }
 
 /* ── 상세 모달 ─────────────────────────── */
@@ -959,6 +1680,7 @@ function openDetail(id) {
           <dt>고객 메모</dt><dd>${esc(l.memo || '-')}</dd>
           ${otherNote ? `<dt>${isHq ? '영업사원 메모' : '본사 메모'}</dt><dd>${esc(otherNote)}</dd>` : ''}
           <dt>접수 경로</dt><dd>${l.refCode ? (l.refCode === 'HQ' ? '본사 직접 링크 (ref 없음)' : '사원 링크 · ' + esc(l.refCode)) : '본사 직접'}</dd>
+          ${Number(l.paidAmount) > 0 ? `<dt>결제 정보</dt><dd>${money(l.paidAmount)} 결제 · 정산 ${money(commissionOf(l))} · ${fmtDate(l.paidAt)}${isRefunded(l) ? ' · <b style="color:#c02a20">환불 제외</b>' : ''}</dd>` : ''}
         </dl>
 
         <div class="field">
@@ -974,6 +1696,7 @@ function openDetail(id) {
         </div>
 
         <div class="modal-actions">
+          ${isHq ? `<button class="btn-secondary" id="detailPay" type="button">${Number(l.paidAmount) > 0 ? '결제 수정' : '결제 처리'}</button>` : ''}
           <button class="btn-secondary" id="modalCancel" type="button">닫기</button>
           <button class="btn-primary" id="modalSave" type="button">저장</button>
         </div>
@@ -983,6 +1706,7 @@ function openDetail(id) {
   const close = () => { $('modalRoot').innerHTML = ''; state.selectedId = null; };
   $('modalClose').onclick = close;
   $('modalCancel').onclick = close;
+  if ($('detailPay')) $('detailPay').onclick = () => { close(); openPay(id); };
   $('overlay').addEventListener('click', (e) => { if (e.target.id === 'overlay') close(); });
 
   $('modalSave').onclick = async () => {
