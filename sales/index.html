@@ -725,6 +725,14 @@ function renderStats() {
   $('cntFran').textContent = base.filter((l) => l.type === 'franchise').length;
 }
 
+// 담당 표시 — 신청 당시 사원 이름이 비어 있어도 지금 사원 목록에서 찾아 채운다.
+function repLabel(l) {
+  if (!l.refCode) return '본사 직접 (HQ)';
+  const found = state.reps.find((r) => String(r.code || '').toLowerCase() === String(l.refCode).toLowerCase());
+  const name = l.repName || (found && found.name) || '';
+  return name ? `${name} · ${l.refCode}` : l.refCode;
+}
+
 function leadCard(l) {
   const type = l.type === 'franchise' ? 'franchise' : 'personal_lesson';
   const typeLabel = type === 'franchise' ? '플레이온 가맹점' : '영고 개인레슨';
@@ -733,9 +741,7 @@ function leadCard(l) {
   const callBlock = call
     ? `<div class="calltime"><span class="k">통화 가능</span><span class="v">${esc(call)}</span></div>`
     : `<div class="calltime none">통화 가능 시간 미입력</div>`;
-  const rep = l.refCode && l.refCode !== 'HQ'
-    ? `<span class="rep-chip">${esc(l.repName || l.refCode)} · ${esc(l.refCode)}</span>`
-    : `<span class="rep-chip">본사 직접 (HQ)</span>`;
+  const rep = `<span class="rep-chip">${esc(repLabel(l))}</span>`;
   const noteSrc = state.mode === 'hq' ? (l.adminNote || l.repNote) : (l.repNote || l.adminNote);
   const memo = [l.memo, noteSrc].filter(Boolean).map(esc).join(' / ');
 
@@ -925,7 +931,7 @@ function openDetail(id) {
         <div class="modal-head">
           <div>
             <h3>${esc(l.name || '(이름 없음)')} <span class="badge-type ${type}" style="vertical-align:middle">${type === 'franchise' ? '플레이온 가맹점' : '영고 개인레슨'}</span></h3>
-            <div class="rows" style="margin-top:4px">접수 ${fmtDate(l.createdAt)} · 담당 ${esc(l.repName || '본사')}${l.refCode ? ' (' + esc(l.refCode) + ')' : ''}</div>
+            <div class="rows" style="margin-top:4px">접수 ${fmtDate(l.createdAt)} · 담당 ${esc(repLabel(l))}</div>
           </div>
           <button class="modal-close" id="modalClose" type="button" aria-label="닫기">×</button>
         </div>
