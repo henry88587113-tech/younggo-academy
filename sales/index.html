@@ -524,7 +524,7 @@
   <div class="login-card">
     <div class="brand-row">
       <div class="brand-mark">YG</div>
-      <div class="brand-name">영고 · 플레이온<small>통합 영업센터 SALES CENTER</small></div>
+      <div class="brand-name">통합 영업센터<small>영고 · 플레이온 · 말문클릭 · 배틀링고</small></div>
     </div>
     <p class="login-sub">영고 개인레슨 · 플레이온 가맹 · 말문클릭 한국어 · 배틀링고 대회 상담 신청을 한 곳에서 확인하고 관리합니다.</p>
 
@@ -1315,7 +1315,7 @@ function renderMoney() {
     if (isPartners || isRecords) return;
     const s = paidSummary(brandBase());
     $('moneyRow').innerHTML = `
-      <div class="mcard m-sales"><span>${brandLabel}총 결제 매출</span><b>${money(s.totalPaid)}</b><small>환불 제외 · 확정 금액</small></div>
+      <div class="mcard m-sales"><span>${brandLabel}결제 매출</span><b>${money(s.totalPaid)}</b><small>환불 제외 · 확정 금액</small></div>
       <div class="mcard m-comm"><span>사원 정산 합계 (25%)</span><b>${money(s.totalCommission)}</b><small>환불 건 자동 제외</small></div>
       <div class="mcard m-cnt"><span>결제 완료 건수</span><b>${s.count}건</b><small>확정 고객</small></div>
       <div class="mcard m-month"><span>이번 달 누적 정산</span><b>${money(s.monthCommission)}</b><small>${s.monthLabel} · 환불 제외</small></div>
