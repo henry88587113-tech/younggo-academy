@@ -53,18 +53,24 @@ function playableRows(course) {
 
 /**
  * 코스별 방탈출 문항 구성 — 화면에 "이 코스는 몇 문항인지"를 정확히 보여 주기 위한 값.
- * (문제은행에서 그 자리에서 세므로, 문항을 늘리면 표기도 같이 바뀐다)
+ * (문제은행에서 그 자리에서 세므로, 문항을 늘리면 표기도 같이 바뀐다. 계산은 한 번만 하고 재사용)
  */
+const breakdownCache = new Map();
+
 export function escapeQuizBreakdown(course) {
-  const rows = playableRows(course);
+  const key = String(course || '중등');
+  if (breakdownCache.has(key)) return breakdownCache.get(key);
+  const rows = playableRows(key);
   const byGame = {};
   rows.forEach((r) => { byGame[r.game_code] = (byGame[r.game_code] || 0) + 1; });
-  return {
+  const out = {
     total: rows.length,
     grammar: byGame['GAME-003'] || 0,
     vocab: byGame['GAME-006'] || 0,
     picture: byGame['GAME-007'] || 0,
   };
+  breakdownCache.set(key, out);
+  return out;
 }
 
 /** 코스(초등·중등·고등·수능)별 4지선다 문제 묶음 — 섞인 상태로 돌려준다 */
