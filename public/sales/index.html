@@ -574,7 +574,7 @@ function applySession(session) {
   }
   $('login').classList.add('hidden');
   $('app').classList.remove('hidden');
-  $('modeLabel').textContent = state.mode === 'hq' ? '본사 관리자' : `${state.rep.name} 사원`;
+  $('modeLabel').textContent = state.mode === 'hq' ? '본사 관리자' : `${state.rep.name} · ${state.rep.code}`;
   $('whoami').innerHTML = state.mode === 'hq'
     ? '<b>본사</b> 관리자'
     : `<b>${esc(state.rep.name)}</b> · ${esc(state.rep.code)}`;
