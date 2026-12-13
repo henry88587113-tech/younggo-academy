@@ -3,9 +3,28 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<meta name="theme-color" content="#0f2740" />
+<meta name="theme-color" content="#0f172a" />
 <meta name="robots" content="noindex, nofollow" />
 <title>영고 · 플레이온 통합 영업센터</title>
+
+<!-- 폰 홈 화면에 앱처럼 설치(PWA) -->
+<link rel="manifest" href="./manifest.json" />
+<link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+<meta name="application-name" content="영고 영업센터" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="영고 영업센터" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="format-detection" content="telephone=no" />
+<script>
+  // 서비스워커 등록 — 폰 앱 설치(PWA) 요건. 실시간 Firestore 통신은 서비스워커가 건드리지 않는다.
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+    });
+  }
+</script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
 <style>
@@ -387,6 +406,66 @@
     .whoami{font-size:11px;padding:6px 9px}
     .btn-ghost{padding:7px 10px;font-size:11.5px}
   }
+
+  /* ---------- 폰 앱 설치(PWA) ---------- */
+  .btn-install{
+    display:inline-flex;align-items:center;gap:5px;border:0;border-radius:10px;white-space:nowrap;
+    background:linear-gradient(135deg,#00e0a8,#00b3d6);color:#04231a;
+    font-weight:900;font-size:12.5px;padding:8px 11px;cursor:pointer;
+    box-shadow:0 3px 10px rgba(0,200,150,.35);transition:.15s;
+  }
+  .btn-install:hover{filter:brightness(1.07)}
+  .btn-install:active{transform:translateY(1px)}
+  .btn-install .i{font-size:13px;line-height:1}
+
+  .install-card{
+    width:100%;display:flex;align-items:center;gap:11px;text-align:left;
+    margin-top:12px;padding:12px 13px;border-radius:13px;cursor:pointer;
+    border:1.5px solid #cfe9ff;background:linear-gradient(180deg,#f5fbff,#eef7ff);
+    color:#0b3a63;transition:.15s;
+  }
+  .install-card:hover{border-color:#8fc9f5;background:#eaf5ff}
+  .install-card .ic{
+    width:36px;height:36px;border-radius:11px;flex:none;display:flex;align-items:center;justify-content:center;
+    background:var(--navy);font-size:17px;
+  }
+  .install-card .tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .install-card .tx b{font-size:13.5px;font-weight:900;letter-spacing:-.2px}
+  .install-card .tx small{font-size:11.5px;color:#5b7d9c;font-weight:700;line-height:1.35}
+  .install-card .ar{margin-left:auto;font-weight:900;color:#7aa9cc;flex:none}
+
+  /* 설치 안내 모달 */
+  #installHelp{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:20px}
+  #installHelp .ih-back{position:absolute;inset:0;background:rgba(5,14,26,.55);backdrop-filter:blur(2px)}
+  #installHelp .ih-card{
+    position:relative;width:100%;max-width:400px;background:#fff;border-radius:20px;padding:22px 20px 18px;
+    box-shadow:0 24px 60px rgba(3,12,24,.4);text-align:center;
+  }
+  #installHelp .ih-ic{
+    width:52px;height:52px;margin:0 auto 12px;border-radius:15px;background:var(--navy);
+    display:flex;align-items:center;justify-content:center;font-size:24px;
+  }
+  #installHelp h3{margin:0 0 8px;font-size:16.5px;font-weight:900;letter-spacing:-.3px;color:var(--ink)}
+  #installHelp p{margin:0 0 6px;font-size:13px;line-height:1.6;color:var(--ink-soft);font-weight:600}
+  #installHelp p b{color:var(--navy);font-weight:900}
+  #installHelp .ih-steps{
+    text-align:left;margin:12px 0 4px;padding:12px 14px;border-radius:12px;background:#f5f8fc;
+    font-size:13px;line-height:1.65;color:var(--ink);font-weight:700;
+  }
+  #installHelp .ih-steps span{color:var(--mint-dark);font-weight:900}
+  #installHelp .ih-ok{
+    width:100%;margin-top:14px;padding:13px;border:0;border-radius:12px;background:var(--navy);color:#fff;
+    font-weight:900;font-size:14.5px;
+  }
+  @media(max-width:640px){
+    /* 제목 밑에 '이름 · 코드'가 이미 나오므로 상단 whoami 는 숨기고 설치 버튼 자리를 준다 */
+    header.top .whoami{display:none}
+    .btn-install{padding:7px 10px;font-size:11.5px;gap:4px}
+  }
+  @media(max-width:360px){
+    .btn-install .t{display:none}
+    .btn-install{padding:7px 9px;font-size:13px}
+  }
 </style>
 </head>
 <body>
@@ -433,6 +512,15 @@
 
     <a class="apply-link" href="./apply.html">🤝 파트너(영업사원) 지원하기 →</a>
 
+    <button class="install-card hidden" id="installBtnLogin" type="button">
+      <span class="ic" aria-hidden="true">📱</span>
+      <span class="tx">
+        <b>앱 설치하기</b>
+        <small>폰 홈 화면에 추가하면 클릭 한 번으로 열려요</small>
+      </span>
+      <span class="ar" aria-hidden="true">→</span>
+    </button>
+
     <p class="login-foot">영고 YoungGoClick · PLAYON<br/>계정·권한 문의는 본사 관리자에게 연락해 주세요</p>
   </div>
 </div>
@@ -443,6 +531,9 @@
     <div class="mark">YG</div>
     <div class="h-title">통합 영업센터<small id="modeLabel">본사 관리자</small></div>
     <div class="h-right">
+      <button class="btn-install hidden" id="installBtnTop" type="button" aria-label="앱 설치하기" title="폰 홈 화면에 앱처럼 설치">
+        <span class="i" aria-hidden="true">📱</span><span class="t">앱 설치</span>
+      </button>
       <span class="whoami" id="whoami">본사</span>
       <button class="btn-ghost" id="logoutBtn" type="button">나가기</button>
     </div>
@@ -522,6 +613,19 @@
 </div>
 
 <div id="modalRoot"></div>
+
+<!-- ══════════ 폰 앱 설치 안내 ══════════ -->
+<div id="installHelp" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ihTitle">
+  <div class="ih-back" id="ihBack"></div>
+  <div class="ih-card">
+    <div class="ih-ic" aria-hidden="true">📱</div>
+    <h3 id="ihTitle">폰 홈 화면에 앱으로 설치</h3>
+    <p id="ihLead"></p>
+    <div class="ih-steps" id="ihSteps"></div>
+    <button class="ih-ok" id="ihOk" type="button">확인</button>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script type="module">
@@ -1760,6 +1864,117 @@ $('addRepBtn').addEventListener('click', async () => {
 });
 
 /* ── 시작 ─────────────────────────────── */
+/* ── 폰 앱 설치(PWA) ───────────────────── */
+const installBtns = () => [$('installBtnLogin'), $('installBtnTop')];
+let installPrompt = null;      // Chrome/Android 의 beforeinstallprompt 이벤트
+let installedThisRun = false;
+
+const UA = navigator.userAgent || '';
+const IS_IOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IS_ANDROID = /Android/.test(UA);
+const IS_SAMSUNG = /SamsungBrowser/i.test(UA);
+const IS_INAPP = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|FB_IAB|Line\/|everytime|DaumApps|Snapchat|Twitter/i.test(UA);
+
+function isStandalone() {
+  if (navigator.standalone === true) return true;
+  try {
+    return window.matchMedia('(display-mode: standalone)').matches
+      || window.matchMedia('(display-mode: fullscreen)').matches
+      || window.matchMedia('(display-mode: window-controls-overlay)').matches;
+  } catch (e) { return false; }
+}
+
+function refreshInstallButtons() {
+  // 이미 설치된 앱으로 실행 중이면 버튼을 숨긴다.
+  const show = !isStandalone() && !installedThisRun;
+  installBtns().forEach((el) => { if (el) el.classList.toggle('hidden', !show); });
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();          // Chrome 기본 배너 대신 우리 버튼으로 띄운다
+  installPrompt = e;
+  refreshInstallButtons();
+});
+
+window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  installedThisRun = true;
+  refreshInstallButtons();
+  toast('앱을 설치했습니다. 홈 화면의 ‘영고 영업센터’로 열어 보세요.');
+});
+
+// 홈 화면 앱 <-> 브라우저 전환을 감지해 버튼을 다시 정리
+try {
+  window.matchMedia('(display-mode: standalone)').addEventListener('change', refreshInstallButtons);
+} catch (e) { /* 구형 브라우저 무시 */ }
+
+// 환경별 1줄 안내 (beforeinstallprompt 가 없는 브라우저)
+function installHint() {
+  if (IS_INAPP) {
+    return {
+      title: '앱 안 브라우저에서는 설치가 안 돼요',
+      lead: '카톡·인스타·네이버 같은 앱에서 열린 화면은 홈 화면에 추가할 수 없습니다.',
+      steps: '<span>1)</span> 오른쪽 위 <b>⋮</b> 누르기 → <span>2)</span> <b>다른 브라우저로 열기</b>(Safari·Chrome) → <span>3)</span> 열린 브라우저에서 다시 <b>📱 앱 설치</b> 누르기',
+    };
+  }
+  if (IS_IOS) {
+    return {
+      title: '아이폰은 이렇게 설치해요',
+      lead: 'Safari로 이 주소를 연 뒤 아래 3단계만 하면 됩니다.',
+      steps: '<span>1)</span> 화면 아래(또는 위)의 <b>공유</b> 버튼 <b>□↑</b> 누르기 → <span>2)</span> 목록에서 <b>홈 화면에 추가</b> 선택 → <span>3)</span> 오른쪽 위 <b>추가</b> 누르기',
+    };
+  }
+  if (IS_ANDROID || IS_SAMSUNG) {
+    return {
+      title: '이렇게 설치하면 돼요',
+      lead: 'Chrome·삼성인터넷 주소창 오른쪽 위 <b>⋮</b> 메뉴에서 바로 설치할 수 있습니다.',
+      steps: '<span>1)</span> 오른쪽 위 <b>⋮</b> 누르기 → <span>2)</span> <b>앱 설치</b> 또는 <b>홈 화면에 추가</b> 선택 → <span>3)</span> <b>설치</b> 누르기',
+    };
+  }
+  return {
+    title: '이 브라우저에는 자동 설치 창이 없어요',
+    lead: 'Chrome 이면 주소창 오른쪽의 <b>설치 아이콘</b> 또는 <b>⋮</b> 메뉴에서 설치할 수 있습니다.',
+    steps: '<span>1)</span> 주소창 오른쪽 <b>설치 아이콘(모니터↓)</b> 또는 <b>⋮</b> 메뉴 → <span>2)</span> <b>앱 설치</b> 선택 → <span>3)</span> <b>설치</b> 클릭',
+  };
+}
+
+function openInstallHelp() {
+  const h = installHint();
+  $('ihTitle').textContent = h.title;
+  $('ihLead').innerHTML = h.lead;
+  $('ihSteps').innerHTML = h.steps;
+  $('installHelp').classList.remove('hidden');
+}
+function closeInstallHelp() { $('installHelp').classList.add('hidden'); }
+
+async function handleInstallClick() {
+  // Chrome·안드로이드: OS 설치 팝업을 바로 띄운다.
+  if (installPrompt) {
+    const ev = installPrompt;
+    installPrompt = null;               // 이벤트는 한 번만 쓸 수 있다
+    try {
+      ev.prompt();
+      const choice = await ev.userChoice;
+      if (choice && choice.outcome === 'accepted') {
+        toast('설치 중입니다… 홈 화면을 확인해 보세요.');
+      } else {
+        toast('언제든지 📱 앱 설치 버튼으로 다시 설치할 수 있어요.');
+      }
+    } catch (err) {
+      openInstallHelp();
+    }
+    return;
+  }
+  // iOS·인앱·이미 설치됨·자동 팝업 미지원 → 환경에 맞는 안내
+  openInstallHelp();
+}
+
+installBtns().forEach((el) => { if (el) el.addEventListener('click', handleInstallClick); });
+$('ihOk').addEventListener('click', closeInstallHelp);
+$('ihBack').addEventListener('click', closeInstallHelp);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeInstallHelp(); });
+refreshInstallButtons();
+
 bootFirebase();
 setTimeout(() => {
   if (!state.connected) {

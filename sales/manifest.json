@@ -1,0 +1,43 @@
+{
+  "id": "/younggo-academy/sales/",
+  "name": "영고 통합 영업센터",
+  "short_name": "영고 영업센터",
+  "description": "영고 개인레슨 · 플레이온 가맹점 상담 신청을 한 곳에서 실시간으로 확인하는 영업센터",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui", "browser"],
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "영업센터 열기",
+      "short_name": "영업센터",
+      "url": "./"
+    }
+  ]
+}
