@@ -47,6 +47,31 @@
 `speak-young-go` 저장소의 `public/videos/younggo-study-guide.mp4` 에 파일을 넣고 다시 배포하면
 `#/study` 영상 영역에서 바로 재생됩니다. 파일이 없으면 ‘영상 준비 중’ 카드가 대신 보입니다.
 
+## 파트너(영업사원) 모집 페이지
+
+| 화면 | 주소 |
+| --- | --- |
+| 파트너 모집·지원 | `https://henry88587113-tech.github.io/younggo-academy/sales/apply.html` |
+
+- 한국어 / English 전환, 영고 5단계 시스템 소개, 수익 계산기(과정·학생 수·누적 개월), 진행 3단계
+- **AI 상담 채팅** — `hq_settings/gemini` 키로 Gemini(`gemini-3.5-flash-lite`)가 답하고, 키가 없거나 한도면 내장 FAQ로 폴백.
+  첫 질문은 `partner_chats`에 익명 기록되어 퍼널의 ‘채팅 상담’ 수로 집계된다.
+- **지원 폼** — `partner_applications`에 `{ name, contact, contactType, country, channelType, channelName, followers, desiredCode, memo, status:'pending', createdAt }` 저장.
+
+## 본사: 파트너 지원 승인
+
+- 상단 **퍼널 현황판**: ① 제안 메일 발송(`partner_funnel/summary.sentCount`, 본사가 +1/+10/직접 입력) → ② 채팅 상담(`partner_chats`) → ③ 파트너 신청(`partner_applications`) → ④ 승인·활동(활성 `sales_reps`)
+- **[파트너 지원] 탭**(대기 배지): 지원서 목록 → **[승인 및 코드 발급]**(사원 코드·4자리 PIN 확인/수정) → `sales_reps` 즉시 등록 + `partner_applications.status='approved'` + 사원에게 보낼 **안내 문구 1클릭 복사**(코드·PIN·영업센터 주소·전용 링크, KO/EN)
+- **[보류] / [반려] / [대기로 되돌리기]** 처리
+
+## 결제 · 환불 · 정산 (25%)
+
+- 고객 수강 결제 주기는 **1개월(월 단위)**, 파트너 정산은 **환불 여부 확인 후 매월** 진행하며 **환불 건은 자동 제외**한다.
+- 본사가 상태를 `등록완료(enrolled)`로 바꾸거나 카드의 **[결제 처리]**를 누르면 요금제 금액(또는 직접 입력)이 `paidAmount`, `commissionAmount = round(paidAmount × 0.25)`, `paidAt`으로 저장된다.
+- 상단 요약: **총 결제 매출 · 사원 정산 합계(25%) · 결제 완료 건수 · 이번 달 누적 정산 · 환불 제외 건수**
+- 상태에 **`환불됨(refunded)`**을 고르면 해당 건이 매출·정산 합계에서 즉시 빠지고, 사원 카드에도 `환불 제외` 배지가 붙는다.
+- 영업사원 화면 상단에 **💰 내 누적 수익(매출 25%)** 카드 — 결제 완료 고객의 25% 합계, 이번 달 누적, 환불 제외 건수.
+
 ## 보안 참고 (중요)
 
 `playon-academy` Firestore 규칙은 “읽기 공개 / 쓰기는 로그인(익명 포함) 사용자”입니다.
