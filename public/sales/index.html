@@ -641,6 +641,17 @@ function subscribe() {
         if (saved) applySession(saved);
       } else if (state.mode === 'rep') {
         const fresh = state.reps.find((r) => r.id === state.rep.id);
+        if (!fresh || fresh.active === false) {
+          // 본사가 사원을 삭제·비활성화하면 즉시 나간다.
+          try { sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* 무시 */ }
+          state.mode = null;
+          state.rep = null;
+          $('app').classList.add('hidden');
+          $('login').classList.remove('hidden');
+          setSeg('rep');
+          loginError('사원 정보가 변경되어 로그아웃되었습니다. 본사에 문의해 주세요.');
+          return;
+        }
         if (fresh) {
           state.rep = fresh;
           $('whoami').innerHTML = `<b>${esc(fresh.name)}</b> · ${esc(fresh.code)}`;
