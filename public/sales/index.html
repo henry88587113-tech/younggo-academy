@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f172a" />
 <meta name="robots" content="noindex, nofollow" />
 <meta name="sales-center-version" content="pwa-2026-12-13" />
-<title>영고 · 플레이온 통합 영업센터</title>
+<title>영고 · 플레이온 · 말문클릭 · 배틀링고 통합 영업센터</title>
 
 <!-- 폰 홈 화면에 앱처럼 설치(PWA) -->
 <link rel="manifest" href="./manifest.json" />
@@ -369,6 +369,54 @@
   .pay-calc{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f7f9fc;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:800;color:var(--navy);margin-bottom:10px}
   .pay-calc b{font-size:16px;color:#00875f}
 
+  /* ---------- 브랜드 4종 배지 ---------- */
+  .lead.t-malmoonclick::before{background:var(--blue)}
+  .lead.t-battlelingo::before{background:var(--amber)}
+  .badge-type.malmoonclick{background:#e8f0ff;color:#1f4fd1}
+  .badge-type.battlelingo{background:#fff5e5;color:#a86500}
+  .funnel-card .fc-d b{color:#68f0cb;font-weight:900}
+
+  /* ---------- 메일·상담 기록 ---------- */
+  .rec-box{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:14px}
+  .rec-box h3{margin:0 0 3px;font-size:15.5px;font-weight:900;letter-spacing:-.3px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .rec-box .rhint{font-size:11.8px;color:#93a2b5;font-weight:700;margin:0 0 11px;line-height:1.5}
+  .rec-stats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .rec-chip{font-size:11.5px;font-weight:900;padding:6px 10px;border-radius:999px;background:#f1f5fa;color:#5a6a80}
+  .rec-chip b{font-size:13px;margin-left:2px}
+  .rec-chip.r-replied{background:#e8f0ff;color:#1f4fd1}
+  .rec-chip.r-conv{background:#e6fbf4;color:#00875f}
+  .rec-chip.r-decl{background:#fff1f0;color:#c02a20}
+  .rec-tools{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
+  .rec-tools input[type=search]{flex:1 1 200px;padding:10px 12px;border-radius:11px;border:1.5px solid var(--line);background:#fbfcfe;font-weight:600;outline:none}
+  .rec-tools input[type=search]:focus{border-color:var(--mint);background:#fff}
+  .rec-tools select{padding:9px 10px;border-radius:11px;border:1.5px solid var(--line);background:#fbfffc;font-weight:800;font-size:12.5px;color:var(--navy)}
+  .outreach-list{display:flex;flex-direction:column;gap:6px}
+  .o-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:#fbfcfe}
+  .o-main{min-width:0}
+  .o-chan{font-size:13.5px;font-weight:900;color:var(--navy);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .o-sub{font-size:11.5px;color:#7b8a9e;font-weight:700;margin-top:3px;word-break:break-all;line-height:1.45}
+  .o-brand{font-size:10px;font-weight:900;padding:2px 6px;border-radius:6px;white-space:nowrap}
+  .o-brand.younggo{background:var(--mint-soft);color:var(--mint-dark)}
+  .o-brand.malmoonclick{background:#e8f0ff;color:#1f4fd1}
+  .o-brand.battlelingo{background:#fff5e5;color:#a86500}
+  .o-brand.franchise{background:#f3edff;color:var(--purple)}
+  .o-status{display:flex;flex-direction:column;gap:3px;align-items:flex-end;flex:none}
+  .o-status select{font-size:11.5px;font-weight:900;padding:7px 9px;border-radius:9px;border:1.5px solid var(--line);background:#fff;color:var(--navy)}
+  .o-status select.s-replied{border-color:#bcd2ff;background:#f3f7ff;color:#1f4fd1}
+  .o-status select.s-converted{border-color:#b9f0dd;background:#f2fdf9;color:#00875f}
+  .o-status select.s-declined{border-color:#ffd6d2;background:#fff7f6;color:#c02a20}
+  .chat-sess{border:1px solid var(--line);border-radius:14px;margin-bottom:8px;overflow:hidden;background:#fbfcfe}
+  .cs-head{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;flex-wrap:wrap;user-select:none}
+  .cs-head b{font-size:13px;font-weight:900;color:var(--navy)}
+  .cs-meta{font-size:11px;color:#7b8a9e;font-weight:700}
+  .cs-count{margin-left:auto;font-size:10.5px;font-weight:900;background:#eef2f7;color:#5a6a80;padding:3px 8px;border-radius:999px;flex:none}
+  .cs-chev{font-size:11px;color:#93a2b5;font-weight:900;flex:none}
+  .cs-body{padding:11px 12px 13px;background:#fff;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:7px;max-height:440px;overflow:auto}
+  .turn{max-width:88%;font-size:12.8px;line-height:1.6;font-weight:600;padding:9px 11px;border-radius:13px;white-space:pre-wrap;word-break:break-word}
+  .turn.me{background:var(--navy);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+  .turn.bot{background:#f1f5fa;color:#24384f;align-self:flex-start;border-bottom-left-radius:4px}
+  .turn .tm{display:block;font-size:9.5px;opacity:.62;font-weight:700;margin-top:3px}
+
   /* ---------- 토스트 ---------- */
   #toast{
     position:fixed;left:50%;bottom:26px;transform:translate(-50%,26px);background:#0f2740;color:#fff;
@@ -476,9 +524,9 @@
   <div class="login-card">
     <div class="brand-row">
       <div class="brand-mark">YG</div>
-      <div class="brand-name">영고 · 플레이온<small>통합 영업센터 SALES CENTER</small></div>
+      <div class="brand-name">통합 영업센터<small>영고 · 플레이온 · 말문클릭 · 배틀링고</small></div>
     </div>
-    <p class="login-sub">영고 개인레슨과 플레이온 가맹점 상담 신청을 한 곳에서 확인하고 관리합니다.</p>
+    <p class="login-sub">영고 개인레슨 · 플레이온 가맹 · 말문클릭 한국어 · 배틀링고 대회 상담 신청을 한 곳에서 확인하고 관리합니다.</p>
 
     <div class="seg">
       <button id="segHq" class="on" type="button">본사 관리자</button>
@@ -552,9 +600,12 @@
 
     <div class="tabs" id="typeTabs">
       <button class="tab on" data-type="all" type="button">전체 <span class="cnt" id="cntAll">0</span></button>
-      <button class="tab" data-type="personal_lesson" type="button">영고 개인레슨 <span class="cnt" id="cntLesson">0</span></button>
-      <button class="tab" data-type="franchise" type="button">플레이온 가맹점 <span class="cnt" id="cntFran">0</span></button>
+      <button class="tab" data-type="personal_lesson" type="button">영고 <span class="cnt" id="cntLesson">0</span></button>
+      <button class="tab" data-type="franchise" type="button">플레이온 <span class="cnt" id="cntFran">0</span></button>
+      <button class="tab" data-type="malmoonclick" type="button">말문클릭 <span class="cnt" id="cntMal">0</span></button>
+      <button class="tab" data-type="battlelingo" type="button">배틀링고 <span class="cnt" id="cntBat">0</span></button>
       <button class="tab hidden" data-type="partners" id="tabPartners" type="button">[파트너 지원] <span class="cnt" id="cntPartners">0</span></button>
+      <button class="tab hidden" data-type="records" id="tabRecords" type="button">📧 메일·상담 기록 <span class="cnt" id="cntRecords">0</span></button>
     </div>
 
     <div class="toolbar" id="leadToolbar">
@@ -575,6 +626,7 @@
 
     <div id="content"></div>
     <div id="partnerContent" class="hidden"></div>
+    <div id="recordsContent" class="hidden"></div>
 
     <div id="repSection" class="hidden">
       <div class="section-title">
@@ -607,7 +659,17 @@
           <input id="myFranLink" readonly />
           <button class="btn-mini" id="copyMyFranLink" type="button">복사</button>
         </div>
-        <p class="form-note">가맹 링크는 플레이온 공개 홈페이지의 ‘가맹점 신청’ 창에서 접수되며, 내 코드로 들어옵니다.</p>
+        <div class="rows" style="font-weight:700;margin-top:4px">말문클릭 한국어 상담 링크</div>
+        <div class="link-row">
+          <input id="myMalLink" readonly />
+          <button class="btn-mini" id="copyMyMalLink" type="button">복사</button>
+        </div>
+        <div class="rows" style="font-weight:700;margin-top:4px">배틀링고 대회 대여 링크</div>
+        <div class="link-row">
+          <input id="myBatLink" readonly />
+          <button class="btn-mini" id="copyMyBatLink" type="button">복사</button>
+        </div>
+        <p class="form-note">네 링크 모두 내 사원코드(ref)가 붙어 전달됩니다. 영고는 개인레슨 신청, 플레이온은 가맹 상담, 말문클릭은 한국어 수업 상담, 배틀링고는 대회 대여 신청으로 들어옵니다. 어느 링크로 들어와도 수익은 매출의 25%로 똑같이 정산됩니다.</p>
       </div>
     </div>
   </main>
@@ -640,6 +702,8 @@ import {
 const HQ_PIN = '88587113';
 const STUDY_LINK = 'https://henry88587113-tech.github.io/speak-young-go/#/study';
 const FRANCHISE_LINK = 'https://henry88587113-tech.github.io/younggo-academy/';
+const MALMOON_LINK = 'https://henry88587113-tech.github.io/korean-click-flow/#/apply';
+const BATTLE_LINK = 'https://henry88587113-tech.github.io/battlelingo-app/rental';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyC9HzfiqS21HlJfK31lkr7YpIV4HLUTMqQ',
@@ -658,6 +722,15 @@ const STATUS = {
   refunded: { label: '환불됨', cls: 'st-refunded' },
 };
 
+/* 브랜드 4종 — 영고 개인레슨 · 플레이온 가맹 · 말문클릭 한국어 · 배틀링고 대회 대여 */
+const BRAND = {
+  personal_lesson: { label: '영고 개인레슨', short: '영고', cls: 'personal_lesson' },
+  franchise: { label: '플레이온 가맹', short: '플레이온', cls: 'franchise' },
+  malmoonclick: { label: '말문클릭 한국어', short: '말문클릭', cls: 'malmoonclick' },
+  battlelingo: { label: '배틀링고 대회', short: '배틀링고', cls: 'battlelingo' },
+};
+const leadType = (l) => (BRAND[l && l.type] ? l.type : 'personal_lesson');
+
 const SESSION_KEY = 'yg_sales_session_v1';
 const APPLY_URL = 'https://henry88587113-tech.github.io/younggo-academy/sales/apply.html';
 const PARTNER_RATE = 0.25;
@@ -669,8 +742,12 @@ const state = {
   reps: [],
   applications: [],    // partner_applications
   chats: [],           // partner_chats
+  outreach: [],        // outreach_logs (메일 발송 명단)
   funnel: { sentCount: 0 },
-  view: 'leads',       // 'leads' | 'partners'
+  view: 'leads',       // 'leads' | 'partners' | 'records'
+  recStatus: 'all',    // 메일·상담 기록 상태 필터
+  recSearch: '',       // 메일·상담 기록 검색어
+  recOpen: {},         // 상담 세션 펼침 상태
   guideLang: {},       // 파트너 안내 문구 언어 (appId -> 'ko' | 'en')
   type: 'all',
   status: 'all',
@@ -685,6 +762,7 @@ let unsubLeads = null;
 let unsubReps = null;
 let unsubApps = null;
 let unsubChats = null;
+let unsubOutreach = null;
 let unsubFunnel = null;
 let markRepsReady = null;
 const repsReady = new Promise((resolve) => { markRepsReady = resolve; });
@@ -727,6 +805,8 @@ async function copyText(text) {
 
 const studyLink = (code) => `${STUDY_LINK}?ref=${encodeURIComponent(code)}`;
 const franchiseLink = (code) => `${FRANCHISE_LINK}?ref=${encodeURIComponent(code)}`;
+const malmoonLink = (code) => `${MALMOON_LINK}?ref=${encodeURIComponent(code)}`;
+const battleLink = (code) => `${BATTLE_LINK}?ref=${encodeURIComponent(code)}`;
 
 function fmtDate(v) {
   if (!v) return '-';
@@ -828,11 +908,14 @@ function applySession(session) {
   $('repSection').classList.toggle('hidden', state.mode !== 'hq');
   $('myLinkSection').classList.toggle('hidden', state.mode !== 'rep');
   $('tabPartners').classList.toggle('hidden', state.mode !== 'hq');
+  $('tabRecords').classList.toggle('hidden', state.mode !== 'hq');
   $('funnelBoard').classList.toggle('hidden', state.mode !== 'hq');
   if (state.mode !== 'hq') { state.view = 'leads'; state.type = 'all'; }
   if (state.mode === 'rep') {
     $('myLink').value = studyLink(state.rep.code);
     $('myFranLink').value = franchiseLink(state.rep.code);
+    $('myMalLink').value = malmoonLink(state.rep.code);
+    $('myBatLink').value = battleLink(state.rep.code);
   }
   renderAll();
   window.scrollTo({ top: 0 });
@@ -856,6 +939,14 @@ $('copyMyLink').addEventListener('click', async () => {
 $('copyMyFranLink').addEventListener('click', async () => {
   const ok = await copyText($('myFranLink').value);
   toast(ok ? '가맹점 상담 링크를 복사했습니다.' : '복사에 실패했습니다. 길게 눌러 복사해 주세요.');
+});
+$('copyMyMalLink').addEventListener('click', async () => {
+  const ok = await copyText($('myMalLink').value);
+  toast(ok ? '말문클릭 상담 링크를 복사했습니다.' : '복사에 실패했습니다. 길게 눌러 복사해 주세요.');
+});
+$('copyMyBatLink').addEventListener('click', async () => {
+  const ok = await copyText($('myBatLink').value);
+  toast(ok ? '배틀링고 대회 대여 링크를 복사했습니다.' : '복사에 실패했습니다. 길게 눌러 복사해 주세요.');
 });
 
 /* ── Firebase 연결 ─────────────────────── */
@@ -909,6 +1000,8 @@ function subscribe() {
           $('whoami').innerHTML = `<b>${esc(fresh.name)}</b> · ${esc(fresh.code)}`;
           $('myLink').value = studyLink(fresh.code);
           $('myFranLink').value = franchiseLink(fresh.code);
+          $('myMalLink').value = malmoonLink(fresh.code);
+          $('myBatLink').value = battleLink(fresh.code);
         }
       }
       if (state.mode === 'hq') renderReps();
@@ -952,9 +1045,24 @@ function subscribe() {
     (snap) => {
       state.chats = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
       renderFunnel();
+      if (state.view === 'records') renderRecords();
     },
     (err) => {
       state.error = '파트너 상담 기록을 읽지 못했습니다: ' + (err?.code || err?.message || err);
+      showConnBanner();
+    },
+  );
+
+  /* ── 아웃리치 메일 발송 명단 ── */
+  unsubOutreach = onSnapshot(collection(db, 'outreach_logs'),
+    (snap) => {
+      state.outreach = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => String(b.sentAt || b.createdAt || '').localeCompare(String(a.sentAt || a.createdAt || '')));
+      renderFunnel();
+      if (state.view === 'records') renderRecords();
+    },
+    (err) => {
+      state.error = '메일 발송 명단을 읽지 못했습니다: ' + (err?.code || err?.message || err);
       showConnBanner();
     },
   );
@@ -985,12 +1093,12 @@ function visibleLeads() {
       const code = String(state.rep?.code || '').toLowerCase();
       if (String(l.refCode || '').toLowerCase() !== code) return false;
     }
-    if (state.type !== 'all' && l.type !== state.type) return false;
+    if (state.type !== 'all' && leadType(l) !== state.type) return false;
     if (state.status === 'paid') {
       if (!(Number(l.paidAmount) > 0)) return false;
     } else if (state.status !== 'all' && l.status !== state.status) return false;
     if (q) {
-      const hay = [l.name, l.phone, l.refCode, l.repName, l.program, l.preferredCallTime, l.memo, l.adminNote, l.repNote]
+      const hay = [l.name, l.phone, l.refCode, l.repName, l.program, l.preferredCallTime, l.memo, l.adminNote, l.repNote, BRAND[leadType(l)].label]
         .map((v) => String(v || '').toLowerCase()).join(' ');
       if (!hay.includes(q)) return false;
     }
@@ -1005,10 +1113,15 @@ function countBy(fn) {
   return base.filter(fn).length;
 }
 
-function renderStats() {
+function brandBase() {
   const base = state.mode === 'rep'
     ? state.leads.filter((l) => String(l.refCode || '').toLowerCase() === String(state.rep?.code || '').toLowerCase())
     : state.leads;
+  return state.type === 'all' ? base : base.filter((l) => leadType(l) === state.type);
+}
+
+function renderStats() {
+  const base = brandBase();
   const s = {
     all: base.length,
     new: base.filter((l) => (l.status || 'new') === 'new').length,
@@ -1021,9 +1134,14 @@ function renderStats() {
     ['상담완료', s.completed, 's-done'], ['등록완료', s.enrolled, 's-enroll'],
   ].map(([label, n, cls]) => `<div class="stat ${cls}"><b>${n}</b><span>${label}</span></div>`).join('');
 
-  $('cntAll').textContent = base.length;
-  $('cntLesson').textContent = base.filter((l) => l.type === 'personal_lesson').length;
-  $('cntFran').textContent = base.filter((l) => l.type === 'franchise').length;
+  const allBase = state.mode === 'rep'
+    ? state.leads.filter((l) => String(l.refCode || '').toLowerCase() === String(state.rep?.code || '').toLowerCase())
+    : state.leads;
+  $('cntAll').textContent = allBase.length;
+  $('cntLesson').textContent = allBase.filter((l) => leadType(l) === 'personal_lesson').length;
+  $('cntFran').textContent = allBase.filter((l) => leadType(l) === 'franchise').length;
+  $('cntMal').textContent = allBase.filter((l) => leadType(l) === 'malmoonclick').length;
+  $('cntBat').textContent = allBase.filter((l) => leadType(l) === 'battlelingo').length;
 }
 
 // 담당 표시 — 신청 당시 사원 이름이 비어 있어도 지금 사원 목록에서 찾아 채운다.
@@ -1035,8 +1153,9 @@ function repLabel(l) {
 }
 
 function leadCard(l) {
-  const type = l.type === 'franchise' ? 'franchise' : 'personal_lesson';
-  const typeLabel = type === 'franchise' ? '플레이온 가맹점' : '영고 개인레슨';
+  const type = leadType(l);
+  const brandMeta = BRAND[type];
+  const typeLabel = brandMeta.label;
   const st = STATUS[l.status] || STATUS.new;
   const call = String(l.preferredCallTime || '').trim();
   const callBlock = call
@@ -1092,18 +1211,23 @@ function renderList() {
 
 function renderAll() {
   if (!state.mode) return;
-  renderStats();
   const isPartners = state.mode === 'hq' && state.view === 'partners';
+  const isRecords = state.mode === 'hq' && state.view === 'records';
+  const isLeads = !isPartners && !isRecords;
+  renderStats();
   renderMoney();
   document.querySelectorAll('#typeTabs .tab').forEach((b) => {
-    if (b.dataset.type === 'partners') b.classList.toggle('on', isPartners);
-    else b.classList.toggle('on', !isPartners && b.dataset.type === state.type);
+    const t = b.dataset.type;
+    if (t === 'partners' || t === 'records') b.classList.toggle('on', state.view === t);
+    else b.classList.toggle('on', isLeads && t === state.type);
   });
-  $('leadToolbar').classList.toggle('hidden', isPartners);
-  $('content').classList.toggle('hidden', isPartners);
+  $('leadToolbar').classList.toggle('hidden', !isLeads);
+  $('content').classList.toggle('hidden', !isLeads);
   $('partnerContent').classList.toggle('hidden', !isPartners);
-  $('statsRow').classList.toggle('hidden', isPartners);
+  $('recordsContent').classList.toggle('hidden', !isRecords);
+  $('statsRow').classList.toggle('hidden', !isLeads);
   if (isPartners) renderPartners();
+  else if (isRecords) renderRecords();
   else renderList();
   if (state.mode === 'hq') renderReps();
   renderFunnel();
@@ -1120,6 +1244,33 @@ const PLAN_PRICES = [
   { label: 'GROUP STANDARD', amount: 229000 },
   { label: 'GROUP PREMIUM', amount: 329000 },
 ];
+
+/* 브랜드별 결제 금액 프리셋 — 영고는 실제 학생 요금제,
+   배틀링고는 대회 대여 요금제(1회 29,000 · 월 49,000 · 프로 199,000),
+   말문클릭은 프리미엄 구독 달러 가격($4.99/$25.99/$44.99)을 원화로 기록하는 기본값이다. */
+const PLAN_PRESETS = {
+  personal_lesson: PLAN_PRICES,
+  franchise: [],
+  malmoonclick: [
+    { label: '말문클릭 프리미엄 1개월', amount: 6900 },
+    { label: '말문클릭 프리미엄 6개월', amount: 35900 },
+    { label: '말문클릭 프리미엄 12개월', amount: 62000 },
+  ],
+  battlelingo: [
+    { label: '배틀링고 1회 대여권', amount: 29000 },
+    { label: '배틀링고 강사·학원 월정액', amount: 49000 },
+    { label: '배틀링고 학교·학원 프로', amount: 199000 },
+  ],
+};
+const presetsFor = (type) => PLAN_PRESETS[type] || [];
+
+function defaultAmount(l) {
+  if (Number(l.paidAmount) > 0) return Number(l.paidAmount);
+  const type = leadType(l);
+  if (type === 'personal_lesson') return guessAmount(l.program);
+  const p = presetsFor(type);
+  return p.length ? p[0].amount : 0;
+}
 
 function guessAmount(program) {
   const p = String(program || '').toUpperCase().replace(/\s+/g, ' ');
@@ -1155,14 +1306,16 @@ function paidSummary(leads) {
 function renderMoney() {
   const isHq = state.mode === 'hq';
   const isPartners = isHq && state.view === 'partners';
-  $('moneyRow').classList.toggle('hidden', !isHq || isPartners);
+  const isRecords = isHq && state.view === 'records';
+  $('moneyRow').classList.toggle('hidden', !isHq || isPartners || isRecords);
   $('myMoney').classList.toggle('hidden', isHq);
+  const brandLabel = state.type === 'all' ? '' : `${BRAND[state.type].short} `;
 
   if (isHq) {
-    if (isPartners) return;
-    const s = paidSummary(state.leads);
+    if (isPartners || isRecords) return;
+    const s = paidSummary(brandBase());
     $('moneyRow').innerHTML = `
-      <div class="mcard m-sales"><span>총 결제 매출</span><b>${money(s.totalPaid)}</b><small>환불 제외 · 확정 금액</small></div>
+      <div class="mcard m-sales"><span>${brandLabel}결제 매출</span><b>${money(s.totalPaid)}</b><small>환불 제외 · 확정 금액</small></div>
       <div class="mcard m-comm"><span>사원 정산 합계 (25%)</span><b>${money(s.totalCommission)}</b><small>환불 건 자동 제외</small></div>
       <div class="mcard m-cnt"><span>결제 완료 건수</span><b>${s.count}건</b><small>확정 고객</small></div>
       <div class="mcard m-month"><span>이번 달 누적 정산</span><b>${money(s.monthCommission)}</b><small>${s.monthLabel} · 환불 제외</small></div>
@@ -1170,14 +1323,12 @@ function renderMoney() {
     return;
   }
 
-  // 영업사원 — 내 누적 수익을 가장 크게
-  const myCode = String(state.rep?.code || '').toLowerCase();
-  const mine = state.leads.filter((l) => String(l.refCode || '').toLowerCase() === myCode);
-  const s = paidSummary(mine);
+  // 영업사원 — 내 누적 수익을 가장 크게 (선택한 브랜드 기준)
+  const s = paidSummary(brandBase());
   $('myMoney').innerHTML = `
     <div class="my-money">
       <div>
-        <span class="mm-label">💰 내 누적 수익 (매출 25%)</span>
+        <span class="mm-label">💰 내 누적 수익 (매출 25%)${brandLabel ? ' · ' + brandLabel.trim() : ''}</span>
         <b class="mm-amount">${money(s.totalCommission)}</b>
         <span class="mm-sub">결제 완료 ${s.count}명 · 총 매출 ${money(s.totalPaid)} · 환불 제외 ${s.refundedCount}건</span>
       </div>
@@ -1188,6 +1339,54 @@ function renderMoney() {
     </div>`;
 }
 
+/* ══════════ 메일 발송 명단 · AI 상담 세션 ══════════ */
+const OUTREACH_STATUS = {
+  sent: { label: '발송됨', cls: '' },
+  replied: { label: '답장 옴', cls: 's-replied' },
+  converted: { label: '지원 완료', cls: 's-converted' },
+  declined: { label: '거절', cls: 's-declined' },
+};
+const OUTREACH_BRAND = { younggo: '영고', malmoonclick: '말문클릭', battlelingo: '배틀링고', franchise: '플레이온' };
+const outreachStatus = (o) => (OUTREACH_STATUS[o && o.status] ? o.status : 'sent');
+const outreachBrand = (o) => (OUTREACH_BRAND[o && o.brand] ? o.brand : 'younggo');
+
+// partner_chats 를 방문자 세션 단위로 묶는다 (turns 배열 = 질문·AI답변 전문).
+function chatSessions() {
+  const map = new Map();
+  state.chats.forEach((c) => {
+    const key = String(c.sessionId || c.id || '');
+    if (!map.has(key)) {
+      map.set(key, {
+        id: key,
+        lang: c.lang || 'ko',
+        channel: c.channel || 'apply_page',
+        startedAt: c.startedAt || c.createdAt || '',
+        updatedAt: c.updatedAt || c.createdAt || '',
+        turns: [],
+      });
+    }
+    const g = map.get(key);
+    if (c.createdAt && (!g.startedAt || String(c.createdAt) < String(g.startedAt))) g.startedAt = c.createdAt;
+    const t = String(c.updatedAt || c.createdAt || '');
+    if (t > String(g.updatedAt)) g.updatedAt = t;
+    if (Array.isArray(c.turns) && c.turns.length) {
+      c.turns.forEach((turn) => {
+        if (!turn) return;
+        const text = String(turn.text || '').trim();
+        if (!text) return;
+        const role = (turn.role === 'bot' || turn.role === 'model' || turn.role === 'ai') ? 'bot' : 'me';
+        g.turns.push({ role, text, at: turn.at || '' });
+      });
+    } else {
+      if (c.question) g.turns.push({ role: 'me', text: String(c.question), at: c.createdAt || '' });
+      if (c.answer) g.turns.push({ role: 'bot', text: String(c.answer), at: c.createdAt || '' });
+    }
+  });
+  return [...map.values()]
+    .map((g) => ({ ...g, turns: g.turns.slice().sort((a, b) => String(a.at).localeCompare(String(b.at))) }))
+    .sort((a, b) => String(b.updatedAt || b.startedAt).localeCompare(String(a.updatedAt || a.startedAt)));
+}
+
 function renderFunnel() {
   const box = $('funnelBoard');
   if (!box) return;
@@ -1195,14 +1394,18 @@ function renderFunnel() {
   // 숫자 입력 중이면 다시 그리지 않는다(입력 글자가 사라지지 않게).
   if (document.activeElement && document.activeElement.id === 'funnelInput') return;
 
-  const sent = Number(state.funnel?.sentCount || 0);
-  const chats = state.chats.length;
+  const sessions = chatSessions();
+  const replied = state.outreach.filter((o) => outreachStatus(o) === 'replied').length;
+  const sent = Math.max(state.outreach.length, Number(state.funnel?.sentCount || 0));
+  const chats = sessions.length;
   const apps = state.applications.length;
   const approvedApps = state.applications.filter((a) => a.status === 'approved').length;
   const activeReps = state.reps.filter((r) => r.active !== false).length;
   const pending = state.applications.filter((a) => (a.status || 'pending') === 'pending').length;
   const cntEl = $('cntPartners');
   if (cntEl) { cntEl.textContent = state.applications.length; cntEl.classList.toggle('hot', pending > 0); }
+  const cntRec = $('cntRecords');
+  if (cntRec) { cntRec.textContent = state.outreach.length; cntRec.classList.toggle('hot', replied > 0); }
   const pct = (a, b) => (b ? Math.round((a / b) * 100) + '%' : '—');
 
   box.innerHTML = `
@@ -1226,9 +1429,9 @@ function renderFunnel() {
         </div>
         <div class="funnel-arrow">›</div>
         <div class="funnel-card">
-          <span class="fc-t">② 채팅 상담</span>
+          <span class="fc-t">② 채팅 상담 · 답장</span>
           <span class="fc-n">${chats}</span>
-          <span class="fc-d">AI 상담 질문 수</span>
+          <span class="fc-d">AI 상담 세션 · 답장 옴 <b>${replied}</b>건</span>
         </div>
         <div class="funnel-arrow">›</div>
         <div class="funnel-card">
@@ -1325,7 +1528,7 @@ function appCard(a) {
       <div class="meta">
         구독자 <b>${followers}</b> · 접수 ${fmtDate(a.createdAt)}<br/>
         연락처 <b>${esc(a.contact || '-')}</b>${a.contactType ? ` (${esc(a.contactType)})` : ''}<br/>
-        희망 코드 <b>${esc(a.desiredCode || '없음')}</b>
+        희망 코드 <b>${esc(a.desiredCode || '없음')}</b>${Array.isArray(a.brands) && a.brands.length ? `<br/>관심 브랜드 <b>${a.brands.map((b) => esc(OUTREACH_BRAND[b] || b)).join(' · ')}</b>` : ''}
       </div>
       ${a.memo ? `<div class="pmemo">${esc(a.memo)}</div>` : ''}
       ${showGuide ? `<div class="approve-box">승인 완료 · 사원코드 <code>${esc(code)}</code> · PIN <code>${esc(pin || '****')}</code></div>` : ''}
@@ -1524,19 +1727,149 @@ function renderReps() {
           <button class="btn-mini" data-copy="${esc(r.code)}" type="button">복사</button>
         </div>
         <div style="display:flex;gap:6px">
-          <button class="btn-mini" data-copy-fran="${esc(r.code)}" type="button" style="flex:1">가맹 링크</button>
-          <button class="btn-mini" data-del="${esc(r.id)}" type="button" style="color:#c02a20;border-color:#ffd6d2">삭제</button>
+          <button class="btn-mini" data-copy-fran="${esc(r.code)}" type="button" style="flex:1">가맹</button>
+          <button class="btn-mini" data-copy-mal="${esc(r.code)}" type="button" style="flex:1">말문클릭</button>
+          <button class="btn-mini" data-copy-bat="${esc(r.code)}" type="button" style="flex:1">배틀링고</button>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn-mini" data-del="${esc(r.id)}" type="button" style="flex:1;color:#c02a20;border-color:#ffd6d2">삭제</button>
         </div>
       </div>`;
     }).join('');
 }
 
 /* ── 이벤트 (위임) ─────────────────────── */
+/* ══════════ [📧 메일·상담 기록] 탭 ══════════ */
+function renderRecords() {
+  if (state.mode !== 'hq') return;
+  const box = $('recordsContent');
+  const all = state.outreach;
+  const counts = { sent: 0, replied: 0, converted: 0, declined: 0 };
+  all.forEach((o) => { counts[outreachStatus(o)] += 1; });
+  const q = state.recSearch.trim().toLowerCase();
+  const rows = all.filter((o) => {
+    if (state.recStatus !== 'all' && outreachStatus(o) !== state.recStatus) return false;
+    if (q) {
+      const hay = [o.channel, o.to, o.email, o.subject, o.brandLabel, OUTREACH_BRAND[outreachBrand(o)]]
+        .map((v) => String(v || '').toLowerCase()).join(' ');
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  const sessions = chatSessions();
+  const totalTurns = sessions.reduce((n, s) => n + s.turns.length, 0);
+
+  const outreachHtml = rows.length
+    ? `<div class="outreach-list">${rows.map((o) => {
+      const st = outreachStatus(o);
+      return `
+      <div class="o-row">
+        <div class="o-main">
+          <div class="o-chan">${esc(o.channel || '(이름 없음)')}
+            <span class="o-brand ${esc(outreachBrand(o))}">${esc(OUTREACH_BRAND[outreachBrand(o)])}</span>
+            <span class="rep-chip" style="font-size:9.5px">${o.lang === 'en' ? 'EN' : 'KO'}</span>
+          </div>
+          <div class="o-sub">${esc(o.to || o.email || '-')} · ${fmtDate(o.sentAt || o.createdAt)}${o.subject ? ' · ' + esc(o.subject) : ''}</div>
+        </div>
+        <div class="o-status">
+          <select class="${OUTREACH_STATUS[st].cls}" data-out-status="${esc(o.id)}" aria-label="발송 상태 변경">
+            ${Object.entries(OUTREACH_STATUS).map(([k, v]) => `<option value="${k}" ${st === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+          </select>
+        </div>
+      </div>`;
+    }).join('')}</div>`
+    : `<div class="empty" style="padding:26px 16px">조건에 맞는 발송 기록이 없습니다.</div>`;
+
+  const sessionsHtml = sessions.length
+    ? sessions.map((s) => {
+      const open = !!state.recOpen[s.id];
+      const firstQ = (s.turns.find((t) => t.role === 'me') || {}).text || '(질문 없음)';
+      return `
+      <div class="chat-sess">
+        <div class="cs-head" data-sess="${esc(s.id)}">
+          <b>${s.lang === 'en' ? 'EN' : 'KO'} · ${esc(String(firstQ).slice(0, 70))}</b>
+          <span class="cs-meta">${fmtDate(s.startedAt || s.updatedAt)} · …${esc(String(s.id).slice(-6))}</span>
+          <span class="cs-count">${s.turns.length}턴</span>
+          <span class="cs-chev">${open ? '▲ 닫기' : '▼ 전문보기'}</span>
+        </div>
+        ${open ? `<div class="cs-body">${s.turns.length
+          ? s.turns.map((t) => `<div class="turn ${t.role}">${esc(t.text)}${t.at ? `<span class="tm">${fmtDate(t.at)}</span>` : ''}</div>`).join('')
+          : '<div class="cs-meta">기록된 대화 내용이 없습니다.</div>'}</div>` : ''}
+      </div>`;
+    }).join('')
+    : `<div class="empty" style="padding:26px 16px">아직 AI 상담 대화 기록이 없습니다.<br/>파트너 모집 페이지에서 방문자가 질문하면 대화 전문이 여기에 쌓입니다.</div>`;
+
+  box.innerHTML = `
+    <div class="rec-box">
+      <h3>📧 아웃리치 메일 발송 명단 & 답장 현황</h3>
+      <p class="rhint">실제 발송 기록이 Firestore <code>outreach_logs</code>에 들어 있고, 여기서 답장·지원 상태를 한 번에 바꿀 수 있습니다.</p>
+      <div class="rec-stats">
+        <span class="rec-chip">전체 <b>${all.length}</b></span>
+        <span class="rec-chip">발송됨 <b>${counts.sent}</b></span>
+        <span class="rec-chip r-replied">답장 옴 <b>${counts.replied}</b></span>
+        <span class="rec-chip r-conv">지원 완료 <b>${counts.converted}</b></span>
+        <span class="rec-chip r-decl">거절 <b>${counts.declined}</b></span>
+      </div>
+      <div class="rec-tools">
+        <input id="recSearch" type="search" placeholder="채널명 · 이메일 · 제목 검색" value="${esc(state.recSearch)}" autocomplete="off" />
+        <select id="recStatus">
+          <option value="all"${state.recStatus === 'all' ? ' selected' : ''}>모든 상태</option>
+          ${Object.entries(OUTREACH_STATUS).map(([k, v]) => `<option value="${k}"${state.recStatus === k ? ' selected' : ''}>${v.label}</option>`).join('')}
+        </select>
+      </div>
+      ${outreachHtml}
+    </div>
+
+    <div class="rec-box">
+      <h3>💬 AI 실시간 상담 대화 전문 <span class="rep-chip" style="font-size:10.5px">${sessions.length}세션 · ${totalTurns}턴</span></h3>
+      <p class="rhint">파트너 모집 페이지에서 방문자가 AI와 주고받은 질문·답변 전체입니다. 줄을 누르면 전문이 펼쳐집니다.</p>
+      ${sessionsHtml}
+    </div>`;
+}
+
+$('recordsContent').addEventListener('change', async (e) => {
+  const sel = e.target.closest('[data-out-status]');
+  if (sel) {
+    const next = sel.value;
+    try {
+      await updateDoc(doc(db, 'outreach_logs', sel.dataset.outStatus), {
+        status: next,
+        updatedAt: new Date().toISOString(),
+      });
+      toast(`발송 상태를 '${OUTREACH_STATUS[next].label}'(으)로 바꿨습니다.`);
+    } catch (err) {
+      toast('변경 실패: ' + (err?.code || err?.message));
+    }
+    return;
+  }
+  if (e.target.id === 'recStatus') {
+    state.recStatus = e.target.value;
+    renderRecords();
+  }
+});
+
+$('recordsContent').addEventListener('input', (e) => {
+  if (e.target.id !== 'recSearch') return;
+  state.recSearch = e.target.value;
+  const pos = e.target.selectionStart;
+  renderRecords();
+  const el = $('recSearch');
+  if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (err) { /* 무시 */ } }
+});
+
+$('recordsContent').addEventListener('click', (e) => {
+  const head = e.target.closest('[data-sess]');
+  if (!head) return;
+  const id = head.dataset.sess;
+  state.recOpen[id] = !state.recOpen[id];
+  renderRecords();
+});
+
 $('typeTabs').addEventListener('click', (e) => {
   const btn = e.target.closest('.tab');
   if (!btn) return;
-  if (btn.dataset.type === 'partners') {
-    state.view = 'partners';
+  if (btn.dataset.type === 'partners' || btn.dataset.type === 'records') {
+    state.view = btn.dataset.type;
   } else {
     state.view = 'leads';
     state.type = btn.dataset.type;
@@ -1631,6 +1964,16 @@ $('repList').addEventListener('click', (e) => {
     copyText(franchiseLink(copyF.dataset.copyFran)).then((ok) => toast(ok ? '가맹점 상담 링크를 복사했습니다.' : '복사 실패 — 링크를 직접 선택해 주세요.'));
     return;
   }
+  const copyM = e.target.closest('[data-copy-mal]');
+  if (copyM) {
+    copyText(malmoonLink(copyM.dataset.copyMal)).then((ok) => toast(ok ? '말문클릭 상담 링크를 복사했습니다.' : '복사 실패 — 링크를 직접 선택해 주세요.'));
+    return;
+  }
+  const copyB = e.target.closest('[data-copy-bat]');
+  if (copyB) {
+    copyText(battleLink(copyB.dataset.copyBat)).then((ok) => toast(ok ? '배틀링고 대회 대여 링크를 복사했습니다.' : '복사 실패 — 링크를 직접 선택해 주세요.'));
+    return;
+  }
   const tgl = e.target.closest('[data-toggle]');
   if (tgl) {
     const rep = state.reps.find((r) => r.id === tgl.dataset.toggle);
@@ -1671,8 +2014,17 @@ async function setStatus(id, status) {
 function openPay(leadId) {
   const l = state.leads.find((x) => x.id === leadId);
   if (!l || state.mode !== 'hq') return;
-  const current = Number(l.paidAmount) > 0 ? Number(l.paidAmount) : guessAmount(l.program);
+  const type = leadType(l);
+  const presets = presetsFor(type);
+  const current = defaultAmount(l);
   let selected = current;
+  const brandNote = type === 'malmoonclick'
+    ? '말문클릭은 달러 결제($4.99 / $25.99 / $44.99)를 원화로 환산한 기본값입니다. 실제 결제된 금액으로 바꿔 주세요.'
+    : type === 'battlelingo'
+      ? '배틀링고 대회 대여 요금제(1회 대여권 · 월정액 · 학교 프로) 기준입니다. 행사 대행은 직접 입력해 주세요.'
+      : type === 'franchise'
+        ? '플레이온 가맹은 계약 금액을 직접 입력해 주세요.'
+        : '학생이 결제한 금액을 고르거나 직접 입력하세요.';
 
   $('modalRoot').innerHTML = `
     <div class="overlay" id="overlay">
@@ -1680,15 +2032,18 @@ function openPay(leadId) {
         <div class="modal-head">
           <div>
             <h3>결제 처리 — ${esc(l.name || '(이름 없음)')}</h3>
-            <div class="rows" style="margin-top:4px">${esc(l.program || '관심 과정 미입력')} · 담당 ${esc(repLabel(l))}</div>
+            <div class="rows" style="margin-top:4px"><span class="badge-type ${type}" style="vertical-align:middle">${BRAND[type].label}</span> ${esc(l.program || '관심 과정 미입력')} · 담당 ${esc(repLabel(l))}</div>
           </div>
           <button class="modal-close" id="modalClose" type="button" aria-label="닫기">×</button>
         </div>
 
-        <label class="fl">요금제 선택 (금액 기준)</label>
+        <label class="fl">요금제 선택 (${BRAND[type].short} 금액 기준)</label>
         <div class="pay-plans" id="payPlans">
-          ${PLAN_PRICES.map((p) => `<button type="button" class="pay-plan ${p.amount === selected ? 'on' : ''}" data-amount="${p.amount}"><span class="n">${p.label}</span><span class="a">월 ${money(p.amount)}</span></button>`).join('')}
+          ${presets.length
+            ? presets.map((p) => `<button type="button" class="pay-plan ${p.amount === selected ? 'on' : ''}" data-amount="${p.amount}"><span class="n">${p.label}</span><span class="a">${money(p.amount)}</span></button>`).join('')
+            : '<div class="pay-calc" style="grid-column:1/-1;margin:0"><span>금액 프리셋 없음</span><b>직접 입력</b></div>'}
         </div>
+        <p class="form-note" style="margin-top:-4px">${brandNote}</p>
 
         <div class="field">
           <label class="fl" for="payAmount">결제 금액 (직접 입력 가능)</label>
@@ -1755,7 +2110,7 @@ function openDetail(id) {
   const l = state.leads.find((x) => x.id === id);
   if (!l) return;
   state.selectedId = id;
-  const type = l.type === 'franchise' ? 'franchise' : 'personal_lesson';
+  const type = leadType(l);
   const st = STATUS[l.status] || STATUS.new;
   const isHq = state.mode === 'hq';
   const note = isHq ? (l.adminNote || '') : (l.repNote || '');
@@ -1766,7 +2121,7 @@ function openDetail(id) {
       <div class="modal" role="dialog" aria-modal="true">
         <div class="modal-head">
           <div>
-            <h3>${esc(l.name || '(이름 없음)')} <span class="badge-type ${type}" style="vertical-align:middle">${type === 'franchise' ? '플레이온 가맹점' : '영고 개인레슨'}</span></h3>
+            <h3>${esc(l.name || '(이름 없음)')} <span class="badge-type ${type}" style="vertical-align:middle">${BRAND[type].label}</span></h3>
             <div class="rows" style="margin-top:4px">접수 ${fmtDate(l.createdAt)} · 담당 ${esc(repLabel(l))}</div>
           </div>
           <button class="modal-close" id="modalClose" type="button" aria-label="닫기">×</button>
