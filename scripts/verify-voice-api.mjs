@@ -147,7 +147,7 @@ check(
 );
 
 await A.page.waitForFunction(
-  () => window.__media && Number.isFinite(window.__media.duration) && window.__media.duration > 1 && window.__media.currentTime > 0.15,
+  () => window.__media && Number.isFinite(window.__media.duration) && window.__media.duration > 1 && window.__media.currentTime > 0.4,
   null,
   { timeout: 25000 },
 ).catch(() => {});
@@ -162,7 +162,7 @@ const playState = await A.page.evaluate(() => {
 });
 check(
   'MP3 실제 재생(blob · duration>1s · currentTime 진행)',
-  playState.src.startsWith('blob:') && (playState.dur || 0) > 1 && playState.t > 0.15,
+  playState.src.startsWith('blob:') && (playState.dur || 0) > 1 && playState.t > 0.2,
   JSON.stringify(playState),
 );
 const badgeA = await A.page.evaluate(() => {
@@ -185,7 +185,7 @@ check(
   replyRes ? `${replyRes.status()} ${replyRes.headers()['content-type']}` : '',
 );
 await A.page.waitForFunction(
-  () => window.__media && window.__media.duration > 1 && window.__media.currentTime > 0.15,
+  () => window.__media && window.__media.duration > 1 && window.__media.currentTime > 0.4,
   null,
   { timeout: 25000 },
 ).catch(() => {});
@@ -193,10 +193,26 @@ const playState2 = await A.page.evaluate(() => {
   const el = window.__media;
   return { src: el ? String(el.src || '').slice(0, 12) : '', t: el ? Number(el.currentTime.toFixed(2)) : -1, dur: el ? Number(el.duration.toFixed(2)) : null };
 });
-check('아바타 응답 음성 실제 재생', playState2.src.startsWith('blob:') && playState2.t > 0.15, JSON.stringify(playState2));
+check('아바타 응답 음성 실제 재생', playState2.src.startsWith('blob:') && playState2.t > 0.2, JSON.stringify(playState2));
 const bubbles = await A.page.evaluate(() => [...document.querySelectorAll('p')].filter((p) => /Ava/.test(p.textContent || '')).length);
 check('아바타 답변 말풍선 표시', bubbles > 0, `${bubbles}개`);
 await A.page.screenshot({ path: path.join(OUT, `02-tutor-reply-${TAG}.png`) });
+
+// 중지: 재생 중에 '처음부터' → 오디오가 실제로 즉시 멈추는지
+await A.page.click('[data-testid="tutor-voice-test"]');
+await sleep(800);
+const playingBeforeStop = await A.page.evaluate(() => !!window.__media && !window.__media.paused);
+await A.page.getByRole('button', { name: /처음부터/ }).click();
+await sleep(700);
+const afterStop = await A.page.evaluate(() => ({
+  paused: window.__media ? window.__media.paused : null,
+  src: window.__media ? String(window.__media.src || '') : '',
+}));
+check(
+  '재생 중지(처음부터) → 오디오 즉시 정지',
+  playingBeforeStop && afterStop.paused === true && !afterStop.src.startsWith('blob:'),
+  `playing=${playingBeforeStop} paused=${afterStop.paused} src=${afterStop.src.slice(0, 12)}`,
+);
 check('콘솔 에러 0건', A.state.consoleErrors.length === 0, A.state.consoleErrors.slice(0, 3).join(' | '));
 
 /* ───────────── 2) 폴백: API 차단 → 브라우저 내장 음성 ───────────── */
@@ -266,6 +282,17 @@ const gap2 = resumesAfterReply.length ? Math.round(resumesAfterReply[0].t - repl
 check('답변 재생이 끝난 뒤 다시 듣기 시작', resumesAfterReply.length > 0, `ended→start ${gap2}ms`);
 check('답변 후 재개 간격 ≈220ms', gap2 >= 100 && gap2 <= 1500, `${gap2}ms`);
 check('통화 상태 정상(멈춤 아님)', callLog2.state !== 'idle', `state=${callLog2.state}`);
+
+// 한국어 교정 팁 → 선희(ko-KR-SunHiNeural) 음성
+const koResp = C.page.waitForResponse((r) => r.url().includes('younggo-voice-api') && r.url().includes('ko-KR-SunHiNeural'), { timeout: 30000 }).catch(() => null);
+await C.page.evaluate(() => window.__fakeRecLast?.fire('I goed to school yesterday and I eated lunch'));
+const koRes = await koResp;
+check(
+  '한국어 교정 팁 = 선희(ko-KR-SunHiNeural) 음성 200',
+  !!koRes && koRes.status() === 200 && /audio\/mpeg/.test(koRes.headers()['content-type'] || ''),
+  koRes ? decodeURIComponent(koRes.url()).slice(0, 100) : 'no ko request',
+);
+await sleep(1200);
 await C.page.screenshot({ path: path.join(OUT, `04-call-mode-${TAG}.png`) });
 check('통화 모드 콘솔 에러 0건', C.state.consoleErrors.length === 0, C.state.consoleErrors.slice(0, 3).join(' | '));
 
