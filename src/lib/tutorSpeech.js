@@ -1,15 +1,19 @@
 /**
- * tutorSpeech.js — AI 사람 선생님 튜터 전용 음성 유틸.
+ * tutorSpeech.js — AI 아바타 튜터 전용 음성 유틸.
  *
- * 세 가지를 담당한다.
- *  1) 영어 TTS 재생 + 입 모양(립싱크) 신호
- *     - 실제 음성은 ttsEngine(취소·간격·보이스 대기·재시도 안전 엔진)에 맡긴다.
- *       (Android Chrome 에서 cancel() 직후 speak() 하면 무음이 되는 문제를 여기서 흡수)
- *     - 음성이 없는 환경(헤드리스·음소거·차단)에서도 아바타가 멈추지 않도록 가상 발화 타임라인을 함께 돌린다.
- *       (자막으로 내용은 항상 보인다)
- *     - 실제 음성이 1.6초 안에 시작되지 않으면 onSilent 로 알려 화면이 안내를 띄우게 한다.
- *  2) 한국어 TTS — 실시간 음성 대화(통화) 모드에서 짧은 교정 팁을 한국어로 읽는다.
- *  3) 음성 인식(SpeechRecognition) 지원 여부·인식기 생성, 마이크 권한 1회 확정, 인앱 브라우저 감지
+ * 음성은 두 단계로 동작한다.
+ *  1) 성우 음성(우선) — younggo-voice-api(Edge-TTS)에서 MP3 를 받아 재생한다. (voiceTts.js)
+ *     Ava(영어) = en-US-AvaMultilingualNeural, 한국어 안내 = ko-KR-SunHiNeural
+ *     · 120자(문장 경계) 단위 분할 → 첫 문장을 빨리 재생하고, 재생 동안 다음 문장을 병렬로 미리 받는다.
+ *     · 첫 문장 9초 · 뒤 문장 20초 타임아웃.
+ *  2) 브라우저 내장 음성(자동 폴백) — 네트워크·타임아웃·재생 실패 시
+ *     곧바로 speechSynthesis 로 이어 읽어 아바타가 절대 먹통이 되지 않게 한다.
+ *     (ttsEngine 의 취소→간격→speak 안전 장치를 그대로 쓴다: Android Chrome 무음 문제 흡수)
+ *
+ * 그 밖에
+ *  · 입 모양(립싱크) 신호 — 성우 음성은 실제 재생 위치에 맞춘 에너지를 주고,
+ *    폴백은 예상 발화 시간만큼 "가상 발화" 타임라인을 돌려 아바타가 멈추지 않는다(자막은 항상 보인다).
+ *  · 음성 인식(SpeechRecognition) 지원 여부·인식기 생성, 마이크 권한 1회 확정, 인앱 브라우저 감지
  */
 
 import {
@@ -19,6 +23,12 @@ import {
   pickVoice,
   waitForVoices,
 } from './ttsEngine.js';
+import {
+  speakVoiceApi,
+  stopVoiceAudio,
+  unlockAudioPlayback,
+  estimateVoiceMs,
+} from './voiceTts.js';
 
 export { pickVoice, waitForVoices };
 
@@ -33,9 +43,10 @@ export function recognitionSupported() {
 
 /**
  * 모바일 브라우저에서 첫 사용자 제스처 안에서 호출해 두면 이후 자동 재생이 막히지 않는다.
- * (무음 발화 1회 + 일시정지 해제)
+ * (AudioContext·공용 Audio 엘리먼트 잠금 해제 + 브라우저 내장 음성 워밍업)
  */
 export function primeSpeech() {
+  unlockAudioPlayback();
   if (!ttsSupported()) return;
   try {
     window.speechSynthesis.getVoices();
@@ -52,18 +63,20 @@ export function estimateSpeechMs(text) {
   return Math.max(1400, Math.min(14000, words * 330 + 700));
 }
 
+/** 0.94 같은 배율 → 성우 API 의 '-6%' 형식 */
+function toApiRate(rate) {
+  const n = Number(rate);
+  if (!Number.isFinite(n) || n <= 0) return undefined;
+  const pct = Math.round((n - 1) * 100);
+  if (pct === 0) return '+0%';
+  return `${pct > 0 ? '+' : ''}${pct}%`;
+}
+
 /**
- * 문장을 소리 내어 읽는다.
- * @param {object} opts
- * @param {string} opts.text 읽을 문장
- * @param {string} [opts.lang='en-US'] 발화 언어 (한국어 팁은 'ko-KR')
- * @param {(energy:number)=>void} [opts.onEnergy] 입 모양 세기 (0~1)
- * @param {()=>void} [opts.onStart]
- * @param {()=>void} [opts.onEnd]
- * @param {()=>void} [opts.onSilent] 실제 음성이 시작되지 않을 때 (기기 음량·무음모드 안내용)
- * @returns {{cancel:()=>void, durationMs:number}}
+ * 브라우저 내장 음성(speechSynthesis)으로 읽는다. — 폴백 전용
+ * onStart 는 부르지 않는다(상위 speakTutor 가 이미 불렀다).
  */
-export function speakTutor({ text, lang = 'en-US', onEnergy, onStart, onEnd, onSilent, rate = 0.94 }) {
+function speakBrowser({ text, lang = 'en-US', onEnergy, onEnd, onSilent, rate = 0.94 }) {
   const value = String(text || '').trim();
   const durationMs = estimateSpeechMs(value);
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -88,8 +101,6 @@ export function speakTutor({ text, lang = 'en-US', onEnergy, onStart, onEnd, onS
     onEnergy?.(0);
     onEnd?.();
   };
-
-  onStart?.();
 
   // 1) 가상 발화 타임라인 — 실제 음성 유무와 무관하게 입이 움직인다.
   const startedAt = now();
@@ -157,12 +168,100 @@ export function speakTutor({ text, lang = 'en-US', onEnergy, onStart, onEnd, onS
   };
 }
 
+/**
+ * 문장을 소리 내어 읽는다. 성우 음성 우선, 실패하면 브라우저 음성으로 자동 폴백.
+ * @param {object} opts
+ * @param {string} opts.text 읽을 문장
+ * @param {string} [opts.lang='en-US'] 발화 언어 (한국어 팁은 'ko-KR')
+ * @param {string} [opts.voice] 성우 이름 강제 지정(선택)
+ * @param {number} [opts.rate=0.94] 발화 속도 배율 (0.75 · 1 …)
+ * @param {(energy:number)=>void} [opts.onEnergy] 입 모양 세기 (0~1)
+ * @param {()=>void} [opts.onStart]
+ * @param {()=>void} [opts.onEnd]
+ * @param {()=>void} [opts.onSilent] 실제 음성이 시작되지 않을 때 (기기 음량·무음모드 안내용)
+ * @param {(engine:'api'|'browser')=>void} [opts.onEngine] 실제로 쓰인 음성 엔진
+ * @returns {{cancel:()=>void, durationMs:number, engine:string}}
+ */
+export function speakTutor({
+  text, lang = 'en-US', voice, onEnergy, onStart, onEnd, onSilent, onEngine, rate = 0.94,
+}) {
+  const value = String(text || '').trim();
+  if (!value) {
+    onEnd?.();
+    return { cancel: () => {}, durationMs: 0, engine: 'none' };
+  }
+
+  onStart?.();
+
+  let cancelled = false;
+  let engine = 'api';
+  let active = null;
+  const browserRate = Number.isFinite(Number(rate)) ? Number(rate) : 0.94;
+  const apiRate = toApiRate(rate) || (lang.startsWith('ko') ? '-4%' : '-6%');
+
+  const useBrowser = (remaining) => {
+    if (cancelled) return;
+    engine = 'browser';
+    onEngine?.('browser');
+    active = speakBrowser({
+      text: remaining || value,
+      lang,
+      rate: browserRate,
+      onEnergy,
+      onSilent,
+      onEnd: () => {
+        if (!cancelled) onEnd?.();
+      },
+    });
+  };
+
+  // 성우 음성은 사용자 제스처 안에서 오디오 잠금이 풀려 있어야 재생된다.
+  unlockAudioPlayback();
+
+  const apiHandle = speakVoiceApi({
+    text: value,
+    lang,
+    voice,
+    rate: apiRate,
+    onEnergy,
+    onEnd: () => {
+      if (!cancelled) onEnd?.();
+    },
+    onError: (err, info) => {
+      if (cancelled) return;
+      // 어떤 이유로든 성우 음성이 실패하면 즉시 브라우저 내장 음성으로 이어 읽는다.
+      if (typeof console !== 'undefined') {
+        console.warn('[tutorSpeech] 성우 음성 실패 → 브라우저 음성으로 폴백:', err?.message || err);
+      }
+      useBrowser(info?.remaining);
+    },
+  });
+  active = apiHandle;
+  onEngine?.('api');
+
+  return {
+    durationMs: apiHandle.durationMs || estimateVoiceMs(value),
+    get engine() { return engine; },
+    cancel: () => {
+      cancelled = true;
+      try { apiHandle.cancel(); } catch (e) { /* noop */ }
+      try { active?.cancel?.(); } catch (e) { /* noop */ }
+    },
+  };
+}
+
 /** 한국어 안내·교정 팁 (통화 모드) */
 export function speakKorean(opts) {
-  return speakTutor({ rate: 1.02, ...opts, lang: 'ko-KR' });
+  // 한국어는 성우 기본 속도(-4%)가 가장 자연스럽다. rate 를 넘기면 그 값을 쓴다.
+  return speakTutor({ ...opts, lang: 'ko-KR' });
 }
 
 export function stopTutorSpeech() {
+  try {
+    stopVoiceAudio();
+  } catch (e) {
+    /* noop */
+  }
   try {
     cancelSpeech();
   } catch (e) {

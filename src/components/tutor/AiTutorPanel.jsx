@@ -64,6 +64,7 @@ import {
   speakTutor,
   speakKorean,
   stopTutorSpeech,
+  primeSpeech,
   recognitionSupported,
   createRecognizer,
   ttsSupported,
@@ -149,6 +150,8 @@ export default function AiTutorPanel({
   const [callHeard, setCallHeard] = useState('');
   const [callTip, setCallTip] = useState(readCallTip);
   const [voiceHint, setVoiceHint] = useState('');
+  /* 실제로 쓰인 음성 엔진 — 'api'(성우 Ava·선희) | 'browser'(브라우저 내장 폴백) | ''(아직 없음) */
+  const [voiceEngine, setVoiceEngine] = useState('');
   /* ── 무료 AI 체험 횟수 — Gemini 호출만 셈. 비로그인 5회 · 로그인/데모 하루 30회 ── */
   const memberSession = !!user?.is_real_session || !!user?.is_demo_role;
   const quotaId = quotaUserId(user);
@@ -254,8 +257,28 @@ export default function AiTutorPanel({
     }
   }, [avatarMode]);
 
+  /* AI 가 말하는 동안에는 마이크 인식을 멈춘다 — 아바타 목소리를 자기 말로 인식하지 않게 */
+  const pauseMicForSpeech = useCallback(() => {
+    const call = callRef.current;
+    if (call.timer) {
+      clearTimeout(call.timer);
+      call.timer = null;
+    }
+    if (call.active) setCallPhase('speaking');
+    if (call.rec) {
+      try { call.rec.stop(); } catch (e) { /* noop */ }
+      call.recBusy = false;
+    }
+    if (recogRef.current) {
+      try { recogRef.current.stop(); } catch (e) { /* noop */ }
+      setListening(false);
+    }
+  }, [setCallPhase]);
+
   const speak = useCallback((text, messageId, onDone) => {
     if (speechRef.current) speechRef.current.cancel();
+    primeSpeech(); // 사용자 제스처 안에서 성우 오디오 잠금 해제
+    pauseMicForSpeech();
     setSpeaking(true);
     setPlayingId(messageId || null);
     speechRef.current = speakTutor({
@@ -263,6 +286,7 @@ export default function AiTutorPanel({
       onEnergy: (energy) => { energyRef.current = energy; },
       onStart: () => setSpeaking(true),
       onSilent: () => setVoiceHint(VOICE_SILENT_HINT),
+      onEngine: setVoiceEngine,
       onEnd: () => {
         energyRef.current = 0;
         setSpeaking(false);
@@ -270,22 +294,25 @@ export default function AiTutorPanel({
         if (onDone) onDone();
       },
     });
-  }, []);
+  }, [pauseMicForSpeech]);
 
   const speakTipKo = useCallback((text, onDone) => {
     if (speechRef.current) speechRef.current.cancel();
+    primeSpeech();
+    pauseMicForSpeech();
     setSpeaking(true);
     speechRef.current = speakKorean({
       text,
       onEnergy: (energy) => { energyRef.current = energy; },
       onSilent: () => setVoiceHint(VOICE_SILENT_HINT),
+      onEngine: setVoiceEngine,
       onEnd: () => {
         energyRef.current = 0;
         setSpeaking(false);
         if (onDone) onDone();
       },
     });
-  }, []);
+  }, [pauseMicForSpeech]);
 
   const stopAllAudio = useCallback(() => {
     if (speechRef.current) speechRef.current.cancel();
@@ -449,6 +476,21 @@ export default function AiTutorPanel({
   }, [buildRecognizer, setCallPhase]);
   beginListeningRef.current = beginListening;
 
+  /* 성우 오디오가 끝난 뒤 약 220ms 쉬었다가 다시 듣기 — 오디오 잔향을 자기 말로 인식하지 않게 */
+  const resumeListeningSoon = useCallback((delay = 220) => {
+    const call = callRef.current;
+    if (!call.active) return;
+    const token = call.token;
+    if (call.timer) clearTimeout(call.timer);
+    call.timer = setTimeout(() => {
+      call.timer = null;
+      if (!callRef.current.active || callRef.current.token !== token) return;
+      beginListeningRef.current?.();
+    }, delay);
+  }, []);
+  const resumeListeningSoonRef = useRef(null);
+  resumeListeningSoonRef.current = resumeListeningSoon;
+
   /* ── 통화 시작 ── */
   const startCall = useCallback(() => {
     endCallRef.current?.();
@@ -489,11 +531,11 @@ export default function AiTutorPanel({
             return;
           }
           // 인식기가 마이크를 닫은 직후(often 안드로이드 오디오 세션 해제) 잠기지 않도록 짧게 기다렸다 열기
-          callRef.current.timer = setTimeout(() => beginListeningRef.current?.(), 220);
+          resumeListeningSoonRef.current?.(220);
         })
         .catch(() => {
           if (!callRef.current.active) return;
-          callRef.current.timer = setTimeout(() => beginListeningRef.current?.(), 220);
+          resumeListeningSoonRef.current?.(220);
         });
     });
   }, [micSupported, scenarioId, speak, setCallPhase]);
@@ -609,7 +651,7 @@ export default function AiTutorPanel({
       if (!callRef.current.active) return;
       const resume = () => {
         if (!callRef.current.active) return;
-        callRef.current.timer = setTimeout(() => beginListeningRef.current?.(), 300);
+        resumeListeningSoonRef.current?.(220);
       };
       const tip = buildKoreanTip(reply.correction);
       if (callTipRef.current && tip) {
@@ -1030,7 +1072,13 @@ export default function AiTutorPanel({
 
           <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400">
             <span className={cn('rounded-full px-2 py-0.5', voiceSupported ? 'bg-slate-100 text-slate-600' : 'bg-amber-50 text-amber-700')}>
-              {voiceSupported ? '🔊 TTS 발음 지원' : '🔇 이 브라우저는 TTS 미지원 — 자막으로 표시'}
+              {voiceSupported
+                ? (voiceEngine === 'api'
+                  ? '🎙 성우 음성 (Ava · 선희)'
+                  : voiceEngine === 'browser'
+                    ? '🔊 브라우저 음성 (자동 폴백)'
+                    : '🔊 TTS 발음 지원')
+                : '🔇 이 브라우저는 TTS 미지원 — 자막으로 표시'}
             </span>
             {voiceSupported && (
               <button

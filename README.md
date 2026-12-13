@@ -259,15 +259,17 @@ node scripts/verify-v5-franchise.mjs   # 신청→승인→사이트→슬러그
 - 문법·표현 교정 규칙 40여 개: 불규칙 과거형(`I goed → I went`), 3인칭 -s, be동사, do/does/did, 조동사+to, 나이 표현, `like + 동명사`, 관사, 불가산 명사, 철자, 대문자·마침표 등 → **원문 → 교정문 + 한국어 설명** 카드.
 - 교정 결과에 맞춘 다음 영어 질문 + 추천 답변 칩. 대화 턴·교정 건수·오류 없는 문장 수를 화면에 표시.
 - 마이크(`SpeechRecognition`) 지원 브라우저는 음성으로, 미지원이면 텍스트·추천 칩으로 답합니다. `speechSynthesis` 로 아바타가 소리 내어 읽고, 음성이 없는 환경에서도 가상 발화 타임라인으로 입이 움직입니다(자막 항상 표시).
+- **성우 음성(권장)**: 아바타 목소리는 `https://younggo-voice-api.vercel.app/api/tts`(Edge-TTS, 무료·키 없음)에서 MP3 로 받아 재생합니다 — 영어 `en-US-AvaMultilingualNeural`, 한국어 안내 `ko-KR-SunHiNeural`. 120자(문장 경계) 분할 + 다음 문장 병렬 prefetch, 공용 `<audio>` 1개 재사용(모바일 자동재생 unlock), 문장별 Blob 24개 LRU 캐시. 첫 문장 9초·이후 20초 타임아웃이나 네트워크 오류면 **브라우저 내장 음성으로 즉시 자동 폴백**해 아바타가 먹통이 되지 않습니다. 화면 뱃지가 실제 엔진(`🎙 성우 음성` / `🔊 브라우저 음성(자동 폴백)`)을 표시합니다. (`src/lib/voiceTts.js` · `src/lib/tutorSpeech.js`)
 - 화면에 사실대로 표기: **"과금 0원 내장 엔진 동작 중 · Gemini Live API 키 연결 슬롯 준비됨"**. 외부 엔진은 `externalEngineAdapter()` 한 곳만 교체하면 붙습니다(키는 브라우저에 저장하지 않음 — 서버 프록시 전제).
 
 ### 라이선스
-- 3D 는 [three.js](https://threejs.org)(MIT) 만 사용하고, TTS·음성인식은 브라우저 내장 Web Speech API 입니다. 유료 아바타·LLM API 호출은 0회입니다.
+- 3D 는 [three.js](https://threejs.org)(MIT) 만 사용하고, 음성인식은 브라우저 내장 Web Speech API, 성우 음성은 무료 Edge-TTS 프록시(`younggo-voice-api`, 오픈소스 edge-tts)입니다. 유료 아바타·LLM API 호출은 0회입니다.
 - MIT 고지 의무는 `docs/THIRD_PARTY_NOTICES.md` 에 정리했습니다. **상업 판매 전** 앱 푸터나 배포 패키지에 이 고지를 노출해야 합니다.
 
 ### 검증
 ```bash
 BASE=local node scripts/verify-v6-ai-tutor.mjs   # 로컬 dist 21 checks + 캡처 6장
+node scripts/verify-voice-api.mjs                # 성우 음성 연동 18 checks (LIVE=1 이면 실제 라이브)
 node scripts/verify-v6-ai-tutor.mjs              # 라이브 URL
 ```
 - 학생 메뉴 진입 → 아바타 렌더 → `I goed to school yesterday.` 입력 → 교정 카드(`I went to school yesterday.` + 불규칙 동사 설명) + 아바타 응답 → 3D 차단 시 SVG 폴백 → 원장님 OFF 안내 → 공개 사이트 체험 → 원장님 토글·미리보기 → 모바일 390px 넘침 없음 → **콘솔 에러 0** (21 checks)
