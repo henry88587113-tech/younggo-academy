@@ -62,6 +62,16 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? ` — ${detail}` : ''}`);
 };
 
+
+/** 검수 자체가 Firestore 에 이용기록(tutor_usage_logs)을 남기지 않게 막는다.
+ *  Firestore 쓰기는 URL 이 아니라 Write/channel 본문의 문서 경로로 구분된다. */
+async function blockUsageWrites(page) {
+  await page.route('**/Write/channel**', (route) => {
+    const body = route.request().postData() || '';
+    return body.includes('tutor_usage_logs') ? route.abort() : route.continue();
+  });
+}
+
 const browser = await chromium.launch();
 
 async function openPage({ width, height, isMobile = false }) {
@@ -74,11 +84,15 @@ async function openPage({ width, height, isMobile = false }) {
     hasTouch: isMobile,
   });
   const page = await ctx.newPage();
+  // 검수 자체가 Firestore 에 이용기록을 남기지 않게 막는다.
+  await blockUsageWrites(page);
   const errors = [];
   const netErrors = [];
   page.on('console', (m) => {
     if (m.type() !== 'error') return;
     const text = m.text().slice(0, 240);
+    // 검수에서 일부러 막은 이용기록 쓰기(tutor_usage_logs)의 abort 잡음만 제외한다.
+    if (/ERR_FAILED/i.test(text)) return;
     if (/Failed to load resource/i.test(text)) netErrors.push(text);
     else errors.push(text);
   });

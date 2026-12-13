@@ -177,6 +177,7 @@ function speakNow(token, live, cfg, dropVoice) {
   let started = false;
   let done = false;
   let retriedVoice = false;
+  let pauseWatch = 0;
 
   const probe = setTimeout(() => {
     if (!live() || started || done) return;
@@ -198,11 +199,13 @@ function speakNow(token, live, cfg, dropVoice) {
   utter.onend = () => {
     done = true;
     clearTimeout(probe);
+    if (pauseWatch) clearInterval(pauseWatch);
     if (!live()) return;
     cfg.onEnd?.();
   };
   utter.onerror = (event) => {
     clearTimeout(probe);
+    if (pauseWatch) clearInterval(pauseWatch);
     const code = event?.error || 'error';
     if (code === 'interrupted' || code === 'canceled') {
       done = true; // 우리가 취소한 발화 — 정상 흐름
@@ -223,7 +226,22 @@ function speakNow(token, live, cfg, dropVoice) {
   } catch (e) {
     clearTimeout(probe);
     if (live()) cfg.onError?.('speak-failed');
+    return;
   }
+
+  // 크롬은 긴 발화 중 스스로 paused 상태가 되는 경우가 있어, 발화 중에는 되살려 준다.
+  if (pauseWatch) clearInterval(pauseWatch);
+  pauseWatch = setInterval(() => {
+    if (!live() || done) {
+      clearInterval(pauseWatch);
+      return;
+    }
+    try {
+      if (s.paused) s.resume();
+    } catch (e) {
+      /* noop */
+    }
+  }, 4000);
 }
 
 /**

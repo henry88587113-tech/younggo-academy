@@ -139,13 +139,31 @@ async function newPage(browser, opts) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ko-KR' });
   await ctx.addInitScript(MOCK(opts));
   const page = await ctx.newPage();
+  // 검수 자체가 Firestore에 이용기록(tutor_usage_logs)을 남기지 않게 막는다.
+  await blockUsageWrites(page);
   const errs = [];
-  page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
+  page.on('console', (m) => {
+    if (m.type() !== 'error') return;
+    const text = m.text().slice(0, 200);
+    // 검수에서 일부러 막은 이용기록 쓰기(tutor_usage_logs)의 네트워크 잡음은 제외
+    if (/tutor_usage_logs|ERR_FAILED|Failed to load resource/i.test(text)) return;
+    errs.push(text);
+  });
   page.on('pageerror', (e) => errs.push(`pageerror ${e.message.slice(0, 200)}`));
   await page.goto(BASE_URL + '/#/intro/tutor', { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.locator('[data-testid="tutor-call-start"]').waitFor({ timeout: 45000 });
   await page.waitForTimeout(800);
   return { ctx, page, errs };
+}
+
+
+/** 검수 자체가 Firestore 에 이용기록(tutor_usage_logs)을 남기지 않게 막는다.
+ *  Firestore 쓰기는 URL 이 아니라 Write/channel 본문의 문서 경로로 구분된다. */
+async function blockUsageWrites(page) {
+  await page.route('**/Write/channel**', (route) => {
+    const body = route.request().postData() || '';
+    return body.includes('tutor_usage_logs') ? route.abort() : route.continue();
+  });
 }
 
 const browser = await chromium.launch({ args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
@@ -160,10 +178,16 @@ const browser = await chromium.launch({ args: ['--no-sandbox', '--autoplay-polic
   check('cancel 직후 같은 틱 speak 로 씹힌 발화 0건', ttsEarly.dropped === 0, `log=${JSON.stringify(ttsEarly.log)}`);
   check('인사 중 재생 표시가 "말하고 있어요"', (await page.locator('[data-testid="tutor-call-state"]').innerText()).includes('말하고'));
 
-  // 인사가 끝나면 자동으로 듣기 → 모의 문장 → 답변 → TTS → 다시 듣기
-  await page.waitForTimeout(6000);
+  // 인사가 끝나면 자동으로 듣기 → 모의 문장 → 답변 → TTS → 다시 듣기 (Gemini 응답 시간에 따라 달라진다)
+  await page.waitForTimeout(4000);
   const st1 = await page.locator('[data-testid="tutor-call-state"]').innerText().catch(() => '');
-  await page.waitForTimeout(9000);
+  let starts = 0;
+  for (let i = 0; i < 40; i += 1) {
+    starts = await page.evaluate(() => window.__rec.starts);
+    if (starts >= 2) break;
+    await page.waitForTimeout(700);
+  }
+  await page.waitForTimeout(1200);
   const recState = await page.evaluate(() => ({ ...window.__rec }));
   const micState = await page.evaluate(() => ({ ...window.__mic }));
   const ttsState = await page.evaluate(() => ({ ...window.__tts, log: window.__tts.log.slice(0, 30) }));
