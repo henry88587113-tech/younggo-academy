@@ -125,7 +125,7 @@ const PAINS = [
 const STEPS = [
   {
     icon: Store,
-    title: '무료 가맹 신청',
+    title: '가맹 도입 신청',
     desc: '학원 이름·연락처만 남기면 1분이면 끝납니다.',
   },
   {
@@ -250,7 +250,7 @@ export default function IntroPage() {
           {/* CTA */}
           <div className="mt-7 space-y-2.5">
             <PrimaryCta onClick={() => openFranchiseApply('intro-hero')}>
-              📝 무료 가맹점 신청하기
+              📝 가맹점 도입 신청하기
             </PrimaryCta>
 
             {/* 👩‍🏫 사람 선생님 AI 실시간 영어 대화 — 히어로에서 가장 먼저 눈에 띄는 핵심 기능 */}
@@ -553,7 +553,7 @@ export default function IntroPage() {
             <br className="sm:hidden" /> 오늘 바로 시작해 보세요
           </h2>
           <p className="mx-auto mt-3 max-w-md text-[13px] leading-relaxed text-indigo-100/85 sm:text-sm">
-            가맹 신청은 무료입니다. 학원 이름과 연락처만 남겨 주시면 담당이 바로 연락드립니다.
+            학원 이름과 연락처만 남겨 주시면 담당이 도입 절차와 요금제를 바로 안내해 드립니다.
           </p>
 
           <div className="mx-auto mt-7 max-w-md space-y-2.5">
@@ -562,7 +562,7 @@ export default function IntroPage() {
               onClick={() => openFranchiseApply('intro-final')}
               className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-white px-5 py-4 text-[15px] font-extrabold text-indigo-700 shadow-xl shadow-indigo-950/30 transition hover:-translate-y-0.5 hover:bg-indigo-50"
             >
-              📝 무료 가맹점 신청하기
+              📝 가맹점 도입 신청하기
               <ArrowRight className="h-4 w-4" />
             </button>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">

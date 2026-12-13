@@ -126,6 +126,12 @@ export default function AiTutorPanel({
   studentName,
 }) {
   const { user } = useAuth();
+  const isAdminUser =
+    user?.role === 'hq' ||
+    user?.role === 'admin' ||
+    user?.role === 'director' ||
+    user?.role === 'academy' ||
+    variant === 'preview';
   const [scenarioId, setScenarioId] = useState('intro');
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
@@ -1046,22 +1052,26 @@ export default function AiTutorPanel({
             </p>
             <p className={cn('mt-1 text-[10px] leading-relaxed', geminiReady && !aiQuotaOver ? 'text-emerald-700/80' : 'text-slate-500')}>
               {geminiReady && !aiQuotaOver
-                ? `키 ${maskApiKey(gemini.api_key)} · ${gemini.source === 'firestore' ? 'Firestore 저장값' : '이 브라우저 저장값'} · 일일 한도 ${GEMINI_FREE_QUOTA.requests_per_day}회 · ${aiQuotaLabel}`
+                ? (isAdminUser
+                  ? `키 ${maskApiKey(gemini.api_key)} · ${gemini.source === 'firestore' ? 'Firestore 저장값' : '이 브라우저 저장값'} · 일일 한도 ${GEMINI_FREE_QUOTA.requests_per_day}회 · ${aiQuotaLabel}`
+                  : `실시간 AI 티키타카 대화 엔진 연결됨 · ${aiQuotaLabel}`)
                 : aiQuotaLocked
-                  ? `무료 AI 체험 ${aiQuota.limit}회를 모두 사용했습니다 · ${aiQuotaLabel}`
+                  ? `체험 ${aiQuota.limit}회를 모두 사용했습니다 · ${aiQuotaLabel}`
                   : aiQuotaOver
                     ? `외부 API 호출 없는 내장 엔진으로 교정합니다 · ${aiQuotaLabel}`
                     : '외부 API 호출 없이 브라우저 안 규칙으로 교정합니다.'}
             </p>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <button
-                type="button"
-                onClick={() => setKeyOpen(true)}
-                className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-700 underline decoration-emerald-300 underline-offset-2"
-                data-testid="tutor-open-key"
-              >
-                <KeyRound className="w-3 h-3" /> Gemini API 키 설정
-              </button>
+              {isAdminUser && (
+                <button
+                  type="button"
+                  onClick={() => setKeyOpen(true)}
+                  className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-700 underline decoration-emerald-300 underline-offset-2"
+                  data-testid="tutor-open-key"
+                >
+                  <KeyRound className="w-3 h-3" /> Gemini API 키 설정
+                </button>
+              )}
               {lastEngine === 'gemini' && (
                 <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-600">
                   <PlugZap className="w-3 h-3" /> 최근 답변 Gemini
