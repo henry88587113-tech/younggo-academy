@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0f2740" />
+<meta name="robots" content="noindex, nofollow" />
+<title>영고 · 플레이온 통합 영업센터</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+<style>
+  :root{
+    --navy:#0f2740; --navy-2:#163356; --navy-3:#1d3f66;
+    --mint:#00c896; --mint-dark:#00a67c; --mint-soft:#e6fbf4;
+    --paper:#f4f6f9; --card:#ffffff;
+    --ink:#152238; --ink-soft:#5a6a80; --line:#e2e8f0;
+    --amber:#f59e0b; --blue:#2563eb; --purple:#7c3aed;
+    --radius:18px;
+    --shadow:0 10px 30px rgba(15,39,64,.08);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',system-ui,-apple-system,sans-serif;
+    background:var(--paper); color:var(--ink); -webkit-font-smoothing:antialiased;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  button{font-family:inherit;cursor:pointer}
+  input,select,textarea{font-family:inherit;font-size:15px}
+  a{color:inherit}
+  .hidden{display:none !important}
+
+  /* ---------- 로그인 ---------- */
+  #login{
+    min-height:100dvh; display:flex; align-items:center; justify-content:center; padding:24px 16px;
+    background:radial-gradient(1200px 600px at 10% -10%, #1d3f66 0%, #0f2740 45%, #0a1b2e 100%);
+  }
+  .login-card{
+    width:100%; max-width:440px; background:#fff; border-radius:24px; padding:28px 24px 24px;
+    box-shadow:0 30px 60px rgba(3,12,24,.45);
+  }
+  .brand-row{display:flex; align-items:center; gap:10px; margin-bottom:6px}
+  .brand-mark{
+    width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--mint),#00b3d6);
+    display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:15px;letter-spacing:-.5px;
+  }
+  .brand-name{font-weight:900;font-size:19px;letter-spacing:-.4px;line-height:1.15}
+  .brand-name small{display:block;font-size:11px;color:var(--ink-soft);font-weight:700;letter-spacing:.06em;margin-top:2px}
+  .login-sub{font-size:13.5px;color:var(--ink-soft);margin:14px 0 18px;line-height:1.55}
+  .seg{display:flex;background:#eef2f7;border-radius:14px;padding:4px;gap:4px;margin-bottom:20px}
+  .seg button{
+    flex:1;border:0;background:transparent;padding:11px 8px;border-radius:11px;font-weight:800;font-size:14px;color:var(--ink-soft);
+    transition:.18s;
+  }
+  .seg button.on{background:#fff;color:var(--navy);box-shadow:0 3px 10px rgba(15,39,64,.12)}
+  label.fl{display:block;font-size:12.5px;font-weight:800;color:var(--ink-soft);margin:0 0 6px 2px;letter-spacing:.01em}
+  .ipt{
+    width:100%;padding:14px 14px;border-radius:13px;border:1.5px solid var(--line);background:#fbfcfe;
+    outline:none;transition:.16s;font-weight:600;color:var(--ink);
+  }
+  .ipt:focus{border-color:var(--mint);background:#fff;box-shadow:0 0 0 4px rgba(0,200,150,.12)}
+  .field{margin-bottom:14px}
+  .btn-primary{
+    width:100%;padding:15px;border:0;border-radius:13px;background:var(--mint);color:#04231a;
+    font-weight:900;font-size:15.5px;letter-spacing:-.2px;transition:.16s;
+  }
+  .btn-primary:hover{background:#00d9a3}
+  .btn-primary:disabled{opacity:.55;cursor:default}
+  .login-err{
+    background:#fff1f0;color:#c02a20;border:1px solid #ffd6d2;border-radius:12px;
+    padding:11px 13px;font-size:13px;font-weight:700;margin-bottom:14px;line-height:1.45;
+  }
+  .login-foot{margin-top:18px;font-size:11.5px;color:#93a2b5;line-height:1.6;text-align:center}
+  .pin-hint{margin-top:8px;font-size:11.5px;color:#93a2b5}
+
+  /* ---------- 헤더 ---------- */
+  header.top{
+    position:sticky;top:0;z-index:30;background:var(--navy);color:#fff;
+    padding:12px 16px; display:flex; align-items:center; gap:12px;
+    box-shadow:0 4px 20px rgba(10,27,46,.25);
+  }
+  header.top .mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--mint),#00b3d6);
+    display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;color:#04231a;flex:none}
+  .h-title{font-weight:900;font-size:15.5px;letter-spacing:-.3px;line-height:1.2}
+  .h-title small{display:block;font-weight:600;font-size:11px;color:#9fb4cc;letter-spacing:.02em;margin-top:1px}
+  .h-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .whoami{font-size:12px;font-weight:800;background:rgba(255,255,255,.1);padding:7px 11px;border-radius:999px;white-space:nowrap}
+  .whoami b{color:var(--mint)}
+  .btn-ghost{
+    background:rgba(255,255,255,.08);border:0;color:#dbe6f2;font-weight:800;font-size:12.5px;
+    padding:8px 12px;border-radius:10px;transition:.15s;
+  }
+  .btn-ghost:hover{background:rgba(255,255,255,.18);color:#fff}
+
+  main{max-width:1180px;margin:0 auto;padding:16px 14px 60px}
+
+  /* ---------- 통계 ---------- */
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}
+  .stat{background:var(--card);border-radius:14px;padding:12px 8px;text-align:center;border:1px solid var(--line)}
+  .stat b{display:block;font-size:21px;font-weight:900;letter-spacing:-.6px;line-height:1.1}
+  .stat span{font-size:11px;font-weight:800;color:var(--ink-soft);letter-spacing:-.1px}
+  .stat.s-new b{color:var(--mint-dark)}
+  .stat.s-sched b{color:var(--amber)}
+  .stat.s-done b{color:var(--blue)}
+  .stat.s-enroll b{color:var(--purple)}
+
+  /* ---------- 탭 ---------- */
+  .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin-bottom:12px;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{
+    border:1px solid var(--line);background:#fff;color:var(--ink-soft);font-weight:800;font-size:13.5px;
+    padding:10px 14px;border-radius:999px;white-space:nowrap;transition:.15s;display:flex;align-items:center;gap:6px;
+  }
+  .tab .cnt{background:#eef2f7;color:var(--ink-soft);font-size:11px;font-weight:900;padding:2px 7px;border-radius:999px}
+  .tab.on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .tab.on .cnt{background:rgba(255,255,255,.18);color:#fff}
+
+  .toolbar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .search-wrap{position:relative;flex:1 1 240px}
+  .search-wrap input{
+    width:100%;padding:12px 14px 12px 38px;border-radius:13px;border:1.5px solid var(--line);
+    background:#fff;outline:none;font-weight:600;
+  }
+  .search-wrap input:focus{border-color:var(--mint);box-shadow:0 0 0 4px rgba(0,200,150,.1)}
+  .search-wrap svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:16px;height:16px;stroke:#93a2b5}
+  select.filter{
+    padding:12px 12px;border-radius:13px;border:1.5px solid var(--line);background:#fff;font-weight:700;color:var(--ink);
+  }
+
+  /* ---------- 신청 카드 ---------- */
+  .leads{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+  .lead{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;
+    box-shadow:var(--shadow);display:flex;flex-direction:column;gap:9px;position:relative;overflow:hidden;
+  }
+  .lead::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--mint)}
+  .lead.t-franchise::before{background:var(--purple)}
+  .lead.is-new{box-shadow:0 10px 26px rgba(0,200,150,.16)}
+  .lead-top{display:flex;align-items:flex-start;gap:8px}
+  .lead-name{font-size:17.5px;font-weight:900;letter-spacing:-.4px;line-height:1.2}
+  .badge-type{font-size:10.5px;font-weight:900;padding:4px 8px;border-radius:7px;letter-spacing:-.1px;white-space:nowrap}
+  .badge-type.personal_lesson{background:var(--mint-soft);color:var(--mint-dark)}
+  .badge-type.franchise{background:#f3edff;color:var(--purple)}
+  .status-pill{
+    margin-left:auto;font-size:11.5px;font-weight:900;padding:5px 10px;border-radius:999px;white-space:nowrap;
+  }
+  .st-new{background:#e6fbf4;color:#00875f}
+  .st-scheduled{background:#fff5e5;color:#a86500}
+  .st-completed{background:#e8f0ff;color:#1f4fd1}
+  .st-enrolled{background:#f3edff;color:#6d28d9}
+
+  .phone-row{display:flex;align-items:center;gap:7px}
+  .phone{font-size:16.5px;font-weight:900;letter-spacing:.01em;color:var(--navy);text-decoration:none}
+  .phone:hover{color:var(--mint-dark);text-decoration:underline}
+  .calltime{
+    display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#00c896,#00b0a0);color:#04231a;
+    border-radius:12px;padding:10px 12px;font-weight:900;font-size:14px;letter-spacing:-.2px;
+    box-shadow:0 6px 16px rgba(0,200,150,.28);
+  }
+  .calltime .k{font-size:10.5px;font-weight:800;background:rgba(255,255,255,.55);padding:3px 7px;border-radius:6px;letter-spacing:0}
+  .calltime .v{font-size:15px}
+  .calltime.none{background:#eef2f7;color:#7b8a9e;box-shadow:none;font-size:13px;font-weight:800}
+  .rows{font-size:12.5px;color:var(--ink-soft);line-height:1.65;font-weight:600}
+  .rows b{color:var(--ink);font-weight:800}
+  .memo-box{background:#f7f9fc;border-left:3px solid #d7e0ea;border-radius:8px;padding:9px 10px;font-size:12.5px;color:#4a5a70;line-height:1.5;font-weight:600}
+  .lead-foot{display:flex;gap:8px;align-items:center;margin-top:2px;padding-top:10px;border-top:1px dashed var(--line)}
+  .lead-foot select{
+    flex:1;padding:9px 10px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-weight:800;font-size:13px;color:var(--navy);
+  }
+  .btn-mini{
+    border:1.5px solid var(--line);background:#fff;color:var(--navy);font-weight:800;font-size:13px;
+    padding:9px 12px;border-radius:10px;white-space:nowrap;transition:.15s;
+  }
+  .btn-mini:hover{border-color:var(--navy);background:#f7f9fc}
+  .rep-chip{font-size:11px;font-weight:800;color:#5a6a80;background:#eef2f7;padding:3px 8px;border-radius:999px}
+  .empty{
+    background:#fff;border:1.5px dashed #d7e0ea;border-radius:var(--radius);padding:44px 20px;text-align:center;color:#93a2b5;
+    font-weight:700;font-size:14px;line-height:1.7;
+  }
+
+  /* ---------- 영업사원 ---------- */
+  .section-title{display:flex;align-items:center;gap:9px;margin:22px 0 12px}
+  .section-title h2{font-size:16.5px;font-weight:900;letter-spacing:-.4px;margin:0}
+  .section-title .sub{font-size:12px;color:var(--ink-soft);font-weight:700}
+  .rep-card{
+    background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:15px;box-shadow:var(--shadow);
+    display:flex;flex-direction:column;gap:10px;
+  }
+  .rep-head{display:flex;align-items:center;gap:9px}
+  .rep-avatar{width:38px;height:38px;border-radius:12px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;flex:none}
+  .rep-name{font-weight:900;font-size:15.5px;letter-spacing:-.2px}
+  .rep-code{font-size:11.5px;font-weight:800;color:var(--mint-dark);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .rep-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;background:#f7f9fc;border-radius:12px;padding:9px 4px}
+  .rep-grid b{display:block;font-size:16px;font-weight:900;letter-spacing:-.4px}
+  .rep-grid span{font-size:10.5px;font-weight:800;color:var(--ink-soft)}
+  .link-row{display:flex;gap:6px}
+  .link-row input{
+    flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:1.5px solid var(--line);background:#fbfcfe;
+    font-size:11.5px;color:#5a6a80;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow:hidden;text-overflow:ellipsis;
+  }
+  .rep-grid-wrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+  .toggle{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--ink-soft)}
+  .switch{position:relative;width:40px;height:23px;background:#d7e0ea;border-radius:999px;border:0;transition:.18s;flex:none}
+  .switch::after{content:'';position:absolute;top:3px;left:3px;width:17px;height:17px;background:#fff;border-radius:50%;transition:.18s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .switch.on{background:var(--mint)}
+  .switch.on::after{left:20px}
+  .rep-form{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .rep-form .ipt{padding:11px 12px;font-size:14px}
+  .btn-add{
+    border:0;background:var(--navy);color:#fff;font-weight:900;font-size:14px;padding:13px 18px;border-radius:12px;width:100%;margin-top:12px;
+  }
+  .btn-add:hover{background:var(--navy-3)}
+  .btn-add:disabled{opacity:.5}
+  .form-note{font-size:11.5px;color:#93a2b5;font-weight:600;margin-top:8px;line-height:1.5}
+
+  /* ---------- 상세 모달 ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(10,25,42,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center;padding:0}
+  @media(min-width:720px){.overlay{align-items:center;padding:24px}}
+  .modal{
+    background:#fff;width:100%;max-width:620px;max-height:92dvh;overflow-y:auto;border-radius:22px 22px 0 0;
+    padding:20px 18px 26px;box-shadow:0 -10px 50px rgba(3,12,24,.3);
+  }
+  @media(min-width:720px){.modal{border-radius:22px}}
+  .modal-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
+  .modal-head h3{margin:0;font-size:19px;font-weight:900;letter-spacing:-.4px}
+  .modal-close{margin-left:auto;border:0;background:#eef2f7;width:34px;height:34px;border-radius:11px;font-size:17px;color:#5a6a80;font-weight:800;flex:none}
+  .kv{display:grid;grid-template-columns:88px 1fr;gap:8px 10px;font-size:13.5px;margin-bottom:14px}
+  .kv dt{color:var(--ink-soft);font-weight:800;font-size:12.5px}
+  .kv dd{margin:0;font-weight:700;color:var(--ink);word-break:break-all}
+  .modal textarea{
+    width:100%;min-height:96px;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:#fbfcfe;
+    font-size:13.5px;line-height:1.6;outline:none;resize:vertical;font-weight:600;
+  }
+  .modal textarea:focus{border-color:var(--mint);background:#fff;box-shadow:0 0 0 4px rgba(0,200,150,.1)}
+  .modal-actions{display:flex;gap:8px;margin-top:12px}
+  .modal-actions .btn-primary{flex:1}
+  .btn-secondary{
+    border:1.5px solid var(--line);background:#fff;color:var(--navy);font-weight:900;font-size:14px;padding:14px 16px;border-radius:12px;
+  }
+
+  /* ---------- 토스트 ---------- */
+  #toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,26px);background:#0f2740;color:#fff;
+    padding:13px 20px;border-radius:13px;font-weight:800;font-size:13.5px;opacity:0;pointer-events:none;
+    transition:.24s;z-index:90;box-shadow:0 14px 40px rgba(3,12,24,.4);max-width:90vw;text-align:center;
+  }
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+
+  .banner{
+    background:#fff8e6;border:1px solid #ffe6a8;color:#8a5a00;border-radius:13px;padding:12px 14px;
+    font-size:12.5px;font-weight:700;line-height:1.55;margin-bottom:14px;
+  }
+  .banner.err{background:#fff1f0;border-color:#ffd6d2;color:#c02a20}
+
+  @media(max-width:640px){
+    main{padding:12px 10px 60px}
+    .stats{grid-template-columns:repeat(5,1fr);gap:5px}
+    .stat{padding:9px 3px;border-radius:11px}
+    .stat b{font-size:17px}
+    .stat span{font-size:9.5px}
+    .leads{grid-template-columns:1fr}
+    .grid-4{grid-template-columns:1fr 1fr}
+    .rep-grid-wrap{grid-template-columns:1fr}
+    .h-title{font-size:13.5px}
+    .whoami{font-size:11px;padding:6px 9px}
+    .btn-ghost{padding:7px 10px;font-size:11.5px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════ 로그인 ══════════ -->
+<div id="login">
+  <div class="login-card">
+    <div class="brand-row">
+      <div class="brand-mark">YG</div>
+      <div class="brand-name">영고 · 플레이온<small>통합 영업센터 SALES CENTER</small></div>
+    </div>
+    <p class="login-sub">영고 개인레슨과 플레이온 가맹점 상담 신청을 한 곳에서 확인하고 관리합니다.</p>
+
+    <div class="seg">
+      <button id="segHq" class="on" type="button">본사 관리자</button>
+      <button id="segRep" type="button">영업사원</button>
+    </div>
+
+    <div id="loginErr" class="login-err hidden"></div>
+
+    <!-- 본사 -->
+    <form id="hqForm">
+      <div class="field">
+        <label class="fl" for="hqPin">본사 관리자 PIN</label>
+        <input id="hqPin" class="ipt" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN 8자리" />
+      </div>
+      <button class="btn-primary" id="hqBtn" type="submit">본사 관리자로 들어가기</button>
+      <p class="pin-hint">전체 신청 내역 · 영업사원 관리 · 실적 집계</p>
+    </form>
+
+    <!-- 영업사원 -->
+    <form id="repForm" class="hidden">
+      <div class="field">
+        <label class="fl" for="repCode">사원 코드</label>
+        <input id="repCode" class="ipt" type="text" autocapitalize="off" autocomplete="username" placeholder="예) kim01" />
+      </div>
+      <div class="field">
+        <label class="fl" for="repPin">사원 PIN (4자리)</label>
+        <input id="repPin" class="ipt" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="0000" />
+      </div>
+      <button class="btn-primary" id="repBtn" type="submit">영업사원으로 들어가기</button>
+      <p class="pin-hint">내 코드로 접수된 신청만 보입니다 · 상태 변경 · 상담 메모</p>
+    </form>
+
+    <p class="login-foot">영고 YoungGoClick · PLAYON<br/>문의: 본사 02-0000-0000</p>
+  </div>
+</div>
+
+<!-- ══════════ 앱 ══════════ -->
+<div id="app" class="hidden">
+  <header class="top">
+    <div class="mark">YG</div>
+    <div class="h-title">통합 영업센터<small id="modeLabel">본사 관리자</small></div>
+    <div class="h-right">
+      <span class="whoami" id="whoami">본사</span>
+      <button class="btn-ghost" id="logoutBtn" type="button">나가기</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="connBanner" class="banner err hidden"></div>
+
+    <div id="statsRow" class="stats"></div>
+
+    <div class="tabs" id="typeTabs">
+      <button class="tab on" data-type="all" type="button">전체 <span class="cnt" id="cntAll">0</span></button>
+      <button class="tab" data-type="personal_lesson" type="button">영고 개인레슨 <span class="cnt" id="cntLesson">0</span></button>
+      <button class="tab" data-type="franchise" type="button">플레이온 가맹점 <span class="cnt" id="cntFran">0</span></button>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="leadSearch" type="search" placeholder="이름 · 전화번호 · 사원코드 검색" autocomplete="off" />
+      </div>
+      <select id="statusFilter" class="filter">
+        <option value="all">모든 상태</option>
+        <option value="new">신규</option>
+        <option value="scheduled">통화예정</option>
+        <option value="completed">상담완료</option>
+        <option value="enrolled">등록완료</option>
+      </select>
+    </div>
+
+    <div id="content"></div>
+
+    <div id="repSection" class="hidden">
+      <div class="section-title">
+        <h2>영업사원 관리</h2>
+        <span class="sub">사원별 전용 링크를 복사해 전달하세요</span>
+      </div>
+      <div class="rep-form">
+        <div class="grid-4">
+          <div><label class="fl" for="newRepName">이름</label><input id="newRepName" class="ipt" placeholder="김영고" /></div>
+          <div><label class="fl" for="newRepCode">사원 코드</label><input id="newRepCode" class="ipt" placeholder="kim01" autocapitalize="off" /></div>
+          <div><label class="fl" for="newRepPhone">연락처</label><input id="newRepPhone" class="ipt" placeholder="010-0000-0000" inputmode="tel" /></div>
+          <div><label class="fl" for="newRepPin">사원 PIN</label><input id="newRepPin" class="ipt" placeholder="4자리" maxlength="4" inputmode="numeric" /></div>
+        </div>
+        <button class="btn-add" id="addRepBtn" type="button">+ 영업사원 등록</button>
+        <p class="form-note">사원 코드는 영문 소문자·숫자 (예: kim01). 코드가 다르면 같은 코드로 등록할 수 없습니다.</p>
+      </div>
+      <div class="rep-grid-wrap" id="repList" style="margin-top:12px"></div>
+    </div>
+
+    <div id="myLinkSection" class="hidden">
+      <div class="section-title"><h2>내 전용 홍보 링크</h2><span class="sub">고객에게 이 링크를 보내면 내 실적으로 접수됩니다</span></div>
+      <div class="rep-card">
+        <div class="rows" style="font-weight:700">영고 개인레슨 신청 링크</div>
+        <div class="link-row">
+          <input id="myLink" readonly />
+          <button class="btn-mini" id="copyMyLink" type="button">복사</button>
+        </div>
+        <div class="rows" style="font-weight:700;margin-top:4px">플레이온 가맹점 상담 링크</div>
+        <div class="link-row">
+          <input id="myFranLink" readonly />
+          <button class="btn-mini" id="copyMyFranLink" type="button">복사</button>
+        </div>
+        <p class="form-note">가맹 링크는 플레이온 공개 홈페이지의 ‘가맹점 신청’ 창에서 접수되며, 내 코드로 들어옵니다.</p>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toast"></div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {
+  getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, getDocs, query, where,
+} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+/* ── 설정 ─────────────────────────────── */
+const HQ_PIN = '88587113';
+const STUDY_LINK = 'https://henry88587113-tech.github.io/speak-young-go/#/study';
+const FRANCHISE_LINK = 'https://henry88587113-tech.github.io/younggo-academy/';
+
+const firebaseConfig = {
+  apiKey: 'AIzaSyC9HzfiqS21HlJfK31lkr7YpIV4HLUTMqQ',
+  authDomain: 'playon-academy.firebaseapp.com',
+  projectId: 'playon-academy',
+  storageBucket: 'playon-academy.firebasestorage.app',
+  messagingSenderId: '380699138761',
+  appId: '1:380699138761:web:09850d04335521b1648b18',
+};
+
+const STATUS = {
+  new: { label: '신규', cls: 'st-new' },
+  scheduled: { label: '통화예정', cls: 'st-scheduled' },
+  completed: { label: '상담완료', cls: 'st-completed' },
+  enrolled: { label: '등록완료', cls: 'st-enrolled' },
+};
+
+const SESSION_KEY = 'yg_sales_session_v1';
+
+const state = {
+  mode: null,          // 'hq' | 'rep'
+  rep: null,           // 로그인한 사원
+  leads: [],
+  reps: [],
+  type: 'all',
+  status: 'all',
+  search: '',
+  selectedId: null,
+  connected: false,
+  error: '',
+};
+
+let db = null;
+let unsubLeads = null;
+let unsubReps = null;
+let markRepsReady = null;
+const repsReady = new Promise((resolve) => { markRepsReady = resolve; });
+
+/* ── 작은 도구들 ───────────────────────── */
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v == null ? '' : v)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('on'), 2400);
+}
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) { /* 아래 대체 방법 */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+const studyLink = (code) => `${STUDY_LINK}?ref=${encodeURIComponent(code)}`;
+const franchiseLink = (code) => `${FRANCHISE_LINK}?ref=${encodeURIComponent(code)}`;
+
+function fmtDate(v) {
+  if (!v) return '-';
+  const d = (typeof v === 'object' && v.seconds) ? new Date(v.seconds * 1000) : new Date(v);
+  if (isNaN(d.getTime())) return String(v);
+  const p = (n) => String(n).padStart(2, '0');
+  const now = new Date();
+  const sameYear = d.getFullYear() === now.getFullYear();
+  return `${sameYear ? '' : d.getFullYear() + '.'}${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/* ── 로그인 ───────────────────────────── */
+let segMode = 'hq';
+$('segHq').addEventListener('click', () => setSeg('hq'));
+$('segRep').addEventListener('click', () => setSeg('rep'));
+
+function setSeg(mode) {
+  segMode = mode;
+  $('segHq').classList.toggle('on', mode === 'hq');
+  $('segRep').classList.toggle('on', mode === 'rep');
+  $('hqForm').classList.toggle('hidden', mode !== 'hq');
+  $('repForm').classList.toggle('hidden', mode !== 'rep');
+  $('loginErr').classList.add('hidden');
+}
+
+function loginError(msg) {
+  const el = $('loginErr');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+}
+
+$('hqForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const pin = $('hqPin').value.trim();
+  if (pin !== HQ_PIN) {
+    loginError('PIN이 올바르지 않습니다. 다시 확인해 주세요.');
+    return;
+  }
+  $('hqPin').value = '';
+  startSession({ mode: 'hq' });
+});
+
+$('repForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const code = $('repCode').value.trim().toLowerCase();
+  const pin = $('repPin').value.trim();
+  if (!code || !pin) {
+    loginError('사원 코드와 PIN을 모두 입력해 주세요.');
+    return;
+  }
+  $('repBtn').disabled = true;
+  try {
+    // 사원 목록이 아직 도착하지 않았으면 첫 응답을 잠깐 기다린다(최대 8초).
+    if (!state.reps.length) {
+      await Promise.race([repsReady, new Promise((r) => setTimeout(r, 8000))]);
+    }
+    const rep = state.reps.find((r) => String(r.code || '').toLowerCase() === code);
+    if (!rep) {
+      loginError('등록되지 않은 사원 코드입니다. 본사에 문의해 주세요.');
+      return;
+    }
+    if (rep.active === false) {
+      loginError('비활성 처리된 사원 코드입니다. 본사에 문의해 주세요.');
+      return;
+    }
+    if (String(rep.pin || '') !== pin) {
+      loginError('사원 PIN이 올바르지 않습니다.');
+      return;
+    }
+    $('repPin').value = '';
+    startSession({ mode: 'rep', repCode: rep.code });
+  } finally {
+    $('repBtn').disabled = false;
+  }
+});
+
+function startSession(session) {
+  try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (e) { /* 저장 실패해도 진행 */ }
+  applySession(session);
+}
+
+function applySession(session) {
+  if (!session || !session.mode) return;
+  if (session.mode === 'hq') {
+    state.mode = 'hq';
+    state.rep = null;
+  } else {
+    const rep = state.reps.find((r) => String(r.code || '').toLowerCase() === String(session.repCode || '').toLowerCase());
+    if (!rep) return; // 아직 사원 목록을 못 받았으면 잠시 후 재시도
+    state.mode = 'rep';
+    state.rep = rep;
+  }
+  $('login').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  $('modeLabel').textContent = state.mode === 'hq' ? '본사 관리자' : `${state.rep.name} 사원`;
+  $('whoami').innerHTML = state.mode === 'hq'
+    ? '<b>본사</b> 관리자'
+    : `<b>${esc(state.rep.name)}</b> · ${esc(state.rep.code)}`;
+  $('repSection').classList.toggle('hidden', state.mode !== 'hq');
+  $('myLinkSection').classList.toggle('hidden', state.mode !== 'rep');
+  if (state.mode === 'rep') {
+    $('myLink').value = studyLink(state.rep.code);
+    $('myFranLink').value = franchiseLink(state.rep.code);
+  }
+  renderAll();
+  window.scrollTo({ top: 0 });
+}
+
+$('logoutBtn').addEventListener('click', () => {
+  try { sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* 무시 */ }
+  state.mode = null;
+  state.rep = null;
+  $('app').classList.add('hidden');
+  $('login').classList.remove('hidden');
+  setSeg('hq');
+});
+
+$('copyMyLink').addEventListener('click', async () => {
+  const ok = await copyText($('myLink').value);
+  toast(ok ? '내 개인레슨 링크를 복사했습니다.' : '복사에 실패했습니다. 길게 눌러 복사해 주세요.');
+});
+$('copyMyFranLink').addEventListener('click', async () => {
+  const ok = await copyText($('myFranLink').value);
+  toast(ok ? '가맹점 상담 링크를 복사했습니다.' : '복사에 실패했습니다. 길게 눌러 복사해 주세요.');
+});
+
+/* ── Firebase 연결 ─────────────────────── */
+function bootFirebase() {
+  const app = initializeApp(firebaseConfig, 'sales-center');
+  db = getFirestore(app);
+  const auth = getAuth(app);
+  onAuthStateChanged(auth, (u) => {
+    if (u) {
+      subscribe();
+    } else {
+      signInAnonymously(auth).catch((err) => {
+        state.error = 'Firebase 세션을 만들지 못했습니다: ' + (err?.code || err?.message || err);
+        showConnBanner();
+      });
+    }
+  });
+}
+
+let subscribed = false;
+function subscribe() {
+  if (subscribed) return;
+  subscribed = true;
+
+  unsubReps = onSnapshot(collection(db, 'sales_reps'),
+    (snap) => {
+      state.reps = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      markRepsReady();
+      state.connected = true;
+      $('connBanner').classList.add('hidden');
+      // 저장된 세션이 사원 로그인인데 아직 화면에 못 들어갔다면 지금 들어간다.
+      if (!state.mode) {
+        let saved = null;
+        try { saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { saved = null; }
+        if (saved) applySession(saved);
+      } else if (state.mode === 'rep') {
+        const fresh = state.reps.find((r) => r.id === state.rep.id);
+        if (fresh) {
+          state.rep = fresh;
+          $('whoami').innerHTML = `<b>${esc(fresh.name)}</b> · ${esc(fresh.code)}`;
+          $('myLink').value = studyLink(fresh.code);
+          $('myFranLink').value = franchiseLink(fresh.code);
+        }
+      }
+      if (state.mode === 'hq') renderReps();
+      renderAll();
+    },
+    (err) => {
+      state.error = '사원 목록을 읽지 못했습니다: ' + (err?.code || err?.message || err);
+      showConnBanner();
+    },
+  );
+
+  unsubLeads = onSnapshot(collection(db, 'sales_leads'),
+    (snap) => {
+      state.leads = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+      state.connected = true;
+      $('connBanner').classList.add('hidden');
+      renderAll();
+    },
+    (err) => {
+      state.error = '신청 내역을 읽지 못했습니다: ' + (err?.code || err?.message || err);
+      showConnBanner();
+    },
+  );
+}
+
+function showConnBanner() {
+  const el = $('connBanner');
+  el.textContent = state.error + ' — 잠시 후 자동으로 다시 시도합니다. (인터넷 연결을 확인해 주세요)';
+  el.classList.remove('hidden');
+}
+
+/* ── 필터·렌더 ─────────────────────────── */
+function visibleLeads() {
+  const q = state.search.trim().toLowerCase();
+  return state.leads.filter((l) => {
+    if (state.mode === 'rep') {
+      const code = String(state.rep?.code || '').toLowerCase();
+      if (String(l.refCode || '').toLowerCase() !== code) return false;
+    }
+    if (state.type !== 'all' && l.type !== state.type) return false;
+    if (state.status !== 'all' && l.status !== state.status) return false;
+    if (q) {
+      const hay = [l.name, l.phone, l.refCode, l.repName, l.program, l.preferredCallTime, l.memo, l.adminNote, l.repNote]
+        .map((v) => String(v || '').toLowerCase()).join(' ');
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function countBy(fn) {
+  const base = state.mode === 'rep'
+    ? state.leads.filter((l) => String(l.refCode || '').toLowerCase() === String(state.rep?.code || '').toLowerCase())
+    : state.leads;
+  return base.filter(fn).length;
+}
+
+function renderStats() {
+  const base = state.mode === 'rep'
+    ? state.leads.filter((l) => String(l.refCode || '').toLowerCase() === String(state.rep?.code || '').toLowerCase())
+    : state.leads;
+  const s = {
+    all: base.length,
+    new: base.filter((l) => (l.status || 'new') === 'new').length,
+    scheduled: base.filter((l) => l.status === 'scheduled').length,
+    completed: base.filter((l) => l.status === 'completed').length,
+    enrolled: base.filter((l) => l.status === 'enrolled').length,
+  };
+  $('statsRow').innerHTML = [
+    ['전체 신청', s.all, ''], ['신규', s.new, 's-new'], ['통화예정', s.scheduled, 's-sched'],
+    ['상담완료', s.completed, 's-done'], ['등록완료', s.enrolled, 's-enroll'],
+  ].map(([label, n, cls]) => `<div class="stat ${cls}"><b>${n}</b><span>${label}</span></div>`).join('');
+
+  $('cntAll').textContent = base.length;
+  $('cntLesson').textContent = base.filter((l) => l.type === 'personal_lesson').length;
+  $('cntFran').textContent = base.filter((l) => l.type === 'franchise').length;
+}
+
+function leadCard(l) {
+  const type = l.type === 'franchise' ? 'franchise' : 'personal_lesson';
+  const typeLabel = type === 'franchise' ? '플레이온 가맹점' : '영고 개인레슨';
+  const st = STATUS[l.status] || STATUS.new;
+  const call = String(l.preferredCallTime || '').trim();
+  const callBlock = call
+    ? `<div class="calltime"><span class="k">통화 가능</span><span class="v">${esc(call)}</span></div>`
+    : `<div class="calltime none">통화 가능 시간 미입력</div>`;
+  const rep = l.refCode && l.refCode !== 'HQ'
+    ? `<span class="rep-chip">${esc(l.repName || l.refCode)} · ${esc(l.refCode)}</span>`
+    : `<span class="rep-chip">본사 직접 (HQ)</span>`;
+  const noteSrc = state.mode === 'hq' ? (l.adminNote || l.repNote) : (l.repNote || l.adminNote);
+  const memo = [l.memo, noteSrc].filter(Boolean).map(esc).join(' / ');
+
+  return `
+    <article class="lead t-${type} ${(l.status || 'new') === 'new' ? 'is-new' : ''}" data-lead="${esc(l.id)}">
+      <div class="lead-top">
+        <span class="lead-name">${esc(l.name || '(이름 없음)')}</span>
+        <span class="badge-type ${type}">${typeLabel}</span>
+        <span class="status-pill ${st.cls}">${st.label}</span>
+      </div>
+      <div class="phone-row">
+        <a class="phone" href="tel:${esc(l.phone)}">${esc(l.phone || '-')}</a>
+      </div>
+      ${callBlock}
+      <div class="rows">
+        ${l.program ? `관심 과정 <b>${esc(l.program)}</b><br/>` : ''}
+        담당 ${rep} · 접수 ${fmtDate(l.createdAt)}
+      </div>
+      ${memo ? `<div class="memo-box">${memo}</div>` : ''}
+      <div class="lead-foot">
+        <select class="lead-status" data-lead="${esc(l.id)}" aria-label="상담 상태 변경">
+          ${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${(l.status || 'new') === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+        </select>
+        <button class="btn-mini" data-detail="${esc(l.id)}" type="button">메모</button>
+      </div>
+    </article>`;
+}
+
+function renderList() {
+  const list = visibleLeads();
+  const emptyText = state.mode === 'rep'
+    ? '아직 내 코드로 접수된 신청이 없습니다.<br/>내 전용 링크를 고객에게 보내 보세요.'
+    : '아직 접수된 신청이 없습니다.<br/>영고 개인레슨 페이지에서 신청이 들어오면 실시간으로 표시됩니다.';
+  $('content').innerHTML = list.length
+    ? `<div class="leads">${list.map(leadCard).join('')}</div>`
+    : `<div class="empty">${emptyText}</div>`;
+}
+
+function renderAll() {
+  if (!state.mode) return;
+  renderStats();
+  document.querySelectorAll('#typeTabs .tab').forEach((b) => b.classList.toggle('on', b.dataset.type === state.type));
+  renderList();
+  if (state.mode === 'hq') renderReps();
+}
+
+function renderReps() {
+  if (state.mode !== 'hq') return;
+  const box = $('repList');
+  if (!state.reps.length) {
+    box.innerHTML = `<div class="empty" style="grid-column:1/-1">아직 등록된 영업사원이 없습니다.<br/>위에서 이름·코드·연락처·PIN을 입력해 등록해 보세요.</div>`;
+    return;
+  }
+  const byCode = {};
+  state.leads.forEach((l) => {
+    const c = String(l.refCode || '').toLowerCase();
+    if (!c) return;
+    byCode[c] = byCode[c] || { total: 0, enrolled: 0, new: 0, franchise: 0 };
+    byCode[c].total += 1;
+    if (l.status === 'enrolled') byCode[c].enrolled += 1;
+    if ((l.status || 'new') === 'new') byCode[c].new += 1;
+    if (l.type === 'franchise') byCode[c].franchise += 1;
+  });
+  box.innerHTML = state.reps
+    .slice()
+    .sort((a, b) => String(a.code).localeCompare(String(b.code)))
+    .map((r) => {
+      const s = byCode[String(r.code || '').toLowerCase()] || { total: 0, enrolled: 0, new: 0, franchise: 0 };
+      const link = studyLink(r.code);
+      return `
+      <div class="rep-card" data-rep="${esc(r.id)}">
+        <div class="rep-head">
+          <div class="rep-avatar">${esc((r.name || '?').slice(0, 1))}</div>
+          <div>
+            <div class="rep-name">${esc(r.name || '(이름 없음)')}</div>
+            <div class="rep-code">${esc(r.code)}</div>
+          </div>
+          <div style="margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+            <button class="switch ${r.active !== false ? 'on' : ''}" data-toggle="${esc(r.id)}" type="button" title="활성/비활성"></button>
+            <span class="rows" style="font-size:11px">${r.active !== false ? '활성' : '비활성'}</span>
+          </div>
+        </div>
+        <div class="rows">${esc(r.phone || '연락처 없음')} · PIN ${esc(r.pin || '-')}</div>
+        <div class="rep-grid">
+          <div><b>${s.total}</b><span>전체 접수</span></div>
+          <div><b>${s.new}</b><span>신규</span></div>
+          <div><b>${s.enrolled}</b><span>등록완료</span></div>
+        </div>
+        <div class="link-row">
+          <input readonly value="${esc(link)}" data-link="${esc(r.id)}" />
+          <button class="btn-mini" data-copy="${esc(r.code)}" type="button">복사</button>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn-mini" data-copy-fran="${esc(r.code)}" type="button" style="flex:1">가맹 링크</button>
+          <button class="btn-mini" data-del="${esc(r.id)}" type="button" style="color:#c02a20;border-color:#ffd6d2">삭제</button>
+        </div>
+      </div>`;
+    }).join('');
+}
+
+/* ── 이벤트 (위임) ─────────────────────── */
+$('typeTabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('.tab');
+  if (!btn) return;
+  state.type = btn.dataset.type;
+  renderAll();
+});
+
+$('leadSearch').addEventListener('input', (e) => {
+  state.search = e.target.value;
+  renderList();
+});
+
+$('statusFilter').addEventListener('change', (e) => {
+  state.status = e.target.value;
+  renderList();
+});
+
+$('content').addEventListener('change', async (e) => {
+  const sel = e.target.closest('.lead-status');
+  if (!sel) return;
+  await setStatus(sel.dataset.lead, sel.value);
+});
+
+$('content').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-detail]');
+  if (btn) openDetail(btn.dataset.detail);
+});
+
+$('repList').addEventListener('click', (e) => {
+  const copy = e.target.closest('[data-copy]');
+  if (copy) {
+    copyText(studyLink(copy.dataset.copy)).then((ok) => toast(ok ? '전용 링크를 복사했습니다.' : '복사 실패 — 링크를 직접 선택해 주세요.'));
+    return;
+  }
+  const copyF = e.target.closest('[data-copy-fran]');
+  if (copyF) {
+    copyText(franchiseLink(copyF.dataset.copyFran)).then((ok) => toast(ok ? '가맹점 상담 링크를 복사했습니다.' : '복사 실패 — 링크를 직접 선택해 주세요.'));
+    return;
+  }
+  const tgl = e.target.closest('[data-toggle]');
+  if (tgl) {
+    const rep = state.reps.find((r) => r.id === tgl.dataset.toggle);
+    if (!rep) return;
+    updateDoc(doc(db, 'sales_reps', rep.id), { active: !(rep.active !== false) })
+      .then(() => toast(!(rep.active !== false) ? '사원을 활성화했습니다.' : '사원을 비활성화했습니다.'))
+      .catch((err) => toast('변경 실패: ' + (err?.code || err?.message)));
+    return;
+  }
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    const rep = state.reps.find((r) => r.id === del.dataset.del);
+    if (!rep) return;
+    if (!confirm(`'${rep.name}' (${rep.code}) 사원을 삭제할까요?\n접수된 신청 내역은 그대로 남습니다.`)) return;
+    deleteDoc(doc(db, 'sales_reps', rep.id))
+      .then(() => toast('사원을 삭제했습니다.'))
+      .catch((err) => toast('삭제 실패: ' + (err?.code || err?.message)));
+  }
+});
+
+async function setStatus(id, status) {
+  const lead = state.leads.find((l) => l.id === id);
+  const payload = { status, updatedAt: new Date().toISOString() };
+  if (state.mode === 'rep' && state.rep) payload.repName = lead?.refCode ? (lead.repName || state.rep.name) : state.rep.name;
+  try {
+    await updateDoc(doc(db, 'sales_leads', id), payload);
+    toast(`상태를 '${STATUS[status]?.label || status}'(으)로 바꿨습니다.`);
+  } catch (err) {
+    toast('상태 변경 실패: ' + (err?.code || err?.message));
+  }
+}
+
+/* ── 상세 모달 ─────────────────────────── */
+function openDetail(id) {
+  const l = state.leads.find((x) => x.id === id);
+  if (!l) return;
+  state.selectedId = id;
+  const type = l.type === 'franchise' ? 'franchise' : 'personal_lesson';
+  const st = STATUS[l.status] || STATUS.new;
+  const isHq = state.mode === 'hq';
+  const note = isHq ? (l.adminNote || '') : (l.repNote || '');
+  const otherNote = isHq ? (l.repNote || '') : (l.adminNote || '');
+
+  $('modalRoot').innerHTML = `
+    <div class="overlay" id="overlay">
+      <div class="modal" role="dialog" aria-modal="true">
+        <div class="modal-head">
+          <div>
+            <h3>${esc(l.name || '(이름 없음)')} <span class="badge-type ${type}" style="vertical-align:middle">${type === 'franchise' ? '플레이온 가맹점' : '영고 개인레슨'}</span></h3>
+            <div class="rows" style="margin-top:4px">접수 ${fmtDate(l.createdAt)} · 담당 ${esc(l.repName || '본사')}${l.refCode ? ' (' + esc(l.refCode) + ')' : ''}</div>
+          </div>
+          <button class="modal-close" id="modalClose" type="button" aria-label="닫기">×</button>
+        </div>
+
+        <div class="calltime" style="margin-bottom:14px">
+          <span class="k">통화 가능 시간</span>
+          <span class="v">${esc(l.preferredCallTime || '미입력')}</span>
+        </div>
+
+        <dl class="kv">
+          <dt>전화번호</dt><dd><a class="phone" href="tel:${esc(l.phone)}">${esc(l.phone || '-')}</a></dd>
+          <dt>관심 과정</dt><dd>${esc(l.program || '-')}</dd>
+          <dt>현재 상태</dt><dd><span class="status-pill ${st.cls}">${st.label}</span></dd>
+          <dt>고객 메모</dt><dd>${esc(l.memo || '-')}</dd>
+          ${otherNote ? `<dt>${isHq ? '영업사원 메모' : '본사 메모'}</dt><dd>${esc(otherNote)}</dd>` : ''}
+          <dt>접수 경로</dt><dd>${l.refCode ? (l.refCode === 'HQ' ? '본사 직접 링크 (ref 없음)' : '사원 링크 · ' + esc(l.refCode)) : '본사 직접'}</dd>
+        </dl>
+
+        <div class="field">
+          <label class="fl" for="detailNote">${isHq ? '본사 관리자 메모' : '내 상담 메모'}</label>
+          <textarea id="detailNote" placeholder="${isHq ? '통화 결과, 안내한 요금제, 다음 연락 일정 등을 적어 두세요.' : '통화 결과나 다음 연락 일정을 적어 두세요.'}">${esc(note)}</textarea>
+        </div>
+
+        <div class="field">
+          <label class="fl" for="detailStatus">상담 상태</label>
+          <select id="detailStatus" class="filter" style="width:100%">
+            ${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${(l.status || 'new') === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+          </select>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn-secondary" id="modalCancel" type="button">닫기</button>
+          <button class="btn-primary" id="modalSave" type="button">저장</button>
+        </div>
+      </div>
+    </div>`;
+
+  const close = () => { $('modalRoot').innerHTML = ''; state.selectedId = null; };
+  $('modalClose').onclick = close;
+  $('modalCancel').onclick = close;
+  $('overlay').addEventListener('click', (e) => { if (e.target.id === 'overlay') close(); });
+
+  $('modalSave').onclick = async () => {
+    const payload = {
+      status: $('detailStatus').value,
+      updatedAt: new Date().toISOString(),
+    };
+    if (isHq) payload.adminNote = $('detailNote').value;
+    else payload.repNote = $('detailNote').value;
+    try {
+      await updateDoc(doc(db, 'sales_leads', id), payload);
+      toast('저장했습니다.');
+      close();
+    } catch (err) {
+      toast('저장 실패: ' + (err?.code || err?.message));
+    }
+  };
+}
+
+/* ── 사원 등록 ─────────────────────────── */
+$('addRepBtn').addEventListener('click', async () => {
+  const name = $('newRepName').value.trim();
+  const code = $('newRepCode').value.trim().toLowerCase();
+  const phone = $('newRepPhone').value.trim();
+  const pin = $('newRepPin').value.trim();
+
+  if (!name) return toast('사원 이름을 입력해 주세요.');
+  if (!/^[a-z0-9][a-z0-9_-]{1,19}$/.test(code)) return toast('사원 코드는 영문 소문자·숫자 2~20자로 입력해 주세요. (예: kim01)');
+  if (!/^\d{4}$/.test(pin)) return toast('사원 PIN은 숫자 4자리로 입력해 주세요.');
+  if (state.reps.some((r) => String(r.code || '').toLowerCase() === code)) return toast('이미 사용 중인 사원 코드입니다.');
+
+  $('addRepBtn').disabled = true;
+  try {
+    await addDoc(collection(db, 'sales_reps'), {
+      code,
+      name,
+      phone,
+      pin,
+      active: true,
+      createdAt: new Date().toISOString(),
+    });
+    $('newRepName').value = '';
+    $('newRepCode').value = '';
+    $('newRepPhone').value = '';
+    $('newRepPin').value = '';
+    toast(`'${name}' 사원을 등록했습니다. 전용 링크를 복사해 전달하세요.`);
+  } catch (err) {
+    toast('등록 실패: ' + (err?.code || err?.message));
+  } finally {
+    $('addRepBtn').disabled = false;
+  }
+});
+
+/* ── 시작 ─────────────────────────────── */
+bootFirebase();
+setTimeout(() => {
+  if (!state.connected) {
+    showConnBanner();
+  }
+}, 6000);
+</script>
+</body>
+</html>

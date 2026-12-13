@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { copyText } from '@/lib/siteAddress';
+import { captureSalesRef, recordSalesLead } from '@/lib/salesLeads';
 
 const EMPTY = {
   academy_name: '',
@@ -37,8 +38,12 @@ const EMPTY = {
   phone: '',
   email: '',
   requested_code: '',
+  call_time: '',
   message: '',
 };
+
+// 영업사원 링크(?ref=kim01)로 들어왔는지 — 접수되면 통합 영업센터에도 함께 남긴다.
+const CALL_TIME_OPTIONS = ['오전 10~12시', '오후 2~5시', '오후 5~7시', '저녁 7~9시'];
 
 /**
  * FranchiseApplyDialog
@@ -97,6 +102,19 @@ export default function FranchiseApplyDialog() {
     });
     setSubmitting(false);
     if (res?.success) {
+      // 통합 영업센터(/younggo-academy/sales/)에도 같은 접수를 남긴다.
+      //  실패해도 가맹 신청 자체는 이미 접수되었으므로 화면은 그대로 진행한다.
+      const refCode = captureSalesRef();
+      recordSalesLead({
+        type: 'franchise',
+        refCode: refCode || 'HQ',
+        name: form.owner_name.trim(),
+        phone: form.phone.trim(),
+        preferredCallTime: form.call_time.trim(),
+        program: '플레이온 가맹점',
+        memo: [form.academy_name.trim(), form.address.trim(), form.message.trim()].filter(Boolean).join(' / '),
+        source: 'younggo-academy-franchise',
+      });
       setReceipt(res.data);
       return;
     }
@@ -286,6 +304,35 @@ export default function FranchiseApplyDialog() {
                     영문 소문자·숫자·하이픈. 승인되면 <span className="font-mono">#/a/{normalizeAcademyCode(form.requested_code) || 'my-academy'}</span> 로 열립니다.
                   </p>
                   {errors.requested_code && <p className="text-xs text-red-600">{errors.requested_code}</p>}
+                </div>
+
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="fa_call_time">
+                    통화하기 편한 시간 (선택)
+                    <span className="ml-1 font-normal text-slate-400">— 본사가 이 시간에 전화드립니다</span>
+                  </Label>
+                  <Input
+                    id="fa_call_time"
+                    value={form.call_time}
+                    onChange={(e) => set('call_time', e.target.value)}
+                    placeholder="예) 오후 2~5시"
+                  />
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {CALL_TIME_OPTIONS.map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => set('call_time', t)}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+                          form.call_time === t
+                            ? 'bg-indigo-600 text-white border-indigo-600'
+                            : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300'
+                        }`}
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="space-y-1.5 sm:col-span-2">

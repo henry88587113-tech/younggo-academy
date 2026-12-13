@@ -4,6 +4,7 @@ import App from '@/App.jsx';
 import '@/index.css';
 import '@/lib/installux.js';
 import { initDataStore } from '@/api/firestoreDb.js';
+import { captureSalesRef } from '@/lib/salesLeads.js';
 
 /**
  * 부팅 순서
@@ -35,6 +36,8 @@ function showSplash() {
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function boot() {
+  // 영업사원 링크(?ref=kim01)로 들어왔으면 코드를 남겨 둔다 — 가맹 신청이 그 사원 실적으로 잡힌다.
+  try { captureSalesRef(); } catch (e) { /* 무시 */ }
   showSplash();
   try {
     await Promise.race([initDataStore(), delay(8000)]);
