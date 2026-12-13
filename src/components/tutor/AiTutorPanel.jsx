@@ -829,14 +829,17 @@ export default function AiTutorPanel({
       const firstLine = (!opening.english || greeting.includes(opening.english))
         ? greeting
         : `${greeting} ${opening.english}`;
-      setMessages((prev) => [...prev, {
-        id: `greet-${Date.now()}`,
-        role: 'tutor',
-        text: greeting,
-        korean: '',
-        chips: [],
-        phone: true,
-      }]);
+      setMessages((prev) => [
+        ...prev.filter((m) => m.id !== `opening-${scenarioRef.current}`),
+        {
+          id: `greet-${Date.now()}`,
+          role: 'tutor',
+          text: greeting,
+          korean: '',
+          chips: [],
+          phone: true,
+        },
+      ]);
       recordTurn({ role: 'tutor', en: greeting });
       speak(firstLine, null, afterGreeting);
     } else {

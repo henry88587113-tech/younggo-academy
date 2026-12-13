@@ -2,7 +2,7 @@
    · 설치형 웹앱(PWA) 요건을 채우고, 지하철·비행기처럼 잠깐 끊겨도 화면이 뜨게 한다.
    · 페이지·파일은 "네트워크 먼저"라서 새 배포가 바로 반영되고, 실패할 때만 캐시를 쓴다.
    · Firebase·외부 도메인 요청은 건드리지 않는다. */
-const CACHE = 'playon-shell-v4';
+const CACHE = 'playon-shell-v5';
 const SHELL = ['./', './index.html', './manifest.json', './playon-icon-192.png', './playon-icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -36,8 +36,11 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (req.mode === 'navigate') {
+    // HTML 은 항상 서버에 다시 물어본다(no-cache = ETag 재검사).
+    //  · GitHub Pages 의 index.html 캐시(10분) 때문에 새 배포 뒤에도 예전 화면이 계속 뜨고,
+    //    그 화면이 사라진 예전 JS 조각을 찾다가 404 가 나는 문제를 막는다.
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' })
         .then((res) => {
           const copy = res.clone();
           caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {});

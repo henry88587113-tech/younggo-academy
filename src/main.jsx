@@ -35,6 +35,22 @@ function showSplash() {
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/* 새 배포 직후 예전 화면이 남아 있으면, 예전 파일 이름의 조각(chunk)을 찾다가 404 가 난다.
+   그때 한 번만 새로고침해 새 배포를 받아 온다(같은 꾬리 방지를 위해 30초 안에는 반복하지 않는다). */
+try {
+  window.addEventListener('vite:preloadError', (event) => {
+    event.preventDefault();
+    const key = 'playon_preload_reload_at';
+    let last = 0;
+    try { last = Number(sessionStorage.getItem(key) || 0); } catch (e) { last = 0; }
+    if (Date.now() - last < 30000) return;
+    try { sessionStorage.setItem(key, String(Date.now())); } catch (e) { /* noop */ }
+    window.location.reload();
+  });
+} catch (e) {
+  /* noop */
+}
+
 async function boot() {
   // 영업사원 링크(?ref=kim01)로 들어왔으면 코드를 남겨 둔다 — 가맹 신청이 그 사원 실적으로 잡힌다.
   try { captureSalesRef(); } catch (e) { /* 무시 */ }
