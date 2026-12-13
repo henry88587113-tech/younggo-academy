@@ -18,6 +18,7 @@
 import { base44 } from '@/api/base44Client';
 import { FIREBASE_ENABLED, getFbDb } from '@/api/firebase.js';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { cleanKoreanMixed } from './textClean.js';
 
 export const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 export const GEMINI_MODEL_PATH = `models/${GEMINI_MODEL}`;
@@ -205,6 +206,8 @@ function buildSystemInstruction({ scenarioId, scenario, studentName }) {
     '- corrected = the full natural sentence the student should have said.',
     '- If the student sentence is already good, has_issues=false, issues=[], and corrected = a slightly more natural version.',
     '- tip_ko = one optional Korean tip about a better expression (may be empty string).',
+    '- Korean text (reply_ko, praise_ko, why_ko, tip_ko) must be fully Korean: write Korean names in Hangul',
+    '  (손흥민, 김연아 — never "Son Heung-min" or "손 Heung-min"). Never mix romanized Korean names into Korean sentences.',
     'If the student wrote in Korean, do not correct it as English: warmly ask them to try in English and put the English sentence they could use in "corrected".',
     '',
     'OUTPUT',
@@ -296,15 +299,15 @@ function normalizeReply(data) {
         kind: 'gemini',
         from: String(i.from || ''),
         to: String(i.to || ''),
-        why: String(i.why_ko || i.why || ''),
+        why: cleanKoreanMixed(String(i.why_ko || i.why || '')),
       }))
     : [];
   const tips = [];
-  if (correction.tip_ko && String(correction.tip_ko).trim()) tips.push(String(correction.tip_ko).trim());
+  if (correction.tip_ko && String(correction.tip_ko).trim()) tips.push(cleanKoreanMixed(String(correction.tip_ko).trim()));
   return {
     english: String(data?.reply_en || '').trim(),
-    korean: String(data?.reply_ko || '').trim(),
-    praise: String(data?.praise_ko || '').trim(),
+    korean: cleanKoreanMixed(String(data?.reply_ko || '').trim()),
+    praise: cleanKoreanMixed(String(data?.praise_ko || '').trim()),
     chips: Array.isArray(data?.chips) ? data.chips.map((c) => String(c).trim()).filter(Boolean).slice(0, 3) : [],
     correction: {
       original: '',

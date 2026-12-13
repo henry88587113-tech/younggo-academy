@@ -25,6 +25,7 @@ import {
 import GameRunner from '@/components/game/GameRunner';
 import PostGameReview from '@/components/student/PostGameReview';
 import { gradeTrialSession, buildLevelTrialText } from '@/lib/trialQuiz';
+import { gameNumberLabel } from '@/lib/gameMeta';
 import { copyText } from '@/lib/parentReport';
 import { LEVEL_TAGS, LEVEL_META } from '@/data/questionBank/levels.js';
 import { GAME_META } from '@/lib/gameMeta';
@@ -206,7 +207,7 @@ export default function DemoTrialDialog({
                     }`}
                   >
                     <span className="block text-xs font-bold text-slate-900">{g.game_name}</span>
-                    <span className="block font-mono text-[10px] text-slate-400">{g.code}</span>
+                    <span className="block text-[10px] font-bold text-slate-400">{gameNumberLabel(g.code)}</span>
                   </button>
                 ))}
               </div>

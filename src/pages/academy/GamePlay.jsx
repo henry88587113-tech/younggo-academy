@@ -6,6 +6,7 @@ import { question_list } from '@/lib/academyQuestions';
 import { LEVEL_GROUPS, LEVEL_META, levelGameCounts } from '@/data/questionBank';
 import GameRunner from '@/components/game/GameRunner';
 import { GAME_META } from '@/lib/gameMeta';
+import { isAnswerAccepted } from '@/lib/answerCheck';
 
 const LEVEL_LABEL = { 초급: '초등', 중급: '중등', 고급: '고등' };
 
@@ -45,16 +46,11 @@ export default function GamePlay() {
   }, [load, nonce]);
 
   const onAnswer = useCallback(async (question, answer) => {
-    const normalize = (v, type) => {
-      const s = String(v || '').trim();
-      if (type === 'WORD_TYPING' || type === 'SPELLING') return s.toLowerCase().replace(/[.,!?]+$/g, '');
-      if (type === 'SENTENCE_ORDER' || type === 'SENTENCE_BUILD') {
-        return s.replace(/[.,!?]+$/g, '').replace(/\s+/g, ' ').toLowerCase();
-      }
-      if (type === 'GRAMMAR_FILL') return s.replace(/\s+/g, ' ').toLowerCase();
-      return s.replace(/\s+/g, ' ');
-    };
-    const isCorrect = normalize(answer, question.question_type) === normalize(question.answer, question.question_type);
+    const isCorrect = isAnswerAccepted(answer, {
+      answer: question.answer,
+      acceptedAnswers: question.extra_data?.accepted_answers || [],
+      questionType: question.question_type,
+    });
     return { is_correct: isCorrect, correct_answer: question.answer, explanation: question.explanation };
   }, []);
 

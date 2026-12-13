@@ -24,6 +24,7 @@
  */
 import { resolveAcademy, getJsonBody, fail } from './academyPeople.ts';
 import { resolveStudentPlayContext } from './studentPlayAuth.ts';
+import { normalizeForCompare, isAnswerAccepted as sharedIsAnswerAccepted } from '../../lib/answerCheck.js';
 
 export { resolveAcademy, getJsonBody, fail };
 
@@ -228,20 +229,17 @@ export async function validateQuestionForStudent(svc, question_id, academy_id) {
  * 객관식(GAME-006 등)은 trim만 적용 (선택지 원본과 정확 매칭).
  */
 export function normalizeAnswer(answer, questionType) {
-  const s = String(answer || '').trim();
-  if (questionType === 'WORD_TYPING' || questionType === 'SPELLING') {
-    return s.toLowerCase().replace(/[.,!?]+$/g, '');
-  }
-  if (questionType === 'SENTENCE_ORDER' || questionType === 'SENTENCE_BUILD') {
-    return s
-      .replace(/[.,!?]+$/g, '')
-      .replace(/\s+/g, ' ')
-      .toLowerCase();
-  }
-  if (questionType === 'GRAMMAR_FILL') {
-    return s.replace(/\s+/g, ' ').toLowerCase();
-  }
-  return s.replace(/\s+/g, ' ');
+  // 화면(demoTrial·GamePlay)과 서버가 같은 규칙을 쓴다 (lib/answerCheck.js 한 곳).
+  //  · 대소문자·문장부호·축약형(I'm ↔ I am, don't ↔ do not)·영/미 철자 차이를 모두 흡수한다.
+  return normalizeForCompare(answer, questionType);
+}
+
+/**
+ * 정답 판정 — 정답 1개 또는 허용 정답(acceptedAnswers) 중 하나와 같으면 정답.
+ * (영작·어순에서 뜻이 같은 다른 표현도 정답으로 인정하기 위한 공용 판정)
+ */
+export function isAnswerAccepted(submitted, { answer = '', acceptedAnswers = [], questionType = '' }) {
+  return sharedIsAnswerAccepted(submitted, { answer, acceptedAnswers, questionType });
 }
 
 /**

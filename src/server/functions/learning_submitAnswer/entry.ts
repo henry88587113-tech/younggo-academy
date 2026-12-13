@@ -2,7 +2,7 @@ import { createClientFromRequest, jsonResponse } from '../../rt.js';
 import {
   fail, getJsonBody,
   resolveStudentForLearning, validateSession, assertSessionMatch,
-  validateSessionQuestionAssignment, checkDuplicateAnswer, normalizeAnswer,
+  validateSessionQuestionAssignment, checkDuplicateAnswer, isAnswerAccepted,
 } from '../../shared/learningHistory.ts';
 
 /**
@@ -61,7 +61,14 @@ export default async function (req) {
     // 서버측 정답 판정 — GameSessionQuestion.correct_answer_snapshot 사용 (006-A)
     // 게임 시작 시점의 정답 기준 고정, 원본 Question 변경에 영향받지 않음
     const correctAnswer = assignment.correct_answer_snapshot || '';
-    const isCorrect = normalizeAnswer(body.selected_answer, assignment.question_type) === normalizeAnswer(correctAnswer, assignment.question_type);
+    const acceptedAnswers = Array.isArray(assignment.accepted_answers_snapshot)
+      ? assignment.accepted_answers_snapshot
+      : [];
+    const isCorrect = isAnswerAccepted(body.selected_answer, {
+      answer: correctAnswer,
+      acceptedAnswers,
+      questionType: assignment.question_type,
+    });
 
     // response_time_ms 검증 (음수/과도한 값 제거)
     let responseTime = Number(body.response_time_ms) || 0;

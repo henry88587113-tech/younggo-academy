@@ -38,13 +38,11 @@ export default function PublicFooter() {
           </div>
         </div>
 
-        <div className="mt-8 pt-6 border-t border-slate-100">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-6">
           <p className="text-xs text-slate-400">
             © {new Date().getFullYear()} 플레이온 PLAYON. All rights reserved.
           </p>
-          <p className="text-xs text-slate-400 mt-1">
-            사업자 정보는 추후 입력 예정입니다.
-          </p>
+          <p className="text-xs text-slate-400">게임으로 배우고, 학원을 연결하다</p>
         </div>
       </div>
     </footer>

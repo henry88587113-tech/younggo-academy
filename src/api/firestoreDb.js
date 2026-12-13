@@ -221,8 +221,8 @@ const QUESTION_FIELDS = [
   'explanation', 'image_url', 'audio_url',
 ];
 const EXTRA_FIELDS = [
-  'tokens', 'speak_text', 'speak_lang', 'card', 'is_emoji', 'hint', 'word_length', 'word_count',
-  'passage', 'unit', 'sentence_parts',
+  'tokens', 'speak_text', 'speak_lang', 'card', 'is_emoji', 'word_card', 'hint', 'word_length', 'word_count',
+  'passage', 'unit', 'sentence_parts', 'accepted_answers',
 ];
 
 function sameExtra(a, b) {

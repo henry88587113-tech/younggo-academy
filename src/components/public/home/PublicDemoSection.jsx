@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { LEVEL_TAGS, LEVEL_META } from '@/data/questionBank/levels.js';
 import { demoGameList, DEMO_QUESTIONS_PER_ROUND } from '@/lib/demoTrial';
+import { gameNumberLabel } from '@/lib/gameMeta';
 import DemoTrialDialog from '@/components/public/DemoTrialDialog';
 
 const GAME_ICON = {
@@ -107,7 +108,7 @@ export default function PublicDemoSection({ defaultLevel = '중등' }) {
                   <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${CATEGORY_TONE[g.category] || 'bg-slate-100 text-slate-600'}`}>
                     <Icon className="h-4 w-4" />
                   </span>
-                  <span className="font-mono text-[10px] text-slate-400">{g.code}</span>
+                  <span className="rounded-full bg-slate-50 px-2 py-0.5 text-[10px] font-bold text-slate-500">{gameNumberLabel(g.code)}</span>
                 </div>
                 <h3 className="mt-3 text-sm font-bold text-slate-900">{g.game_name}</h3>
                 <p className="mt-1 flex-1 text-xs leading-relaxed text-slate-500">{g.description}</p>

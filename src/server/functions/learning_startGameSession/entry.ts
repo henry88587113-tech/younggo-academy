@@ -69,7 +69,13 @@ export default async function (req) {
       .map((q) => {
         const safe = sanitizeQuestionForPlay(q);
         if (safe === null) return null;
-        return { safe, originalAnswer: q.answer || '', originalQuestionType: q.question_type };
+        return {
+          safe,
+          originalAnswer: q.answer || '',
+          originalQuestionType: q.question_type,
+          // 영작·어순에서 뜻이 같은 다른 표현도 정답으로 인정한다 (I'm ↔ I am)
+          acceptedAnswers: Array.isArray(q.extra_data?.accepted_answers) ? q.extra_data.accepted_answers : [],
+        };
       })
       .filter((x) => x !== null);
 
@@ -109,6 +115,7 @@ export default async function (req) {
           question_id: item.safe.id,
           question_type: item.originalQuestionType,
           correct_answer_snapshot: item.originalAnswer,
+          accepted_answers_snapshot: item.acceptedAnswers,
           sequence_no: i,
           assigned_at: now,
         });

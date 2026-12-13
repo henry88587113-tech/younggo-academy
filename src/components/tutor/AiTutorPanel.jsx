@@ -199,7 +199,7 @@ export default function AiTutorPanel({
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [playingId, setPlayingId] = useState(null);
-  const [stats, setStats] = useState({ turns: 0, corrections: 0 });
+  const [stats, setStats] = useState({ turns: 0, correctedTurns: 0, issues: 0 });
   const [notice, setNotice] = useState('');
   const [engineNotice, setEngineNotice] = useState('');
   const [avatarMode, setAvatarMode] = useState(readAvatarMode);
@@ -593,7 +593,7 @@ export default function AiTutorPanel({
     historyRef.current = [{ role: 'tutor', text: opening.english }];
     setScenarioId(id);
     scenarioRef.current = id;
-    setStats({ turns: 0, corrections: 0 });
+    setStats({ turns: 0, correctedTurns: 0, issues: 0 });
     setInput('');
     setNotice('');
     setEngineNotice('');
@@ -925,6 +925,8 @@ export default function AiTutorPanel({
     stopAllAudio();
     primeSpeech();
     const localCorrection = correctEnglish(text);
+    /* 이 턴에 실제로 화면에 보여 줄 교정 건수 — 요약 배지와 교정 카드 숫자를 맞춘다 */
+    let correctionIssueCount = localCorrection.issues?.length || 0;
     const studentMsgId = `s-${Date.now()}`;
     const historySnapshot = historyRef.current.slice(-GEMINI_HISTORY_TURNS);
     setMessages((prev) => [...prev, { id: studentMsgId, role: 'student', text, correction: localCorrection }]);
@@ -961,6 +963,7 @@ export default function AiTutorPanel({
           const nextQuota = recordAiCall({ isMember: memberSession, userId: quotaId });
           setAiQuota(nextQuota);
         }
+        correctionIssueCount = res.correction?.issues?.length || 0;
         reply = {
           english: res.english,
           korean: res.korean,
@@ -974,7 +977,8 @@ export default function AiTutorPanel({
             : m
         )));
       } else if (res.message) {
-        setEngineNotice(res.message);
+        // 엔진이 잠깐 쉬면 화면에는 기술 용어 대신 짧은 안내만 (대화는 내장 엔진으로 계속된다)
+        setEngineNotice(canManageKey ? res.message : '');
       }
     }
 
@@ -1016,8 +1020,12 @@ export default function AiTutorPanel({
       },
     ]);
     recordTurn({ role: 'tutor', en: reply.english, ko: reply.korean });
-    const hasIssues = !!reply.correction?.hasIssues || localCorrection.issues.length > 0;
-    setStats((s) => ({ turns: s.turns + 1, corrections: s.corrections + (hasIssues ? 1 : 0) }));
+    const hasIssues = correctionIssueCount > 0;
+    setStats((s) => ({
+      turns: s.turns + 1,
+      correctedTurns: s.correctedTurns + (hasIssues ? 1 : 0),
+      issues: s.issues + correctionIssueCount,
+    }));
     setBusy(false);
     busyRef.current = false;
 
@@ -1144,7 +1152,7 @@ export default function AiTutorPanel({
   }, [keyDraft]);
 
   const scenario = getScenario(scenarioId);
-  const cleanTurns = Math.max(0, stats.turns - stats.corrections);
+  const cleanTurns = Math.max(0, stats.turns - stats.correctedTurns);
   const avatarListening = listening || (callActive && callState === 'listening');
 
   const avatarToggle = (
@@ -1201,7 +1209,7 @@ export default function AiTutorPanel({
               )}
               data-testid="tutor-engine-badge"
             >
-              <Sparkles className="mr-1 w-3 h-3" /> {engineNow === 'gemini' ? 'Gemini 티키타카' : '내장 엔진'}
+              <Sparkles className="mr-1 w-3 h-3" /> {engineNow === 'gemini' ? '실시간 AI 대화' : '기본 대화 모드'}
             </Badge>
           </div>
           <p className="mt-1 text-sm text-slate-500">
@@ -1514,12 +1522,16 @@ export default function AiTutorPanel({
             >
               {geminiReady && !aiQuotaOver ? <Zap className="mt-0.5 w-3.5 h-3.5 shrink-0" /> : <ShieldCheck className="mt-0.5 w-3.5 h-3.5 shrink-0" />}
               {geminiReady && !aiQuotaOver
-                ? `✨ Gemini 실시간 티키타카 연결됨 · ${gemini.model || GEMINI_MODEL}`
+                ? (canManageKey
+                  ? `✨ 실시간 AI 대화 연결됨 · ${gemini.model || GEMINI_MODEL}`
+                  : '✨ Ava 선생님과 실시간으로 대화하고 있어요')
                 : aiQuotaLocked
                   ? '무료 테스트 5회 사용 완료 — 유료 플랜·학원 가맹 후 다시 대화할 수 있어요'
                   : aiQuotaOver
-                    ? '내장 대화 엔진으로 연습 중 — 오늘 AI 대화 한도 사용 완료'
-                    : '내장 대화 엔진 동작 중 — Gemini 키를 넣으면 실시간 티키타카'}
+                    ? '오늘 AI 대화 한도를 다 써서 기본 대화 모드로 연습 중이에요'
+                    : canManageKey
+                      ? '기본 대화 엔진 동작 중 — Gemini 키를 넣으면 실시간 티키타카'
+                      : 'Ava 선생님과 대화 중이에요 — 지금은 기본 대화 모드예요'}
             </p>
             <p className={cn('mt-1 text-[10px] leading-relaxed', geminiReady && !aiQuotaOver ? 'text-emerald-700/80' : 'text-slate-500')}>
               {geminiReady && !aiQuotaOver
@@ -1529,8 +1541,10 @@ export default function AiTutorPanel({
                 : aiQuotaLocked
                   ? `체험 ${aiQuota.limit}회를 모두 사용했습니다 · ${aiQuotaLabel}`
                   : aiQuotaOver
-                    ? `외부 API 호출 없는 내장 엔진으로 교정합니다 · ${aiQuotaLabel}`
-                    : '외부 API 호출 없이 브라우저 안 규칙으로 교정합니다.'}
+                    ? `말하기·듣기·문법 교정은 그대로 됩니다 · ${aiQuotaLabel}`
+                    : canManageKey
+                      ? '외부 API 호출 없이 브라우저 안 규칙으로 교정합니다.'
+                      : '말하기·듣기·문법 교정은 그대로 됩니다.'}
             </p>
             {paidAccess && (
               <p className="mt-1 text-[10px] font-semibold text-slate-500">
@@ -1596,7 +1610,7 @@ export default function AiTutorPanel({
             </div>
             <div className="flex items-center gap-2">
               <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                {stats.turns}턴 · 교정 {stats.corrections}건 · 오류 없는 문장 {cleanTurns}/{stats.turns}
+                {stats.turns}턴 · 교정 {stats.correctedTurns}문장(오류 {stats.issues}건) · 오류 없음 {cleanTurns}/{stats.turns}
               </span>
               <Button
                 variant="ghost"
@@ -1883,7 +1897,7 @@ function ChatMessage({ message, playing, onSpeak, onChip, primaryColor }) {
             )}
             {message.praise && <span className="text-[10px] text-emerald-600">{message.praise}</span>}
             {message.engine === 'gemini' && (
-              <span className="rounded-full bg-indigo-50 px-1.5 py-0.5 text-[9px] font-bold text-indigo-500">✨ Gemini 티키타카</span>
+              <span className="rounded-full bg-indigo-50 px-1.5 py-0.5 text-[9px] font-bold text-indigo-500">✨ 실시간 AI</span>
             )}
           </div>
           <p className="text-[13px] font-medium leading-relaxed text-slate-800">{message.text}</p>

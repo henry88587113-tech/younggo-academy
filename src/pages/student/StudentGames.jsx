@@ -4,6 +4,7 @@ import { Gamepad2, Lock, CheckCircle2, Loader2, Play, BookOpen, ArrowRight, Hexa
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { student_listGames } from '@/lib/studentLearning';
+import { gameNumberLabel } from '@/lib/gameMeta';
 import { LEVEL_TAGS } from '@/data/questionBank/levels.js';
 
 /**
@@ -133,7 +134,7 @@ export default function StudentGames() {
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-900">{game.game_name}</h3>
-                  <p className="text-xs text-slate-400 font-mono mt-0.5">{game.game_code}</p>
+                  <p className="text-xs text-slate-400 mt-0.5">{gameNumberLabel(game.game_code)}</p>
                 </div>
                 <p className="text-sm text-slate-500 line-clamp-2">{game.description || ''}</p>
                 {game.playable && (

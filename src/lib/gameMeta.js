@@ -47,6 +47,34 @@ export const GAME_META = {
 
 export const GAME_CODES = Object.keys(GAME_META);
 
+/**
+ * 화면에 보여 주는 게임 번호 — 1부터 8까지 빠짐없이 이어지게 한다.
+ *
+ * 내부 코드는 GAME-001 ~ GAME-007, GAME-009(듣기)로 저장돼 있다(이미 저장된 문제·학원 설정과
+ * 맞춰야 해서 코드는 그대로 둔다). 그대로 화면에 쓰면 8번째 게임이 "GAME-009"로 보여
+ * 008 번호가 빠진 것처럼 보이므로, 사람에게 보여 줄 때는 이 번호를 쓴다.
+ */
+export const GAME_NUMBERS = {
+  'GAME-001': 1,
+  'GAME-002': 2,
+  'GAME-003': 3,
+  'GAME-004': 4,
+  'GAME-005': 5,
+  'GAME-006': 6,
+  'GAME-007': 7,
+  'GAME-009': 8,
+};
+
+export function gameNumber(code) {
+  return GAME_NUMBERS[code] || 0;
+}
+
+/** "게임 08" 처럼 두 자리로 (목록에서 번호가 눈에 띄게) */
+export function gameNumberLabel(code) {
+  const n = gameNumber(code);
+  return n ? `게임 ${String(n).padStart(2, '0')}` : code;
+}
+
 export function gameName(code) {
   return GAME_META[code]?.game_name || code;
 }

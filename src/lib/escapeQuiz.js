@@ -2,7 +2,7 @@
  * escapeQuiz.js — 미로 방탈출의 잠긴 문 문제 (플레이온 문제은행 재사용)
  *
  * · 이미 학원에서 쓰는 문제은행(src/data/questionBank.js)에서 4지선다 문항만 골라 쓴다.
- *   (GAME-003 문법 빈칸 · GAME-006 뜻/독해 객관식 · GAME-007 그림·단어 카드 = 코스당 82문항)
+ *   (GAME-003 문법 빈칸 · GAME-006 뜻/독해 객관식 · GAME-007 그림·단어 카드 = 코스별 82문항)
  * · 같은 코스 안에서도 매번 다른 문제가 나오도록 섞고, 한 판에서 같은 문제는 다시 나오지 않는다.
  * · 문제·정답·해설은 전부 브라우저에서만 계산한다 → 추가 서버 비용 0원.
  */
@@ -42,15 +42,36 @@ function toQuiz(row) {
 
 const poolCache = new Map();
 
-/** 코스(초등·중등·고등·수능)별 4지선다 문제 묶음 — 섞인 상태로 돌려준다 */
-export function buildEscapeQuizPool(course) {
-  const key = String(course || '중등');
-  if (poolCache.has(key)) return poolCache.get(key).map((q) => ({ ...q, options: [...q.options] }));
-  const rows = buildLevelQuestions(key).filter(
+/** 4지선다로 낼 수 있는 문항만 (보기 4개·정답 포함·보기 중복 없음) */
+function playableRows(course) {
+  return buildLevelQuestions(String(course || '중등')).filter(
     (r) => QUIZ_GAME_CODES.includes(r.game_code) && r.answer && r.option_1 && r.option_2 && r.option_3 && r.option_4
       && [r.option_1, r.option_2, r.option_3, r.option_4].includes(r.answer)
       && new Set([r.option_1, r.option_2, r.option_3, r.option_4]).size === 4
   );
+}
+
+/**
+ * 코스별 방탈출 문항 구성 — 화면에 "이 코스는 몇 문항인지"를 정확히 보여 주기 위한 값.
+ * (문제은행에서 그 자리에서 세므로, 문항을 늘리면 표기도 같이 바뀐다)
+ */
+export function escapeQuizBreakdown(course) {
+  const rows = playableRows(course);
+  const byGame = {};
+  rows.forEach((r) => { byGame[r.game_code] = (byGame[r.game_code] || 0) + 1; });
+  return {
+    total: rows.length,
+    grammar: byGame['GAME-003'] || 0,
+    vocab: byGame['GAME-006'] || 0,
+    picture: byGame['GAME-007'] || 0,
+  };
+}
+
+/** 코스(초등·중등·고등·수능)별 4지선다 문제 묶음 — 섞인 상태로 돌려준다 */
+export function buildEscapeQuizPool(course) {
+  const key = String(course || '중등');
+  if (poolCache.has(key)) return poolCache.get(key).map((q) => ({ ...q, options: [...q.options] }));
+  const rows = playableRows(key);
   const pool = shuffle(rows.map(toQuiz));
   poolCache.set(key, pool);
   return pool.map((q) => ({ ...q, options: [...q.options] }));

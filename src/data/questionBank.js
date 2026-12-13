@@ -32,6 +32,8 @@ import SUNEUNG from './questionBank/suneung.js';
 import TEXTBOOK_ELEMENTARY from './questionBank/textbookElementary.js';
 import TEXTBOOK_SUNEUNG from './questionBank/textbookSuneung.js';
 import { QUESTION_BANK_VERSION } from './questionBank/version.js';
+import { pictureFor } from './pictureCards.js';
+import { naturalVariants } from '../lib/answerCheck.js';
 
 export {
   LEVEL_TAGS,
@@ -126,6 +128,24 @@ function spellingHint(word) {
 }
 
 const pad = (n) => String(n).padStart(2, '0');
+
+/**
+ * 영작·어순 채점에서 함께 인정할 자연스러운 다른 표현.
+ *  · 축약형 ↔ 풀어 쓴 형태(I'm ↔ I am, don't ↔ do not)를 자동으로 만들어 넣는다.
+ *  · 문항 데이터에 alt 목록이 있으면 그것도 함께 인정한다.
+ */
+function acceptedAnswersFor(item) {
+  const list = [...(Array.isArray(item?.alt) ? item.alt : []), ...naturalVariants(item?.en)];
+  const uniq = [];
+  for (const value of list) {
+    const v = String(value || '').trim();
+    if (!v) continue;
+    if (v === String(item?.en || '').trim()) continue;
+    if (uniq.some((x) => x.toLowerCase() === v.toLowerCase())) continue;
+    uniq.push(v);
+  }
+  return uniq;
+}
 
 function makeRow({ pool, gameCode, index, payload }) {
   return {
@@ -226,6 +246,7 @@ export function buildLevelQuestions(levelTag) {
 
   // GAME-004 문장 어순 배열 (16)
   slice(sentences, 0, COURSE_GAME_COUNTS['GAME-004']).forEach((s, i) => {
+    const accepted = acceptedAnswersFor(s);
     rows.push(
       makeRow({
         pool,
@@ -236,7 +257,10 @@ export function buildLevelQuestions(levelTag) {
             question_text: s.ko,
             answer: s.en,
             explanation: `정답: ${s.en}`,
-            extra_data: { tokens: s.en.split(' ') },
+            extra_data: {
+              tokens: s.en.split(' '),
+              ...(accepted.length ? { accepted_answers: accepted } : {}),
+            },
           },
           s
         ),
@@ -246,6 +270,7 @@ export function buildLevelQuestions(levelTag) {
 
   // GAME-005 영작 문장 완성 (14)
   slice(sentences, 16, COURSE_GAME_COUNTS['GAME-005']).forEach((s, i) => {
+    const accepted = acceptedAnswersFor(s);
     rows.push(
       makeRow({
         pool,
@@ -256,7 +281,10 @@ export function buildLevelQuestions(levelTag) {
             question_text: s.ko,
             answer: s.en,
             explanation: `정답: ${s.en}`,
-            extra_data: { word_count: s.en.split(' ').length },
+            extra_data: {
+              word_count: s.en.split(' ').length,
+              ...(accepted.length ? { accepted_answers: accepted } : {}),
+            },
           },
           s
         ),
@@ -315,7 +343,9 @@ export function buildLevelQuestions(levelTag) {
 
   // GAME-007 그림·단어 카드 보고 고르기 (16)
   visual.forEach((v, i) => {
-    const isEmoji = !/[a-z]/i.test(v.card);
+    // 카드가 영어 단어여도(유의어 문항) 그림을 붙여 "그림 보고 고르기" 형태로 낸다.
+    const picture = pictureFor(v.card);
+    const isEmojiCard = picture.fromEmoji;
     rows.push(
       makeRow({
         pool,
@@ -323,14 +353,18 @@ export function buildLevelQuestions(levelTag) {
         index: i,
         payload: withUnit(
           {
-            question_text: isEmoji ? '그림에 알맞은 영어 단어는?' : '단어 카드와 의미가 가장 가까운 것은?',
+            question_text: isEmojiCard ? '그림에 알맞은 영어 단어는?' : '그림이 나타내는 뜻과 가장 가까운 표현은?',
             answer: v.answer,
             option_1: v.options[0],
             option_2: v.options[1],
             option_3: v.options[2],
             option_4: v.options[3],
             explanation: v.note,
-            extra_data: { card: v.card, is_emoji: isEmoji },
+            extra_data: {
+              card: picture.emoji,
+              is_emoji: true,
+              ...(isEmojiCard ? {} : { word_card: v.card }),
+            },
           },
           v
         ),

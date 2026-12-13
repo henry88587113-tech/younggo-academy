@@ -141,16 +141,16 @@ export default function EscapeMazeCanvas({
           ctx.arc(-cell * 0.1, -bh * 0.22, cell * 0.11, Math.PI * 0.9, Math.PI * 2.1);
           ctx.stroke();
         }
-        // 재도전 대기(5초 잠금) 남은 시간
+        // 오답 직후 5초 잠금 — 문을 어둡게 가린다 (숫자·디버그 표시는 그리지 않는다)
         const cd = st.cooldownUntil?.[d.id] || 0;
         if (!open && cd > now) {
-          ctx.fillStyle = 'rgba(15,23,42,0.85)';
+          ctx.fillStyle = 'rgba(15,23,42,0.72)';
           ctx.beginPath();
           ctx.roundRect(-r * 1.05, -r * 1.05, r * 2.1, r * 2.1, cell * 0.16);
           ctx.fill();
-          ctx.fillStyle = '#fca5a5';
-          ctx.font = `800 ${Math.round(cell * 0.46)}px system-ui, sans-serif`;
-          ctx.fillText(String(Math.ceil((cd - now) / 1000)), 0, 0);
+          ctx.strokeStyle = 'rgba(248,113,113,0.75)';
+          ctx.lineWidth = Math.max(1, cell * 0.05);
+          ctx.stroke();
         }
         ctx.restore();
       }

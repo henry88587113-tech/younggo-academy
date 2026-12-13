@@ -91,11 +91,18 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
 
   useEffect(() => {
     if (screen !== 'board') return undefined;
-    const t = setInterval(() => setNow(Date.now()), 100);
+    const t = setInterval(() => {
+      // 판이 끝났으면(결과 화면으로 넘어가는 중) 타이머를 더 흘리지 않는다.
+      if (finishedRef.current) return;
+      setNow(Date.now());
+    }, 100);
     return () => clearInterval(t);
   }, [screen]);
 
-  const remaining = Math.max(0, limitMs - (now - startedAt));
+  /** 남은 시간 — 끝난 판은 결과에 기록된 시간으로 고정한다(종료 후 타이머가 계속 흐르지 않게) */
+  const remaining = finishedRef.current
+    ? Math.max(0, limitMs - (result?.ms ?? 0))
+    : Math.max(0, limitMs - (now - startedAt));
 
   const buildRound = useCallback(({ type, lessonItem, lower, word }) => {
     const place = (layout, labels) => {
@@ -751,12 +758,18 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
               <p className="mt-0.5 text-xs text-white/50">{wordObj.ko}</p>
             </>
           ) : (
-            <h2 className="mt-2 text-xl font-extrabold">
-              {mode === 'duo' && duoPlayer === 0 ? '1P 기록 완료!' : mode === 'online' ? '내 기록 완료!' : '26칸 완주!'}
+            <h2 className="mt-2 text-xl font-extrabold" data-testid="hc-result-title">
+              {mode === 'duo' && duoPlayer === 0
+                ? '1P 기록 완료!'
+                : mode === 'online'
+                  ? '내 기록 완료!'
+                  : `${result.total}칸 완주!`}
             </h2>
           )}
           <p className="mt-1 text-3xl font-black tabular-nums">{formatClock(result.ms)}</p>
-          <p className="mt-1 text-xs text-white/60">실수 {result.wrong} · 정확도 {result.accuracy}%</p>
+          <p className="mt-1 text-xs text-white/60">
+            {roundType === 'alphabet' ? `${result.total}칸 · ` : ''}실수 {result.wrong} · 정확도 {result.accuracy}%
+          </p>
 
           {mode === 'duo' && duoPlayer === 0 && (
             <button

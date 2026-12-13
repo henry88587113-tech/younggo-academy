@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
  *
  * 원장님·학부모가 사이트에 들어오자마자 핵심 기능을 한눈에 알아보고,
  * 버튼 한 번으로 #/intro/tutor 체험 화면까지 들어가게 한다.
- * 사진은 학생 화면과 같은 사람 선생님(public/tutor-ava-human.png)을 쓴다.
+ * 사진은 학생 화면과 같은 사람 선생님(public/tutor-ava-human.jpg)을 쓴다.
  */
 
 const BULLETS = [
@@ -20,7 +20,7 @@ const BULLETS = [
 ];
 
 export default function TutorSpotlightSection() {
-  const photo = `${import.meta.env.BASE_URL}tutor-ava-human.png`;
+  const photo = `${import.meta.env.BASE_URL}tutor-ava-human.jpg`;
 
   return (
     <section

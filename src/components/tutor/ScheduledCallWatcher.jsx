@@ -232,7 +232,7 @@ export default function ScheduledCallWatcher() {
           <span className="absolute inset-6 animate-ping rounded-full bg-indigo-400/15 [animation-duration:2.4s] [animation-delay:0.6s]" />
           <span className="absolute inset-12 animate-pulse rounded-full bg-indigo-400/10" />
           <img
-            src="./tutor-ava-human.png"
+            src="./tutor-ava-human.jpg"
             alt="Ava"
             className="relative h-40 w-40 rounded-full border-4 border-white/25 object-cover object-top shadow-[0_0_60px_rgba(99,102,241,0.6)] sm:h-44 sm:w-44"
             onError={(e) => { e.currentTarget.style.display = 'none'; }}

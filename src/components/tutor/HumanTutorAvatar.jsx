@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 /**
  * HumanTutorAvatar — AI 튜터 "Ava" 의 사람 선생님 아바타 무대.
  *
- *  · 사진은 실제 원어민 선생님 느낌의 인물 사진(public/tutor-ava-human.png)을 쓴다.
+ *  · 사진은 실제 원어민 선생님 느낌의 인물 사진(public/tutor-ava-human.jpg)을 쓴다.
  *    (도형 기반 3D 캐릭터 대신 기본 아바타. 3D 는 화면에서 토글로만 쓸 수 있다.)
  *  · 사진 위에 CSS/SVG 로 다음을 얹어 "정말 대화하는 느낌"을 만든다.
  *      - 말할 때: 입 주변 밝기/입 모양 오버레이가 음성 에너지(energyRef)에 맞춰 열렸다 닫힌다.
@@ -18,6 +18,25 @@ const IMG_W = 1024;
 const IMG_H = 1536;
 /** 사진 안에서의 입 위치 (비율) — 생성한 초상화 기준 */
 const MOUTH = { x: 0.5, y: 0.398 };
+
+/**
+ * 사진 미리 받기 — 모듈이 로드되는 순간부터 내려받기 시작한다.
+ * (원본 PNG 2MB → 같은 해상도 JPEG 155KB 로 줄여, 화면을 열면 바로 보인다)
+ */
+const AVATAR_SRC = `${import.meta.env.BASE_URL}tutor-ava-human.jpg`;
+let avatarPreloaded = false;
+function preloadAvatar() {
+  if (avatarPreloaded || typeof window === 'undefined') return;
+  avatarPreloaded = true;
+  try {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = AVATAR_SRC;
+  } catch (e) {
+    /* noop */
+  }
+}
+preloadAvatar();
 
 export default function HumanTutorAvatar({
   speaking = false,
@@ -37,6 +56,18 @@ export default function HumanTutorAvatar({
   const energyRef = energyRefProp || localEnergyRef;
   const speakingRef = useRef(speaking);
   const [box, setBox] = useState({ w: 0, h: 0, left: 0, top: 0 });
+  const [photoReady, setPhotoReady] = useState(false);
+  const imgRef = useRef(null);
+
+  useEffect(() => {
+    preloadAvatar();
+  }, []);
+
+  /* 이미 캐시에 있으면 onLoad 가 오지 않을 수 있으므로, 붙는 즉시 한 번 확인한다 */
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img?.complete && img.naturalWidth > 0) setPhotoReady(true);
+  }, []);
 
   useEffect(() => {
     speakingRef.current = speaking;
@@ -118,11 +149,26 @@ export default function HumanTutorAvatar({
             style={{ width: box.w, height: box.h, left: box.left, top: box.top }}
           >
             <img
-              src={`${import.meta.env.BASE_URL}tutor-ava-human.png`}
+              ref={imgRef}
+              src={AVATAR_SRC}
               alt="AI 영어 튜터 Ava — 사람 선생님 아바타"
-              className="h-full w-full select-none object-cover"
+              className="h-full w-full select-none object-cover transition-opacity duration-200"
+              style={{ opacity: photoReady ? 1 : 0 }}
+              loading="eager"
+              decoding="async"
+              fetchPriority="high"
+              onLoad={() => setPhotoReady(true)}
               draggable="false"
             />
+
+            {/* 사진이 붙기 전 잠깐 보이는 부드러운 자리(번쩍임 방지) */}
+            {!photoReady && (
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 animate-pulse"
+                style={{ background: `linear-gradient(160deg, ${primaryColor}22 0%, #1b2743 55%, #0d1527 100%)` }}
+              />
+            )}
 
             {/* 말할 때 얼굴 뒤 따뜻한 빛 */}
             <div

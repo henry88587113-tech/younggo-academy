@@ -1,5 +1,5 @@
 import { createClientFromRequest, jsonResponse } from '../../rt.js';
-import { normalizeAnswer } from '../../shared/learningHistory.ts';
+import { isAnswerAccepted } from '../../shared/learningHistory.ts';
 
 /**
  * academySite_checkTrialAnswer
@@ -33,9 +33,11 @@ export default async function (req) {
       return jsonResponse({ success: false, error_code: 'TRIAL-013', error_message: '채점할 수 없는 문제입니다.' });
     }
 
-    const isCorrect =
-      normalizeAnswer(submitted_answer, question.question_type) ===
-      normalizeAnswer(question.answer, question.question_type);
+    const isCorrect = isAnswerAccepted(submitted_answer, {
+      answer: question.answer,
+      acceptedAnswers: Array.isArray(question.extra_data?.accepted_answers) ? question.extra_data.accepted_answers : [],
+      questionType: question.question_type,
+    });
 
     return jsonResponse({
       success: true,

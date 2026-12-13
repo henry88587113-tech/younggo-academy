@@ -8,7 +8,7 @@ import {
   ESCAPE_COURSES, buildEscapeLevel, canWalk, stepOf, doorAt, dirFromKey,
   formatEscapeClock, formatEscapeKorean, nextStepToward, sortEscapePlayers,
 } from '@/lib/escapeMaze';
-import { buildEscapeQuizPool, drawEscapeQuiz, isEscapeQuizCorrect } from '@/lib/escapeQuiz';
+import { buildEscapeQuizPool, drawEscapeQuiz, isEscapeQuizCorrect, escapeQuizBreakdown } from '@/lib/escapeQuiz';
 import {
   ESCAPE_MAX_PLAYERS, closeEscapeRoom, createEscapeRoom, finishEscapePlayer, getEscapePid,
   getEscapeRoom, joinEscapeRoom, leaveEscapeRoom, purgeStaleEscapeRooms, setEscapeWatch,
@@ -17,10 +17,13 @@ import {
 import { isFirestore } from '@/api/firestoreDb';
 import EscapeMazeCanvas from '@/components/escape/EscapeMazeCanvas';
 import EscapeStatusBoard from '@/components/escape/EscapeStatusBoard';
+import PictureCard from '@/components/game/PictureCard';
 
 const SCORE_CORRECT = 100;
 const SCORE_WRONG = -25;
 const WRONG_LOCK_MS = 5000; // 오답 시 문 잠금(성헌님 확정: 5초 페널티)
+const STEP_GAP_MS = 55; // 한 칸 이동 사이 간격 (짧을수록 빠르게 걷는다)
+const HOLD_GAP_MS = 80; // 누르고 있는 동안 자동으로 걷는 간격
 const BEST_KEY = 'playon_escape_best_v1';
 
 const MODES = [
@@ -481,7 +484,7 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
     if (screenRef.current !== 'play') return;
     if (finishedRef.current || quizRef.current) return;
     if (Date.now() < startRef.current) return;
-    if (Date.now() - lastStepRef.current < 85) return;
+    if (Date.now() - lastStepRef.current < STEP_GAP_MS) return;
     const lvl = levelRef.current;
     if (!lvl) return;
     const cur = posRef.current;
@@ -519,7 +522,7 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
   const startHold = (dir) => {
     move(dir);
     stopHold();
-    holdRef.current = setInterval(() => move(dir), 150);
+    holdRef.current = setInterval(() => move(dir), HOLD_GAP_MS);
   };
   const stopHold = () => {
     if (holdRef.current) clearInterval(holdRef.current);
@@ -725,7 +728,11 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
                 <span data-testid="escape-hud-time" className="flex items-center gap-1 rounded-lg bg-white/10 px-2 py-1 font-mono text-[11.5px] font-black tabular-nums">
                   <Timer className="h-3.5 w-3.5" /> {formatEscapeClock(elapsedMs)}
                 </span>
-                <span data-testid="escape-hud-score" className="rounded-lg bg-emerald-400/15 px-2 py-1 text-[11.5px] font-black text-emerald-200">
+                <span
+                  data-testid="escape-hud-score"
+                  title={`정답 1개 +${SCORE_CORRECT}점 · 오답 ${SCORE_WRONG}점`}
+                  className="rounded-lg bg-emerald-400/15 px-2 py-1 text-[11.5px] font-black text-emerald-200"
+                >
                   {score}점
                 </span>
               </div>
@@ -821,7 +828,7 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
               <div className="flex-1 text-right">
                 <p className="text-[11px] leading-relaxed text-white/45">
                   PC는 <b className="text-white/70">방향키·WASD</b>, 폰은 <b className="text-white/70">십자 버튼</b>.<br />
-                  잠긴 문(🔒)에 닿으면 영어 문제가 열립니다.
+                  버튼을 <b className="text-white/70">길게 누르면 계속 이동</b>해요(잠긴 문은 자동으로 멈춤).
                 </p>
                 <button
                   type="button"
@@ -877,14 +884,15 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
               </div>
             )}
             <div className="mt-2 rounded-xl bg-white/[0.03] p-2.5 text-[10.5px] leading-relaxed text-white/45">
-              정답 <b className="text-emerald-300">{correct}</b> · 오답 <b className="text-rose-300">{wrong}</b> · 점수 <b className="text-white/80">{score}점</b>
+              정답 <b className="text-emerald-300">{correct}</b> × +{SCORE_CORRECT}점 · 오답 <b className="text-rose-300">{wrong}</b> × {SCORE_WRONG}점
+              <br />= 점수 <b className="text-white/80">{score}점</b>
               <br />오답 시 5초 문 잠금 (시간 계속 흐름)
               {myRank ? <><br />현재 <b className="text-white/70">{myRank}위</b></> : null}
             </div>
           </div>
         </div>
 
-        {quiz ? <QuizModal quiz={quiz} onAnswer={answerQuiz} onTimeout={timeoutQuiz} /> : null}
+        {quiz ? <QuizModal quiz={quiz} onAnswer={answerQuiz} onTimeout={timeoutQuiz} score={score} /> : null}
       </Panel>
     );
   }
@@ -925,7 +933,10 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
               ))}
             </div>
             <p data-testid="escape-result-detail" className="mt-2 rounded-xl bg-white/[0.06] px-3 py-2 text-[11.5px] font-semibold text-white/70">
-              정답 <b className="text-emerald-300">{correct}문제</b> · 오답 <b className="text-rose-300">{wrong}문제</b> · 1문제당 100점, 오답 −25점
+              정답 <b className="text-emerald-300">{correct}문제</b> × +{SCORE_CORRECT}점 = <b className="text-white/85">{correct * SCORE_CORRECT}점</b>
+              {' · '}오답 <b className="text-rose-300">{wrong}문제</b> × {SCORE_WRONG}점 = <b className="text-white/85">{wrong * SCORE_WRONG}점</b>
+              {' · '}최종 <b className="text-amber-300">{score}점</b>
+              {score === 0 && wrong > 0 ? ' (0점보다 낮아지지 않아 0점)' : ''}
             </p>
 
             {!room?.code ? (
@@ -1056,12 +1067,24 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
                 >
                   <p className="text-[12.5px] font-black">{c.label}</p>
                   <p className="mt-0.5 text-[10px] leading-snug text-white/45">{c.tagline}</p>
+                  <p className="mt-1 text-[10px] font-bold text-amber-200/80" data-testid={`escape-course-count-${c.id}`}>
+                    문제 {escapeQuizBreakdown(c.id).total}문항
+                  </p>
                 </button>
               ))}
             </div>
-            <p className="mt-1.5 text-[10.5px] text-white/35">
-              {ESCAPE_COURSES.find((c) => c.id === course)?.desc} · 방탈출 문제 {ESCAPE_COURSES.find((c) => c.id === course) ? buildEscapeQuizPool(course).length : 0}문항에서 랜덤 출제
+            <p className="mt-1.5 text-[10.5px] leading-relaxed text-white/40" data-testid="escape-course-summary">
+              {ESCAPE_COURSES.find((c) => c.id === course)?.desc} · 이 코스 문제은행{' '}
+              <b className="text-white/65">{escapeQuizBreakdown(course).total}문항</b>
+              (문법 {escapeQuizBreakdown(course).grammar} · 어휘·독해 {escapeQuizBreakdown(course).vocab} · 그림 {escapeQuizBreakdown(course).picture})에서
+              잠긴 문 {ESCAPE_COURSES.find((c) => c.id === course)?.doors ?? 0}개에 한 문제씩 랜덤 출제
+              {' · '}코스마다 문제 내용이 달라요
             </p>
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-2 text-[10.5px] text-white/35">
+              <span>잠긴 문(🔒)에 닿으면 영어 문제가 열립니다</span>
+              <span className="text-white/20">·</span>
+              <span>십자 버튼을 길게 누르면 계속 이동</span>
+            </div>
           </div>
 
           {/* 이름 */}
@@ -1187,7 +1210,7 @@ function Panel({ children }) {
   return <div className="mx-auto w-full max-w-3xl">{children}</div>;
 }
 
-function QuizModal({ quiz, onAnswer, onTimeout }) {
+function QuizModal({ quiz, onAnswer, onTimeout, score = 0 }) {
   const q = quiz.q;
   const answered = !!quiz.result;
   const [leftMs, setLeftMs] = useState(() => Math.max(0, quiz.deadline - Date.now()));
@@ -1227,7 +1250,11 @@ function QuizModal({ quiz, onAnswer, onTimeout }) {
           <div className={`h-full transition-[width] duration-200 ${leftSec <= 10 && !answered ? 'bg-rose-500' : 'bg-amber-500'}`} style={{ width: `${answered ? 100 : barPct}%` }} />
         </div>
         <div className="max-h-[70vh] overflow-y-auto px-4 py-3">
-          {q.card ? <p className="mb-2 text-center text-[42px] leading-none">{q.card}</p> : null}
+          {q.card ? (
+            <div className="mb-2 flex justify-center">
+              <PictureCard emoji={q.card} size="sm" ariaLabel="문제 그림 카드" />
+            </div>
+          ) : null}
           {q.passage ? (
             <p className="mb-2 max-h-24 overflow-y-auto rounded-lg bg-slate-50 px-2.5 py-2 text-[11.5px] leading-relaxed text-slate-600">{q.passage}</p>
           ) : null}
@@ -1262,15 +1289,17 @@ function QuizModal({ quiz, onAnswer, onTimeout }) {
               className={`mt-3 rounded-xl px-3 py-2 text-[11.5px] font-bold ${quiz.result === 'correct' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}
             >
               {quiz.result === 'correct' ? (
-                <>정답! 🔑 열쇠를 얻어 문이 열립니다 · +100점</>
+                <span data-testid="escape-quiz-score">정답! 🔑 문이 열립니다 · +100점 (지금 {score}점)</span>
               ) : (
-                <>아쉬워요. 정답은 <b>{q.answer}</b> · 5초 동안 문이 잠깁니다 (−25점)</>
+                <span data-testid="escape-quiz-score">
+                  아쉬워요. 정답은 <b>{q.answer}</b> · −25점 (지금 {score}점) · 5초 동안 문이 잠깁니다
+                </span>
               )}
               {q.explanation ? <p className="mt-1 font-semibold text-slate-500">{q.explanation}</p> : null}
             </div>
           ) : (
             <p className="mt-2 text-center text-[10.5px] text-slate-400">
-              정답 1개 = 100점 · 오답 시 5초 잠금 · <b className="text-slate-500">시간 초과는 감점 없이 다시 도전</b>
+              정답 1개 +100점 · 오답 −25점 · <b className="text-slate-500">시간 초과는 감점 없이 다시 도전</b>
             </p>
           )}
         </div>

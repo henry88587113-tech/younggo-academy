@@ -7,7 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import PostGameReview from '@/components/student/PostGameReview';
-import { speakEnglish, speechSupported } from '@/lib/speech';
+import PictureCard from '@/components/game/PictureCard';
+import { playEnglishAudio, stopEnglishAudio, unlockGameAudio } from '@/lib/gameAudio';
+import { speechSupported } from '@/lib/speech';
+import { gameNumberLabel } from '@/lib/gameMeta';
 
 const GAME_ICON = {
   'GAME-001': Keyboard,
@@ -89,7 +92,7 @@ export default function GameRunner({
 }) {
   const [idx, setIdx] = useState(0);
   const [typed, setTyped] = useState('');
-  const [built, setBuilt] = useState([]); // SENTENCE_ORDER: token index 배열
+  const [built, setBuilt] = useState([]); // SENTENCE_ORDER: 화면에 놓인 단어 카드 key 배열
   const [selected, setSelected] = useState(null);
   const [feedback, setFeedback] = useState(null); // { is_correct, correct_answer, explanation }
   const [submitting, setSubmitting] = useState(false);
@@ -97,6 +100,7 @@ export default function GameRunner({
   const [finished, setFinished] = useState(false);
   const [error, setError] = useState(null);
   const [spoken, setSpoken] = useState(false);
+  const [audioState, setAudioState] = useState(''); // '' | voice | browser | error
   const startRef = useRef(Date.now());
   const questionStartRef = useRef(Date.now());
   const inputRef = useRef(null);
@@ -106,6 +110,29 @@ export default function GameRunner({
   const Icon = GAME_ICON[gameCode] || Keyboard;
 
   const options = useMemo(() => (current ? shuffle(questionOptions(current)) : []), [current]);
+
+  /**
+   * 어순 배열(GAME-004) — 단어 카드는 반드시 섞어서 놓는다.
+   *
+   * 문제은행에는 정답 순서 그대로 저장돼 있어(예: I go to school), 화면이 그대로 그리면
+   * 왼쪽부터 차례대로 누르기만 해도 만점이 났다. 그래서 화면에서 한 번 더 섞고,
+   * 섞은 결과가 정답 순서와 같으면 다시 섞는다. (같은 단어만 있는 문장은 섞을 수 없으니 예외)
+   */
+  const tokenCards = useMemo(() => {
+    const tokens = current?.extra_data?.tokens || [];
+    const cards = tokens.map((text, i) => ({ key: `${i}\u0001${text}`, text }));
+    if (cards.length < 2) return cards;
+    const signature = (list) => list.map((c) => c.text).join('\u0001');
+    const answerOrder = signature(cards);
+    let shuffled = shuffle(cards);
+    for (let attempt = 0; attempt < 16 && signature(shuffled) === answerOrder; attempt += 1) {
+      shuffled = shuffle(cards);
+    }
+    return shuffled;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current?.id]);
+
+  const cardByKey = useMemo(() => new Map(tokenCards.map((c) => [c.key, c])), [tokenCards]);
 
   const resetForQuestion = useCallback(() => {
     setTyped('');
@@ -118,6 +145,9 @@ export default function GameRunner({
 
   useEffect(() => {
     resetForQuestion();
+    // 문제를 넘기면 이전 문제 음성은 즉시 끊는다.
+    stopEnglishAudio();
+    setAudioState('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx]);
 
@@ -128,12 +158,20 @@ export default function GameRunner({
     const text = current.extra_data?.speak_text;
     if (!text) return;
     const timer = setTimeout(() => {
-      const ok = speakEnglish(text, current.extra_data?.speak_lang || 'en-US');
-      setSpoken(ok);
+      playEnglishAudio(text, {
+        lang: current.extra_data?.speak_lang || 'en-US',
+        onState: (state) => {
+          setAudioState(state);
+          setSpoken(state === 'voice' || state === 'browser');
+        },
+      });
     }, 350);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx, finished]);
+
+  // 나가기·다시 하기에서 재생 중인 음성을 남기지 않는다
+  useEffect(() => () => stopEnglishAudio(), []);
 
   useEffect(() => {
     if (['WORD_TYPING', 'SPELLING', 'SENTENCE_BUILD'].includes(current?.question_type) && !feedback && inputRef.current) {
@@ -179,8 +217,7 @@ export default function GameRunner({
 
   function handleOrderSubmit() {
     if (!built.length) return;
-    const tokens = current.extra_data?.tokens || [];
-    submitAnswer(built.map((i) => tokens[i]).join(' '));
+    submitAnswer(built.map((key) => cardByKey.get(key)?.text || '').filter(Boolean).join(' '));
   }
 
   function buildSummary() {
@@ -263,9 +300,21 @@ export default function GameRunner({
   const isTyping = ['WORD_TYPING', 'SPELLING', 'SENTENCE_BUILD'].includes(type);
   const isChoice = ['MULTIPLE_CHOICE', 'VISUAL_CHOICE', 'LISTENING_CHOICE', 'GRAMMAR_FILL'].includes(type);
   const isOrder = type === 'SENTENCE_ORDER';
-  const tokens = current.extra_data?.tokens || [];
   const speakText = current.extra_data?.speak_text;
   const passage = current.extra_data?.passage;
+  const picture = current.extra_data?.card;
+
+  const replayListening = () => {
+    if (!speakText) return;
+    unlockGameAudio();
+    playEnglishAudio(speakText, {
+      lang: current.extra_data?.speak_lang || 'en-US',
+      onState: (state) => {
+        setAudioState(state);
+        setSpoken(state === 'voice' || state === 'browser');
+      },
+    });
+  };
 
   function optionClass(opt) {
     const isCorrect = feedback && opt.text === feedback.correct_answer;
@@ -290,7 +339,7 @@ export default function GameRunner({
             </div>
             <p className="text-[11px] text-slate-400">
               {current.extra_data?.unit ? `${current.extra_data.unit} · ` : ''}
-              {GAME_HINT[gameCode] || ''} · <span className="font-mono">{gameCode}</span>
+              {GAME_HINT[gameCode] || ''} · <span title={gameCode}>{gameNumberLabel(gameCode)}</span>
             </p>
           </div>
         </div>
@@ -313,19 +362,24 @@ export default function GameRunner({
             <div className="space-y-3">
               <button
                 type="button"
-                onClick={() => {
-                  const ok = speakEnglish(speakText, current.extra_data?.speak_lang || 'en-US');
-                  setSpoken(ok);
-                }}
+                onClick={replayListening}
                 disabled={!!feedback}
+                data-testid="listening-play"
                 className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-indigo-600 text-white shadow-lg hover:bg-indigo-700 disabled:opacity-40"
                 aria-label="영어 음성 재생"
               >
                 <Volume2 className="w-7 h-7" />
               </button>
-              <p className="text-sm text-slate-500">
-                {spoken ? '다시 듣기 버튼을 누르면 반복 재생됩니다.' : '재생 버튼을 눌러 음성을 들어 보세요.'}
+              <p className="text-sm text-slate-500" data-testid="listening-hint">
+                {audioState === 'error'
+                  ? '이 기기에서 소리를 재생하지 못했어요. 음량을 올리고 다시 눌러 주세요.'
+                  : spoken
+                    ? '다시 듣기 버튼을 누르면 반복 재생됩니다.'
+                    : '재생 버튼을 눌러 음성을 들어 보세요.'}
               </p>
+              {audioState === 'browser' && (
+                <p className="text-[11px] text-slate-400">기기 음성으로 재생 중이에요.</p>
+              )}
               {!speechSupported() && (
                 <p className="text-xs text-rose-500">
                   이 브라우저는 음성 재생을 지원하지 않습니다. (Chrome 권장)
@@ -335,14 +389,13 @@ export default function GameRunner({
           )}
 
           {type === 'VISUAL_CHOICE' && (
-            <div className={`flex items-center justify-center ${compact ? 'h-24' : 'h-32'}`}>
-              {current.extra_data?.is_emoji ? (
-                <span className={compact ? 'text-6xl' : 'text-7xl'}>{current.extra_data?.card}</span>
-              ) : (
-                <span className={`font-bold text-slate-900 ${compact ? 'text-2xl' : 'text-3xl'}`}>
-                  {current.extra_data?.card}
-                </span>
-              )}
+            <div className={`flex flex-col items-center justify-center gap-2 ${compact ? 'py-1' : 'py-2'}`}>
+              <PictureCard
+                emoji={picture}
+                size={compact ? 'md' : 'lg'}
+                ariaLabel={`그림 카드 ${picture || ''}`}
+              />
+              <p className="text-[11px] font-semibold text-slate-400">그림을 보고 알맞은 답을 고르세요</p>
             </div>
           )}
 
@@ -448,33 +501,33 @@ export default function GameRunner({
             <div className="space-y-3">
               <div className="min-h-[64px] rounded-xl border-2 border-dashed border-indigo-200 bg-indigo-50/40 p-3 flex flex-wrap gap-2 items-center">
                 {built.length === 0 && <span className="text-xs text-slate-400">단어 카드를 눌러 문장을 만드세요</span>}
-                {built.map((tokenIndex, pos) => (
+                {built.map((key, pos) => (
                   <button
-                    key={`${tokenIndex}-${pos}`}
+                    key={`${key}-${pos}`}
                     type="button"
                     onClick={() => setBuilt((prev) => prev.filter((_, i) => i !== pos))}
                     className="px-3 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium"
                   >
-                    {tokens[tokenIndex]}
+                    {cardByKey.get(key)?.text}
                   </button>
                 ))}
               </div>
-              <div className="flex flex-wrap gap-2">
-                {tokens.map((token, i) => {
-                  const used = built.includes(i);
+              <div className="flex flex-wrap gap-2" data-testid="order-cards">
+                {tokenCards.map((card) => {
+                  const used = built.includes(card.key);
                   return (
                     <button
-                      key={`${token}-${i}`}
+                      key={card.key}
                       type="button"
                       disabled={used}
-                      onClick={() => setBuilt((prev) => [...prev, i])}
+                      onClick={() => setBuilt((prev) => [...prev, card.key])}
                       className={`px-3 py-2 rounded-lg border text-sm font-medium transition-colors ${
                         used
                           ? 'border-slate-200 text-slate-300 bg-slate-50'
                           : 'border-slate-300 text-slate-700 bg-white hover:border-indigo-400 hover:bg-indigo-50'
                       }`}
                     >
-                      {token}
+                      {card.text}
                     </button>
                   );
                 })}
@@ -525,7 +578,7 @@ export default function GameRunner({
           {current.question_type === 'LISTENING_CHOICE' && speakText && (
             <button
               type="button"
-              onClick={() => speakEnglish(speakText, current.extra_data?.speak_lang || 'en-US')}
+              onClick={replayListening}
               className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-800"
             >
               <Volume2 className="w-3.5 h-3.5" /> 정답 음성 다시 듣기

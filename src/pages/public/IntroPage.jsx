@@ -261,7 +261,7 @@ export default function IntroPage() {
             >
               <span className="relative shrink-0">
                 <img
-                  src={`${import.meta.env.BASE_URL}tutor-ava-human.png`}
+                  src={`${import.meta.env.BASE_URL}tutor-ava-human.jpg`}
                   alt="사람 선생님 AI 튜터 Ava"
                   className="h-12 w-12 rounded-xl object-cover object-[50%_22%] ring-2 ring-white"
                   loading="lazy"

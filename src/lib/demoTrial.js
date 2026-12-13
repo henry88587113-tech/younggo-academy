@@ -12,6 +12,7 @@
  */
 import { buildLevelQuestions, LEVEL_TAGS } from '@/data/questionBank';
 import { GAME_CODES, GAME_META } from '@/lib/gameMeta';
+import { isAnswerAccepted, normalizeForCompare } from '@/lib/answerCheck';
 
 /** 한 판 체험 문항 수 (기본 5문항) */
 export const DEMO_QUESTIONS_PER_ROUND = 5;
@@ -33,14 +34,12 @@ export function isDemoGameCode(code) {
   return GAME_CODES.includes(code);
 }
 
-/** 채점용 정규화 — 서버 채점과 같은 규칙 */
-export function normalizeAnswer(value) {
-  return String(value ?? '')
-    .toLowerCase()
-    .replace(/[’‘`]/g, "'")
-    .replace(/[.,!?;:"]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+/**
+ * 채점용 정규화 — lib/answerCheck.js 한 곳의 규칙을 그대로 쓴다.
+ * (대소문자·문장부호·축약형 I'm ↔ I am · 영/미 철자 차이를 모두 흡수)
+ */
+export function normalizeAnswer(value, questionType = 'SENTENCE_BUILD') {
+  return normalizeForCompare(value, questionType);
 }
 
 function shuffle(list) {
@@ -83,8 +82,12 @@ export function buildDemoRound({ level = '중등', gameCode = 'GAME-001', count 
   const bank = courseQuestions(safeLevel).filter((q) => q.game_code === safeGame);
   const picked = shuffle(bank).slice(0, Math.min(count, bank.length));
 
-  // 정답은 이 클로저 안에만 산다.
-  const answers = new Map(picked.map((q) => [q.id, q.answer]));
+  // 정답은 이 클로저 안에만 산다. (허용 정답 포함)
+  const answers = new Map(picked.map((q) => [q.id, {
+    answer: q.answer,
+    acceptedAnswers: q.extra_data?.accepted_answers || [],
+    questionType: q.question_type,
+  }]));
 
   const questions = picked.map(toPlayableQuestion);
 
@@ -93,10 +96,10 @@ export function buildDemoRound({ level = '중등', gameCode = 'GAME-001', count 
    * @returns {{is_correct:boolean, correct_answer:string, explanation:string}}
    */
   const grade = (question, submitted) => {
-    const answer = answers.get(question?.id) ?? '';
+    const key = answers.get(question?.id) || {};
     return {
-      is_correct: normalizeAnswer(answer) === normalizeAnswer(submitted) && normalizeAnswer(submitted) !== '',
-      correct_answer: answer,
+      is_correct: isAnswerAccepted(submitted, key),
+      correct_answer: key.answer || '',
       explanation: question?.explanation || '',
     };
   };

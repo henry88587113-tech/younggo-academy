@@ -16,7 +16,7 @@ function inkOn(hex) {
  * AcademyTutorSection — 가맹점 공개 홈페이지(/#/a/:slug) 메인 상단,
  * 히어로 바로 아래에 붙는 '👩‍🏫 원어민 AI 선생님과 실시간 영어 프리토킹' 핵심 배너.
  *
- *  · 사진은 학생 화면과 같은 사람 선생님(public/tutor-ava-human.png).
+ *  · 사진은 학생 화면과 같은 사람 선생님(public/tutor-ava-human.jpg — 155KB로 가볍게).
  *  · 버튼 한 번으로 #/intro/tutor 체험 화면(학원 이름 그대로)으로 이동한다.
  *  · 원장님이 #/academy/games 에서 AI 튜터를 끄면 이 배너는 통째로 숨는다(기본 ON).
  *    → useAiTutorSetting 이 학생 메뉴·공개 사이트와 같은 값을 공유한다.
@@ -26,7 +26,7 @@ export default function AcademyTutorSection({ th, academy, config }) {
   const aiTutorEnabled = useAiTutorSetting(academy?.id);
   if (!aiTutorEnabled) return null;
 
-  const photo = `${import.meta.env.BASE_URL}tutor-ava-human.png`;
+  const photo = `${import.meta.env.BASE_URL}tutor-ava-human.jpg`;
   const academyName = config?.site_title || academy?.academy_name || '우리 학원';
   const tutorUrl = `/intro/tutor?academy=${encodeURIComponent(academyName)}&code=${encodeURIComponent(academy?.academy_code || '')}`;
   const btnInk = inkOn(accent);
