@@ -1240,8 +1240,7 @@ function appCard(a) {
         ${(a.status || 'pending') === 'pending' ? `
           <button class="btn-approve" type="button" data-approve="${esc(a.id)}">승인 및 코드 발급</button>
           <button class="btn-hold" type="button" data-app-status="hold" data-app-id="${esc(a.id)}">보류</button>
-          <button class="btn-reject" type="button" data-app-status="rejected" data-app-id="${esc(a.id)}">반려</button>` : ''}
-        ${a.status === 'approved' ? '' : `<button class="btn-mini" type="button" data-app-status="pending" data-app-id="${esc(a.id)}">대기로 되돌리기</button>`}
+          <button class="btn-reject" type="button" data-app-status="rejected" data-app-id="${esc(a.id)}">반려</button>` : `<button class="btn-mini" type="button" data-app-status="pending" data-app-id="${esc(a.id)}">대기로 되돌리기</button>`}
       </div>
     </article>`;
 }
