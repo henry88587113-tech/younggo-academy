@@ -109,7 +109,10 @@ const MOCK_STT = `
 })();
 `;
 
-const browser = await chromium.launch();
+// 마이크 권한을 '통화 시작 때 1회' 확정하는 구조라, 헤드리스에서도 권한이 자동 허용되게 가짜 장치를 쓴다.
+const browser = await chromium.launch({
+  args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'],
+});
 
 async function openPage({ width, height, isMobile = false }) {
   const ctx = await browser.newContext({

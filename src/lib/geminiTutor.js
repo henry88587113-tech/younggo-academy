@@ -16,6 +16,8 @@
  */
 
 import { base44 } from '@/api/base44Client';
+import { FIREBASE_ENABLED, getFbDb } from '@/api/firebase.js';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 export const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 export const GEMINI_MODEL_PATH = `models/${GEMINI_MODEL}`;
@@ -61,18 +63,45 @@ function writeLocalGeminiSettings(settings) {
 }
 
 /**
+ * Firestore 문서를 직접 읽는다.
+ *  - 앱이 로컬(데모) 모드로 떨어졌거나 메모리 미러에 hq_settings 가 없어도 키를 가져오기 위한 보루.
+ *  - 규칙상 hq_settings 읽기는 공개라서 익명 세션·비로그인 상태에서도 읽힌다.
+ */
+async function readGeminiDocDirect() {
+  if (!FIREBASE_ENABLED) return null;
+  const db = getFbDb();
+  if (!db) return null;
+  const snap = await getDoc(doc(db, GEMINI_SETTINGS_COLLECTION, GEMINI_SETTINGS_DOC_ID));
+  if (!snap.exists()) return null;
+  return { ...snap.data(), id: snap.id };
+}
+
+/**
  * 키 읽기 — 우선순위: Firestore `hq_settings/gemini` > 이 브라우저 localStorage
  * Firestore 를 못 읽어도 화면은 멈추지 않는다(브라우저 값으로 계속).
+ * 데이터 저장소가 로컬 모드로 떨어진 경우에도 문서를 직접 한 번 더 읽어 본다.
  */
 export async function loadGeminiSettings() {
   const local = readLocalGeminiSettings();
   let remote = {};
   let remoteError = '';
   try {
-    const doc = await base44.entities[GEMINI_SETTINGS_COLLECTION].get(GEMINI_SETTINGS_DOC_ID);
-    remote = sanitizeGeminiSettings(doc || {});
+    const docData = await base44.entities[GEMINI_SETTINGS_COLLECTION].get(GEMINI_SETTINGS_DOC_ID);
+    remote = sanitizeGeminiSettings(docData || {});
   } catch (e) {
     remoteError = e?.message || 'hq_settings/gemini 를 읽지 못했습니다.';
+  }
+  if (!remote.api_key) {
+    try {
+      const direct = await readGeminiDocDirect();
+      const directSettings = sanitizeGeminiSettings(direct || {});
+      if (directSettings.api_key) {
+        remote = directSettings;
+        remoteError = '';
+      }
+    } catch (e) {
+      if (!remoteError) remoteError = e?.message || 'hq_settings/gemini 를 읽지 못했습니다.';
+    }
   }
   const apiKey = remote.api_key || local.api_key || '';
   const source = remote.api_key ? 'firestore' : local.api_key ? 'local' : 'none';
@@ -121,6 +150,19 @@ export async function saveGeminiSettings(values) {
       remoteSaved = true;
     } catch (e) {
       remoteError = e?.message || 'Firestore 에 저장하지 못했습니다.';
+    }
+    // 로컬(데모) 모드로 떨어진 뒤라도 키는 서버에 남겨 다른 기기가 쓰게 한다.
+    if (!remoteSaved && FIREBASE_ENABLED) {
+      try {
+        const db = getFbDb();
+        if (db) {
+          await setDoc(doc(db, GEMINI_SETTINGS_COLLECTION, GEMINI_SETTINGS_DOC_ID), payload, { merge: true });
+          remoteSaved = true;
+          remoteError = '';
+        }
+      } catch (e2) {
+        if (!remoteError) remoteError = e2?.message || 'Firestore 에 저장하지 못했습니다.';
+      }
     }
   }
 

@@ -64,10 +64,11 @@ import {
   speakTutor,
   speakKorean,
   stopTutorSpeech,
-  primeSpeech,
   recognitionSupported,
   createRecognizer,
   ttsSupported,
+  ensureMicPermission,
+  detectInAppBrowser,
 } from '@/lib/tutorSpeech';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/AuthContext';
@@ -75,6 +76,9 @@ import { logTutorTurn } from '@/lib/tutorUsageLog';
 
 const AVATAR_MODE_KEY = 'playon_tutor_avatar_mode_v1';
 const CALL_TIP_KEY = 'playon_tutor_call_tip_v1';
+
+/** 실제 음성이 시작되지 않을 때 보여 줄 안내 (정상 재생 시에는 절대 뜨지 않는다) */
+const VOICE_SILENT_HINT = '선생님 목소리가 안 들려요. 기기 음량을 올리고 무음 모드를 해제해 주세요. 블루투스 이어폰이 다른 기기에 연결돼 있으면 소리가 그쪽으로 갈 수 있어요.';
 
 function readAvatarMode() {
   try {
@@ -144,6 +148,7 @@ export default function AiTutorPanel({
   const [callState, setCallState] = useState('idle'); // idle | speaking | listening | thinking | paused
   const [callHeard, setCallHeard] = useState('');
   const [callTip, setCallTip] = useState(readCallTip);
+  const [voiceHint, setVoiceHint] = useState('');
   /* ── 무료 AI 체험 횟수 — Gemini 호출만 셈. 비로그인 5회 · 로그인/데모 하루 30회 ── */
   const memberSession = !!user?.is_real_session || !!user?.is_demo_role;
   const quotaId = quotaUserId(user);
@@ -156,15 +161,17 @@ export default function AiTutorPanel({
   const inputRef = useRef(null);
   const turnRef = useRef(0);
   const historyRef = useRef([]);
-  const callRef = useRef({ active: false, rec: null, timer: null, token: 0, silentTurns: 0 });
+  const callRef = useRef({ active: false, rec: null, recBusy: false, timer: null, token: 0, silentTurns: 0, startRetries: 0 });
   const callStateRef = useRef('idle');
   const callTipRef = useRef(callTip);
   const beginListeningRef = useRef(null);
   const endCallRef = useRef(null);
   const sendRef = useRef(null);
+  const micPermissionRef = useRef(null);
 
   const micSupported = useMemo(() => recognitionSupported(), []);
   const voiceSupported = useMemo(() => ttsSupported(), []);
+  const inAppBrowser = useMemo(() => detectInAppBrowser(), []);
   const geminiReady = !!gemini.connected;
 
   /* 무료 AI 체험(비로그인 5회) · 로그인 사용자는 하루 30회. 횟수를 다 써도 대화는 내장 엔진으로 계속된다 */
@@ -236,6 +243,7 @@ export default function AiTutorPanel({
       text,
       onEnergy: (energy) => { energyRef.current = energy; },
       onStart: () => setSpeaking(true),
+      onSilent: () => setVoiceHint(VOICE_SILENT_HINT),
       onEnd: () => {
         energyRef.current = 0;
         setSpeaking(false);
@@ -251,6 +259,7 @@ export default function AiTutorPanel({
     speechRef.current = speakKorean({
       text,
       onEnergy: (energy) => { energyRef.current = energy; },
+      onSilent: () => setVoiceHint(VOICE_SILENT_HINT),
       onEnd: () => {
         energyRef.current = 0;
         setSpeaking(false);
@@ -272,6 +281,9 @@ export default function AiTutorPanel({
     const call = callRef.current;
     call.active = false;
     call.token += 1;
+    call.recBusy = false;
+    call.silentTurns = 0;
+    call.startRetries = 0;
     if (call.timer) clearTimeout(call.timer);
     call.timer = null;
     if (call.rec) {
@@ -333,94 +345,139 @@ export default function AiTutorPanel({
     }
   }, []);
 
-  /* ── 자동 듣기 시작 (통화 루프) ── */
-  const beginListening = useCallback(() => {
-    const call = callRef.current;
-    if (!call.active) return;
-    setCallHeard('');
-    setCallPhase('listening');
-
-    const rec = createRecognizer({
-      onResult: (text, isFinal) => {
-        if (!callRef.current.active) return;
-        setCallHeard(text);
-        if (!isFinal || !text.trim()) return;
-        call.rec = null;
-        call.silentTurns = 0;
-        try { rec.stop(); } catch (e) { /* noop */ }
-        setCallPhase('thinking');
-        sendRef.current?.(text.trim(), { fromCall: true, callToken: call.token });
-      },
-      onEnd: () => {
-        const c = callRef.current;
-        if (!c.active) return;
-        if (callStateRef.current !== 'listening') return;
-        c.rec = null;
-        c.silentTurns += 1;
-        if (c.silentTurns > 3) {
-          setNotice('음성이 잘 안 들려요. 마이크 권한과 주변 소음을 확인한 뒤 다시 듣기를 눌러 주세요.');
-          setCallPhase('paused');
-          return;
-        }
-        c.timer = setTimeout(() => beginListeningRef.current?.(), 500);
-      },
-      onError: (message, code) => {
-        if (!callRef.current.active || code === 'aborted') return;
-        setNotice(message);
-        if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
-          endCallRef.current?.();
-        }
-      },
-    });
-
-    if (!rec) {
-      setNotice('이 브라우저는 음성 인식을 지원하지 않아요. Chrome·Safari 최신 버전에서 시도해 주시거나, 아래 입력창에 영어로 적어 주세요.');
-      endCallRef.current?.();
-      return;
-    }
-
-    call.rec = rec;
-    try {
-      rec.start();
-      call.startRetries = 0;
-    } catch (e) {
-      // 이미 인식기가 돌고 있거나 권한 문제 — 잠시 뒤 다시 시도(무한 반복 방지)
-      call.rec = null;
-      call.startRetries = (call.startRetries || 0) + 1;
-      if (call.startRetries > 5) {
-        setNotice('마이크를 열지 못했어요. 브라우저의 마이크 권한을 확인한 뒤 다시 시도해 주세요.');
+  /* ── 자동 듣기 (통화 루프) ──
+   *  · 인식기는 통화 시작 때 1개만 만들어 끝까지 재사용한다.
+   *    매 턴 새 SpeechRecognition 을 만들면 모바일·인앱 브라우저에서 마이크 권한 팝업이 계속 다시 뜼다.
+   *  · 결과 없이 끝나면(무음) 자동 재시도는 1회만, 그 뒤로는 사용자가 '다시 듣기'를 누른다. */
+  const buildRecognizer = useCallback(() => createRecognizer({
+    continuous: false,
+    onResult: (text, isFinal) => {
+      const call = callRef.current;
+      if (!call.active) return;
+      setCallHeard(text);
+      if (!isFinal || !text.trim()) return;
+      call.silentTurns = 0;
+      call.recBusy = false;
+      try { call.rec?.stop(); } catch (e) { /* noop */ }
+      setCallPhase('thinking');
+      sendRef.current?.(text.trim(), { fromCall: true, callToken: call.token });
+    },
+    onEnd: () => {
+      const call = callRef.current;
+      call.recBusy = false;
+      if (!call.active) return;
+      // 답변 중(thinking)·말하는 중(speaking)·일시정지(paused)에는 자동 재시작하지 않는다.
+      if (callStateRef.current !== 'listening') return;
+      call.silentTurns += 1;
+      if (call.silentTurns > 1) {
+        setNotice('음성이 잘 안 들려요. 주변 소음이 크거나 마이크가 막혀 있으면 다시 듣기를 눌러 주세요.');
         setCallPhase('paused');
         return;
       }
+      if (call.timer) clearTimeout(call.timer);
+      call.timer = setTimeout(() => beginListeningRef.current?.(), 650);
+    },
+    onError: (message, code) => {
+      const call = callRef.current;
+      if (!call.active || code === 'aborted') return;
+      setNotice(message);
+      if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
+        call.recBusy = false;
+        call.rec = null;
+        setCallPhase('paused');
+      }
+    },
+  }), [setCallPhase]);
+
+  const beginListening = useCallback(() => {
+    const call = callRef.current;
+    if (!call.active) return;
+    if (call.recBusy) return;
+    if (call.timer) {
+      clearTimeout(call.timer);
+      call.timer = null;
+    }
+    setCallHeard('');
+    setCallPhase('listening');
+
+    if (!call.rec) {
+      const rec = buildRecognizer();
+      if (!rec) {
+        setNotice('이 브라우저는 음성 인식을 지원하지 않아요. Chrome·Safari 최신 버전에서 시도해 주시거나, 아래 입력창에 영어로 적어 주세요.');
+        endCallRef.current?.();
+        return;
+      }
+      call.rec = rec;
+    }
+
+    try {
+      call.rec.start();
+      call.recBusy = true;
+      call.startRetries = 0;
+    } catch (e) {
+      // 이미 돌고 있거나 상태가 꼬인 경우 — 최대 2회만 더 시도하고 멈춘다(권한 팝업 반복 방지)
+      call.recBusy = false;
+      call.startRetries = (call.startRetries || 0) + 1;
+      if (call.startRetries >= 3) {
+        setNotice('마이크를 열지 못했어요. 브라우저의 마이크 권한을 확인한 뒤 다시 듣기를 눌러 주세요.');
+        setCallPhase('paused');
+        call.rec = null;
+        return;
+      }
+      call.rec = null; // 다음 시도는 새 인식기로
       call.timer = setTimeout(() => beginListeningRef.current?.(), 700);
     }
-  }, [setCallPhase]);
+  }, [buildRecognizer, setCallPhase]);
   beginListeningRef.current = beginListening;
 
   /* ── 통화 시작 ── */
   const startCall = useCallback(() => {
-    stopAllAudio();
+    endCallRef.current?.();
     setNotice('');
+    setVoiceHint('');
     if (!micSupported) {
       setNotice('이 브라우저는 음성 인식을 지원하지 않아요. Chrome·Safari 최신 버전에서 시도해 주시거나, 아래 입력창에 영어로 적어 주세요.');
       return;
     }
-    // 사용자 제스처 안에서 오디오·마이크 잠금을 풀어 둔다 (모바일 자동재생 차단 회피)
-    primeSpeech();
-    endCallRef.current?.();
+
+    // ① 마이크 권한은 통화 시작 때 이 한 번만 물어본다.
+    //    (매 턴 새 인식기를 만들며 '허용하시겠습니까?'가 반복되는 문제의 근본 수정)
+    micPermissionRef.current = ensureMicPermission();
+
     const call = callRef.current;
     call.active = true;
     call.token += 1;
     call.silentTurns = 0;
+    call.recBusy = false;
+    call.startRetries = 0;
+    call.rec = null;
     setCallActive(true);
     setCallHeard('');
     setCallPhase('speaking');
+
+    // ② 인사 발화는 사용자 제스처 안에서 바로 시작한다.
+    //    (무음 준비발화를 먼저 넣고 그것을 cancel 하면 모바일의 오디오 잠금 해제가 무력화되므로
+    //     통화 시작에서는 준비발화를 쓰지 않고 인사 자체를 첫 발화로 쓴다)
     const opening = buildOpening(scenarioId);
     speak(opening.english, `opening-${scenarioId}`, () => {
       if (!callRef.current.active) return;
-      callRef.current.timer = setTimeout(() => beginListeningRef.current?.(), 300);
+      Promise.resolve(micPermissionRef.current)
+        .then((perm) => {
+          if (!callRef.current.active) return;
+          if (perm && !perm.ok) {
+            setNotice(perm.message);
+            setCallPhase('paused');
+            return;
+          }
+          // 인식기가 마이크를 닫은 직후(often 안드로이드 오디오 세션 해제) 잠기지 않도록 짧게 기다렸다 열기
+          callRef.current.timer = setTimeout(() => beginListeningRef.current?.(), 220);
+        })
+        .catch(() => {
+          if (!callRef.current.active) return;
+          callRef.current.timer = setTimeout(() => beginListeningRef.current?.(), 220);
+        });
     });
-  }, [micSupported, scenarioId, speak, stopAllAudio, setCallPhase]);
+  }, [micSupported, scenarioId, speak, setCallPhase]);
 
   const send = useCallback(async (raw, opts = {}) => {
     const text = String(raw ?? input).trim();
@@ -520,6 +577,13 @@ export default function AiTutorPanel({
     if (callEndedMeanwhile) {
       // 통화를 끊은 뒤 도착한 답변 — 화면에만 남기고 소리는 내지 않는다.
       return;
+    }
+    if (opts.fromCall) {
+      setCallPhase('speaking');
+      // 인식기가 마이크를 닫은 직후 바로 speak() 하면 안드로이드에서 오디오 세션이 풀리며 소리가 씹힌다.
+      // 잠시(약 220ms) 기다렸다 발화한다.
+      await new Promise((resolve) => { setTimeout(resolve, 220); });
+      if (!callRef.current.active) return;
     }
     speak(reply.english, tutorMsgId, () => {
       // 통화 모드: 영어 답변을 다 읽었으면 (한국어 팁 후) 다시 자동으로 듣는다.
@@ -728,6 +792,25 @@ export default function AiTutorPanel({
             </div>
           )}
 
+          {/* 목소리 안내 — 실제 음성이 시작되지 않을 때만 뜼다 (정상 재생에는 안 나온다) */}
+          {voiceHint && (
+            <div
+              className="flex items-start gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-2 text-[10.5px] leading-relaxed text-amber-800"
+              data-testid="tutor-voice-hint"
+            >
+              <span className="shrink-0">🔇</span>
+              <span className="min-w-0 flex-1">{voiceHint}</span>
+              <button
+                type="button"
+                onClick={() => setVoiceHint('')}
+                className="shrink-0 text-amber-500 hover:text-amber-700"
+                aria-label="안내 닫기"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
           {/* 📞 실시간 음성 대화(통화) 모드 */}
           <div
             className={cn(
@@ -758,6 +841,14 @@ export default function AiTutorPanel({
                   <Phone className="mt-0.5 h-3 w-3 shrink-0" />
                   버튼 한 번이면 손 안 대고 말로만 대화해요. 선생님이 먼저 인사하고, 말이 끝나면 자동으로 알아듣고 다시 질문합니다.
                 </p>
+                {inAppBrowser.inApp && (
+                  <p
+                    className="mt-1.5 rounded-lg bg-amber-50 px-2 py-1.5 text-[10px] leading-relaxed text-amber-800"
+                    data-testid="tutor-inapp-hint"
+                  >
+                    지금은 {inAppBrowser.name} 안 브라우저예요. 이런 곳에서는 마이크 ‘허용’ 창이 매번 다시 뜰 수 있어요. Chrome·Safari 주소창에 주소를 복사해 열면 한 번만 허용하면 됩니다.
+                  </p>
+                )}
                 {aiQuotaLocked && (
                   <p className="mt-1 text-[10px] font-semibold leading-relaxed text-slate-500">
                     무료 테스트를 모두 사용해 새 대화는 유료 플랜(학원 가맹) 후 시작됩니다.
@@ -798,7 +889,18 @@ export default function AiTutorPanel({
                 {callState === 'paused' && (
                   <button
                     type="button"
-                    onClick={() => { callRef.current.silentTurns = 0; setNotice(''); beginListeningRef.current?.(); }}
+                    onClick={() => {
+                      const call = callRef.current;
+                      call.silentTurns = 0;
+                      call.startRetries = 0;
+                      call.recBusy = false;
+                      if (call.rec) {
+                        try { call.rec.abort(); } catch (e) { /* noop */ }
+                        call.rec = null;
+                      }
+                      setNotice('');
+                      beginListeningRef.current?.();
+                    }}
                     className="w-full rounded-lg border border-rose-200 bg-white px-2 py-1.5 text-[11px] font-semibold text-rose-700"
                     data-testid="tutor-call-resume"
                   >
@@ -809,6 +911,12 @@ export default function AiTutorPanel({
                 {callHeard && (
                   <p className="rounded-lg bg-white/80 px-2 py-1.5 text-[11px] leading-snug text-slate-600" data-testid="tutor-call-heard">
                     <span className="font-semibold text-indigo-600">들린 말</span> “{callHeard}”
+                  </p>
+                )}
+
+                {voiceHint && callActive && (
+                  <p className="rounded-lg bg-amber-50 px-2 py-1.5 text-[10px] leading-relaxed text-amber-800" data-testid="tutor-voice-hint-inline">
+                    🔇 {voiceHint}
                   </p>
                 )}
 
@@ -901,10 +1009,20 @@ export default function AiTutorPanel({
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-1.5 text-[10px] text-slate-400">
+          <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400">
             <span className={cn('rounded-full px-2 py-0.5', voiceSupported ? 'bg-slate-100 text-slate-600' : 'bg-amber-50 text-amber-700')}>
               {voiceSupported ? '🔊 TTS 발음 지원' : '🔇 이 브라우저는 TTS 미지원 — 자막으로 표시'}
             </span>
+            {voiceSupported && (
+              <button
+                type="button"
+                onClick={() => { setVoiceHint(''); speak('Hi! This is Ava. Can you hear me?', null); }}
+                className="rounded-full border border-slate-200 bg-white px-2 py-0.5 font-semibold text-slate-600 hover:border-indigo-300 hover:text-indigo-600"
+                data-testid="tutor-voice-test"
+              >
+                🔈 소리 테스트
+              </button>
+            )}
             <span className={cn('rounded-full px-2 py-0.5', micSupported ? 'bg-slate-100 text-slate-600' : 'bg-amber-50 text-amber-700')}>
               {micSupported ? '🎤 마이크 인식 지원' : '⌨️ 음성 인식 미지원 — 텍스트 입력'}
             </span>
