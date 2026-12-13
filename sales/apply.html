@@ -661,7 +661,7 @@
           <button id="chatSend" type="button" data-i18n="chat_send">전송</button>
         </div>
         <div class="chat-src" id="chatSrc"></div>
-        <div class="chat-foot" data-i18n="chat_foot">첫 질문은 상담 품질 개선을 위해 익명으로 기록됩니다. 개인정보는 남기지 마세요.</div>
+        <div class="chat-foot" data-i18n="chat_foot">상담 대화는 품질 개선을 위해 익명으로 기록됩니다. 개인정보는 남기지 마세요.</div>
       </div>
     </div>
   </div>
@@ -1306,7 +1306,10 @@ async function sendQuestion(raw) {
   } else {
     setChatSrc(lang === 'ko' ? '내장 파트너 안내로 답변했습니다.' : 'Answered from the built-in partner guide.');
   }
-  const answer = res.ok ? res.text : faqAnswer(question);
+  const answer = (res.ok ? res.text : faqAnswer(question))
+    .replace(/\*\*/g, '')
+    .replace(/^#{1,3}\s*/gm, '')
+    .trim();
   chat.messages.push({ role: 'bot', text: answer });
   saveChatTurn('bot', answer);
   chat.busy = false;
