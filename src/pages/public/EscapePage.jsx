@@ -39,12 +39,12 @@ export default function EscapePage() {
             체험 모드 · 로그인 없이
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-500 ring-1 ring-inset ring-slate-200">
-            미로 방탈출 · 900문항 연동
+            미로 방탈출 · 1,004문항 연동
           </span>
         </div>
         <h1 className="mt-3 text-[22px] font-extrabold tracking-tight sm:text-[26px]">미로 방탈출 영어 퀴즈</h1>
         <p className="mt-1.5 text-[13px] leading-relaxed text-slate-500 sm:text-sm">
-          위에서 내려다보는 미로에서 내 아바타를 움직여 잠긴 문을 열고 탈출하세요. 문에 닿으면 플레이온 900문항에서
+          위에서 내려다보는 미로에서 내 아바타를 움직여 잠긴 문을 열고 탈출하세요. 문에 닿으면 플레이온 1,004문항에서
           영어 문제가 열리고, 맞히면 열쇠를 얻습니다. 혼자 연습 · 1:1 대결 · 학원 30명 동시 레이스까지.
           {academyName ? <span className="font-semibold text-slate-600"> {academyName} 학생 화면과 같은 게임입니다.</span> : null}
         </p>

@@ -387,7 +387,7 @@ export function buildSeed() {
     );
   };
 
-  // 코스 태그 6종 × 8게임 = 900문항을 전부 탑재한다.
+  // 코스 태그 6종 × 8게임 전체(1,004문항)를 탑재한다.
   buildLevelQuestionsAll().forEach((row) => addQuestion(row));
 
   /* ---------------- 과제 ---------------- */

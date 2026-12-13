@@ -75,13 +75,13 @@ const PAINS = [
     no: '③',
     key: 'game',
     icon: Gamepad2,
-    title: '8종 게임 900문항 & 사람 선생님 AI 튜터',
+    title: '8종 게임 1,004문항 & 사람 선생님 AI 튜터',
     lead: '숙제로는 안 하던 학생이, 게임으로는 스스로 합니다.',
     points: [
-      '초·중·고·수능 + 초등 교재용·수능시험 교재용 6개 코스 × 8종 게임, 실제 문제 900문항을 그대로 씁니다.',
+      '초·중·고·수능 + 초등 교재용·수능시험 교재용 6개 코스 × 8종 게임, 실제 문제 1,004문항을 그대로 씁니다.',
       '집에서도 사람 선생님 아바타와 영어로 실시간 대화하고 문법을 한국어로 바로 교정받습니다.',
     ],
-    tags: ['6개 코스 · 900문항', '사람 아바타 · 실시간 대화'],
+    tags: ['6개 코스 · 1,004문항', '사람 아바타 · 실시간 대화'],
     iconClass: 'bg-violet-50 text-violet-600 ring-violet-100',
     noClass: 'bg-violet-600',
     bulletClass: 'text-violet-500',
@@ -355,7 +355,7 @@ export default function IntroPage() {
               {[
                 ['데이터', 'Cloud Firestore 실서버 · 서울 리전'],
                 ['모범 가맹점', '에이스 영어학원 · ACE-ENG'],
-                ['콘텐츠', '8종 게임 · 900문항 · 10종 테마'],
+                ['콘텐츠', '8종 게임 · 1,004문항 · 10종 테마'],
                 ['전용 앱', '학생·학부모 폰 홈 화면에 설치'],
               ].map(([label, value]) => (
                 <div key={label} className="flex items-start gap-3 py-2.5">

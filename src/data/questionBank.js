@@ -1,8 +1,9 @@
 /**
  * questionBank.js — 플레이온 문제 은행 생성기.
  *
- * 6개 코스(초등·중등·고등·수능·초등 교재용·수능시험 교재용) × 8종 게임 = 900문항.
- * 각 코스는 150문항이며, 모든 정답·보기·해설은 코스 데이터 파일에서만 나온다.
+ * 6개 코스(초등·중등·고등·수능·초등 교재용·수능시험 교재용) × 8종 게임.
+ * 2026-12-14 방탈출용 4개 코스(초등·중등·고등·수능)에 문법 +10 · 그림·단어 카드 +8 · 독해 +8 씩 보강.
+ * 모든 정답·보기·해설은 코스 데이터 파일에서만 나온다.
  *
  *  - GAME-001 영어 단어 타이핑      24문항
  *  - GAME-002 단어 스펠링 챌린지    24문항
@@ -55,13 +56,16 @@ const POOLS = {
 export const COURSE_GAME_COUNTS = {
   'GAME-001': 24,
   'GAME-002': 24,
-  'GAME-003': 20,
+  'GAME-003': 30, // 문법 = 풀 전체(20 → 30)
   'GAME-004': 16,
   'GAME-005': 14,
-  'GAME-006': 20,
-  'GAME-007': 16,
+  'GAME-006': 28, // 단어 뜻 12 + 독해 전체(최대 16)
+  'GAME-007': 24, // 그림·단어 카드 = 풀 전체(16 → 24)
   'GAME-009': 16,
 };
+
+/** GAME-006에서 뜻 객관식으로 쓰는 단어 수 (나머지는 독해) */
+const WORD_MC_COUNT = 12;
 
 export const QUESTIONS_PER_COURSE = Object.values(COURSE_GAME_COUNTS).reduce((a, b) => a + b, 0);
 
@@ -262,7 +266,7 @@ export function buildLevelQuestions(levelTag) {
 
   // GAME-006 단어 뜻 객관식 (12) + 독해 (8)
   let g6 = 0;
-  slice(words, 48, COURSE_GAME_COUNTS['GAME-006'] - reading.length).forEach((w, i) => {
+  slice(words, 48, WORD_MC_COUNT).forEach((w, i) => {
     const options = [w.ko, ...otherMeanings(words, w.ko, 3, 48 + i * 5)];
     rows.push(
       makeRow({
@@ -362,7 +366,7 @@ export function buildLevelQuestions(levelTag) {
   return rows;
 }
 
-/** 6개 코스 전체 문제 (900) */
+/** 6개 코스 전체 문제(실제 생성 수) */
 export function buildLevelQuestionsAll() {
   return LEVEL_TAGS.flatMap((tag) => buildLevelQuestions(tag));
 }

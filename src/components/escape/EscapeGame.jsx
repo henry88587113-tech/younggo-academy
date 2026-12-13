@@ -1013,7 +1013,7 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
             미로를 걸어 잠긴 문을 열고 탈출하세요 🗝️
           </h2>
           <p className="mt-1 text-[12px] leading-relaxed text-white/55">
-            문에 닿으면 플레이온 900문항에서 영어 문제가 열립니다. 맞히면 문이 열리고, 틀리면 5초 동안 잠깁니다.
+            문에 닿으면 플레이온 문제은행에서 영어 문제가 열립니다. 맞히면 문이 열리고, 틀리면 5초 동안 잠깁니다.
             {academyName ? ` ${academyName} 학생도 같은 게임을 합니다.` : ''}
           </p>
         </div>
@@ -1060,7 +1060,7 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
               ))}
             </div>
             <p className="mt-1.5 text-[10.5px] text-white/35">
-              {ESCAPE_COURSES.find((c) => c.id === course)?.desc} · 문제은행 {course} 56문항에서 랜덤 출제
+              {ESCAPE_COURSES.find((c) => c.id === course)?.desc} · 방탈출 문제 {ESCAPE_COURSES.find((c) => c.id === course) ? buildEscapeQuizPool(course).length : 0}문항에서 랜덤 출제
             </p>
           </div>
 
@@ -1167,7 +1167,7 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
 
           <div className="grid gap-2 sm:grid-cols-3">
             {[
-              { icon: ShieldQuestion, title: '잠긴 문 = 영어 문제', desc: '900문항에서 랜덤 · 정답 100점' },
+              { icon: ShieldQuestion, title: '잠긴 문 = 영어 문제', desc: '문제은행에서 랜덤 · 정답 100점' },
               { icon: Footprints, title: '혼자·1:1·30명', desc: '방 코드 하나로 같은 미로 레이스' },
               { icon: Sparkles, title: '추가 서버비 0원', desc: '문을 열 때만 저장 · 3초 폴링' },
             ].map(({ icon: Icon, title, desc }) => (

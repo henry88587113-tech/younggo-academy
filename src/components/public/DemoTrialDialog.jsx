@@ -357,7 +357,7 @@ export default function DemoTrialDialog({
         {step === 'setup' && (
           <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
             <Trophy className="h-3 w-3" />
-            지금까지 누적 <b className="text-slate-600">900문항</b> · 6개 코스 × 8종 게임에서 골라 나옵니다
+            지금까지 누적 <b className="text-slate-600">1,004문항</b> · 6개 코스 × 8종 게임에서 골라 나옵니다
           </div>
         )}
       </DialogContent>

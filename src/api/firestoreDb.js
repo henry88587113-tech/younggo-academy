@@ -11,7 +11,7 @@
  *  - 쓰기는 곧바로 Firestore 에 반영하고, 성공한 뒤에만 미러를 갱신한다.
  *  - 페이지를 새로고침하면(다른 기기·다른 브라우저 포함) 다시 읽으므로
  *    서버에 저장된 최신 데이터가 그대로 보인다.
- *  - 첫 가동 시 Firestore 가 비어 있으면 시드(모범 가맹점 ACE-ENG · 900문항 ·
+ *  - 첫 가동 시 Firestore 가 비어 있으면 시드(모범 가맹점 ACE-ENG · 1,004문항 ·
  *    8종 게임 · 학생/학습기록)를 1회 자동 주입한다. (트랜잭션으로 중복 방지)
  *  - 문제 은행은 버전(_meta/question-bank-*) 단위로 증분 동기화한다.
  */
@@ -453,7 +453,7 @@ export async function initDataStore() {
       useExternalMirror(mirror);
       mode = 'firestore';
 
-      // 문제 은행 900문항 증분 동기화 (버전당 1회)
+      // 문제 은행 증분 동기화 (버전당 1회)
       try {
         const syncResult = await syncQuestionBank(getFbDb());
         if (syncResult && !syncResult.skipped) {
