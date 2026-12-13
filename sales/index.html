@@ -1396,7 +1396,7 @@ function renderFunnel() {
 
   const sessions = chatSessions();
   const replied = state.outreach.filter((o) => outreachStatus(o) === 'replied').length;
-  const sent = state.outreach.length || Number(state.funnel?.sentCount || 0);
+  const sent = Math.max(state.outreach.length, Number(state.funnel?.sentCount || 0));
   const chats = sessions.length;
   const apps = state.applications.length;
   const approvedApps = state.applications.filter((a) => a.status === 'approved').length;
@@ -1528,7 +1528,7 @@ function appCard(a) {
       <div class="meta">
         구독자 <b>${followers}</b> · 접수 ${fmtDate(a.createdAt)}<br/>
         연락처 <b>${esc(a.contact || '-')}</b>${a.contactType ? ` (${esc(a.contactType)})` : ''}<br/>
-        희망 코드 <b>${esc(a.desiredCode || '없음')}</b>
+        희망 코드 <b>${esc(a.desiredCode || '없음')}</b>${Array.isArray(a.brands) && a.brands.length ? `<br/>관심 브랜드 <b>${a.brands.map((b) => esc(OUTREACH_BRAND[b] || b)).join(' · ')}</b>` : ''}
       </div>
       ${a.memo ? `<div class="pmemo">${esc(a.memo)}</div>` : ''}
       ${showGuide ? `<div class="approve-box">승인 완료 · 사원코드 <code>${esc(code)}</code> · PIN <code>${esc(pin || '****')}</code></div>` : ''}
