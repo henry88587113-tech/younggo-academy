@@ -108,6 +108,7 @@ def main():
                 is_mobile=True,
                 has_touch=True,
                 user_agent=ANDROID_UA,
+                ignore_https_errors=bool(arg),
             )
             page = ctx.new_page()
             console_errors, page_errors, firestore_hits = [], [], []
@@ -226,10 +227,42 @@ def main():
             bipp = page.evaluate("() => !!window.__bip")
             ok("beforeinstallprompt 수신 여부(headless 참고값)", str(bipp))
 
+            # ── 캐시·오프라인 동작 (설치는 되면서 새 배포는 바로 반영) ──
+            cache_info = page.evaluate(
+                """async () => {
+                    const keys = await caches.keys();
+                    const mine = keys.filter(k => k.startsWith('yg-sales-shell-'));
+                    const c = mine.length ? await caches.open(mine[0]) : null;
+                    const hit = c ? await c.match('./index.html') : null;
+                    const swReqCount = (await c?.keys() || []).length;
+                    return {keys, mine, indexCached: !!hit, cachedEntries: swReqCount};
+                }"""
+            )
+            (ok if cache_info["mine"] and cache_info["indexCached"] else ng)(
+                "설치용 셸 캐시 저장", json.dumps(cache_info, ensure_ascii=False))
+
+            ctx.set_offline(True)
+            console_before_offline = list(console_errors)   # 오프라인 시험이 만드는 Firestore 경고는 제외
+            page.reload(wait_until="domcontentloaded")
+            page.wait_for_timeout(1500)
+            offline_ok = page.evaluate(
+                """() => { const t = document.querySelector('.brand-name');
+                    return {title: document.title, brand: t ? t.innerText.replace(/\\s+/g,' ').trim() : '',
+                            loginShown: !document.getElementById('login').classList.contains('hidden'),
+                            appShown: !document.getElementById('app').classList.contains('hidden')}; }"""
+            )
+            offline_shell = bool(offline_ok["brand"]) and (offline_ok["loginShown"] or offline_ok["appShown"])
+            (ok if offline_shell else ng)("오프라인에서도 화면 뜸(캐시 폴백)",
+                                          json.dumps(offline_ok, ensure_ascii=False))
+            ctx.set_offline(False)
+            page.reload(wait_until="domcontentloaded")
+            await_ok = page.evaluate("() => document.getElementById('login') !== null")
+            (ok if await_ok else ng)("온라인 복귀 후 정상 로드")
+
             page.screenshot(path="/workspace/browser/sales-pwa-mobile.png")
 
             real_console = [
-                t for t in console_errors
+                t for t in console_before_offline
                 if not ("favicon" in t.lower() or "net::err_" in t.lower() or "failed to load resource" in t.lower())
             ]
             (ok if not real_console else ng)(f"콘솔 에러 {len(real_console)}건", " | ".join(real_console[:4]))
@@ -239,7 +272,7 @@ def main():
 
             # ── 이미 설치된 앱(standalone) → 버튼 숨김 ──
             ctx2 = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True,
-                                       has_touch=True, user_agent=IOS_UA)
+                                       has_touch=True, user_agent=IOS_UA, ignore_https_errors=bool(arg))
             ctx2.add_init_script(
                 """(() => {
                     const orig = window.matchMedia.bind(window);
@@ -274,6 +307,7 @@ def main():
                 viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
                 user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 "
                            "(KHTML, like Gecko) Mobile/15E148 KAKAOTALK 10.5.0",
+                ignore_https_errors=bool(arg),
             )
             p3 = ctx3.new_page()
             p3.goto(url, wait_until="domcontentloaded")
