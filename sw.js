@@ -2,7 +2,7 @@
    · 설치형 웹앱(PWA) 요건을 채우고, 지하철·비행기처럼 잠깐 끊겨도 화면이 뜨게 한다.
    · 페이지·파일은 "네트워크 먼저"라서 새 배포가 바로 반영되고, 실패할 때만 캐시를 쓴다.
    · Firebase·외부 도메인 요청은 건드리지 않는다. */
-const CACHE = 'playon-shell-v3';
+const CACHE = 'playon-shell-v4';
 const SHELL = ['./', './index.html', './manifest.json', './playon-icon-192.png', './playon-icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -62,4 +62,32 @@ self.addEventListener('fetch', (event) => {
       })
       .catch(() => caches.match(req).then((hit) => hit || Response.error())),
   );
+});
+
+/* 예약 전화 알림 클릭 — 앱이 열려 있으면 그 탭을 받은 화면으로 옮기고, 없으면 새로 연다. */
+self.addEventListener('notificationclick', (event) => {
+  const data = event.notification?.data || {};
+  const url = data.url || './';
+  event.notification.close();
+  event.waitUntil((async () => {
+    try {
+      const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const client of all) {
+        if (client.url && client.url.indexOf(self.location.origin) === 0) {
+          await client.focus();
+          if (typeof client.navigate === 'function') {
+            try { await client.navigate(url); } catch (e) { /* 못 옮기면 그대로 둔다 */ }
+          }
+          return;
+        }
+      }
+      await self.clients.openWindow(url);
+    } catch (e) {
+      /* noop */
+    }
+  })());
+});
+
+self.addEventListener('notificationclose', () => {
+  /* 알림만 닫힌 경우 — 화면의 수신 UI는 45초 뒤 스스로 정리된다. */
 });
