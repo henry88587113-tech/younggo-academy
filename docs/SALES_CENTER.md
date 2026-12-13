@@ -72,6 +72,21 @@
 - 상태에 **`환불됨(refunded)`**을 고르면 해당 건이 매출·정산 합계에서 즉시 빠지고, 사원 카드에도 `환불 제외` 배지가 붙는다.
 - 영업사원 화면 상단에 **💰 내 누적 수익(매출 25%)** 카드 — 결제 완료 고객의 25% 합계, 이번 달 누적, 환불 제외 건수.
 
+## 폰 앱처럼 설치 (PWA)
+
+영업사원이 폰 홈 화면에 앱처럼 설치해 클릭 한 번으로 실시간 데이터를 엽니다.
+
+| 항목 | 내용 |
+| --- | --- |
+| 주소 | `https://henry88587113-tech.github.io/younggo-academy/sales/` |
+| 매니페스트 | `public/sales/manifest.json` — 이름 `영고 통합 영업센터`, 짧은 이름 `영고 영업센터`, `standalone`, 테마 `#0f172a` |
+| 아이콘 | `public/sales/icon-192.png`, `icon-512.png`(+ 안드로이드용 `icon-maskable-512.png`) — 네이비 + 에메랄드/골드 `YG` |
+| 서비스워커 | `public/sales/sw.js` — 범위 `/sales/`. **네트워크 우선**이라 새 배포가 바로 반영되고, Firebase(Firestore 실시간·인증)와 외부 CDN 요청은 아예 가로채지 않는다 |
+| 설치 버튼 | 로그인 화면 카드 + 로그인 후 상단바 `📱 앱 설치`. Chrome/안드로이드는 OS 설치 팝업, iOS Safari·인앱 브라우저는 환경별 3단계 안내 모달. 이미 설치된 앱(standalone)에서는 버튼 숨김 |
+
+- 설치 파일을 바꾸면 `python3 scripts/make-sales-icons.py` 로 아이콘을 다시 만든다.
+- 검증: `python3 scripts/verify_sales_pwa.py [라이브 URL]` (매니페스트·아이콘 200, 서비스워커 Active, 실시간 연결, 콘솔 에러 0건, 설치 버튼·안내 문구, 캡처).
+
 ## 보안 참고 (중요)
 
 `playon-academy` Firestore 규칙은 “읽기 공개 / 쓰기는 로그인(익명 포함) 사용자”입니다.
