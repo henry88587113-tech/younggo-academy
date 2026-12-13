@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="theme-color" content="#0f172a" />
 <meta name="robots" content="noindex, nofollow" />
-<meta name="sales-center-version" content="pwa-2026-12-13" />
+<meta name="sales-center-version" content="pwa-2026-12-13-autologin" />
 <title>영고 · 플레이온 · 말문클릭 · 배틀링고 통합 영업센터</title>
 
 <!-- 폰 홈 화면에 앱처럼 설치(PWA) -->
@@ -732,6 +732,23 @@ const BRAND = {
 const leadType = (l) => (BRAND[l && l.type] ? l.type : 'personal_lesson');
 
 const SESSION_KEY = 'yg_sales_session_v1';
+/* 로그인 세션은 localStorage에 둔다.
+   sessionStorage는 탭/앱 창을 닫으면 사라져서, 폰 앱(PWA)을 껐다 켜면 매번 PIN을 다시 넣어야 했다.
+   localStorage면 앱을 다시 켜도 저장된 세션으로 바로 들어간다. (나가기를 누르면 지운다) */
+let sessionStore = null;
+try { sessionStore = window.localStorage; } catch (e) { sessionStore = null; }
+
+function saveSession(session) {
+  try { sessionStore && sessionStore.setItem(SESSION_KEY, JSON.stringify(session)); } catch (e) { /* 저장 실패해도 진행 */ }
+}
+function loadSession() {
+  try { return JSON.parse((sessionStore && sessionStore.getItem(SESSION_KEY)) || 'null'); } catch (e) { return null; }
+}
+function clearSession() {
+  try { sessionStore && sessionStore.removeItem(SESSION_KEY); } catch (e) { /* 무시 */ }
+  // 예전 버전(sessionStorage)에 남아 있을 수 있는 잔여 세션도 함께 정리한다.
+  try { sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* 무시 */ }
+}
 const APPLY_URL = 'https://henry88587113-tech.github.io/younggo-academy/sales/apply.html';
 const PARTNER_RATE = 0.25;
 
@@ -884,7 +901,7 @@ $('repForm').addEventListener('submit', async (e) => {
 });
 
 function startSession(session) {
-  try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (e) { /* 저장 실패해도 진행 */ }
+  saveSession(session);
   applySession(session);
 }
 
@@ -922,7 +939,7 @@ function applySession(session) {
 }
 
 $('logoutBtn').addEventListener('click', () => {
-  try { sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* 무시 */ }
+  clearSession();
   state.mode = null;
   state.rep = null;
   state.view = 'leads';
@@ -979,14 +996,13 @@ function subscribe() {
       $('connBanner').classList.add('hidden');
       // 저장된 세션이 사원 로그인인데 아직 화면에 못 들어갔다면 지금 들어간다.
       if (!state.mode) {
-        let saved = null;
-        try { saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { saved = null; }
+        const saved = loadSession();
         if (saved) applySession(saved);
       } else if (state.mode === 'rep') {
         const fresh = state.reps.find((r) => r.id === state.rep.id);
         if (!fresh || fresh.active === false) {
           // 본사가 사원을 삭제·비활성화하면 즉시 나간다.
-          try { sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* 무시 */ }
+          clearSession();
           state.mode = null;
           state.rep = null;
           $('app').classList.add('hidden');

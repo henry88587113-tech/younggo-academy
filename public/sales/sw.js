@@ -8,7 +8,7 @@
    ※ 이 파일은 /sales/ 아래에 있으므로 적용 범위(scope)도 /sales/ 다.
      메인 플레이온 앱의 /sw.js 와는 별개로 동작한다. */
 
-const VERSION = 'yg-sales-v1';
+const VERSION = 'yg-sales-v2';
 const CACHE = 'yg-sales-shell-' + VERSION;
 const CACHE_PREFIX = 'yg-sales-shell-';
 const NAV_TIMEOUT = 5000;
