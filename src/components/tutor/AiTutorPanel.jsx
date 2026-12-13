@@ -210,20 +210,39 @@ export default function AiTutorPanel({
     return onAiQuotaChange(refresh);
   }, [memberSession, quotaId]);
 
-  /* ── Gemini 키 불러오기 (Firestore hq_settings/gemini > localStorage) ── */
+  /* ── Gemini 키 불러오기 (Firestore hq_settings/gemini > localStorage) ──
+   *  느린 모바일 회선에서는 앱이 먼저 그려지고(로컬 모드) Firestore 연결이 뒤늦게 끝난다.
+   *  그때 한 번만 읽고 포기하면 화면이 계속 "내장 엔진"으로 남으므로, 키가 없으면 몇 번 더 시도한다. */
   useEffect(() => {
     let alive = true;
-    loadGeminiSettings()
-      .then((settings) => {
-        if (!alive) return;
-        setGemini(settings);
-        setKeyDraft('');
-      })
-      .catch(() => {
-        if (alive) setGemini({ connected: false, api_key: '', model: GEMINI_MODEL, source: 'error' });
-      });
+    let timer = null;
+    let attempts = 0;
+
+    const load = () => {
+      loadGeminiSettings()
+        .then((settings) => {
+          if (!alive) return;
+          setGemini(settings);
+          setKeyDraft('');
+          if (!settings.connected && attempts < 8) {
+            attempts += 1;
+            timer = setTimeout(load, 5000);
+          }
+        })
+        .catch(() => {
+          if (!alive) return;
+          setGemini({ connected: false, api_key: '', model: GEMINI_MODEL, source: 'error' });
+          if (attempts < 8) {
+            attempts += 1;
+            timer = setTimeout(load, 5000);
+          }
+        });
+    };
+
+    load();
     return () => {
       alive = false;
+      if (timer) clearTimeout(timer);
     };
   }, []);
 
