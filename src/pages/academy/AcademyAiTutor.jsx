@@ -28,6 +28,7 @@ import {
   resetGuestAiQuota,
 } from '@/lib/aiQuota';
 import AiTutorPanel from '@/components/tutor/AiTutorPanel';
+import ScheduledCallAdmin from '@/components/admin/ScheduledCallAdmin';
 import TutorUsageTable from '@/components/tutor/TutorUsageTable';
 import { listTutorUsageLogs, summarizeUsage } from '@/lib/tutorUsageLog';
 
@@ -158,6 +159,16 @@ export default function AcademyAiTutor() {
         </div>
       </div>
 
+      {/* 1-B) 📞 예약 전화 실시간 현황 — 배정 · LIVE · 리플레이 · 오늘 사용량 */}
+      <div data-testid="ai-tutor-sched-admin">
+        <ScheduledCallAdmin
+          scope="academy"
+          academyId={academy_id || ''}
+          academyCode={academy_code || ''}
+          academyName={academy_name || '우리 학원'}
+        />
+      </div>
+
       {/* 2) 공개 체험 5회 제한 안내 */}
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-5" data-testid="ai-tutor-trial-notice">
@@ -264,7 +275,10 @@ export default function AcademyAiTutor() {
         </div>
         <AiTutorPanel
           variant="preview"
+          route="/academy/ai-tutor"
           academyName={academy_name || '우리 학원'}
+          academyCode={academy_code || ''}
+          academyId={academy_id || ''}
           primaryColor="#4F46E5"
         />
       </div>

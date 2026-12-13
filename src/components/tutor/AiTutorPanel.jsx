@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -32,10 +33,15 @@ import {
   EyeOff,
   PlugZap,
   Phone,
+  PhoneOff,
   MicOff,
+  Timer,
+  History,
 } from 'lucide-react';
 import HumanTutorAvatar from '@/components/tutor/HumanTutorAvatar';
 import TutorAvatar from '@/components/tutor/TutorAvatar';
+import ScheduledCallCard from '@/components/tutor/ScheduledCallCard';
+import CallReplayModal from '@/components/tutor/CallReplayModal';
 import {
   TUTOR_SCENARIOS,
   correctEnglish,
@@ -71,12 +77,29 @@ import {
   ensureMicPermission,
   detectInAppBrowser,
 } from '@/lib/tutorSpeech';
+import { SCENARIO_IDS, buildPhoneGreeting, loadSchedule, saveSchedule } from '@/lib/scheduledCall';
+import { isLikelyEcho, rememberAiSpeech } from '@/lib/echoGuard';
+import { logCallEvent } from '@/lib/callTelemetry';
+import {
+  DEFAULT_CALL_MINUTES,
+  assignmentToSchedule,
+  bumpAiUsage,
+  bumpCallStat,
+  isAdminIdentity,
+  makeIdentity,
+  myKeys,
+  registerDevice,
+  saveCallReplay,
+  subscribeMyAssignment,
+} from '@/lib/callAssignment';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/lib/AuthContext';
 import { logTutorTurn } from '@/lib/tutorUsageLog';
 
 const AVATAR_MODE_KEY = 'playon_tutor_avatar_mode_v1';
-const CALL_TIP_KEY = 'playon_tutor_call_tip_v1';
+/* v2 — 예전 기기에 남아 있던 '한국어 교정 음성 켜기'(v1)를 무시하고 모든 기기에서 영어만으로 시작한다. */
+const CALL_TIP_KEY = 'playon_tutor_call_tip_v2';
+const CALL_TIP_LEGACY_KEYS = ['playon_tutor_call_tip_v1'];
 
 /** 실제 음성이 시작되지 않을 때 보여 줄 안내 (정상 재생 시에는 절대 뜨지 않는다) */
 const VOICE_SILENT_HINT = '선생님 목소리가 안 들려요. 기기 음량을 올리고 무음 모드를 해제해 주세요. 블루투스 이어폰이 다른 기기에 연결돼 있으면 소리가 그쪽으로 갈 수 있어요.';
@@ -90,11 +113,12 @@ function readAvatarMode() {
   }
 }
 
+/** 통화 교정 음성은 기본 꺼짐(100% 영어 티키타카). 체크한 사람만 한국어 설명을 듣는다. */
 function readCallTip() {
   try {
-    return localStorage.getItem(CALL_TIP_KEY) !== 'off';
+    return localStorage.getItem(CALL_TIP_KEY) === 'on';
   } catch (e) {
-    return true;
+    return false;
   }
 }
 
@@ -107,31 +131,65 @@ function buildKoreanTip(correction) {
   return '';
 }
 
+function mmss(sec) {
+  const s = Math.max(0, Math.round(Number(sec) || 0));
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** 공개 체험 화면(#/intro/tutor)이 읽는 파라미터 — ?academy=이름&code=학원코드 */
+function buildGuestQuery(academyName, academyCode) {
+  const params = new URLSearchParams();
+  if (academyName) params.set('academy', academyName);
+  if (academyCode) params.set('code', academyCode);
+  const qs = params.toString();
+  return qs ? `?${qs}` : '';
+}
+
 /**
  * AiTutorPanel — AI 아바타 영어 튜터 화면 본체.
  *  · 학생 포털(/student/tutor), 학원 공개 사이트 체험, 원장님 미리보기에서 같은 컴포넌트를 쓴다.
  *  · 기본 아바타는 사람 선생님 사진(HumanTutorAvatar). 도형 3D 캐릭터는 토글로만.
- *  · 대화 엔진은 Gemini `gemini-3.5-flash-lite` 실시간 티키타카.
+ *  · 대화 엔진은 Gemini `gemini-3.5-flash-lite` 실시간 티키타카(꼬리 질문).
  *    키가 없거나 한도 초과·오류면 내장 규칙 엔진(과금 0원)으로 자동 폴백한다.
- *  · 📞 실시간 음성 대화(통화) 모드 — 버튼 한 번으로 손 안 대고 말로만 대화한다.
- *    인사(TTS) → 0.3초 뒤 자동 마이크 → 말이 끝나면 자동 전송 → 답변(TTS) → 다시 자동 마이크 … 반복.
+ *  · 📞 실시간 음성 대화(통화) 모드 — 인사(TTS) → 자동 마이크 → 말이 끝나면 자동 전송 →
+ *    답변(TTS) → 다시 자동 마이크 … 반복. 발화 중에는 마이크를 끄고, 650ms 잔향 대기 +
+ *    문장 유사도 필터로 자문자답(에코)을 두 겹으로 막는다.
+ *  · 📞 예약 전화 — 정한 시각에 Ava가 먼저 전화한다(전역 워처 + 전체 화면 수신 UI).
+ *    통화는 무음·일시 오류로 끊기지 않고, 5분 타이머나 수동 종료로만 끝난다.
  *  · variant: 'page' | 'guest' | 'preview'
  */
 export default function AiTutorPanel({
   variant = 'page',
   academyName,
   academyCode = '',
+  academyId = '',
   sourceType,
   primaryColor = '#2563EB',
   studentName,
+  studentId,
+  route,
 }) {
   const { user } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const isAdminUser =
+    variant === 'preview' ||
     user?.role === 'hq' ||
     user?.role === 'admin' ||
     user?.role === 'director' ||
-    user?.role === 'academy' ||
-    variant === 'preview';
+    user?.role === 'academy';
+
+  /* 이 화면의 신원 — 배정·통계·리플레이의 기준 */
+  const identity = useMemo(() => makeIdentity({
+    user, studentName, studentId, academyId, academyCode, academyName, variant,
+  }), [user, studentName, studentId, academyId, academyCode, academyName, variant]);
+  const adminMode = useMemo(() => isAdminIdentity(identity) || variant === 'preview', [identity, variant]);
+  /* 예약 전화를 받으면 다시 열 화면 — 지금 화면을 그대로 기억한다 */
+  const tutorRoute = route || (variant === 'page' ? '/student/tutor'
+    : variant === 'guest'
+      ? `/intro/tutor${buildGuestQuery(academyName, academyCode)}`
+      : '/intro/tutor');
+
   const [scenarioId, setScenarioId] = useState('intro');
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
@@ -158,6 +216,14 @@ export default function AiTutorPanel({
   const [voiceHint, setVoiceHint] = useState('');
   /* 실제로 쓰인 음성 엔진 — 'api'(성우 Ava·선희) | 'browser'(브라우저 내장 폴백) | ''(아직 없음) */
   const [voiceEngine, setVoiceEngine] = useState('');
+  /* ── 배정(원장님 지정) · 통화 제한 시간 · 리플레이 ── */
+  const [assignment, setAssignment] = useState(null);
+  const [assignLoading, setAssignLoading] = useState(true);
+  const [remainingSec, setRemainingSec] = useState(null);
+  const [callLimitMin, setCallLimitMin] = useState(DEFAULT_CALL_MINUTES);
+  const [lastReplay, setLastReplay] = useState(null);
+  const [replayOpen, setReplayOpen] = useState(false);
+  const [timeUpNotice, setTimeUpNotice] = useState('');
   /* ── 무료 AI 체험 횟수 — Gemini 호출만 셈. 비로그인 5회 · 로그인/데모 하루 30회 ── */
   const memberSession = !!user?.is_real_session || !!user?.is_demo_role;
   const quotaId = quotaUserId(user);
@@ -170,13 +236,29 @@ export default function AiTutorPanel({
   const inputRef = useRef(null);
   const turnRef = useRef(0);
   const historyRef = useRef([]);
-  const callRef = useRef({ active: false, rec: null, recBusy: false, timer: null, token: 0, silentTurns: 0, startRetries: 0 });
+  /* 자문자답(에코 루프) 차단 — AI 발화 중에는 어떤 인식 결과도 처리하지 않는다 */
+  const isAiSpeakingRef = useRef(false);
+  const busyRef = useRef(false);
+  const aiSpeechRef = useRef([]); // 직전 AI 발화(문장 유사도 비교용)
+  const callRef = useRef({
+    active: false, rec: null, timer: null, pauseTimer: null, token: 0, silentTurns: 0, echoDrop: false,
+    source: null, startedAt: 0, scenario: 'intro', limitMin: DEFAULT_CALL_MINUTES, countdown: null,
+    timeUpDone: false, studentKey: '',
+  });
+  const transcriptRef = useRef([]);
   const callStateRef = useRef('idle');
   const callTipRef = useRef(callTip);
   const beginListeningRef = useRef(null);
   const endCallRef = useRef(null);
+  const resumeListeningSoonRef = useRef(null);
   const sendRef = useRef(null);
   const micPermissionRef = useRef(null);
+  const scenarioRef = useRef(scenarioId);
+  const geminiRef = useRef(gemini);
+  const startCallRef = useRef(null);
+  const autostartRef = useRef({ key: '', timer: null });
+  const geminiRetryRef = useRef(0);
+  const assignmentRef = useRef(null);
 
   const micSupported = useMemo(() => recognitionSupported(), []);
   const voiceSupported = useMemo(() => ttsSupported(), []);
@@ -198,10 +280,11 @@ export default function AiTutorPanel({
   const usageSource = sourceType
     || (variant === 'page' ? 'student' : academyCode ? 'academy_guest' : 'hq_guest');
 
-  const setCallPhase = useCallback((phase) => {
-    callStateRef.current = phase;
-    setCallState(phase);
-  }, []);
+  const assigned = !!assignment?.enabled;
+  const paidAccess = assigned || adminMode;
+  const callMinutes = assignment?.minutes || DEFAULT_CALL_MINUTES;
+  /* 학생 포털에서는 학생이 직접 예약을 켤 수 있다. 공개 체험은 원장님 배정 후에만. */
+  const canSchedule = variant === 'page' && !isGuest;
 
   useEffect(() => {
     callTipRef.current = callTip;
@@ -211,6 +294,15 @@ export default function AiTutorPanel({
       /* noop */
     }
   }, [callTip]);
+
+  /* 구버전 저장값('한국어 교정 음성 켜기')을 지운다 — 기기에 남아 있어도 이제 영어만 나간다 */
+  useEffect(() => {
+    try { CALL_TIP_LEGACY_KEYS.forEach((key) => localStorage.removeItem(key)); } catch (e) { /* noop */ }
+  }, []);
+
+  useEffect(() => { scenarioRef.current = scenarioId; }, [scenarioId]);
+  useEffect(() => { geminiRef.current = gemini; }, [gemini]);
+  useEffect(() => { assignmentRef.current = assignment; }, [assignment]);
 
   /* 무료 AI 체험 횟수 — 다른 탭·화면에서 쓴 횟수도 즉시 따라간다 */
   useEffect(() => {
@@ -233,6 +325,7 @@ export default function AiTutorPanel({
           if (!alive) return;
           setGemini(settings);
           setKeyDraft('');
+          if (settings.connected) setEngineNotice('');
           if (!settings.connected && attempts < 8) {
             attempts += 1;
             timer = setTimeout(load, 5000);
@@ -255,6 +348,39 @@ export default function AiTutorPanel({
     };
   }, []);
 
+  /* 내 AI 전화 배정 실시간 — 원장님이 배정/변경하면 학생 화면이 바로 따라간다 */
+  useEffect(() => {
+    let alive = true;
+    registerDevice(identity).catch(() => {});
+    const unsub = subscribeMyAssignment(myKeys(identity), (found) => {
+      if (!alive) return;
+      setAssignment(found);
+      setAssignLoading(false);
+    });
+    const guard = setTimeout(() => { if (alive) setAssignLoading(false); }, 6000);
+    return () => {
+      alive = false;
+      clearTimeout(guard);
+      try { unsub(); } catch (e) { /* noop */ }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [identity.student_key]);
+
+  /* 배정받은 시간이 있으면 이 기기 예약에도 그대로 반영한다(전역 워처가 그 시간에 울리게) */
+  useEffect(() => {
+    if (!assignment?.enabled) return;
+    const current = loadSchedule();
+    const next = assignmentToSchedule(assignment, { ...current, route: tutorRoute });
+    if (!next) return;
+    const same = current.enabled === next.enabled
+      && current.hour === next.hour
+      && current.minute === next.minute
+      && current.scenario === next.scenario
+      && current.repeat === 'custom'
+      && String(current.days) === String(next.days);
+    if (!same) saveSchedule(next);
+  }, [assignment, tutorRoute]);
+
   useEffect(() => {
     try {
       localStorage.setItem(AVATAR_MODE_KEY, avatarMode);
@@ -263,50 +389,64 @@ export default function AiTutorPanel({
     }
   }, [avatarMode]);
 
+  const setCallPhase = useCallback((phase) => {
+    callStateRef.current = phase;
+    setCallState(phase);
+  }, []);
+
+  /* 발화 중 표시(state + ref) — ref 는 인식 결과 차단에 즉시 쓰인다 */
+  const setAiSpeaking = useCallback((value) => {
+    isAiSpeakingRef.current = !!value;
+    setSpeaking(!!value);
+  }, []);
+
+  useEffect(() => { busyRef.current = !!busy; }, [busy]);
+
   /* AI 가 말하는 동안에는 마이크 인식을 멈춘다 — 아바타 목소리를 자기 말로 인식하지 않게 */
   const pauseMicForSpeech = useCallback(() => {
     const call = callRef.current;
-    if (call.timer) {
-      clearTimeout(call.timer);
-      call.timer = null;
-    }
-    if (call.active) setCallPhase('speaking');
+    if (call.pauseTimer) { clearTimeout(call.pauseTimer); call.pauseTimer = null; }
+    // 발화 중에 '다시 듣기' 타이머(무음 재청취)가 마이크를 켜지 않도록 함께 지운다
+    if (call.timer) { clearTimeout(call.timer); call.timer = null; }
     if (call.rec) {
-      try { call.rec.stop(); } catch (e) { /* noop */ }
-      call.recBusy = false;
+      try { call.rec.abort(); } catch (e) { /* noop */ }
+      call.rec = null;
     }
     if (recogRef.current) {
-      try { recogRef.current.stop(); } catch (e) { /* noop */ }
+      try { recogRef.current.abort(); } catch (e) { /* noop */ }
+      recogRef.current = null;
       setListening(false);
     }
-  }, [setCallPhase]);
+  }, []);
 
   const speak = useCallback((text, messageId, onDone) => {
     if (speechRef.current) speechRef.current.cancel();
     primeSpeech(); // 사용자 제스처 안에서 성우 오디오 잠금 해제
     pauseMicForSpeech();
-    setSpeaking(true);
+    aiSpeechRef.current = rememberAiSpeech(aiSpeechRef.current, text);
+    setAiSpeaking(true);
     setPlayingId(messageId || null);
     speechRef.current = speakTutor({
       text,
       onEnergy: (energy) => { energyRef.current = energy; },
-      onStart: () => setSpeaking(true),
+      onStart: () => setAiSpeaking(true),
       onSilent: () => setVoiceHint(VOICE_SILENT_HINT),
       onEngine: setVoiceEngine,
       onEnd: () => {
         energyRef.current = 0;
-        setSpeaking(false);
+        setAiSpeaking(false);
         setPlayingId(null);
         if (onDone) onDone();
       },
     });
-  }, [pauseMicForSpeech]);
+  }, [pauseMicForSpeech, setAiSpeaking]);
 
   const speakTipKo = useCallback((text, onDone) => {
     if (speechRef.current) speechRef.current.cancel();
     primeSpeech();
     pauseMicForSpeech();
-    setSpeaking(true);
+    aiSpeechRef.current = rememberAiSpeech(aiSpeechRef.current, text);
+    setAiSpeaking(true);
     speechRef.current = speakKorean({
       text,
       onEnergy: (energy) => { energyRef.current = energy; },
@@ -314,30 +454,55 @@ export default function AiTutorPanel({
       onEngine: setVoiceEngine,
       onEnd: () => {
         energyRef.current = 0;
-        setSpeaking(false);
+        setAiSpeaking(false);
         if (onDone) onDone();
       },
     });
-  }, [pauseMicForSpeech]);
+  }, [pauseMicForSpeech, setAiSpeaking]);
 
   const stopAllAudio = useCallback(() => {
     if (speechRef.current) speechRef.current.cancel();
     stopTutorSpeech();
     energyRef.current = 0;
-    setSpeaking(false);
+    setAiSpeaking(false);
     setPlayingId(null);
+  }, [setAiSpeaking]);
+
+  /* 통화 대본 1줄 기록 — 리플레이(다시 보기/듣기)의 원본 */
+  const recordTurn = useCallback((entry) => {
+    const call = callRef.current;
+    if (!call.active) return;
+    const at = Math.max(0, Math.round((Date.now() - (call.startedAt || Date.now())) / 1000));
+    const list = transcriptRef.current;
+    if (list.length >= 140) return;
+    list.push({
+      at,
+      role: entry.role === 'student' ? 'student' : entry.role === 'tip' ? 'tip' : 'tutor',
+      en: String(entry.en || entry.text || '').slice(0, 1200),
+      ko: String(entry.ko || '').slice(0, 300),
+      note: String(entry.note || '').slice(0, 300),
+    });
   }, []);
 
   /* ── 통화 종료 ── */
   const endCall = useCallback(() => {
     const call = callRef.current;
+    const wasActive = call.active;
+    const wasScheduled = wasActive && call.source === 'scheduled';
+    const durationMs = wasActive && call.startedAt ? Date.now() - call.startedAt : 0;
+    const callScenario = call.scenario || scenarioRef.current;
+    const startedAt = call.startedAt || 0;
+    const limitMin = call.limitMin || DEFAULT_CALL_MINUTES;
+    const turns = transcriptRef.current.slice();
     call.active = false;
     call.token += 1;
-    call.recBusy = false;
-    call.silentTurns = 0;
-    call.startRetries = 0;
+    call.source = null;
+    call.startedAt = 0;
+    call.timeUpDone = false;
+    if (call.countdown) { clearInterval(call.countdown); call.countdown = null; }
     if (call.timer) clearTimeout(call.timer);
     call.timer = null;
+    if (call.pauseTimer) { clearTimeout(call.pauseTimer); call.pauseTimer = null; }
     if (call.rec) {
       const rec = call.rec;
       call.rec = null;
@@ -348,15 +513,84 @@ export default function AiTutorPanel({
     callStateRef.current = 'idle';
     setCallState('idle');
     setCallHeard('');
-  }, [stopAllAudio]);
+    setRemainingSec(null);
+    transcriptRef.current = [];
+    aiSpeechRef.current = []; // 다음 통화가 지난 통화의 문장과 비교되지 않게
+    if (!wasActive || durationMs < 1500 || turns.length === 0) return;
+
+    /* 대화 대본·교정 리포트 → 이 기기(바로 다시 듣기) + 서버(ai_call_replays) */
+    const minutes = Math.max(1, Math.round(durationMs / 60000));
+    const localId = `local-${Date.now()}`;
+    const replayBase = {
+      log_id: localId,
+      student_name: identity.student_name,
+      scenario: callScenario,
+      started_at: startedAt,
+      ended_at: Date.now(),
+      minutes,
+      turns,
+    };
+    setLastReplay(replayBase);
+    logCallEvent('completed', {
+      identity,
+      scenario: callScenario,
+      durationMs,
+      detail: `${wasScheduled ? 'scheduled' : 'manual'} call · limit ${limitMin}m · ${turns.length} turns`,
+    }).then((res) => {
+      const logId = res?.id || localId;
+      saveCallReplay({
+        logId,
+        identity,
+        scenario: callScenario,
+        startedAt,
+        minutes,
+      }, turns).then((saved) => {
+        if (saved?.ok) setLastReplay((prev) => (prev ? { ...prev, log_id: logId } : prev));
+      }).catch(() => {});
+    }).catch(() => {});
+    /* 사용량·통화 통계 */
+    bumpAiUsage({ minutes }).catch(() => {});
+    bumpCallStat({
+      studentKey: identity.student_key,
+      studentName: identity.student_name,
+      academyId: identity.academy_id,
+      calls: 1,
+      minutes,
+    }).catch(() => {});
+  }, [identity, stopAllAudio]);
   endCallRef.current = endCall;
 
+  /* ── 제한 시간(기본 5분)이 다 되면 Ava가 마무리 인사를 하고 자동 종료 ── */
+  const handleTimeUp = useCallback(() => {
+    const call = callRef.current;
+    if (!call.active || call.timeUpDone) return;
+    call.timeUpDone = true;
+    if (call.countdown) { clearInterval(call.countdown); call.countdown = null; }
+    setRemainingSec(0);
+    pauseMicForSpeech();
+    setCallPhase('speaking');
+    const mins = call.limitMin || DEFAULT_CALL_MINUTES;
+    const line = `Time's up for today's ${mins}-minute practice! You did a great job today. Talk to you next time!`;
+    recordTurn({
+      role: 'tutor',
+      en: line,
+      ko: '오늘 연습 시간이 끝났어요. 오늘도 잘했어요! 다음에 또 이야기해요.',
+    });
+    setTimeUpNotice(`오늘 ${mins}분 통화가 끝나 Ava가 마무리 인사를 했어요.`);
+    speak(line, null, () => { endCallRef.current?.(); });
+  }, [pauseMicForSpeech, recordTurn, setCallPhase, speak]);
+  const timeUpRef = useRef(null);
+  timeUpRef.current = handleTimeUp;
+
+  /* ── 처음부터 (같은 시나리오 다시 시작) ── */
   const resetScenario = useCallback((id) => {
-    endCallRef.current?.();
+    if (callRef.current.active) endCallRef.current?.();
+    stopAllAudio();
     const opening = buildOpening(id);
     turnRef.current = 0;
     historyRef.current = [{ role: 'tutor', text: opening.english }];
     setScenarioId(id);
+    scenarioRef.current = id;
     setStats({ turns: 0, corrections: 0 });
     setInput('');
     setNotice('');
@@ -371,7 +605,7 @@ export default function AiTutorPanel({
         chips: opening.chips,
       },
     ]);
-  }, []);
+  }, [stopAllAudio]);
 
   useEffect(() => {
     resetScenario('intro');
@@ -386,9 +620,13 @@ export default function AiTutorPanel({
   useEffect(() => () => {
     if (speechRef.current) speechRef.current.cancel();
     stopTutorSpeech();
-    callRef.current.active = false;
-    if (callRef.current.rec) {
-      try { callRef.current.rec.abort(); } catch (e) { /* noop */ }
+    const call = callRef.current;
+    call.active = false;
+    if (call.countdown) clearInterval(call.countdown);
+    if (call.timer) clearTimeout(call.timer);
+    if (call.pauseTimer) clearTimeout(call.pauseTimer);
+    if (call.rec) {
+      try { call.rec.abort(); } catch (e) { /* noop */ }
     }
     try {
       if (recogRef.current) recogRef.current.abort();
@@ -397,136 +635,178 @@ export default function AiTutorPanel({
     }
   }, []);
 
-  /* ── 자동 듣기 (통화 루프) ──
-   *  · 인식기는 통화 시작 때 1개만 만들어 끝까지 재사용한다.
-   *    매 턴 새 SpeechRecognition 을 만들면 모바일·인앱 브라우저에서 마이크 권한 팝업이 계속 다시 뜼다.
-   *  · 결과 없이 끝나면(무음) 자동 재시도는 1회만, 그 뒤로는 사용자가 '다시 듣기'를 누른다. */
-  const buildRecognizer = useCallback(() => createRecognizer({
-    continuous: false,
-    onResult: (text, isFinal) => {
-      const call = callRef.current;
-      if (!call.active) return;
-      setCallHeard(text);
-      if (!isFinal || !text.trim()) return;
-      call.silentTurns = 0;
-      call.recBusy = false;
-      try { call.rec?.stop(); } catch (e) { /* noop */ }
-      setCallPhase('thinking');
-      sendRef.current?.(text.trim(), { fromCall: true, callToken: call.token });
-    },
-    onEnd: () => {
-      const call = callRef.current;
-      call.recBusy = false;
-      if (!call.active) return;
-      // 답변 중(thinking)·말하는 중(speaking)·일시정지(paused)에는 자동 재시작하지 않는다.
-      if (callStateRef.current !== 'listening') return;
-      call.silentTurns += 1;
-      if (call.silentTurns > 1) {
-        setNotice('음성이 잘 안 들려요. 주변 소음이 크거나 마이크가 막혀 있으면 다시 듣기를 눌러 주세요.');
-        setCallPhase('paused');
-        return;
-      }
-      if (call.timer) clearTimeout(call.timer);
-      call.timer = setTimeout(() => beginListeningRef.current?.(), 650);
-    },
-    onError: (message, code) => {
-      const call = callRef.current;
-      if (!call.active || code === 'aborted') return;
-      setNotice(message);
-      if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
-        call.recBusy = false;
-        call.rec = null;
-        setCallPhase('paused');
-      }
-    },
-  }), [setCallPhase]);
-
+  /* ── 통화 모드: 선생님이 말한 뒤 자동으로 듣기 ──
+   *  · 인식기는 매 턴 새로 만든다(모바일에서 한 인식기를 재사용하면 결과가 오지 않는 경우가 있다).
+   *  · AI 가 말하는 중·답을 만드는 중에는 onresult 자체를 버리고, 발화가 끝난 뒤 650ms 후에만 켠다.
+   *  · 무음·일시 오류로 마이크를 끄지 않는다 — 5분 타이머나 수동 종료로만 통화가 끝난다. */
   const beginListening = useCallback(() => {
     const call = callRef.current;
     if (!call.active) return;
-    if (call.recBusy) return;
-    if (call.timer) {
-      clearTimeout(call.timer);
-      call.timer = null;
+    if (isAiSpeakingRef.current || busyRef.current) {
+      resumeListeningSoonRef.current?.();
+      return;
     }
+    if (call.rec) { try { call.rec.abort(); } catch (e) { /* noop */ } call.rec = null; }
+    if (!recognitionSupported()) {
+      setCallPhase('paused');
+      setNotice('이 브라우저는 음성 인식을 지원하지 않아요. Chrome·Safari 최신 버전에서 시도해 주시거나, 아래 입력창에 영어로 적어 주세요.');
+      return;
+    }
+    const token = call.token;
+    setNotice('');
     setCallHeard('');
+    const rec = createRecognizer({
+      continuous: false,
+      isBlocked: () => isAiSpeakingRef.current || busyRef.current,
+      onResult: (text, isFinal) => {
+        if (!callRef.current.active || callRef.current.token !== token) return;
+        if (isAiSpeakingRef.current || busyRef.current) return;
+        const heard = String(text || '').trim();
+        if (!heard) return;
+        // 스피커 잔향(자문자답) — 방금 AI 가 한 말과 겹치는 문장은 사용자 발화로 보지 않는다
+        if (isLikelyEcho(heard, aiSpeechRef.current)) {
+          if (typeof console !== 'undefined') console.info('[tutor][echo] 스피커 잔향 무시:', heard.slice(0, 60));
+          if (isFinal) {
+            const c = callRef.current;
+            c.echoDrop = true; // onEnd 가 '무음'으로 세지 않게
+            if (c.rec) { try { c.rec.abort(); } catch (e) { /* noop */ } c.rec = null; }
+            setCallHeard('');
+            resumeListeningSoonRef.current?.(400);
+          }
+          return;
+        }
+        setCallHeard(heard);
+        if (isFinal) {
+          const c = callRef.current;
+          c.silentTurns = 0;
+          if (c.timer) { clearTimeout(c.timer); c.timer = null; }
+          setCallPhase('thinking');
+          if (c.rec) { try { c.rec.abort(); } catch (e) { /* noop */ } c.rec = null; }
+          sendRef.current?.(heard, { fromCall: true, callToken: token });
+        }
+      },
+      onEnd: () => {
+        const c = callRef.current;
+        if (!c.active || c.token !== token) return;
+        if (callStateRef.current !== 'listening') return;
+        if (c.echoDrop) { c.echoDrop = false; return; } // 에코로 버린 경우 — 재청취는 따로 예약돼 있다
+        if (c.timer) { clearTimeout(c.timer); c.timer = null; }
+        c.silentTurns += 1;
+        setCallHeard('');
+        const delay = c.silentTurns >= 3 ? 1200 : 600;
+        c.timer = setTimeout(() => { c.timer = null; beginListeningRef.current?.(); }, delay);
+      },
+      onError: (message, code) => {
+        const c = callRef.current;
+        if (!c.active || c.token !== token) return;
+        // 마이크 권한이 거부된 경우에만 멈춘다. 나머지 일시 오류는 다시 듣는다.
+        if (code === 'not-allowed' || code === 'service-not-allowed') {
+          setNotice(message);
+          setCallPhase('paused');
+          return;
+        }
+        if (c.timer) { clearTimeout(c.timer); c.timer = null; }
+        c.silentTurns += 1;
+        setNotice(c.silentTurns >= 4 ? message : '');
+        c.timer = setTimeout(() => { c.timer = null; beginListeningRef.current?.(); }, 900);
+      },
+    });
+    if (!rec) {
+      setCallPhase('paused');
+      setNotice('음성 인식기를 열 수 없어요. 아래 입력창에 영어로 적어 주세요.');
+      return;
+    }
+    call.rec = rec;
     setCallPhase('listening');
-
-    if (!call.rec) {
-      const rec = buildRecognizer();
-      if (!rec) {
-        setNotice('이 브라우저는 음성 인식을 지원하지 않아요. Chrome·Safari 최신 버전에서 시도해 주시거나, 아래 입력창에 영어로 적어 주세요.');
-        endCallRef.current?.();
-        return;
-      }
-      call.rec = rec;
-    }
-
     try {
-      call.rec.start();
-      call.recBusy = true;
-      call.startRetries = 0;
+      rec.start();
     } catch (e) {
-      // 이미 돌고 있거나 상태가 꼬인 경우 — 최대 2회만 더 시도하고 멈춘다(권한 팝업 반복 방지)
-      call.recBusy = false;
-      call.startRetries = (call.startRetries || 0) + 1;
-      if (call.startRetries >= 3) {
-        setNotice('마이크를 열지 못했어요. 브라우저의 마이크 권한을 확인한 뒤 다시 듣기를 눌러 주세요.');
-        setCallPhase('paused');
-        call.rec = null;
-        return;
-      }
-      call.rec = null; // 다음 시도는 새 인식기로
-      call.timer = setTimeout(() => beginListeningRef.current?.(), 700);
+      setCallPhase('paused');
+      setNotice('마이크를 열지 못했어요. 브라우저의 마이크 권한을 확인한 뒤 다시 듣기를 눌러 주세요.');
+      return;
     }
-  }, [buildRecognizer, setCallPhase]);
+    if (call.timer) clearTimeout(call.timer);
+    call.timer = setTimeout(() => {
+      const c = callRef.current;
+      c.timer = null;
+      if (!c.active) return;
+      c.silentTurns += 1;
+      if (c.rec) { try { c.rec.abort(); } catch (e) { /* noop */ } c.rec = null; }
+      // abort → onEnd 가 잠시 뒤 다시 듣기를 시작한다(무음으로 통화를 멈추지 않는다)
+    }, 9000);
+  }, [setCallPhase]);
   beginListeningRef.current = beginListening;
 
-  /* 성우 오디오가 끝난 뒤 약 220ms 쉬었다가 다시 듣기 — 오디오 잔향을 자기 말로 인식하지 않게 */
-  const resumeListeningSoon = useCallback((delay = 220) => {
+  /* AI 발화가 끝난 뒤 650ms 쉬었다가 다시 듣기 — 폰 스피커 잔향이 사라진 뒤에만 */
+  const resumeListeningSoon = useCallback((delay = 650) => {
     const call = callRef.current;
     if (!call.active) return;
     const token = call.token;
-    if (call.timer) clearTimeout(call.timer);
-    call.timer = setTimeout(() => {
-      call.timer = null;
+    if (call.pauseTimer) clearTimeout(call.pauseTimer);
+    call.pauseTimer = setTimeout(() => {
+      call.pauseTimer = null;
       if (!callRef.current.active || callRef.current.token !== token) return;
       beginListeningRef.current?.();
     }, delay);
   }, []);
-  const resumeListeningSoonRef = useRef(null);
   resumeListeningSoonRef.current = resumeListeningSoon;
 
   /* ── 통화 시작 ── */
-  const startCall = useCallback(() => {
-    endCallRef.current?.();
-    setNotice('');
-    setVoiceHint('');
+  const startCall = useCallback((opts = {}) => {
+    const greeting = typeof opts?.greeting === 'string' ? opts.greeting.trim() : '';
+    const source = opts?.source === 'scheduled' ? 'scheduled' : opts?.source === 'test' ? 'test' : 'manual';
+    /* 예약 전화·테스트 통화·원장님 배정 통화는 무료 5회 체험 제한에 막히지 않는다 */
+    const isCallAllowed = source !== 'manual' || !!greeting || paidAccess;
+    if (!isCallAllowed && aiQuotaLocked) {
+      setNotice('무료 테스트 5회를 모두 사용했습니다. 계속 실시간 AI 아바타와 대화하시려면 유료 플랜(또는 학원 가맹) 신청이 필요합니다.');
+      return false;
+    }
     if (!micSupported) {
       setNotice('이 브라우저는 음성 인식을 지원하지 않아요. Chrome·Safari 최신 버전에서 시도해 주시거나, 아래 입력창에 영어로 적어 주세요.');
-      return;
+      return false;
     }
 
-    // ① 마이크 권한은 통화 시작 때 이 한 번만 물어본다.
-    //    (매 턴 새 인식기를 만들며 '허용하시겠습니까?'가 반복되는 문제의 근본 수정)
+    // 마이크 권한은 통화 시작 때 이 한 번만 물어본다(매 턴 권한 팝업 반복 방지)
     micPermissionRef.current = ensureMicPermission();
+    primeSpeech();
 
+    const opening = buildOpening(scenarioRef.current);
     const call = callRef.current;
+    const limitMin = Number(opts?.minutes) || Number(assignmentRef.current?.minutes) || callMinutes || DEFAULT_CALL_MINUTES;
     call.active = true;
     call.token += 1;
     call.silentTurns = 0;
-    call.recBusy = false;
-    call.startRetries = 0;
-    call.rec = null;
+    call.echoDrop = false;
+    call.source = source;
+    call.startedAt = Date.now();
+    call.scenario = scenarioRef.current;
+    call.limitMin = limitMin;
+    call.timeUpDone = false;
+    call.studentKey = identity.student_key;
+    transcriptRef.current = [];
+    aiSpeechRef.current = [];
+    setCallLimitMin(limitMin);
+    setRemainingSec(limitMin * 60);
+    setTimeUpNotice('');
     setCallActive(true);
     setCallHeard('');
+    setLastReplay(null);
     setCallPhase('speaking');
 
-    // ② 인사 발화는 사용자 제스처 안에서 바로 시작한다.
-    //    (무음 준비발화를 먼저 넣고 그것을 cancel 하면 모바일의 오디오 잠금 해제가 무력화되므로
-    //     통화 시작에서는 준비발화를 쓰지 않고 인사 자체를 첫 발화로 쓴다)
-    const opening = buildOpening(scenarioId);
-    speak(opening.english, `opening-${scenarioId}`, () => {
+    if (call.timer) clearTimeout(call.timer);
+    call.timer = null;
+    if (call.pauseTimer) { clearTimeout(call.pauseTimer); call.pauseTimer = null; }
+    if (call.countdown) clearInterval(call.countdown);
+    call.countdown = setInterval(() => {
+      const c = callRef.current;
+      if (!c.active) return;
+      const left = Math.max(0, Math.round((c.limitMin || DEFAULT_CALL_MINUTES) * 60 - (Date.now() - c.startedAt) / 1000));
+      setRemainingSec(left);
+      if (left <= 0 && !c.timeUpDone) timeUpRef.current?.();
+    }, 500);
+    if (call.rec) { try { call.rec.abort(); } catch (e) { /* noop */ } call.rec = null; }
+
+    const afterGreeting = () => {
       if (!callRef.current.active) return;
       Promise.resolve(micPermissionRef.current)
         .then((perm) => {
@@ -536,41 +816,133 @@ export default function AiTutorPanel({
             setCallPhase('paused');
             return;
           }
-          // 인식기가 마이크를 닫은 직후(often 안드로이드 오디오 세션 해제) 잠기지 않도록 짧게 기다렸다 열기
-          resumeListeningSoonRef.current?.(220);
+          resumeListeningSoonRef.current?.(650);
         })
         .catch(() => {
           if (!callRef.current.active) return;
-          resumeListeningSoonRef.current?.(220);
+          resumeListeningSoonRef.current?.(650);
         });
-    });
-  }, [micSupported, scenarioId, speak, setCallPhase]);
+    };
+
+    if (greeting) {
+      // 예약 전화 — 인사와 시나리오 첫 문장을 '한 번의 발화'로 읽고, 그 발화가 끝난 뒤에만 마이크를 켠다
+      const firstLine = (!opening.english || greeting.includes(opening.english))
+        ? greeting
+        : `${greeting} ${opening.english}`;
+      setMessages((prev) => [...prev, {
+        id: `greet-${Date.now()}`,
+        role: 'tutor',
+        text: greeting,
+        korean: '',
+        chips: [],
+        phone: true,
+      }]);
+      recordTurn({ role: 'tutor', en: greeting });
+      speak(firstLine, null, afterGreeting);
+    } else {
+      recordTurn({ role: 'tutor', en: opening.english, ko: opening.korean });
+      speak(opening.english, `opening-${scenarioRef.current}`, () => {
+        if (!callRef.current.active) return;
+        if (callTipRef.current && opening.korean) {
+          speakTipKo(opening.korean, afterGreeting);
+        } else {
+          afterGreeting();
+        }
+      });
+    }
+    return true;
+  }, [aiQuotaLocked, callMinutes, identity.student_key, micSupported, paidAccess, recordTurn, setCallPhase, speak, speakTipKo]);
+  startCallRef.current = startCall;
+
+  /* ── 예약 전화 받기 → 자동 통화 시작 (?autostart_call=1&scenario=…) ── */
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('autostart_call') !== '1') return;
+    const key = location.search;
+    if (autostartRef.current.key === key) return;
+    autostartRef.current.key = key;
+    const requested = params.get('scenario');
+    const id = SCENARIO_IDS.includes(requested) ? requested : 'intro';
+    const isTest = params.get('test') === '1';
+    resetScenario(id);
+    if (autostartRef.current.timer) clearTimeout(autostartRef.current.timer);
+    autostartRef.current.timer = setTimeout(() => {
+      const sc = getScenario(id);
+      const started = startCallRef.current?.({
+        // 인사 + 그 시나리오의 첫 문장을 합쳐 한 번의 발화로 — 이중 인사 제거
+        greeting: buildPhoneGreeting(sc?.en_title, sc?.opener),
+        source: 'scheduled',
+      });
+      if (started !== false) {
+        logCallEvent('answered', { identity, scenario: id, test: isTest, detail: 'scheduled call answered' });
+      }
+      navigate(tutorRoute, { replace: true });
+    }, 320);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.search]);
+
+  useEffect(() => () => {
+    if (autostartRef.current.timer) clearTimeout(autostartRef.current.timer);
+  }, []);
+
+  /* Gemini 연결을 한 번 더 확실히 시도한다 — 'loading'·실패 상태면 빠르게(최대 4초) 다시 읽어 온다.
+     이게 없으면 Firebase Auth 지연·쿼터 때 조용히 내장 엔진으로 넘어간다. */
+  const ensureGeminiEngine = useCallback(async () => {
+    const cur = geminiRef.current || {};
+    if (cur.connected && cur.api_key) return cur;
+    const worthRetry = cur.source === 'loading' || cur.source === 'error' || geminiRetryRef.current < 2;
+    if (!worthRetry) return cur;
+    geminiRetryRef.current += 1;
+    const settings = await Promise.race([
+      loadGeminiSettings().catch(() => null),
+      new Promise((resolve) => { setTimeout(() => resolve(null), 4000); }),
+    ]);
+    if (!settings) return geminiRef.current || cur;
+    geminiRef.current = settings;
+    setGemini(settings);
+    if (settings.connected) setEngineNotice('');
+    return settings;
+  }, []);
 
   const send = useCallback(async (raw, opts = {}) => {
     const text = String(raw ?? input).trim();
     if (!text || busy) return;
-    if (aiQuotaLocked) {
+    const fromCall = !!opts.fromCall;
+    /* 통화 중에는 무료 체험 횟수와 상관없이 끝까지 대화한다(통화 컷오프 금지) */
+    if (!fromCall && aiQuotaLocked) {
       setNotice('무료 테스트 5회를 모두 사용했습니다. 계속 실시간 AI 아바타와 대화하시려면 유료 플랜(또는 학원 가맹) 신청이 필요합니다.');
       return;
     }
-    stopAllAudio();
+    if (fromCall) setCallPhase('thinking');
     setInput('');
     setNotice('');
     setEngineNotice('');
-
+    stopAllAudio();
+    primeSpeech();
     const localCorrection = correctEnglish(text);
     const studentMsgId = `s-${Date.now()}`;
     const historySnapshot = historyRef.current.slice(-GEMINI_HISTORY_TURNS);
     setMessages((prev) => [...prev, { id: studentMsgId, role: 'student', text, correction: localCorrection }]);
     historyRef.current = [...historyRef.current, { role: 'student', text }];
     setBusy(true);
+    busyRef.current = true; // 답을 만드는 동안에는 마이크를 켜지 않는다(타이머 경합 방지)
+    recordTurn({ role: 'student', en: text, note: localCorrection.hasIssues ? `→ ${localCorrection.corrected}` : '' });
 
-    // ① 실시간 Gemini — 키가 있고 무료 AI 체험 횟수가 남았을 때만 호출한다.
+    // ① 실시간 Gemini — 통화 중이면 무조건, 텍스트는 키가 있고 무료 AI 체험 횟수가 남았을 때
     let reply = null;
     let engine = 'local';
-    if (gemini.connected && aiQuotaLeft > 0) {
+    const allowGemini = fromCall || paidAccess || aiQuotaLeft > 0;
+    const geminiEngine = allowGemini ? await ensureGeminiEngine() : null;
+    if (geminiEngine?.connected && geminiEngine.api_key) {
+      bumpAiUsage({ turns: 1 }).catch(() => {});
+      bumpCallStat({
+        studentKey: identity.student_key,
+        studentName: identity.student_name,
+        academyId: identity.academy_id,
+        turns: 1,
+      }).catch(() => {});
       const res = await requestGeminiTutor({
-        apiKey: gemini.api_key,
+        apiKey: geminiEngine.api_key,
         history: historySnapshot,
         studentText: text,
         scenarioId,
@@ -579,9 +951,11 @@ export default function AiTutorPanel({
       });
       if (res.ok) {
         engine = 'gemini';
-        /* 정상 응답을 받은 턴만 무료 AI 체험 1회로 센다 (402·429·오류는 깎지 않는다) */
-        const nextQuota = recordAiCall({ isMember: memberSession, userId: quotaId });
-        setAiQuota(nextQuota);
+        /* 정상 응답을 받은 턴만 무료 AI 체험 1회로 센다 (402·429·오류는 깎지 않는다). 통화 턴은 세지 않는다. */
+        if (!fromCall) {
+          const nextQuota = recordAiCall({ isMember: memberSession, userId: quotaId });
+          setAiQuota(nextQuota);
+        }
         reply = {
           english: res.english,
           korean: res.korean,
@@ -636,19 +1010,20 @@ export default function AiTutorPanel({
         engine,
       },
     ]);
+    recordTurn({ role: 'tutor', en: reply.english, ko: reply.korean });
     const hasIssues = !!reply.correction?.hasIssues || localCorrection.issues.length > 0;
     setStats((s) => ({ turns: s.turns + 1, corrections: s.corrections + (hasIssues ? 1 : 0) }));
     setBusy(false);
-    if (callRef.current.active) setCallPhase('speaking');
-    const callEndedMeanwhile = !!opts.fromCall && !callRef.current.active;
+    busyRef.current = false;
+
+    const callEndedMeanwhile = !!fromCall && !callRef.current.active;
     if (callEndedMeanwhile) {
       // 통화를 끊은 뒤 도착한 답변 — 화면에만 남기고 소리는 내지 않는다.
       return;
     }
-    if (opts.fromCall) {
+    if (fromCall) {
       setCallPhase('speaking');
       // 인식기가 마이크를 닫은 직후 바로 speak() 하면 안드로이드에서 오디오 세션이 풀리며 소리가 씹힌다.
-      // 잠시(약 220ms) 기다렸다 발화한다.
       await new Promise((resolve) => { setTimeout(resolve, 220); });
       if (!callRef.current.active) return;
     }
@@ -657,18 +1032,19 @@ export default function AiTutorPanel({
       if (!callRef.current.active) return;
       const resume = () => {
         if (!callRef.current.active) return;
-        resumeListeningSoonRef.current?.(220);
+        resumeListeningSoonRef.current?.(650);
       };
       const tip = buildKoreanTip(reply.correction);
       if (callTipRef.current && tip) {
         setCallPhase('speaking');
+        recordTurn({ role: 'tip', en: tip });
         speakTipKo(tip, resume);
       } else {
         resume();
       }
     });
     if (inputRef.current) inputRef.current.focus();
-  }, [busy, input, scenarioId, speak, speakTipKo, stopAllAudio, gemini, studentName, setCallPhase, aiQuotaLeft, aiQuotaLocked, memberSession, quotaId, variant, user, academyName, academyCode, usageSource]);
+  }, [aiQuotaLeft, aiQuotaLocked, busy, ensureGeminiEngine, identity, input, memberSession, paidAccess, quotaId, recordTurn, scenarioId, setCallPhase, speak, speakTipKo, stopAllAudio, studentName, usageSource, user, variant, academyName, academyCode]);
   sendRef.current = send;
 
   const toggleListening = useCallback(() => {
@@ -687,10 +1063,21 @@ export default function AiTutorPanel({
       return;
     }
     stopAllAudio();
+    primeSpeech();
     setNotice('');
     const rec = createRecognizer({
-      onResult: (text) => {
-        setInput(text);
+      isBlocked: () => isAiSpeakingRef.current,
+      onResult: (text, isFinal) => {
+        if (isAiSpeakingRef.current) return;
+        const heard = String(text || '').trim();
+        if (!heard) return;
+        if (isLikelyEcho(heard, aiSpeechRef.current)) return;
+        setInput(heard);
+        if (isFinal) {
+          try { recogRef.current?.stop(); } catch (e) { /* noop */ }
+          setListening(false);
+          sendRef.current?.(heard);
+        }
       },
       onEnd: () => setListening(false),
       onError: (message) => {
@@ -739,6 +1126,7 @@ export default function AiTutorPanel({
         source: saved.remote_saved ? 'firestore' : 'local',
       });
       setKeyDraft('');
+      setEngineNotice('');
     }
     setKeyResult({
       kind: 'save',
@@ -775,6 +1163,8 @@ export default function AiTutorPanel({
     idle: '',
   }[callState] || '';
 
+  const engineNow = lastEngine === 'gemini' ? 'gemini' : (geminiReady ? 'gemini' : 'local');
+
   return (
     <div className="w-full" data-testid="ai-tutor-panel" data-tutor-engine={geminiReady ? 'gemini' : 'local'} data-call-state={callActive ? callState : 'idle'}>
       {/* 상단 머리말 (학생 포털) */}
@@ -790,11 +1180,23 @@ export default function AiTutorPanel({
                 !geminiReady && 'border-slate-200 bg-slate-50 text-slate-600'
               )}
             >
-              <ShieldCheck className="mr-1 w-3 h-3" /> {isGuest
-                ? `무료 AI 체험 ${aiQuotaLeft}/${aiQuota.limit}`
-                : isPreview
-                  ? '원장님 미리보기'
-                  : `오늘 AI 대화 ${aiQuotaLeft}/${aiQuota.limit}`}
+              <ShieldCheck className="mr-1 w-3 h-3" /> {assigned
+                ? `원장님 배정 · ${callMinutes}분 통화`
+                : isGuest
+                  ? `무료 AI 체험 ${aiQuotaLeft}/${aiQuota.limit}`
+                  : isPreview
+                    ? '원장님 미리보기'
+                    : `오늘 AI 대화 ${aiQuotaLeft}/${aiQuota.limit}`}
+            </Badge>
+            <Badge
+              variant="outline"
+              className={cn(
+                'border-indigo-200 bg-indigo-50 text-indigo-700',
+                engineNow !== 'gemini' && 'border-slate-200 bg-slate-50 text-slate-500'
+              )}
+              data-testid="tutor-engine-badge"
+            >
+              <Sparkles className="mr-1 w-3 h-3" /> {engineNow === 'gemini' ? 'Gemini 티키타카' : '내장 엔진'}
             </Badge>
           </div>
           <p className="mt-1 text-sm text-slate-500">
@@ -859,7 +1261,7 @@ export default function AiTutorPanel({
             </div>
           )}
 
-          {/* 목소리 안내 — 실제 음성이 시작되지 않을 때만 뜼다 (정상 재생에는 안 나온다) */}
+          {/* 목소리 안내 — 실제 음성이 시작되지 않을 때만 뜬다 (정상 재생에는 안 나온다) */}
           {voiceHint && (
             <div
               className="flex items-start gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-2 text-[10.5px] leading-relaxed text-amber-800"
@@ -890,12 +1292,12 @@ export default function AiTutorPanel({
               <>
                 <button
                   type="button"
-                  onClick={startCall}
-                  disabled={aiQuotaLocked}
-                  aria-disabled={aiQuotaLocked}
+                  onClick={() => startCall({ source: 'manual' })}
+                  disabled={aiQuotaLocked || !micSupported}
+                  aria-disabled={aiQuotaLocked || !micSupported}
                   className={cn(
                     'flex w-full items-center justify-center gap-2 rounded-xl px-3 py-3 text-[13px] font-bold text-white shadow-sm transition active:scale-[0.99]',
-                    aiQuotaLocked
+                    aiQuotaLocked || !micSupported
                       ? 'cursor-not-allowed bg-slate-300'
                       : 'bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700'
                   )}
@@ -906,7 +1308,7 @@ export default function AiTutorPanel({
                 </button>
                 <p className="mt-1.5 flex items-start gap-1 text-[10px] leading-relaxed text-indigo-700/80">
                   <Phone className="mt-0.5 h-3 w-3 shrink-0" />
-                  버튼 한 번이면 손 안 대고 말로만 대화해요. 선생님이 먼저 인사하고, 말이 끝나면 자동으로 알아듣고 다시 질문합니다.
+                  버튼 한 번이면 손 안 대고 말로만 대화해요. 선생님이 먼저 인사하고, 말이 끝나면 자동으로 알아듣고 꼬리 질문으로 이어갑니다.
                 </p>
                 {inAppBrowser.inApp && (
                   <p
@@ -918,12 +1320,12 @@ export default function AiTutorPanel({
                 )}
                 {aiQuotaLocked && (
                   <p className="mt-1 text-[10px] font-semibold leading-relaxed text-slate-500">
-                    무료 테스트를 모두 사용해 새 대화는 유료 플랜(학원 가맹) 후 시작됩니다.
+                    무료 테스트를 모두 사용해 새 대화는 유료 플랜(학원 가맹) 후 시작됩니다. 예약 전화·원장님 배정 통화는 그대로 받을 수 있어요.
                   </p>
                 )}
                 {aiQuota.kind === 'member' && aiQuotaOver && (
                   <p className="mt-1 text-[10px] font-semibold leading-relaxed text-slate-500">
-                    오늘 AI 대화 한도를 채워 내장 엔진으로 대화해요. 통화는 그대로 됩니다.
+                    오늘 AI 대화 한도를 채웠어요. 통화는 Gemini로 계속됩니다.
                   </p>
                 )}
                 {!micSupported && (
@@ -934,24 +1336,57 @@ export default function AiTutorPanel({
               </>
             ) : (
               <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className="inline-flex min-w-0 items-center gap-1.5 rounded-lg bg-white/80 px-2 py-1 text-[11px] font-bold text-rose-700"
-                    data-testid="tutor-call-state"
-                  >
-                    <span className={cn('h-2 w-2 shrink-0 rounded-full', callState === 'listening' ? 'animate-pulse bg-rose-500' : 'bg-rose-400')} />
-                    <span className="truncate">{callStatusText || '연결 중…'}</span>
-                  </span>
+                <div className="flex items-center justify-between gap-1.5">
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <span
+                      className="inline-flex min-w-0 items-center gap-1.5 rounded-lg bg-white/80 px-2 py-1 text-[11px] font-bold text-rose-700"
+                      data-testid="tutor-call-state"
+                    >
+                      <span className={cn('h-2 w-2 shrink-0 rounded-full', callState === 'listening' ? 'animate-pulse bg-rose-500' : 'bg-rose-400')} />
+                      <span className="truncate">{callStatusText || '연결 중…'}</span>
+                    </span>
+                    {/* ✨ 어느 엔진이 답하는지 — Gemini 실시간 티키타카인지 내장 엔진인지 바로 보이게 */}
+                    <span
+                      data-testid="tutor-call-engine"
+                      data-engine={engineNow}
+                      className={cn(
+                        'inline-flex shrink-0 items-center gap-0.5 rounded-lg px-1.5 py-1 text-[10px] font-bold',
+                        engineNow === 'gemini'
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : 'bg-white text-slate-500 ring-1 ring-inset ring-slate-200',
+                      )}
+                      title={engineNow === 'gemini' ? `Gemini ${gemini.model || GEMINI_MODEL} 실시간 티키타카` : '내장 규칙 엔진'}
+                    >
+                      {engineNow === 'gemini' ? '✨ Gemini 티키타카' : '내장 엔진'}
+                    </span>
+                  </div>
                   <button
                     type="button"
                     onClick={endCall}
                     className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-rose-700"
                     data-testid="tutor-call-end"
                   >
-                    <span className="text-[11px] leading-none">🔴</span>
+                    <PhoneOff className="h-3 w-3" />
                     대화 종료
                   </button>
                 </div>
+
+                {/* ⏱ 남은 시간 — 원장님이 정한 제한 시간(기본 5분) */}
+                {remainingSec !== null && (
+                  <div
+                    data-testid="tutor-call-timer"
+                    data-remaining={remainingSec}
+                    className={cn(
+                      'flex items-center justify-center gap-1 rounded-lg px-2 py-1 text-[12px] font-black tabular-nums',
+                      remainingSec <= 30
+                        ? 'animate-pulse bg-rose-600 text-white'
+                        : 'bg-white text-rose-700 ring-1 ring-inset ring-rose-200',
+                    )}
+                  >
+                    <Timer className="h-3.5 w-3.5" /> ⏱ 남은 시간 {mmss(remainingSec)}
+                    <span className="text-[9.5px] font-bold opacity-70">/ {callLimitMin}분</span>
+                  </div>
+                )}
 
                 {callState === 'paused' && (
                   <button
@@ -959,8 +1394,7 @@ export default function AiTutorPanel({
                     onClick={() => {
                       const call = callRef.current;
                       call.silentTurns = 0;
-                      call.startRetries = 0;
-                      call.recBusy = false;
+                      call.echoDrop = false;
                       if (call.rec) {
                         try { call.rec.abort(); } catch (e) { /* noop */ }
                         call.rec = null;
@@ -995,23 +1429,44 @@ export default function AiTutorPanel({
                     className="h-3 w-3 accent-rose-600"
                     data-testid="tutor-call-tip-toggle"
                   />
-                  교정 내용을 한국어 음성으로도 들려주기
+                  한국어 교정 설명도 소리로 듣기 (기본: 영어만)
                 </label>
               </div>
             )}
           </div>
+
+          {timeUpNotice && !callActive && (
+            <p
+              data-testid="tutor-call-timeup"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold leading-relaxed text-rose-700"
+            >
+              ⏱ {timeUpNotice}
+            </p>
+          )}
+
+          {!callActive && lastReplay?.turns?.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setReplayOpen(true)}
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-3 py-2 text-[11.5px] font-bold text-indigo-700 transition hover:border-indigo-300 hover:bg-indigo-50"
+              data-testid="tutor-call-replay-open"
+            >
+              <History className="h-3.5 w-3.5 text-indigo-500" /> ▶ 다시 보기/듣기 (방금 통화 {lastReplay.turns.length}턴)
+            </button>
+          )}
 
           {/* 시나리오 선택 */}
           <div className="rounded-2xl border border-slate-200 bg-white p-3">
             <p className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
               <MessageSquare className="w-3.5 h-3.5" /> 상황별 회화 시나리오
             </p>
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-2 gap-1.5" data-testid="tutor-scenarios">
               {TUTOR_SCENARIOS.map((s) => (
                 <button
                   key={s.id}
                   type="button"
                   onClick={() => { stopAllAudio(); resetScenario(s.id); }}
+                  data-testid={`tutor-scenario-${s.id}`}
                   className={cn(
                     'rounded-xl border px-2 py-2 text-left transition-colors',
                     s.id === scenarioId
@@ -1025,6 +1480,17 @@ export default function AiTutorPanel({
               ))}
             </div>
           </div>
+
+          {/* 📞 예약 전화 — 시간을 정하면 Ava 가 먼저 전화한다 (0원 구조) */}
+          <ScheduledCallCard
+            assignment={assignment}
+            adminMode={adminMode}
+            assignLoading={assignLoading}
+            callMinutes={callMinutes}
+            canSchedule={canSchedule}
+            route={tutorRoute}
+            identity={identity}
+          />
 
           {/* 엔진 상태 — 사실대로 표시 */}
           <div
@@ -1043,7 +1509,7 @@ export default function AiTutorPanel({
             >
               {geminiReady && !aiQuotaOver ? <Zap className="mt-0.5 w-3.5 h-3.5 shrink-0" /> : <ShieldCheck className="mt-0.5 w-3.5 h-3.5 shrink-0" />}
               {geminiReady && !aiQuotaOver
-                ? `실시간 Gemini 연결됨 · ${gemini.model || GEMINI_MODEL}`
+                ? `✨ Gemini 실시간 티키타카 연결됨 · ${gemini.model || GEMINI_MODEL}`
                 : aiQuotaLocked
                   ? '무료 테스트 5회 사용 완료 — 유료 플랜·학원 가맹 후 다시 대화할 수 있어요'
                   : aiQuotaOver
@@ -1054,13 +1520,20 @@ export default function AiTutorPanel({
               {geminiReady && !aiQuotaOver
                 ? (isAdminUser
                   ? `키 ${maskApiKey(gemini.api_key)} · ${gemini.source === 'firestore' ? 'Firestore 저장값' : '이 브라우저 저장값'} · 일일 한도 ${GEMINI_FREE_QUOTA.requests_per_day}회 · ${aiQuotaLabel}`
-                  : `실시간 AI 티키타카 대화 엔진 연결됨 · ${aiQuotaLabel}`)
+                  : `답변마다 꼬리 질문으로 대화를 이어가는 실시간 AI · ${aiQuotaLabel}`)
                 : aiQuotaLocked
                   ? `체험 ${aiQuota.limit}회를 모두 사용했습니다 · ${aiQuotaLabel}`
                   : aiQuotaOver
                     ? `외부 API 호출 없는 내장 엔진으로 교정합니다 · ${aiQuotaLabel}`
                     : '외부 API 호출 없이 브라우저 안 규칙으로 교정합니다.'}
             </p>
+            {paidAccess && (
+              <p className="mt-1 text-[10px] font-semibold text-slate-500">
+                {assigned
+                  ? `원장님 배정 회원 — ${callMinutes}분 통화·체험 횟수 제한 없이 대화해요.`
+                  : '원장님·본사 계정 — 횟수 제한 없이 테스트합니다.'}
+              </p>
+            )}
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
               {isAdminUser && (
                 <button
@@ -1171,7 +1644,7 @@ export default function AiTutorPanel({
                 {engineNotice}
               </p>
             )}
-            {aiQuotaLocked ? (
+            {aiQuotaLocked && !callActive ? (
               <div
                 className="rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-indigo-50 p-4 text-center"
                 data-testid="tutor-ai-quota-done"
@@ -1179,6 +1652,7 @@ export default function AiTutorPanel({
                 <p className="text-[15px] font-extrabold text-slate-900">🎟 무료 테스트 {aiQuota.limit}회를 모두 사용했습니다.</p>
                 <p className="mt-1.5 text-[12px] leading-relaxed text-slate-600">
                   계속 실시간 AI 아바타와 대화하시려면 <b className="font-bold text-indigo-700">유료 플랜(또는 학원 가맹)</b> 신청이 필요합니다.
+                  <br />예약 전화와 원장님이 배정한 통화는 그대로 받을 수 있어요.
                 </p>
                 <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                   <Link
@@ -1199,7 +1673,7 @@ export default function AiTutorPanel({
               </div>
             ) : (
             <>
-            {aiQuota.kind === 'member' && aiQuotaOver && (
+            {aiQuota.kind === 'member' && aiQuotaOver && !callActive && (
               <p className="mb-2 rounded-lg bg-slate-100 px-2.5 py-1.5 text-[11px] text-slate-600" data-testid="tutor-ai-quota-notice">
                 {aiQuota.doneText}
               </p>
@@ -1227,7 +1701,7 @@ export default function AiTutorPanel({
                     send();
                   }
                 }}
-                placeholder={listening ? '듣고 있어요… 영어로 말해 보세요' : '영어로 답해 보세요. 예) I goed to school yesterday'}
+                placeholder={callActive ? '통화 중 — 말로 대답하면 자동으로 전송돼요' : listening ? '듣고 있어요… 영어로 말해 보세요' : '영어로 답해 보세요. 예) I goed to school yesterday'}
                 className="text-sm"
                 data-testid="tutor-input"
                 aria-label="영어 답변 입력"
@@ -1258,6 +1732,14 @@ export default function AiTutorPanel({
           </div>
         </div>
       </div>
+
+      {/* 통화 대본 다시 보기/듣기 — 방금 통화(이 기기) */}
+      <CallReplayModal
+        open={replayOpen}
+        onOpenChange={setReplayOpen}
+        replay={lastReplay}
+        title="▶ 다시 보기/듣기 — 방금 통화"
+      />
 
       {/* Gemini 키 설정 모달 */}
       <Dialog open={keyOpen} onOpenChange={setKeyOpen}>
@@ -1386,14 +1868,17 @@ function ChatMessage({ message, playing, onSpeak, onChip, primaryColor }) {
     <div className="flex justify-start">
       <div className="max-w-[92%] space-y-1.5">
         <div className="rounded-2xl rounded-tl-md border border-slate-200 bg-white px-3.5 py-2.5 shadow-sm">
-          <div className="mb-1 flex items-center gap-1.5">
+          <div className="mb-1 flex flex-wrap items-center gap-1.5">
             <span className="flex h-5 w-5 items-center justify-center overflow-hidden rounded-full bg-indigo-100 text-[10px] font-bold text-indigo-600">
               A
             </span>
             <span className="text-[10px] font-semibold text-indigo-500">Ava · 원어민 선생님</span>
+            {message.phone && (
+              <span className="rounded-full bg-rose-50 px-1.5 py-0.5 text-[9px] font-bold text-rose-600">📞 예약 전화</span>
+            )}
             {message.praise && <span className="text-[10px] text-emerald-600">{message.praise}</span>}
             {message.engine === 'gemini' && (
-              <span className="rounded-full bg-indigo-50 px-1.5 py-0.5 text-[9px] font-bold text-indigo-500">GEMINI</span>
+              <span className="rounded-full bg-indigo-50 px-1.5 py-0.5 text-[9px] font-bold text-indigo-500">✨ Gemini 티키타카</span>
             )}
           </div>
           <p className="text-[13px] font-medium leading-relaxed text-slate-800">{message.text}</p>

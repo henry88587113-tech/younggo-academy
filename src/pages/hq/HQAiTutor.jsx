@@ -16,6 +16,7 @@ import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import TutorUsageTable from '@/components/tutor/TutorUsageTable';
+import ScheduledCallAdmin from '@/components/admin/ScheduledCallAdmin';
 import {
   listTutorUsageLogs,
   summarizeUsage,
@@ -210,6 +211,11 @@ export default function HQAiTutor() {
       </div>
 
       <TutorUsageTable rows={filtered} loading={loading} emptyText="아직 AI 튜터 이용 기록이 없습니다." />
+
+      {/* 📞 예약 전화 — 본사 전체 학원 배정·LIVE·리플레이·오늘 사용량 */}
+      <div data-testid="hq-ai-tutor-sched-admin">
+        <ScheduledCallAdmin scope="hq" />
+      </div>
 
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[11.5px] text-slate-500">
         <Sparkles className="h-3.5 w-3.5 text-indigo-500" />

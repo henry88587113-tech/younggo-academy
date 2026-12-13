@@ -348,7 +348,7 @@ export function detectInAppBrowser() {
  * @param {(message:string, code:string)=>void} [opts.onError]
  * @param {boolean} [opts.continuous=false] 통화 모드에서 true 로 두면 문장이 끝나도 계속 듣는다
  */
-export function createRecognizer({ onResult, onEnd, onError, continuous = false }) {
+export function createRecognizer({ onResult, onEnd, onError, continuous = false, isBlocked = null }) {
   if (!recognitionSupported()) return null;
   const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
   const rec = new Ctor();
@@ -358,6 +358,8 @@ export function createRecognizer({ onResult, onEnd, onError, continuous = false 
   rec.maxAlternatives = 1;
 
   rec.onresult = (event) => {
+    // AI 가 말하는 중·답을 만드는 중이면 결과를 버린다(스피커 소리를 자기 말로 듣는 자문자답 차단)
+    if (typeof isBlocked === 'function' && isBlocked()) return;
     let text = '';
     let isFinal = false;
     for (let i = event.resultIndex; i < event.results.length; i += 1) {

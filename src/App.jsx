@@ -10,6 +10,7 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
+import ScheduledCallWatcher from '@/components/tutor/ScheduledCallWatcher';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import Login from '@/pages/Login';
 import Register from '@/pages/Register';
@@ -233,6 +234,7 @@ function App() {
           <NavigatorBridge />
           <DemoAcademyLinkBridge />
           <ScrollToTop />
+          <ScheduledCallWatcher />
           <AuthenticatedApp />
           <DemoSwitcherGate />
         </Router>
