@@ -208,6 +208,9 @@
   .rs-formula{font-size:12px;line-height:1.65;color:#a9bccf;font-weight:600}
   .rs-formula b{color:var(--mint)}
   .rs-cta{margin-top:auto;display:flex;gap:8px}
+  .rs-flow{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:13px;padding:10px 12px}
+  .rs-flow div{display:flex;align-items:center;gap:6px;font-size:11.3px;font-weight:800;color:#dbe8f4;flex:1;min-width:0}
+  .rs-flow i{font-style:normal;width:18px;height:18px;border-radius:50%;background:rgba(0,200,150,.22);color:#68f0cb;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none}
 
   /* ── 진행 3단계 ── */
   .steps3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
@@ -520,9 +523,14 @@
           <div class="rs-box"><span data-i18n="res_per">학생 1명당 내 몫</span><b id="resPer">₩49,750</b></div>
           <div class="rs-box"><span data-i18n="res_price">학생 1명 월 수업료</span><b id="resPrice">₩199,000</b></div>
           <div class="rs-box"><span data-i18n="res_total">누적 예상 수익</span><b id="resTotal">₩5,970,000</b></div>
-          <div class="rs-box"><span data-i18n="res_year">1년 환산</span><b id="resYear">₩5,970,000</b></div>
+          <div class="rs-box"><span data-i18n="res_year">학생 1명당 연 수익</span><b id="resYear">₩597,000</b></div>
         </div>
         <p class="rs-formula" id="resFormula">월 수업료 ₩199,000 × 10명 × 25% = ₩497,500</p>
+        <div class="rs-flow">
+          <div><i>1</i><span data-i18n="flow_1">1개월 수강 결제</span></div>
+          <div><i>2</i><span data-i18n="flow_2">환불 여부 확인</span></div>
+          <div><i>3</i><span data-i18n="flow_3">매월 25% 정산</span></div>
+        </div>
         <div class="rs-cta">
           <a class="btn-primary" href="#apply" style="flex:1;justify-content:center;font-size:14px;padding:13px 16px" data-i18n="res_cta">이 조건으로 지원하기</a>
         </div>
@@ -784,7 +792,8 @@ const I18N = {
     calc_students: '추천 학생 수', calc_months: '정산 누적 개월',
     calc_note: '계산은 같은 학생이 계속 수강한다고 가정한 예상치입니다. 실제 정산은 1개월 결제 완료와 환불 여부 확인 후 이루어집니다.',
     res_label: '이번 달 예상 수익', res_per: '학생 1명당 내 몫', res_price: '학생 1명 월 수업료',
-    res_total: '누적 예상 수익', res_year: '1년 환산', res_cta: '이 조건으로 지원하기',
+    res_total: '누적 예상 수익', res_year: '학생 1명당 연 수익', res_cta: '이 조건으로 지원하기',
+    flow_1: '1개월 수강 결제', flow_2: '환불 여부 확인', flow_3: '매월 25% 정산',
     how_tag: '진행 방법', how_h2: '지원부터 정산까지, 딱 3단계',
     how_p: '복잡한 계약서도, 초기 비용도 없습니다. 승인되면 바로 활동할 수 있습니다.',
     h1_h: '지원 · 승인', h1_p: '아래 지원서를 남겨 주세요. 본사에서 채널과 활동 계획을 확인한 뒤 사원 코드와 PIN을 보내 드립니다.',
@@ -852,7 +861,8 @@ const I18N = {
     calc_students: 'Students you refer', calc_months: 'Months of payout',
     calc_note: 'This is an estimate assuming the same students keep studying. Actual payouts happen after each monthly payment clears the refund check.',
     res_label: 'Estimated this month', res_per: 'Your share per student', res_price: 'Monthly price per student',
-    res_total: 'Total over the period', res_year: 'Annualised', res_cta: 'Apply with these numbers',
+    res_total: 'Total over the period', res_year: 'Per student, per year', res_cta: 'Apply with these numbers',
+    flow_1: '1-month payment', flow_2: 'Refund check', flow_3: '25% settled monthly',
     how_tag: 'How it works', how_h2: 'Three steps from application to payout',
     how_p: 'No contracts to sign and no upfront cost. Once approved, you can start right away.',
     h1_h: 'Apply & get approved', h1_p: 'Leave the form below. We review your channel and plan, then send your code and PIN.',
@@ -957,7 +967,7 @@ function renderResult() {
   $('resPrice').textContent = money(p.price);
   $('resMonthly').innerHTML = `${money(monthly)}<small>${esc(t('per_month'))}</small>`;
   $('resTotal').textContent = money(total);
-  $('resYear').textContent = money(year);
+  $('resYear').textContent = money(per * 12);
   $('resFormula').innerHTML = lang === 'ko'
     ? `월 수업료 <b>${money(p.price)}</b> × ${students}명 × <b>25%</b> = <b>${money(monthly)}</b> / 월 · ${months}개월 누적 ${money(total)}`
     : `<b>${money(p.price)}</b> a month × ${students} students × <b>25%</b> = <b>${money(monthly)}</b> per month · ${money(total)} over ${months} months`;
