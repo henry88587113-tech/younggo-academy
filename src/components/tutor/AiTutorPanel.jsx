@@ -184,6 +184,8 @@ export default function AiTutorPanel({
     user, studentName, studentId, academyId, academyCode, academyName, variant,
   }), [user, studentName, studentId, academyId, academyCode, academyName, variant]);
   const adminMode = useMemo(() => isAdminIdentity(identity) || variant === 'preview', [identity, variant]);
+  /* Gemini 키 설정·키 마스킹은 원장님·본사 화면에서만. 공개 방문자 화면(#/intro/tutor)에서는 절대 보이지 않는다. */
+  const canManageKey = isAdminUser && variant !== 'guest';
   /* 예약 전화를 받으면 다시 열 화면 — 지금 화면을 그대로 기억한다 */
   const tutorRoute = route || (variant === 'page' ? '/student/tutor'
     : variant === 'guest'
@@ -1521,7 +1523,7 @@ export default function AiTutorPanel({
             </p>
             <p className={cn('mt-1 text-[10px] leading-relaxed', geminiReady && !aiQuotaOver ? 'text-emerald-700/80' : 'text-slate-500')}>
               {geminiReady && !aiQuotaOver
-                ? (isAdminUser
+                ? (canManageKey
                   ? `키 ${maskApiKey(gemini.api_key)} · ${gemini.source === 'firestore' ? 'Firestore 저장값' : '이 브라우저 저장값'} · 일일 한도 ${GEMINI_FREE_QUOTA.requests_per_day}회 · ${aiQuotaLabel}`
                   : `답변마다 꼬리 질문으로 대화를 이어가는 실시간 AI · ${aiQuotaLabel}`)
                 : aiQuotaLocked
@@ -1538,7 +1540,7 @@ export default function AiTutorPanel({
               </p>
             )}
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-              {isAdminUser && (
+              {canManageKey && (
                 <button
                   type="button"
                   onClick={() => setKeyOpen(true)}
