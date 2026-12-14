@@ -45,7 +45,8 @@ export default function EscapePage() {
         <h1 className="mt-3 text-[22px] font-extrabold tracking-tight sm:text-[26px]">미로 방탈출 영어 퀴즈</h1>
         <p className="mt-1.5 text-[13px] leading-relaxed text-slate-500 sm:text-sm">
           위에서 내려다보는 미로에서 내 아바타를 움직여 잠긴 문을 열고 탈출하세요. 문에 닿으면 플레이온 1,652문항에서
-          영어 문제가 열리고, 맞히면 열쇠를 얻습니다. 혼자 연습 · 1:1 대결 · 학원 30명 동시 레이스까지.
+          영어 문제(⌨️ 타이핑 · 🧩 문장 나열 · 4지선다)가 열리고, 맞히면 열쇠를 얻습니다.
+          마지막 문은 3~5문제를 연속으로 맞히는 👑 보스 미션! 혼자 연습 · 1:1 대결 · 학원 30명 동시 레이스까지.
           {academyName ? <span className="font-semibold text-slate-600"> {academyName} 학생 화면과 같은 게임입니다.</span> : null}
         </p>
 

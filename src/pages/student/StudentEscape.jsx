@@ -20,15 +20,16 @@ export default function StudentEscape() {
           <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">추가 과금 0원</span>
         </div>
         <p className="mt-1 text-sm text-slate-500">
-          미로를 걸어 잠긴 문(🔒)을 열고 탈출하세요. 문마다 플레이온 문제은행에서 영어 문제가 랜덤으로 나오고,
-          맞히면 열쇠를 얻습니다. 친구와 1:1, 또는 학원 친구 30명과 같은 미로에서 동시에 레이스를 즐겨 보세요.
+          미로를 걸어 잠긴 문(🔒)을 열고 탈출하세요. 문마다 플레이온 문제은행에서 영어 문제(⌨️ 타이핑 · 🧩 문장 나열 ·
+          4지선다)가 랜덤으로 나오고, 맞히면 열쇠를 얻습니다. 마지막 문은 3~5문제 연속 👑 보스 미션!
+          친구와 1:1, 또는 학원 친구 30명과 같은 미로에서 동시에 레이스를 즐겨 보세요.
         </p>
       </div>
 
       <div className="grid gap-2 sm:grid-cols-3">
         {[
           { icon: DoorOpen, title: '혼자 연습', desc: '로그인 없이 바로 · 초등~수능' },
-          { icon: KeyRound, title: '잠긴 문 = 영어 문제', desc: '정답 100점 · 오답 5초 잠금' },
+          { icon: KeyRound, title: '잠긴 문 = 영어 문제', desc: '타이핑·문장 나열·4지선다 · 보스 미션' },
           { icon: Users, title: '1:1 · 30명 레이스', desc: '방 코드 하나로 동시 출발' },
         ].map(({ icon: Icon, title, desc }) => (
           <div key={title} className="rounded-2xl border border-slate-200 bg-white p-3">
