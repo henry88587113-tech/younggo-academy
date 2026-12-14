@@ -7,6 +7,12 @@
  * · 문제·정답·해설은 전부 브라우저에서만 계산한다 → 추가 서버 비용 0원.
  */
 import { buildLevelQuestions } from '../data/questionBank.js';
+import { ESCAPE_TYPING_BANK, ESCAPE_ORDER_BANK } from './escapeMissionBank.js';
+import { escapeCourse } from './escapeMaze.js';
+import {
+  MISSION_BOSS, MISSION_CHOICE, MISSION_ORDER, MISSION_TYPING,
+  bossMissionSize, bossMissionTypes, missionPlan, shuffleTokens,
+} from './escapeMissions.js';
 
 /** 4지선다로 바로 낼 수 있는 게임 코드 (듣기 GAME-009는 소리 없이 낼 수 없어 제외) */
 const QUIZ_GAME_CODES = ['GAME-003', 'GAME-006', 'GAME-007'];
@@ -102,3 +108,62 @@ export function isEscapeQuizCorrect(quiz, choice) {
 }
 
 export { QUIZ_GAME_CODES };
+
+/* ─────────────────── 미니게임(타이핑·문장 나열·보스 미션) ─────────────────── */
+
+/** 코스의 문 개수에 맞춘 미션 배치 — 마지막 문은 언제나 보스 */
+export function escapeMissionPlan(course) {
+  return missionPlan(escapeCourse(course).doors);
+}
+
+/** 문 번호(d1·d2…)로 그 문의 미션 종류를 찾는다 */
+export function missionKindForDoor(course, doorId) {
+  const plan = escapeMissionPlan(course);
+  const no = Number(String(doorId || '').replace(/\D/g, '')) || 1;
+  return plan[no - 1] || MISSION_CHOICE;
+}
+
+/** 보스 미션 개수(3~5) */
+export function bossSizeForCourse(course) {
+  return bossMissionSize(escapeCourse(course).doors);
+}
+
+/**
+ * 타이핑·문장 나열 문제 하나를 뽑는다 (이번 판에서 안 낸 문제 먼저).
+ * @param {string} course 초등 | 중등 | 고등 | 수능
+ * @param {string} type typing | order
+ * @param {Set<string>} usedIds 이번 판에서 이미 낸 문제 id
+ */
+export function drawMissionQuestion(course, type, usedIds) {
+  const key = String(course || '중등');
+  const bank = type === MISSION_ORDER ? ESCAPE_ORDER_BANK : ESCAPE_TYPING_BANK;
+  const pool = bank.filter((q) => q.level === key);
+  const source = pool.length ? pool : bank;
+  const used = usedIds || new Set();
+  const fresh = source.filter((q) => !used.has(q.id));
+  const pickFrom = fresh.length ? fresh : source;
+  const quiz = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+  if (!quiz) return null;
+  used.add(quiz.id);
+  const out = { ...quiz, type };
+  if (type === MISSION_ORDER) out.tokens = shuffleTokens(quiz.tokens);
+  return out;
+}
+
+/** 보스 미션에 쓸 문제 묶음 — 타이핑·나열·객관식이 섞인 3~5문제 */
+export function drawBossMission(course, deck, usedIds) {
+  const size = bossSizeForCourse(course);
+  const items = [];
+  for (const kind of bossMissionTypes(size)) {
+    if (kind === MISSION_TYPING || kind === MISSION_ORDER) {
+      const q = drawMissionQuestion(course, kind, usedIds);
+      if (q) items.push(q);
+    } else {
+      const q = drawEscapeQuiz(deck, usedIds);
+      if (q) items.push({ ...q, type: MISSION_CHOICE });
+    }
+  }
+  return items;
+}
+
+export { MISSION_BOSS, MISSION_CHOICE, MISSION_ORDER, MISSION_TYPING };
