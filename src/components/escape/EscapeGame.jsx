@@ -392,9 +392,20 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
   const autoJoinRef = useRef(false);
   useEffect(() => {
     const code = String(initialJoinCode || '');
-    if (code.length !== 6 || autoJoinRef.current) return;
-    autoJoinRef.current = true;
-    (async () => {
+    if (code.length !== 6 || autoJoinRef.current) return undefined;
+    // 실서버(Firestore) 모드는 앱이 켜진 뒤에 정해진다 — 새로고침 직후엔 아직 'demo' 라서
+    // 자동 입장이 미뤄진다. 준비될 때까지 몇 번 다시 시도한다.
+    let tries = 0;
+    let timer = 0;
+    const attempt = () => {
+      if (autoJoinRef.current) return;
+      if (!isFirestore()) {
+        tries += 1;
+        if (tries < 25) timer = setTimeout(attempt, 400);
+        return;
+      }
+      autoJoinRef.current = true;
+      (async () => {
       try {
         const found = await getEscapeRoom(code);
         // 관전(중계) 방장이 새로고침한 경우 — 참가자로 끼어들지 않고 원래 자리(대기실→중계)로 돌아간다.
@@ -411,7 +422,10 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
         }
       } catch (e) { /* 방을 못 읽으면 아래에서 평소처럼 입장을 시도한다 */ }
       joinRoom();
-    })();
+      })();
+    };
+    attempt();
+    return () => clearTimeout(timer);
   }, [initialJoinCode]);
 
   const startRoom = async () => {
