@@ -44,7 +44,7 @@ const TAG = `[검수${stamp}]`;
 const INQUIRY = `검수 가맹 신청 ${stamp}`;
 
 const ownerCtx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
-await ownerCtx.addInitScript(() => { try { localStorage.setItem('younggo_academy_demo_role_v1', 'owner'); } catch (e) {} });
+await ownerCtx.addInitScript(() => { try { localStorage.setItem('younggo_academy_demo_role_v2', 'owner'); } catch (e) {} });
 const page = await ownerCtx.newPage();
 const errs = [];
 page.on('console', (m) => { if (m.type() === 'error') errs.push('c:' + m.text().slice(0, 160)); });

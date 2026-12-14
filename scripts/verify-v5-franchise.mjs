@@ -60,8 +60,8 @@ await ctx.addInitScript(() => {
   try {
     // 첫 진입에서만 본사 역할로 시작한다.
     // (이후 원장님 콘솔 링크로 역할이 바뀌어도 새 문서에서 되돌리지 않는다)
-    if (!localStorage.getItem('younggo_academy_demo_role_v1')) {
-      localStorage.setItem('younggo_academy_demo_role_v1', 'hq');
+    if (!localStorage.getItem('younggo_academy_demo_role_v2')) {
+      localStorage.setItem('younggo_academy_demo_role_v2', 'hq');
     }
   } catch (e) {
     /* noop */
@@ -225,7 +225,7 @@ try {
   await page.screenshot({ path: `${SHOT_DIR}/v5-domain-settings.png`, fullPage: false });
 
   // HQ 목록에서 도메인 요청 확인 (데모 세션을 다시 본사 관리자로)
-  await page.evaluate(() => localStorage.setItem('younggo_academy_demo_role_v1', 'hq'));
+  await page.evaluate(() => localStorage.setItem('younggo_academy_demo_role_v2', 'hq'));
   await goto('/hq/franchise-inquiries');
   await page.waitForTimeout(1500);
   const hqBody = await page.innerText('body');

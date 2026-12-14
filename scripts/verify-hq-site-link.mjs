@@ -45,7 +45,7 @@ const ctx = await browser.newContext({
 });
 await ctx.addInitScript(() => {
   try {
-    localStorage.setItem('younggo_academy_demo_role_v1', 'hq');
+    localStorage.setItem('younggo_academy_demo_role_v2', 'hq');
   } catch (e) {
     /* noop */
   }

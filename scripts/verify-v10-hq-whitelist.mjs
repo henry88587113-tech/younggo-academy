@@ -42,7 +42,7 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'ko-KR' });
 await ctx.addInitScript(() => {
   try {
-    localStorage.setItem('younggo_academy_demo_role_v1', 'guest');
+    localStorage.setItem('younggo_academy_demo_role_v2', 'guest');
   } catch (e) {
     /* noop */
   }

@@ -2,7 +2,7 @@ import { chromium } from 'playwright';
 const BASE = 'https://henry88587113-tech.github.io/younggo-academy/';
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 1000 }, locale: 'ko-KR' });
-await ctx.addInitScript(() => { try { localStorage.setItem('younggo_academy_demo_role_v1', 'student'); } catch (e) {} });
+await ctx.addInitScript(() => { try { localStorage.setItem('younggo_academy_demo_role_v2', 'student'); } catch (e) {} });
 const page = await ctx.newPage();
 for (const g of ['GAME-003', 'GAME-009']) {
   await page.goto(`${BASE}#/student/games/${g}?level=${encodeURIComponent('초등')}`, { waitUntil: 'domcontentloaded' });

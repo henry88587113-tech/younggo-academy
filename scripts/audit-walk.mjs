@@ -10,7 +10,7 @@ const BASE = process.env.BASE || 'https://henry88587113-tech.github.io/younggo-a
 const OUT = '/workspace/battlelingo/captures/audit-playon';
 fs.mkdirSync(OUT, { recursive: true });
 
-const ROLE_KEY = 'younggo_academy_demo_role_v1';
+const ROLE_KEY = 'younggo_academy_demo_role_v2';
 const ROUTES = {
   guest: [
     ['home', '/'],

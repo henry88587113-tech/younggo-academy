@@ -17,7 +17,7 @@ await p.screenshot({ path: `${OUT}/proof-reading-line3-${stamp}.png` });
 
 // 학생 홈 (새 카드 2종)
 const sCtx = await browser.newContext({ viewport: { width: 1280, height: 1100 }, locale: 'ko-KR' });
-await sCtx.addInitScript(() => { try { localStorage.setItem('younggo_academy_demo_role_v1', 'student'); } catch (e) {} });
+await sCtx.addInitScript(() => { try { localStorage.setItem('younggo_academy_demo_role_v2', 'student'); } catch (e) {} });
 const sp = await sCtx.newPage();
 await sp.goto(BASE + '#/student/home', { waitUntil: 'domcontentloaded' });
 await sp.waitForTimeout(4500);
@@ -43,7 +43,7 @@ await hp.screenshot({ path: `${OUT}/proof-hq-questions-${stamp}.png` });
 
 // 원장: 수납·출석 (PIN 세션 유지한 채 역할 전환은 불가하므로 새 컨텍스트)
 const oCtx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: 'ko-KR' });
-await oCtx.addInitScript(() => { try { localStorage.setItem('younggo_academy_demo_role_v1', 'owner'); } catch (e) {} });
+await oCtx.addInitScript(() => { try { localStorage.setItem('younggo_academy_demo_role_v2', 'owner'); } catch (e) {} });
 const op = await oCtx.newPage();
 await op.goto(BASE + '#/academy/tuition', { waitUntil: 'domcontentloaded' });
 await op.waitForTimeout(4500);

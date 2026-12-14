@@ -87,7 +87,7 @@ console.log('검수 조합', combos.length);
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 1000 }, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
 await ctx.addInitScript(() => {
-  try { localStorage.setItem('younggo_academy_demo_role_v1', 'student'); } catch (e) { /* noop */ }
+  try { localStorage.setItem('younggo_academy_demo_role_v2', 'student'); } catch (e) { /* noop */ }
   try {
     window.__auditSpeaks = [];
     const synth = window.speechSynthesis;

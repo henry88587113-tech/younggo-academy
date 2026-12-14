@@ -70,7 +70,7 @@ async function newPage(role, viewport = { width: 1440, height: 1100 }) {
   if (role) {
     await page.addInitScript((r) => {
       try {
-        localStorage.setItem('younggo_academy_demo_role_v1', r);
+        localStorage.setItem('younggo_academy_demo_role_v2', r);
       } catch (e) {
         /* noop */
       }

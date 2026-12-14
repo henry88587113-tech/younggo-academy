@@ -23,7 +23,7 @@ function report(label) {
 
 // 1) 로그아웃 상태에서 이메일 로그인
 await page.goto(`${BASE}/#/login`, { waitUntil: 'domcontentloaded' });
-await page.evaluate(() => localStorage.setItem('younggo_academy_demo_role_v1', 'guest'));
+await page.evaluate(() => localStorage.setItem('younggo_academy_demo_role_v2', 'guest'));
 await page.reload({ waitUntil: 'domcontentloaded' });
 await page.waitForTimeout(1200);
 await page.fill('input#email', 'owner@ace-english.kr');
@@ -67,7 +67,7 @@ await page.screenshot({ path: `${OUT}/interaction-game-end.png` });
 report('game play');
 
 // 4) 홈페이지 템플릿 변경 저장
-await page.evaluate(() => localStorage.setItem('younggo_academy_demo_role_v1', 'owner'));
+await page.evaluate(() => localStorage.setItem('younggo_academy_demo_role_v2', 'owner'));
 await page.goto(`${BASE}/#/academy/website`, { waitUntil: 'domcontentloaded' });
 await page.reload({ waitUntil: 'domcontentloaded' });
 await page.waitForTimeout(2000);

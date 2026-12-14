@@ -221,7 +221,7 @@ try {
   });
   await ctxC.addInitScript(() => {
     try {
-      window.localStorage.setItem('younggo_academy_demo_role_v1', 'owner');
+      window.localStorage.setItem('younggo_academy_demo_role_v2', 'owner');
     } catch (e) {
       /* noop */
     }
@@ -251,7 +251,7 @@ try {
   // 데모 세션을 로그아웃 상태로 두어야 /login 화면이 실제로 열린다.
   await ctxD.addInitScript(() => {
     try {
-      window.localStorage.setItem('younggo_academy_demo_role_v1', 'guest');
+      window.localStorage.setItem('younggo_academy_demo_role_v2', 'guest');
     } catch (e) {
       /* noop */
     }

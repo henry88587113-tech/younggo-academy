@@ -81,7 +81,7 @@ const context = await browser.newContext({
 });
 await context.addInitScript(() => {
   try {
-    localStorage.setItem('younggo_academy_demo_role_v1', 'hq');
+    localStorage.setItem('younggo_academy_demo_role_v2', 'hq');
   } catch (e) {
     /* noop */
   }
@@ -196,7 +196,7 @@ await page.keyboard.press('Escape');
 await page.waitForTimeout(500);
 
 /* ─────────────── 2) 원장님 출석관리 → 결석 처리 · 보강 발급 ─────────────── */
-await page.evaluate(() => localStorage.setItem('younggo_academy_demo_role_v1', 'owner'));
+await page.evaluate(() => localStorage.setItem('younggo_academy_demo_role_v2', 'owner'));
 await page.goto(`${BASE_URL}#/academy/attendance`, { waitUntil: 'load', timeout: 120000 });
 await page.waitForSelector('table tbody tr', { timeout: 60000 });
 await page.waitForTimeout(2500);

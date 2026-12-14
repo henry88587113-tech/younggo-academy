@@ -61,7 +61,7 @@ const ctxFor = async (role, viewport = { width: 1440, height: 1000 }) => {
   const ctx = await browser.newContext({ viewport, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
   await ctx.addInitScript((r) => {
     try {
-      localStorage.setItem('younggo_academy_demo_role_v1', r);
+      localStorage.setItem('younggo_academy_demo_role_v2', r);
     } catch (e) {}
   }, role);
   const page = await ctx.newPage();

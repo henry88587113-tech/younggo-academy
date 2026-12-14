@@ -43,7 +43,7 @@ const ctx = await browser.newContext({
   timezoneId: 'Asia/Seoul',
 });
 await ctx.addInitScript(() => {
-  try { localStorage.setItem('younggo_academy_demo_role_v1', 'owner'); } catch (e) { /* noop */ }
+  try { localStorage.setItem('younggo_academy_demo_role_v2', 'owner'); } catch (e) { /* noop */ }
 });
 const page = await ctx.newPage();
 const errors = [];
@@ -66,7 +66,7 @@ async function goto(route, wait = 2500) {
 }
 
 async function setRole(role, route) {
-  await page.evaluate((r) => localStorage.setItem('younggo_academy_demo_role_v1', r), role);
+  await page.evaluate((r) => localStorage.setItem('younggo_academy_demo_role_v2', r), role);
   await goto(route, 2600);
 }
 

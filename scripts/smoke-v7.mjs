@@ -26,7 +26,7 @@ let bad = 0;
 for (const r of routes) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
   await ctx.addInitScript((role) => {
-    try { localStorage.setItem('younggo_academy_demo_role_v1', role); } catch (e) { /* noop */ }
+    try { localStorage.setItem('younggo_academy_demo_role_v2', role); } catch (e) { /* noop */ }
   }, r.role);
   const page = await ctx.newPage();
   const errors = [];

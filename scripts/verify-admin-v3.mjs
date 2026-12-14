@@ -31,7 +31,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 950 }, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
 await ctx.addInitScript(() => {
-  try { localStorage.setItem('younggo_academy_demo_role_v1', 'owner'); } catch (e) { /* noop */ }
+  try { localStorage.setItem('younggo_academy_demo_role_v2', 'owner'); } catch (e) { /* noop */ }
 });
 const page = await ctx.newPage();
 let errors = [];

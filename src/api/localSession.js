@@ -7,7 +7,9 @@
 import { getDb } from './demoDb.js';
 import { getRealUser, onRealUserChange } from './sessionBridge.js';
 
-const SESSION_KEY = 'younggo_academy_demo_role_v1';
+// v2 — 저장 키를 올려, 예전 버전이 브라우저에 남겨 둔 데모 역할(본사·원장·학생)도 초기화한다.
+// (첫 방문·기존 방문 모두 로그아웃(guest) 상태로 시작하고, 역할은 우하단 데모 배지에서 직접 고른다.)
+const SESSION_KEY = 'younggo_academy_demo_role_v2';
 
 export const DEMO_ROLES = [
   {

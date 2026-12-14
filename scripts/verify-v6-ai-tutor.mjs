@@ -65,7 +65,7 @@ const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1360, height: 960 }, deviceScaleFactor: 1.5, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
 await context.addInitScript(() => {
   try {
-    localStorage.setItem('younggo_academy_demo_role_v1', 'student');
+    localStorage.setItem('younggo_academy_demo_role_v2', 'student');
   } catch (e) { /* noop */ }
 });
 const page = await context.newPage();
@@ -105,7 +105,7 @@ await page.screenshot({ path: `${OUT}/v6-ai-tutor.png`, fullPage: false });
 /* 2-2) 3D 청크를 막았을 때 SVG 폴백 + 콘솔 에러 0 */
 const fbCtx = await browser.newContext({ viewport: { width: 1200, height: 900 }, locale: 'ko-KR' });
 await fbCtx.addInitScript(() => {
-  try { localStorage.setItem('younggo_academy_demo_role_v1', 'student'); } catch (e) { /* noop */ }
+  try { localStorage.setItem('younggo_academy_demo_role_v2', 'student'); } catch (e) { /* noop */ }
 });
 const fb = await fbCtx.newPage();
 const fbErrors = [];
@@ -188,7 +188,7 @@ await pub.screenshot({ path: `${OUT}/v6-ai-tutor-public.png` });
 const ownerCtx = await browser.newContext({ viewport: { width: 1360, height: 960 }, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
 await ownerCtx.addInitScript(() => {
   try {
-    localStorage.setItem('younggo_academy_demo_role_v1', 'owner');
+    localStorage.setItem('younggo_academy_demo_role_v2', 'owner');
   } catch (e) { /* noop */ }
 });
 const owner = await ownerCtx.newPage();
@@ -225,7 +225,7 @@ check('토글 다시 ON', Object.values(afterOn).includes(true), JSON.stringify(
 /* 5-3) 모바일(390px) 가로 넘침 없음 */
 const mobileCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ko-KR', isMobile: true, hasTouch: true });
 await mobileCtx.addInitScript(() => {
-  try { localStorage.setItem('younggo_academy_demo_role_v1', 'student'); } catch (e) { /* noop */ }
+  try { localStorage.setItem('younggo_academy_demo_role_v2', 'student'); } catch (e) { /* noop */ }
 });
 const mob = await mobileCtx.newPage();
 mob.on('pageerror', (e) => errors.push(`[mobile pageerror] ${e.message.slice(0, 200)}`));

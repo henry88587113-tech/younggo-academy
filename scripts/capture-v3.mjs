@@ -22,7 +22,7 @@ async function open(role) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
   if (role) {
     await ctx.addInitScript(([r]) => {
-      try { localStorage.setItem('younggo_academy_demo_role_v1', r); } catch (e) { /* noop */ }
+      try { localStorage.setItem('younggo_academy_demo_role_v2', r); } catch (e) { /* noop */ }
     }, [role]);
   }
   const page = await ctx.newPage();

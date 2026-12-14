@@ -8,7 +8,7 @@ const page = await ctx.newPage();
 const errs = [];
 page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 160)); });
 page.on('pageerror', (e) => errs.push('pageerror ' + e.message.slice(0, 160)));
-await ctx.addInitScript(() => { try { window.localStorage.setItem('younggo_academy_demo_role_v1', 'owner'); } catch (e) {} });
+await ctx.addInitScript(() => { try { window.localStorage.setItem('younggo_academy_demo_role_v2', 'owner'); } catch (e) {} });
 for (const r of routes) {
   await page.goto(BASE + '#' + r, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.waitForTimeout(4500);

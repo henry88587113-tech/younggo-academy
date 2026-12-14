@@ -59,7 +59,7 @@ const ctx = await browser.newContext({
 /** 처음엔 본사 권한이 없는 상태(guest)로 시작한다. */
 await ctx.addInitScript(() => {
   try {
-    localStorage.setItem('younggo_academy_demo_role_v1', 'guest');
+    localStorage.setItem('younggo_academy_demo_role_v2', 'guest');
   } catch (e) {
     /* noop */
   }

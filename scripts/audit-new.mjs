@@ -212,7 +212,7 @@ await mob.close();
 // ---------- 4. 학생 포털 읽기 메뉴 ----------
 const studentCtx = await browser.newContext({ viewport: { width: 1280, height: 1000 }, locale: 'ko-KR' });
 await studentCtx.addInitScript(() => {
-  try { localStorage.setItem('younggo_academy_demo_role_v1', 'student'); } catch (e) {}
+  try { localStorage.setItem('younggo_academy_demo_role_v2', 'student'); } catch (e) {}
 });
 const sp = await studentCtx.newPage();
 await sp.goto(BASE + '#/student/reading', { waitUntil: 'domcontentloaded', timeout: 90000 });

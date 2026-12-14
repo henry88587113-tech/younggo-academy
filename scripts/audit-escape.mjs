@@ -526,7 +526,7 @@ let duelRoomCode = '';
   const stu = await newPage({ width: 1280, height: 1000 }, 'desk-student');
   watchErrors(stu.page, 'student-role');
   await stu.page.addInitScript(() => {
-    try { localStorage.setItem('younggo_academy_demo_role_v1', 'student'); } catch (e) { /* noop */ }
+    try { localStorage.setItem('younggo_academy_demo_role_v2', 'student'); } catch (e) { /* noop */ }
   });
   await stu.page.goto(`${url('/student/escape')}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await stu.page.getByTestId('escape-game').waitFor({ timeout: 60000 });

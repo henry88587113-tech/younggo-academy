@@ -40,7 +40,7 @@ for (const vp of VIEWPORTS) {
     await ctx.addInitScript(
       ([role]) => {
         try {
-          localStorage.setItem('younggo_academy_demo_role_v1', role);
+          localStorage.setItem('younggo_academy_demo_role_v2', role);
         } catch (e) {
           /* noop */
         }

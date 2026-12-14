@@ -10,7 +10,7 @@ const BASE = process.env.BASE || 'http://127.0.0.1:4180/younggo-academy/';
 const OUT = process.env.OUT || '/workspace/battlelingo/captures/younggo-academy/sweep';
 fs.mkdirSync(OUT, { recursive: true });
 
-const ROLE_KEY = 'younggo_academy_demo_role_v1';
+const ROLE_KEY = 'younggo_academy_demo_role_v2';
 const ROUTES = {
   guest: [
     ['home', '/'],

@@ -27,7 +27,7 @@ const browser = await chromium.launch();
 // 2) 원장님 미리보기 화면 (같은 패널 다른 변형)
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 980 }, locale: 'ko-KR' });
-  await ctx.addInitScript(() => { try { window.localStorage.setItem('younggo_academy_demo_role_v1', 'owner'); } catch (e) {} });
+  await ctx.addInitScript(() => { try { window.localStorage.setItem('younggo_academy_demo_role_v2', 'owner'); } catch (e) {} });
   const page = await ctx.newPage();
   await page.route('**/tutor_usage_logs**', (r) => r.abort());
   await page.goto(BASE + '#/academy/ai-tutor', { waitUntil: 'domcontentloaded', timeout: 60000 });
