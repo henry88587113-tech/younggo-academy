@@ -472,7 +472,7 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
     if (!room?.code) return undefined;
     if (!['lobby', 'play', 'result', 'watch'].includes(screen)) return undefined;
     let stop = false;
-    const gap = screen === 'lobby' ? 600 : screen === 'watch' ? 1300 : 3500; // 대기실은 시작을 빨리 알아채도록 0.6초
+    const gap = screen === 'lobby' ? 900 : screen === 'watch' ? 1300 : 3500; // 읽기 요금을 아끼려 대기실은 0.9초
     const tick = async () => {
       try {
         const fresh = await getEscapeRoom(room.code);
