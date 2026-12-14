@@ -38,6 +38,17 @@ export const VOICES = {
   ko: 'ko-KR-SunHiNeural', // 선희 · 한국어 안내
 };
 
+/**
+ * 성우 MP3(Audio 엘리먼트) 재생이 가능한 브라우저인지.
+ * 브라우저 내장 음성(speechSynthesis)이 없어도 성우 음성은 나므로,
+ * "음성 지원" 판정은 반드시 이 값까지 함께 봐야 한다.
+ * (헤드리스·일부 인앱 브라우저는 speechSynthesis 가 아예 없다 — 그때도 MP3 는 재생된다)
+ */
+export function voiceAudioSupported() {
+  if (typeof window === 'undefined') return false;
+  return typeof window.Audio === 'function' || typeof window.HTMLAudioElement === 'function';
+}
+
 const blobCache = new Map(); // key → Blob
 const inflight = new Map(); // key → Promise<Blob>
 

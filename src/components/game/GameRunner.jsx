@@ -8,8 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import PostGameReview from '@/components/student/PostGameReview';
 import PictureCard from '@/components/game/PictureCard';
-import { playEnglishAudio, stopEnglishAudio, unlockGameAudio } from '@/lib/gameAudio';
-import { speechSupported } from '@/lib/speech';
+import { playEnglishAudio, stopEnglishAudio, unlockGameAudio, gameAudioSupported } from '@/lib/gameAudio';
 import { gameNumberLabel } from '@/lib/gameMeta';
 
 const GAME_ICON = {
@@ -380,9 +379,9 @@ export default function GameRunner({
               {audioState === 'browser' && (
                 <p className="text-[11px] text-slate-400">기기 음성으로 재생 중이에요.</p>
               )}
-              {!speechSupported() && (
+              {!gameAudioSupported() && (
                 <p className="text-xs text-rose-500">
-                  이 브라우저는 음성 재생을 지원하지 않습니다. (Chrome 권장)
+                  이 브라우저에서는 소리를 재생할 수 없어요. Chrome·Edge에서 열어 주세요.
                 </p>
               )}
             </div>

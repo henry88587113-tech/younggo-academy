@@ -225,11 +225,14 @@
   function stepsFor(key) { return t('steps')[key] || t('steps').android; }
 
   function ua() { return navigator.userAgent || ''; }
+  // 설치된 앱(홈 화면 아이콘)으로 실행 중인지 — "이미 설치" 안내는 이때만 띄운다.
+  //  · display-mode: fullscreen 은 F11·전체 화면 보기에서도 참이라 절대 설치로 보지 않는다.
+  //    (설치 안 한 브라우저에 "이미 앱으로 설치되어 있어요"가 뜨던 원인)
   function isStandalone() {
     try {
-      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
-      if (window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches) return true;
       if (navigator.standalone === true) return true;
+      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+      if (window.matchMedia && window.matchMedia('(display-mode: minimal-ui)').matches) return true;
     } catch (e) {}
     return false;
   }

@@ -2250,8 +2250,9 @@ const IS_INAPP = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|FB_IAB|Line\/|every
 function isStandalone() {
   if (navigator.standalone === true) return true;
   try {
+    // display-mode: fullscreen 은 F11·전체 화면 보기에서도 참이라 설치 판정에 쓰지 않는다.
     return window.matchMedia('(display-mode: standalone)').matches
-      || window.matchMedia('(display-mode: fullscreen)').matches
+      || window.matchMedia('(display-mode: minimal-ui)').matches
       || window.matchMedia('(display-mode: window-controls-overlay)').matches;
   } catch (e) { return false; }
 }

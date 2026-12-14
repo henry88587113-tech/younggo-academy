@@ -16,9 +16,11 @@ const APPLE_ICON_ID = 'academy-dynamic-apple-icon';
 export function isStandalone() {
   if (typeof window === 'undefined') return false;
   try {
+    // display-mode: fullscreen 은 F11·전체 화면 보기에서도 참이므로 설치 판정에 쓰지 않는다.
     return (
+      window.navigator.standalone === true ||
       window.matchMedia('(display-mode: standalone)').matches ||
-      window.navigator.standalone === true
+      window.matchMedia('(display-mode: minimal-ui)').matches
     );
   } catch (e) {
     return false;

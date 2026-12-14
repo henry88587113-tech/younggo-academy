@@ -28,12 +28,19 @@ import {
   stopVoiceAudio,
   unlockAudioPlayback,
   estimateVoiceMs,
+  voiceAudioSupported,
 } from './voiceTts.js';
 
 export { pickVoice, waitForVoices };
 
+/**
+ * 이 기기에서 음성이 나올 수 있는지.
+ *  · 성우 MP3(Audio) 가 되면 브라우저 내장 음성(speechSynthesis)이 없어도 말할 수 있다.
+ *    (헤드리스·일부 인앱 브라우저는 speechSynthesis 자체가 없다 — 그때 'TTS 미지원'으로 잘못 표시하던 문제)
+ *  · 둘 다 안 될 때만 미지원으로 본다.
+ */
 export function ttsSupported() {
-  return engineTtsSupported();
+  return voiceAudioSupported() || engineTtsSupported();
 }
 
 export function recognitionSupported() {
@@ -47,7 +54,7 @@ export function recognitionSupported() {
  */
 export function primeSpeech() {
   unlockAudioPlayback();
-  if (!ttsSupported()) return;
+  if (!engineTtsSupported()) return;
   try {
     window.speechSynthesis.getVoices();
     if (window.speechSynthesis.paused) window.speechSynthesis.resume();
@@ -126,7 +133,8 @@ function speakBrowser({ text, lang = 'en-US', onEnergy, onEnd, onSilent, rate = 
   raf = requestAnimationFrame(tick);
 
   // 2) 실제 음성 — 실패해도 위 타임라인은 그대로 돈다.
-  if (ttsSupported()) {
+  //    (성우 MP3 가 아니라 '브라우저 내장 음성'으로 읽는 단계이므로 엔진 지원 여부로 판단)
+  if (engineTtsSupported()) {
     realHandle = speakText({
       text: value,
       lang,

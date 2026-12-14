@@ -1338,7 +1338,7 @@ export default function AiTutorPanel({
                 )}
                 {aiQuota.kind === 'member' && aiQuotaOver && (
                   <p className="mt-1 text-[10px] font-semibold leading-relaxed text-slate-500">
-                    오늘 AI 대화 한도를 채웠어요. 통화는 Gemini로 계속됩니다.
+                    오늘 AI 대화 한도를 채웠어요. 통화는 실시간 AI로 계속됩니다.
                   </p>
                 )}
                 {!micSupported && (
@@ -1358,7 +1358,7 @@ export default function AiTutorPanel({
                       <span className={cn('h-2 w-2 shrink-0 rounded-full', callState === 'listening' ? 'animate-pulse bg-rose-500' : 'bg-rose-400')} />
                       <span className="truncate">{callStatusText || '연결 중…'}</span>
                     </span>
-                    {/* ✨ 어느 엔진이 답하는지 — Gemini 실시간 티키타카인지 내장 엔진인지 바로 보이게 */}
+                    {/* ✨ 지금 답하는 방식 — 실시간 AI 대화인지 기본 대화 모드인지 (내부 엔진명은 노출하지 않는다) */}
                     <span
                       data-testid="tutor-call-engine"
                       data-engine={engineNow}
@@ -1368,9 +1368,9 @@ export default function AiTutorPanel({
                           ? 'bg-emerald-100 text-emerald-700'
                           : 'bg-white text-slate-500 ring-1 ring-inset ring-slate-200',
                       )}
-                      title={engineNow === 'gemini' ? `Gemini ${gemini.model || GEMINI_MODEL} 실시간 티키타카` : '내장 규칙 엔진'}
+                      title={engineNow === 'gemini' ? '실시간 AI 대화' : '기본 대화 모드'}
                     >
-                      {engineNow === 'gemini' ? '✨ Gemini 티키타카' : '내장 엔진'}
+                      {engineNow === 'gemini' ? '✨ 실시간 AI' : '기본 대화'}
                     </span>
                   </div>
                   <button
@@ -1566,7 +1566,7 @@ export default function AiTutorPanel({
               )}
               {lastEngine === 'gemini' && (
                 <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-600">
-                  <PlugZap className="w-3 h-3" /> 최근 답변 Gemini
+                  <PlugZap className="w-3 h-3" /> 방금 답변은 실시간 AI
                 </span>
               )}
             </div>
@@ -1579,8 +1579,8 @@ export default function AiTutorPanel({
                   ? '🎙 성우 음성 (Ava · 선희)'
                   : voiceEngine === 'browser'
                     ? '🔊 브라우저 음성 (자동 폴백)'
-                    : '🔊 TTS 발음 지원')
-                : '🔇 이 브라우저는 TTS 미지원 — 자막으로 표시'}
+                    : '🔊 발음 음성 지원')
+                : '🔇 이 브라우저는 음성 미지원 — 자막으로 표시'}
             </span>
             {voiceSupported && (
               <button

@@ -11,10 +11,19 @@
  *  playEnglishAudio(text, { onState })  // onState('voice'|'browser'|'error')
  *  stopEnglishAudio()
  */
-import { speakVoiceApi, stopVoiceAudio, unlockAudioPlayback } from './voiceTts.js';
+import { speakVoiceApi, stopVoiceAudio, unlockAudioPlayback, voiceAudioSupported } from './voiceTts.js';
 import { speakEnglish, stopSpeaking, speechSupported } from './speech.js';
 
 let token = 0;
+
+/**
+ * 이 기기에서 게임 음성이 실제로 나올 수 있는지.
+ *  · 성우 MP3(Audio) 가 되면 speechSynthesis 가 없어도 소리가 난다 → 지원으로 본다.
+ *  · 둘 다 안 될 때만 화면이 "음성 재생 미지원" 안내를 띄운다.
+ */
+export function gameAudioSupported() {
+  return voiceAudioSupported() || speechSupported();
+}
 
 /** 사용자 제스처(버튼) 안에서 호출 — 모바일 자동재생 잠금을 풀어 둔다 */
 export function unlockGameAudio() {
