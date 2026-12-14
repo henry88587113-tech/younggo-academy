@@ -11,12 +11,19 @@ TMP="$(mktemp -d)"
 
 npm run build
 
+# 관제탑은 독립 저장소(bmn-monitor)로 이사했다.
+# 옛 주소(/younggo-academy/monitor/)로 들어오면 새 주소로 안내만 한다.
+rm -rf dist/monitor
+mkdir -p dist/monitor
+cp scripts/templates/monitor-moved.html dist/monitor/index.html
+
 cd "$TMP"
 git init -q -b gh-pages
 git remote add origin "$REMOTE_URL"
 if git fetch -q --depth=1 origin gh-pages 2>/dev/null; then
   git reset -q --hard FETCH_HEAD
 fi
+rm -rf monitor              # 옛 관제탑 파일(앱·SW·아이콘)은 지운다 — 이제 안내 페이지만 남긴다
 cp -r "$OLDPWD/dist/." .   # 이전 배포 자산은 유지하고 새 빌드만 덮어쓴다
 git add -A
 git -c user.name="henry88587113-tech" -c user.email="henry88587113@gmail.com" commit -qm "deploy: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
