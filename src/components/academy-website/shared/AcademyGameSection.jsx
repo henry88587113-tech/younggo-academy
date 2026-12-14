@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Gamepad2, ArrowRight, Play, Sparkles, Headphones, Keyboard, ListOrdered, Image as ImageIcon, Hand } from 'lucide-react';
+import { Gamepad2, ArrowRight, Play, Sparkles, Headphones, Keyboard, ListOrdered, Image as ImageIcon, Hand, Layers, Timer, Search, BookOpen, Repeat, TrendingUp, FileText, Mic, Zap } from 'lucide-react';
 import SectionBadge from './SectionBadge';
 import { launchTrial } from '@/lib/trialLauncher';
 import { LEVEL_TAGS } from '@/data/questionBank/levels.js';
@@ -22,7 +22,17 @@ const GAME_ICON = {
   'GAME-005': Keyboard,
   'GAME-006': Hand,
   'GAME-007': ImageIcon,
+  'GAME-008': Layers,
   'GAME-009': Headphones,
+  'GAME-010': Timer,
+  'GAME-011': Search,
+  'GAME-012': BookOpen,
+  'GAME-013': Repeat,
+  'GAME-014': ListOrdered,
+  'GAME-015': TrendingUp,
+  'GAME-016': FileText,
+  'GAME-017': Mic,
+  'GAME-018': Zap,
 };
 
 const GAME_SKILL = {
@@ -33,7 +43,17 @@ const GAME_SKILL = {
   'GAME-005': '영작',
   'GAME-006': '어휘 · 독해',
   'GAME-007': '그림 어휘',
+  'GAME-008': '단어 짝 · 순발력',
   'GAME-009': '듣기',
+  'GAME-010': '어휘 · 스피드',
+  'GAME-011': '동의어',
+  'GAME-012': '문맥 어휘',
+  'GAME-013': '문장 패턴',
+  'GAME-014': '문장 패턴 · 어순',
+  'GAME-015': '문장 확장',
+  'GAME-016': '모의고사',
+  'GAME-017': '발음 · 말하기',
+  'GAME-018': '어휘 · 콤보',
 };
 
 /**

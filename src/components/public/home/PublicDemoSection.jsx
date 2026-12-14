@@ -11,6 +11,15 @@ import {
   Gamepad2,
   PlayCircle,
   Lock,
+  Layers,
+  Timer,
+  Search,
+  BookOpen,
+  Repeat,
+  TrendingUp,
+  FileText,
+  Mic,
+  Zap,
 } from 'lucide-react';
 import { LEVEL_TAGS, LEVEL_META } from '@/data/questionBank/levels.js';
 import { demoGameList, DEMO_QUESTIONS_PER_ROUND } from '@/lib/demoTrial';
@@ -25,7 +34,17 @@ const GAME_ICON = {
   'GAME-005': PenLine,
   'GAME-006': MousePointerClick,
   'GAME-007': ImageIcon,
+  'GAME-008': Layers,
   'GAME-009': Headphones,
+  'GAME-010': Timer,
+  'GAME-011': Search,
+  'GAME-012': BookOpen,
+  'GAME-013': Repeat,
+  'GAME-014': ListOrdered,
+  'GAME-015': TrendingUp,
+  'GAME-016': FileText,
+  'GAME-017': Mic,
+  'GAME-018': Zap,
 };
 
 const CATEGORY_TONE = {

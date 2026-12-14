@@ -184,7 +184,11 @@ for (let i = 0; i < cardCount; i += 1) {
 }
 log(codes.join(',') === 'GAME-001,GAME-002,GAME-003,GAME-004,GAME-005,GAME-006,GAME-007,GAME-008,GAME-009,GAME-010,GAME-011,GAME-012,GAME-013,GAME-014,GAME-015,GAME-016,GAME-017,GAME-018', '카드 순서 001~018', codes.join(','));
 
-for (const code of codes) {
+// CODES=GAME-001,GAME-002 로 일부만 검수할 수 있다 (라이브 검수를 나눠 돌릴 때)
+const only = (process.env.CODES || '').split(',').map((s) => s.trim()).filter(Boolean);
+const runCodes = only.length ? codes.filter((c) => only.includes(c)) : codes;
+
+for (const code of runCodes) {
   await page.goto(`${BASE}/#/`, { waitUntil: 'domcontentloaded' });
   await page.locator(`[data-testid="public-demo-card-${code}"]`).waitFor({ timeout: 20000 }).catch(() => {});
   await page.waitForTimeout(500);
@@ -231,7 +235,8 @@ for (const code of ['GAME-008', 'GAME-012', 'GAME-017']) {
   await page.locator('button:has-text("초등")').first().waitFor({ timeout: 20000 }).catch(() => {});
   const levelBtn = page.locator('button:has-text("초등")').first();
   if (await levelBtn.count()) await levelBtn.click({ timeout: 5000 }).catch(() => {});
-  await page.waitForTimeout(4000);
+  await page.waitForTimeout(2000);
+  await page.locator('[data-testid="flip-cards"], [data-testid="speak-area"], [data-testid="order-cards"], [data-testid="game-timer"]').first().waitFor({ timeout: 20000 }).catch(() => {});
   const started = await page.evaluate(() => !!document.querySelector('[data-testid="flip-cards"], [data-testid="speak-area"], [data-testid="order-cards"], [data-testid="game-timer"]'));
   const bodyText = (await page.locator('body').innerText()).slice(0, 3000);
   await page.screenshot({ path: path.join(OUT, `student-play-${code}.png`) });
