@@ -582,22 +582,33 @@
     });
   }
 
+  /* Gemini: 사이트가 실제로 쓰는 AI 설정(hq_settings/gemini)을 읽어
+     그 키·모델로 Google AI가 응답하는지 확인한다. 키 값 자체는 화면에 표시하지 않는다. */
+  var AI_DOC_URL = 'https://firestore.googleapis.com/v1/projects/playon-academy/databases/(default)/documents/hq_settings/gemini?key=' + FB.playon.key;
+
   function checkGemini() {
-    var url = 'https://generativelanguage.googleapis.com/v1beta/models?key=' + FB.playon.key;
-    return req(url, { cache: 'no-store', credentials: 'omit' }).then(function (r) {
-      if (!r.res) return unknown('이 기기에서 Google AI 서버에 닿지 못함 — ' + errText(r), r.ms);
-      var st = r.res.status;
-      return r.res.text().then(function (t) {
-        var msg = '';
-        try { msg = (JSON.parse(t).error && JSON.parse(t).error.message) || ''; } catch (e) {}
-        if (st === 200) return ok('AI 모델 목록 응답 정상', r.ms);
-        if (st === 429) return bad('HTTP 429 · Gemini 무료 한도 초과 — 아바타 대화가 멈춤', r.ms);
-        if (st >= 500) return bad('HTTP ' + st + ' · Gemini 서버 오류', r.ms);
-        if (/Permission denied on the service/i.test(msg)) {
-          return unknown('이 접속에서는 Google AI가 막힘(네트워크·지역) — 사이트 자체는 정상일 수 있음', r.ms);
-        }
-        if (/API key/i.test(msg)) return warn('Gemini 키 확인 필요 — ' + msg.slice(0, 50), r.ms);
-        return unknown('HTTP ' + st + ' ' + msg.slice(0, 50), r.ms);
+    return req(AI_DOC_URL, { cache: 'no-store', credentials: 'omit' }).then(function (r) {
+      if (!r.res) return unknown('AI 설정을 읽지 못해 확인 불가 — ' + errText(r), r.ms);
+      if (!r.res.ok) return unknown('AI 설정을 읽지 못해 확인 불가 (HTTP ' + r.res.status + ')', r.ms);
+      return r.res.json().catch(function () { return null; }).then(function (j) {
+        var f = (j && j.fields) || {};
+        var key = (f.api_key && f.api_key.stringValue) || '';
+        var model = (f.model && f.model.stringValue) || 'gemini-2.5-flash-lite';
+        var off = !!(f.enabled && f.enabled.booleanValue === false);
+        if (!key) return warn('AI 키가 설정되지 않음 — 아바타 대화가 내장 엔진으로만 동작', r.ms);
+        if (off) return warn('AI 기능이 꺼져 있음(설정 enabled=false)', r.ms);
+        var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + '?key=' + key;
+        return req(url, { cache: 'no-store', credentials: 'omit' }).then(function (g) {
+          var ms = r.ms + g.ms;
+          if (!g.res) return unknown('Google AI에 닿지 못함 — ' + errText(g), ms);
+          var st = g.res.status;
+          if (st === 200) return ok('AI 응답 정상 · ' + model, ms);
+          if (st === 429) return bad('HTTP 429 · Gemini 무료 한도 초과 — 아바타 대화가 멈춤', ms);
+          if (st === 404) return bad('설정된 모델(' + model + ')을 지금 쓸 수 없음 — 모델명 확인 필요', ms);
+          if (st >= 500) return bad('HTTP ' + st + ' · Gemini 서버 오류', ms);
+          if (st === 400 || st === 403) return warn('AI 키 제한으로 확인 불가(HTTP ' + st + ') — 사이트 설정 확인 필요', ms);
+          return unknown('HTTP ' + st + ' · Gemini 응답 확인 필요', ms);
+        });
       });
     });
   }
