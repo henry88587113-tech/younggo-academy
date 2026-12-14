@@ -311,7 +311,8 @@ export async function joinEscapeRoom(code, nickname) {
   if (result?.error) return result;
 
   const skewMs = await probeEscapeClock(clean);
-  return { room: result.room, skewMs };
+  // rejoined 를 여기서 잃으면 게임 중 새로고침이 로비로 튕긴다 — 반드시 함께 돌려준다.
+  return { room: result.room, skewMs, rejoined: !!result.rejoined };
 }
 
 export async function startEscapeRoom(code) {
