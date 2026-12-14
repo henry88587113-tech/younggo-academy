@@ -472,7 +472,7 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
     if (!room?.code) return undefined;
     if (!['lobby', 'play', 'result', 'watch'].includes(screen)) return undefined;
     let stop = false;
-    const gap = screen === 'lobby' ? 900 : screen === 'watch' ? 1300 : 3500;
+    const gap = screen === 'lobby' ? 600 : screen === 'watch' ? 1300 : 3500; // 대기실은 시작을 빨리 알아채도록 0.6초
     const tick = async () => {
       try {
         const fresh = await getEscapeRoom(room.code);
@@ -493,7 +493,11 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
           const lvl = levelRef.current || buildEscapeLevel(fresh.course, fresh.seed);
           // start_at = 방장이 시작을 누른 서버 시각 → +4.5초 뒤가 모두의 출발 시각
           const startBase = fresh.start_ms || fresh.start_ms_pending || Date.now();
-          const startLocal = startBase + (fresh.start_delay_ms || 4500) - skewRef.current;
+          // 3·2·1 은 '내 화면'이 시작을 확인한 순간부터 최대 3초 — 시계 오차로 더 오래 막히지 않게 한다.
+          const startLocal = Math.min(
+            startBase + (fresh.start_delay_ms || 3000) - skewRef.current,
+            Date.now() + (fresh.start_delay_ms || 3000),
+          );
           beginPlay(lvl, startLocal);
           if (fresh.host_plays === false && fresh.host_pid === myPid) {
             setScreen('watch');
