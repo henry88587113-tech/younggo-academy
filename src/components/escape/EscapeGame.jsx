@@ -1443,7 +1443,8 @@ function QuizModal({ quiz, onAnswer, onTimeout, score = 0 }) {
 
   useEffect(() => {
     firedRef.current = false;
-    setNow(Date.now()); // 새 문제(보스 다음 문제 포함)는 가득 찬 시간에서 다시 센다
+    // 새 문제(보스 다음 문제 포함)는 가득 찬 시간에서 다시 센다
+    setLeftMs(Math.max(0, quiz.deadline - Date.now()));
   }, [quiz.deadline]);
 
   useEffect(() => {
