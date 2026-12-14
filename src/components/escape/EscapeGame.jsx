@@ -232,6 +232,14 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
     beginPlay(buildEscapeLevel(course, seed), Date.now());
   };
 
+  /* 방 코드를 주소에 남긴다 — 새로고침해도 같은 방으로 다시 들어와 방장 자리·참가자 신원을 잃지 않는다. */
+  const syncRoomUrl = useCallback((code) => {
+    try {
+      const next = code ? `#/escape?room=${normalizeEscapeCode(code)}` : '#/escape';
+      if (window.location.hash !== next) window.history.replaceState(null, '', next);
+    } catch (e) { /* 주소를 못 바꿔도 게임은 그대로 된다 */ }
+  }, []);
+
   const createRoom = async () => {
     if (!isFirestore()) {
       setNotice('지금은 실서버 연결이 잠시 끊겨 있어 다른 기기와 방을 함께 쓸 수 없어요. 잠시 뒤 다시 시도하거나 아래 혼자 연습을 이용해 주세요.');
@@ -254,6 +262,7 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
       setSkewMs(skewRef.current);
       setRoom(created);
       setScreen('lobby');
+      syncRoomUrl(created.code);
     } catch (e) {
       setNotice(e?.message || '방을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.');
     }
@@ -286,11 +295,21 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
       setSkewMs(res.skewMs || 0);
       setRoom(fresh);
       setScreen('lobby');
+      syncRoomUrl(fresh.code);
     } catch (e) {
       setNotice('입장에 실패했어요. 잠시 뒤 다시 시도해 주세요.');
     }
     setBusy(false);
   };
+
+  /* 초대 링크(#/escape?room=CODE)나 새로고침으로 들어오면 바로 입장한다. */
+  const autoJoinRef = useRef(false);
+  useEffect(() => {
+    const code = String(initialJoinCode || '');
+    if (code.length !== 6 || autoJoinRef.current) return;
+    autoJoinRef.current = true;
+    joinRoom();
+  }, [initialJoinCode]);
 
   const startRoom = async () => {
     if (!room?.code) return;
@@ -313,6 +332,7 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
     setScreen('setup');
     setBoardOpen(false);
     setNotice('');
+    syncRoomUrl('');
   };
 
   const leaveToSetup = async () => {
@@ -320,6 +340,7 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
     setRoom(null);
     setScreen('setup');
     setBoardOpen(false);
+    syncRoomUrl('');
   };
 
   /* ---------------- 대기실 → 3·2·1 동시 출발 ---------------- */
@@ -361,7 +382,6 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
     tick();
     const t = setInterval(tick, gap);
     return () => { stop = true; clearInterval(t); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room?.code, screen]);
 
   /* ---------------- 위치·진행도 가벼운 동기화 (요금 폭탄 방지) ---------------- */
@@ -1249,6 +1269,19 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
                     입장
                   </button>
                 </div>
+                <p className="mt-2 text-[10.5px] leading-relaxed text-white/40">
+                  같은 기기에서 두 사람(1:1)로 시험하려면{' '}
+                  <a
+                    data-testid="escape-new-player-link"
+                    className="font-bold text-indigo-300 underline"
+                    href={`${window.location.origin}${window.location.pathname}#/escape?newPlayer=1${joinCode.length === 6 ? `&room=${joinCode}` : ''}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    두 번째 참가자로 열기
+                  </a>
+                  {' '}— 이 탭만 새 참가자가 됩니다.
+                </p>
               </div>
             </div>
           )}

@@ -59,6 +59,16 @@ const browser = await chromium.launch({
 for (const course of COURSES) {
   const ctx = await browser.newContext({ viewport: { width: 900, height: 1000 }, locale: 'ko-KR' });
   const page = await ctx.newPage();
+  // 캔버스 깜박임 계측 — canvas.width 에 값이 다시 대입되면 캔버스가 지워진다.
+  await page.addInitScript(() => {
+    window.__canvasResets = 0;
+    const desc = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'width');
+    Object.defineProperty(HTMLCanvasElement.prototype, 'width', {
+      configurable: true,
+      get() { return desc.get.call(this); },
+      set(v) { window.__canvasResets += 1; desc.set.call(this, v); },
+    });
+  });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => {
@@ -82,6 +92,10 @@ for (const course of COURSES) {
   await page.click('[data-testid="escape-solo-start"]');
   await page.waitForSelector('[data-testid="escape-play"]', { timeout: 20000 });
   await page.waitForTimeout(3600);
+  await page.evaluate(() => { window.__canvasResets = 0; });
+  await page.waitForTimeout(4000);
+  const canvasResets = await page.evaluate(() => window.__canvasResets);
+  check(`[${course}] 미로 캔버스 재초기화 없음`, canvasResets <= 2, `4초 동안 ${canvasResets}회`);
 
   const plan = await page.evaluate(() => window.playonEscape.missionPlan());
   console.log(`\n── ${course}: 미션 배치 ${plan.join(' · ')}`);
@@ -90,6 +104,7 @@ for (const course of COURSES) {
 
   const seen = new Set();
   const progress = [];
+  let nfcTested = false;
   let wrongTested = false;
   let bossWrongTested = false;
   let guard = 0;
@@ -100,6 +115,16 @@ for (const course of COURSES) {
     if (!quiz) return null;
     seen.add(quiz.type);
     if (quiz.type === 'typing') {
+      const nfd = String(quiz.answer).normalize('NFD');
+      if (!nfcTested && nfd !== quiz.answer) {
+        nfcTested = true;
+        await page.fill('[data-testid="escape-quiz-typing-input"]', nfd);
+        await page.click('[data-testid="escape-quiz-submit"]');
+        await page.waitForTimeout(500);
+        const res = (await page.textContent('[data-testid="escape-quiz-result"]').catch(() => '')).replace(/\s+/g, ' ').trim();
+        check(`[${course}] 자모 분리(NFD) 입력도 정답`, /정답/.test(res), res.slice(0, 60));
+        return { ...quiz, nfdChecked: true };
+      }
       await page.fill('[data-testid="escape-quiz-typing-input"]', quiz.answer);
       await page.click('[data-testid="escape-quiz-submit"]');
     } else if (quiz.type === 'order') {
@@ -211,7 +236,7 @@ for (const course of COURSES) {
       if (!out || out.ok === false) { check(`[${course}] 문제 풀이`, false, out?.reason || '상태 없음'); break; }
       await page.waitForTimeout(400);
       const res = (await page.textContent('[data-testid="escape-quiz-feedback"]').catch(() => '')).replace(/\s+/g, ' ').trim();
-      if (!/정답|보스 미션 성공/.test(res)) check(`[${course}] ${quiz.type} 채점`, false, res.slice(0, 60));
+      if (!out?.nfdChecked && !/정답|보스 미션 성공/.test(res)) check(`[${course}] ${quiz.type} 채점`, false, res.slice(0, 60));
       if (quiz.boss) {
         const p = await page.locator('[data-testid="escape-quiz-boss-progress"]').first().getAttribute('data-streak').catch(() => null);
         progress.push(Number(p));

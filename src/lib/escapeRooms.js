@@ -34,21 +34,48 @@ export const ESCAPE_START_DELAY_MS = 4500; // 3·2·1 + GO (여유 1.5초)
 
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // O/0, I/1 같은 헷갈리는 글자 제외
 const PID_KEY = 'playon_escape_pid';
+const TAB_PID_KEY = 'playon_escape_tab_pid';
 const LOCAL_KEY = 'playon_escape_rooms_v1';
 
 function canUseRemote() {
   return FIREBASE_ENABLED && isFirestore() && !!getFbDb();
 }
 
-export function getEscapePid() {
+function makePid() {
+  return `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/** 초대 링크에 &newPlayer=1 을 붙였는가 — 같은 기기에서 두 번째 참가자로 시험할 때만 쓴다 */
+function wantsNewPlayer() {
   try {
-    const saved = localStorage.getItem(PID_KEY);
-    if (saved) return saved;
-    const pid = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+    return /[?&]newPlayer=1(&|$)/.test(`${window.location.search || ''}&${window.location.hash || ''}`);
+  } catch (e) {
+    return false;
+  }
+}
+
+export function getEscapePid() {
+  // 참가자 id 는 이 브라우저(기기)의 사람이다 → localStorage.
+  // 같은 기기에서 1:1 을 시험하려면 링크에 &newPlayer=1 을 붙인다(그 탭만 새 참가자).
+  try {
+    if (wantsNewPlayer()) {
+      const tabPid = sessionStorage.getItem(TAB_PID_KEY);
+      if (tabPid) return tabPid;
+      const pid = makePid();
+      sessionStorage.setItem(TAB_PID_KEY, pid);
+      return pid;
+    }
+    const saved = localStorage.getItem(PID_KEY)
+      || sessionStorage.getItem(PID_KEY); // 예전 버전이 남긴 id 는 이어받는다
+    if (saved) {
+      localStorage.setItem(PID_KEY, saved);
+      return saved;
+    }
+    const pid = makePid();
     localStorage.setItem(PID_KEY, pid);
     return pid;
   } catch (e) {
-    return `p${Math.random().toString(36).slice(2, 10)}`;
+    return makePid();
   }
 }
 
