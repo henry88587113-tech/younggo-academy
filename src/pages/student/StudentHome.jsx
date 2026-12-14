@@ -9,6 +9,8 @@ import AcademyAppInstall from '@/components/academy/AcademyAppInstall';
 import BattlelingoCard from '@/components/academy/BattlelingoCard';
 import StudentAiTutorCard from '@/components/student/StudentAiTutorCard';
 import { useAcademyManifest } from '@/lib/pwaInstall';
+import ShareButton from '@/components/ShareButton';
+import { buildPublicUrl } from '@/lib/siteAddress';
 
 /**
  * StudentHome
@@ -31,9 +33,18 @@ export default function StudentHome() {
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       {/* Welcome Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">안녕하세요, {student_name}님!</h1>
-        <p className="text-sm text-slate-500 mt-1">학생 포털에 오신 것을 환영합니다.</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">안녕하세요, {student_name}님!</h1>
+          <p className="text-sm text-slate-500 mt-1">학생 포털에 오신 것을 환영합니다.</p>
+        </div>
+        {/* 공유하기 — 우리 학원 학습 사이트를 친구에게 알려 주기 (모바일 공유 시트 · PC 링크 복사) */}
+        <ShareButton
+          url={academy_code ? buildPublicUrl(academy_code) : undefined}
+          title={`${academy_name || 'PLAYON'} — 게임으로 배우는 영어`}
+          text={`${academy_name || '우리 학원'}의 영어 학습·게임·AI 선생님을 함께 써 봐요 🙂`}
+          className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-sm transition hover:border-indigo-300 hover:text-indigo-600"
+        />
       </div>
 
       {/* 학원 앱 설치 — 학생이 가장 먼저 보는 위치 (로고·학원명이 앱 이름/아이콘으로 들어감) */}

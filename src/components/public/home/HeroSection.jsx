@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import { openFranchiseApply } from '@/lib/franchiseApply';
 import PlayonAppInstall from '@/components/public/PlayonAppInstall';
+import ShareButton from '@/components/ShareButton';
 import HeroProblems from './HeroProblems';
 import HeroSolution from './HeroSolution';
 import HeroBenefits from './HeroBenefits';
@@ -74,6 +75,13 @@ export default function HeroSection() {
                 </a>
               </Button>
               <PlayonAppInstall />
+              {/* 공유하기 — 메인 홈을 카톡·문자로 바로 공유 (모바일 공유 시트 · PC 링크 복사) */}
+              <ShareButton
+                title="플레이온 — 학원 전용 게임 기반 영어 학습 플랫폼"
+                text="게임·교재·AI 선생님·출결·수납까지 한 곳에서. 플레이온을 함께 써 보세요 🙂"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 text-base font-semibold text-slate-700 shadow-sm transition hover:border-indigo-300 hover:text-indigo-600"
+                iconClassName="h-4 w-4"
+              />
             </div>
             <HeroProblems />
           </div>

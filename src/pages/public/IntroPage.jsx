@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -6,7 +6,6 @@ import {
   Bot,
   CalendarX2,
   Check,
-  Copy,
   Gamepad2,
   Globe2,
   GraduationCap,
@@ -25,7 +24,7 @@ import NewLearningSection from '@/components/public/home/NewLearningSection';
 import EscapeSpotlightSection from '@/components/public/home/EscapeSpotlightSection';
 import FranchiseApplyDialog from '@/components/public/FranchiseApplyDialog';
 import { openFranchiseApply } from '@/lib/franchiseApply';
-import { copyText } from '@/lib/siteAddress';
+import ShareButton from '@/components/ShareButton';
 
 /** 카톡·메일로 돌리는 공식 주소 (해시 라우트라 새로고침에도 그대로 열린다) */
 const INTRO_URL = 'https://henry88587113-tech.github.io/younggo-academy/#/intro';
@@ -167,17 +166,9 @@ function SecondaryCta({ to, emoji, children }) {
 }
 
 export default function IntroPage() {
-  const [copied, setCopied] = useState('');
-
   useEffect(() => {
     document.title = 'PLAYON 학원 관계자용 소개서 | 게임으로 바꾸는 우리 학원';
   }, []);
-
-  const handleCopy = async () => {
-    const ok = await copyText(INTRO_URL);
-    setCopied(ok ? 'copied' : 'failed');
-    setTimeout(() => setCopied(''), 2200);
-  };
 
   return (
     <div className="min-h-screen bg-white text-slate-900 antialiased break-keep">
@@ -314,25 +305,13 @@ export default function IntroPage() {
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
               Cloud Firestore 실서버 가동 중 · 별도 설치 없이 웹에서 바로 시작
             </span>
-            <button
-              type="button"
-              onClick={handleCopy}
+            {/* 공유하기 — 이 소개서를 원장님·동료에게 카톡·문자로 바로 보냄 (모바일 공유 시트 · PC 링크 복사) */}
+            <ShareButton
+              url={INTRO_URL}
+              title="PLAYON 학원 관계자용 소개서 | 게임으로 바꾸는 우리 학원"
+              text="학원 전용 영어 학습·출결·수납 올인원 플랫폼 플레이온 소개서입니다. 한 번 보세요 🙂"
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:border-indigo-200 hover:text-indigo-600"
-            >
-              {copied === 'copied' ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-emerald-500" />
-                  링크가 복사됐어요
-                </>
-              ) : copied === 'failed' ? (
-                <>주소를 길게 눌러 복사해 주세요</>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5" />
-                  이 소개서 링크 복사
-                </>
-              )}
-            </button>
+            />
           </div>
           </div>
 
