@@ -637,8 +637,12 @@ export function buildLevelQuestions(levelTag) {
     });
   }
 
-  // GAME-017 따라 말하기 — 문장을 듣고 그대로 따라 말한다
-  slice(sentences, 0, COURSE_GAME_COUNTS['GAME-017']).forEach((s, i) => {
+  // GAME-017 따라 말하기 — 짧은 문장부터 고른다 (따라 말하기에 알맞은 길이)
+  const speakPool = [
+    ...sentences.filter((s) => s.en.replace(/[.,!?]$/, '').split(' ').length <= 12),
+    ...sentences.filter((s) => s.en.replace(/[.,!?]$/, '').split(' ').length > 12),
+  ];
+  speakPool.slice(0, COURSE_GAME_COUNTS['GAME-017']).forEach((s, i) => {
     rows.push(
       makeRow({
         pool,
