@@ -430,6 +430,7 @@
     running: false,
     lastAt: null,
     fault: null,     // 모의 고장 대상 id
+    offline: false,  // 이 기기가 인터넷에 연결돼 있지 않은 상태
     bundles: {},     // site -> entry js url (실시간 배포 판정용)
     snapshot: null
   };
@@ -640,6 +641,17 @@
   /* 동시 6개씩 병렬 점검 */
   function runAll() {
     if (state.running) return;
+    var online = (typeof navigator.onLine === 'boolean') ? navigator.onLine : true;
+    if (!online) {
+      state.offline = true;
+      var list0 = allChecks();
+      state.results = {};
+      list0.forEach(function (c) { state.results[c.id] = { state: 'gray', detail: '오프라인 — 확인 못함', ms: null }; });
+      state.lastAt = null;
+      render();
+      return Promise.resolve();
+    }
+    state.offline = false;
     state.running = true;
     var list = allChecks();
     state.results = {};
@@ -717,6 +729,13 @@
       ico.textContent = '🔴';
       title.textContent = '🧪 모의 고장 ' + reds.length + '건 감지! (테스트)';
       sub.textContent = '일부러 끊은 항목을 빨간불로 잡았습니다 — 아래 [복구]를 누르면 원래대로 돌아갑니다.';
+      return;
+    }
+    if (state.offline) {
+      b.setAttribute('data-state', 'amber');
+      ico.textContent = '📡';
+      title.textContent = '인터넷 연결이 없어요';
+      sub.textContent = '와이파이·전화 연결을 확인해 주세요. 사이트 오류가 아니라 이 기기가 오프라인입니다.';
       return;
     }
     if (state.running) {
@@ -1009,6 +1028,16 @@
     if (e.key === 'Escape') { closeInstallHelp(); closeFaultSheet(); }
   });
   $('verNote').textContent = 'v1 · ' + (document.querySelector('meta[name="monitor-version"]') || {}).content;
+
+  window.addEventListener('online', function () {
+    state.offline = false;
+    toast('📡 인터넷이 돌아왔습니다. 다시 점검합니다.');
+    runAll();
+  });
+  window.addEventListener('offline', function () {
+    state.offline = true;
+    render();
+  });
 
   refreshInstallBtn();
   // 자동 점검 기록(스냅샷)을 먼저 읽어 두고 점검한다. (라우트 항목이 '기록 없음'으로 남지 않게)
