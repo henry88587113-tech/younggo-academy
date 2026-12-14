@@ -5,6 +5,7 @@ import '@/index.css';
 import '@/lib/installux.js';
 import { initDataStore } from '@/api/firestoreDb.js';
 import { captureSalesRef } from '@/lib/salesLeads.js';
+import { BugErrorBoundary, installBugButton, installErrorCollector } from '@/lib/errorReporter.js';
 
 /**
  * 부팅 순서
@@ -14,6 +15,13 @@ import { captureSalesRef } from '@/lib/salesLeads.js';
  *  4) 그 다음에 React 앱을 그린다 → 첫 화면부터 실서버 데이터가 보인다.
  * 연결에 실패하거나 8초를 넘기면 자동으로 localStorage 데모 모드로 내려앉는다.
  */
+// 실시간 오류 자동 수집 + 🐛 버그 신고 버튼 (관제탑 bmn-monitor 연동)
+installErrorCollector({ site: 'playon' });
+if (typeof document !== 'undefined') {
+  if (document.body) installBugButton({ site: 'playon' });
+  else document.addEventListener('DOMContentLoaded', () => installBugButton({ site: 'playon' }));
+}
+
 const rootEl = document.getElementById('root');
 
 function showSplash() {
@@ -63,7 +71,11 @@ async function boot() {
   // 스플래시 DOM 을 지우고 그 위에 앱을 그린다.
   rootEl.innerHTML = '';
   const root = ReactDOM.createRoot(rootEl);
-  root.render(<App />);
+  root.render(
+    <BugErrorBoundary site="playon">
+      <App />
+    </BugErrorBoundary>,
+  );
 }
 
 boot();
