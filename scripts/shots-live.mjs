@@ -19,7 +19,11 @@ for (const code of codes) {
   await page.locator(`[data-testid="public-demo-card-${code}"]`).click({ force: true }).catch(() => {});
   await page.locator('[data-testid="demo-start"]').waitFor({ timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(400);
-  await page.evaluate(() => document.querySelector('[data-testid="demo-start"]')?.click());
+  await page.locator('[data-testid="demo-start"]').click({ force: true, timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(600);
+  if (await page.locator('[data-testid="demo-start"]').count()) {
+    await page.evaluate(() => document.querySelector('[data-testid="demo-start"]')?.click());
+  }
   await page.locator('[data-testid="game-timer"], [data-testid="flip-cards"], [data-testid="speak-area"], [data-testid="order-cards"], [data-testid="context-translation"]').first().waitFor({ timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(700);
   await page.screenshot({ path: path.join(OUT, `trial-${code}.png`) });

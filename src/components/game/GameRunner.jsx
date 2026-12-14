@@ -770,7 +770,7 @@ export default function GameRunner({
                           : 'border-slate-300 bg-gradient-to-br from-indigo-500 to-violet-600 text-white/80 hover:from-indigo-600 hover:to-violet-700'
                     }`}
                   >
-                    {open ? card.text : '🂠'}
+                    {open ? card.text : <span className="text-2xl font-black tracking-widest">?</span>}
                   </button>
                 );
               })}

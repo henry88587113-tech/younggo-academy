@@ -53,7 +53,7 @@ async function clickInDialog(mode) {
     }
     if (kind === 'card') {
       const cards = all.filter((x) => (x.getAttribute('data-testid') || '').startsWith('flip-card-'));
-      const faceDown = cards.find((x) => (x.innerText || '').includes('🂠') && !x.disabled);
+      const faceDown = cards.find((x) => ((x.innerText || '').includes('?') || (x.innerText || '').includes('🂠')) && !x.disabled);
       if (faceDown) { faceDown.click(); return { ok: true }; }
       const anyCard = cards.find((x) => !x.disabled);
       if (anyCard) { anyCard.click(); return { ok: true }; }
@@ -202,6 +202,9 @@ for (const code of runCodes) {
   if (process.env.DEBUG) console.log('DBG dialog:', (await dialogText()).replace(/\n+/g, ' | ').slice(0, 200));
   await clickInDialog('start');
   await page.waitForTimeout(900);
+  if (process.env.CAPTURE) {
+    await page.screenshot({ path: path.join(OUT, `play-${code}.png`) });
+  }
   if (process.env.DEBUG) console.log('DBG start-state:', (await dialogText()).replace(/\n+/g, ' | ').slice(0, 200));
   const outcome = await finishRound();
   if (['GAME-008', 'GAME-010', 'GAME-011', 'GAME-012', 'GAME-017', 'GAME-016'].includes(code)) {
