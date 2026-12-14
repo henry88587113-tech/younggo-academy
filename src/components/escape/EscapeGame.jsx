@@ -18,8 +18,8 @@ import {
 } from '@/lib/escapeMissions';
 import {
   ESCAPE_MAX_PLAYERS, closeEscapeRoom, createEscapeRoom, finishEscapePlayer, getEscapePid,
-  getEscapeRoom, joinEscapeRoom, leaveEscapeRoom, purgeStaleEscapeRooms, setEscapeWatch,
-  startEscapeRoom, updateEscapeProgress,
+  getEscapeRoom, joinEscapeRoom, leaveEscapeRoom, normalizeEscapeCode, purgeStaleEscapeRooms,
+  setEscapeWatch, startEscapeRoom, updateEscapeProgress,
 } from '@/lib/escapeRooms';
 import { isFirestore } from '@/api/firestoreDb';
 import EscapeMazeCanvas from '@/components/escape/EscapeMazeCanvas';
@@ -308,7 +308,24 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
     const code = String(initialJoinCode || '');
     if (code.length !== 6 || autoJoinRef.current) return;
     autoJoinRef.current = true;
-    joinRoom();
+    (async () => {
+      try {
+        const found = await getEscapeRoom(code);
+        // 관전(중계) 방장이 새로고침한 경우 — 참가자로 끼어들지 않고 원래 자리(대기실→중계)로 돌아간다.
+        if (found && found.host_pid === myPid && found.host_plays === false) {
+          const lvl = buildEscapeLevel(found.course, found.seed);
+          levelRef.current = lvl;
+          setLevel(lvl);
+          setCourse(found.course);
+          skewRef.current = found.created_ms ? found.created_ms - Date.now() : 0;
+          setSkewMs(skewRef.current);
+          setRoom(found);
+          setScreen('lobby');
+          return;
+        }
+      } catch (e) { /* 방을 못 읽으면 아래에서 평소처럼 입장을 시도한다 */ }
+      joinRoom();
+    })();
   }, [initialJoinCode]);
 
   const startRoom = async () => {
