@@ -146,7 +146,7 @@ export default function AcademyRankingSection({ academy, config, primaryText, se
             <Target className="w-3.5 h-3.5" /> 정확도·점수 합산
           </span>
           <span className="inline-flex items-center gap-1">
-            <Gamepad2 className="w-3.5 h-3.5" /> 8종 게임 전체 반영
+            <Gamepad2 className="w-3.5 h-3.5" /> 18종 게임 전체 반영
           </span>
           {data?.total_sessions ? <span>누적 {data.total_sessions}회 플레이</span> : null}
         </div>

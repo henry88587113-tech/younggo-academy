@@ -2,7 +2,7 @@
  * elementary.js — 초등 레벨 문제 풀.
  *
  * words 60 · sentences 46 · grammar 20 · visual 16 · reading 8
- * 생성기는 이 풀에서 8종 게임 150문항을 만든다.
+ * 생성기는 이 풀에서 18종 게임 150문항을 만든다.
  */
 export default {
   key: 'elementary',

@@ -1,5 +1,6 @@
 import { createClientFromRequest, jsonResponse } from '../../rt.js';
 import { resolveHQ, getJsonBody, fail } from '../../shared/academyQuestions.ts';
+import { mergeCatalog } from '../../shared/gameCatalog.ts';
 
 /**
  * hq_listGameConfigs
@@ -47,7 +48,7 @@ export default async function (req) {
       academy_status: a.status || '',
     }));
 
-    const gameRows = (games || []).map((g) => ({
+    const gameRows = mergeCatalog(games || []).map((g) => ({
       game_code: g.game_code || '',
       game_name: g.game_name || '',
       category: g.category || '',

@@ -14,7 +14,7 @@ export default function HomePage() {
   return (
     <>
       <HeroSection />
-      {/* 🎮 로그인 없는 8종 게임 5문항 체험 — 메인에서 바로 클릭 (로컬 체험 모드, 비용 0원) */}
+      {/* 🎮 로그인 없는 18종 게임 5문항 체험 — 메인에서 바로 클릭 (로컬 체험 모드, 비용 0원) */}
       <PublicDemoSection />
       {/* 👩‍🏫 사람 선생님 AI 실시간 영어 대화 — 히어로 바로 아래 핵심 기능 배너 */}
       <TutorSpotlightSection />

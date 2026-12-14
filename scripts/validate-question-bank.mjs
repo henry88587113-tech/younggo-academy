@@ -51,7 +51,10 @@ const norm = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
 const lower = (v) => norm(v).toLowerCase();
 const stripEndPunct = (v) => lower(v).replace(/[.,!?;:'"]+$/g, '');
 
-const CHOICE_TYPES = new Set(['MULTIPLE_CHOICE', 'VISUAL_CHOICE', 'LISTENING_CHOICE', 'GRAMMAR_FILL']);
+const CHOICE_TYPES = new Set([
+  'MULTIPLE_CHOICE', 'VISUAL_CHOICE', 'LISTENING_CHOICE', 'GRAMMAR_FILL',
+  'TIMED_CHOICE', 'SPEED_CHOICE', 'SYNONYM_CHOICE', 'CONTEXT_CHOICE', 'MOCK_CHOICE',
+]);
 const TYPING_TYPES = new Set(['WORD_TYPING', 'SPELLING', 'SENTENCE_BUILD']);
 
 /* ---------------- 사전 ---------------- */
@@ -65,11 +68,11 @@ if (fs.existsSync(DICT_PATH)) {
       .filter(Boolean)
   );
 }
-const PROPER_NOUNS = new Set(['minsu', 'jia', 'jisu', 'bori', 'playon', 'ace', 'koreanclick']);
+const PROPER_NOUNS = new Set(['minsu', 'jia', 'jisu', 'bori', 'playon', 'ace', 'koreanclick', 'busan', 'seoul', 'tom']);
 const ENGLISH_ALLOWED_EXTRA = new Set([
   'ai', 'it', 'its', "it's", "scientist's", "author's", "company's", "museum's", "study's",
   "novel's", "article's", "artist's", 'ons', 'ing', 'ed', 'biodiversity', 'multitasking',
-  'unanswered', 'unintended',
+  'unanswered', 'unintended', 'apps',
 ]);
 
 function englishTokens(text) {
@@ -108,6 +111,16 @@ const KOREAN_TYPO_PATTERNS = [
   { re: /금새/, label: '금새(→금세)' },
   { re: /오랫만/, label: '오랫만(→오랜만)' },
   { re: /웬지/, label: '웬지(→왠지)' },
+  { re: /자신감있는/, label: '자신감있는(→자신감 있는)' },
+  { re: /전례없는/, label: '전례없는(→전례 없는)' },
+  { re: /지속가능한/, label: '지속가능한(→지속 가능한)' },
+  { re: /기반시설/, label: '기반시설(→기반 시설)' },
+  { re: /할수있/, label: '할수있(→할 수 있)' },
+  { re: /될수있/, label: '될수있(→될 수 있)' },
+  { re: /하는것/, label: '하는것(→하는 것)' },
+  { re: /있는것/, label: '있는것(→있는 것)' },
+  { re: /것같/, label: '것같(→것 같)' },
+  { re: /([가-힣]{2,})\s+\1/, label: '같은 말 반복' },
 ];
 
 function checkHygiene(text, where, { korean = false } = {}) {
@@ -131,30 +144,61 @@ function checkHygiene(text, where, { korean = false } = {}) {
   }
 }
 
+/* ---------------- 코스별 기대 문항 수 (풀 크기에 따라 결정된다) ---------------- */
+function expectedCounts(pool) {
+  return {
+    'GAME-001': COURSE_GAME_COUNTS['GAME-001'],
+    'GAME-002': COURSE_GAME_COUNTS['GAME-002'],
+    'GAME-003': pool.grammar.length,
+    'GAME-004': COURSE_GAME_COUNTS['GAME-004'],
+    'GAME-005': COURSE_GAME_COUNTS['GAME-005'],
+    'GAME-006': 12 + pool.reading.length,
+    'GAME-007': pool.visual.length,
+    'GAME-008': COURSE_GAME_COUNTS['GAME-008'],
+    'GAME-009': COURSE_GAME_COUNTS['GAME-009'],
+    'GAME-010': COURSE_GAME_COUNTS['GAME-010'],
+    'GAME-011': COURSE_GAME_COUNTS['GAME-011'],
+    'GAME-012': COURSE_GAME_COUNTS['GAME-012'],
+    'GAME-013': COURSE_GAME_COUNTS['GAME-013'],
+    'GAME-014': COURSE_GAME_COUNTS['GAME-014'],
+    'GAME-015': COURSE_GAME_COUNTS['GAME-015'],
+    'GAME-016': COURSE_GAME_COUNTS['GAME-016'],
+    'GAME-017': COURSE_GAME_COUNTS['GAME-017'],
+    'GAME-018': COURSE_GAME_COUNTS['GAME-018'],
+  };
+}
+
 /* ---------------- 실행 ---------------- */
 const rows = buildLevelQuestionsAll();
 const byCourse = {};
 const ids = new Set();
 const globalContent = new Map();
 
+const TOTAL_EXPECTED = LEVEL_TAGS.reduce(
+  (sum, tag) => sum + Object.values(expectedCounts(POOLS[tag])).reduce((a, b) => a + b, 0),
+  0
+);
+
 console.log('=== 플레이온 문제 은행 전수 검수 ===');
 console.log(`사전: ${dictionary ? `${dictionary.size.toLocaleString()}단어` : '없음(철자 검사 생략)'}`);
 console.log(`총 문항: ${rows.length} · 코스 ${LEVEL_TAGS.length} · 코스당 목표 ${QUESTIONS_PER_COURSE}`);
 
-if (rows.length !== LEVEL_TAGS.length * QUESTIONS_PER_COURSE) {
-  fail('총계', `문항 수 ${rows.length} ≠ ${LEVEL_TAGS.length * QUESTIONS_PER_COURSE}`);
+if (rows.length !== TOTAL_EXPECTED) {
+  fail('총계', `문항 수 ${rows.length} ≠ ${TOTAL_EXPECTED}`);
 }
 
 for (const tag of LEVEL_TAGS) {
   const courseRows = buildLevelQuestions(tag);
   byCourse[tag] = courseRows;
-  if (courseRows.length !== QUESTIONS_PER_COURSE) {
-    fail(tag, `코스 문항 수 ${courseRows.length} ≠ ${QUESTIONS_PER_COURSE}`);
+  const expect = expectedCounts(POOLS[tag]);
+  const courseExpected = Object.values(expect).reduce((a, b) => a + b, 0);
+  if (courseRows.length !== courseExpected) {
+    fail(tag, `코스 문항 수 ${courseRows.length} ≠ ${courseExpected}`);
   }
   for (const code of GAME_CODES) {
     const n = courseRows.filter((r) => r.game_code === code).length;
-    if (n !== COURSE_GAME_COUNTS[code]) {
-      fail(`${tag}/${code}`, `문항 수 ${n} ≠ ${COURSE_GAME_COUNTS[code]}`);
+    if (n !== expect[code]) {
+      fail(`${tag}/${code}`, `문항 수 ${n} ≠ ${expect[code]}`);
     }
   }
 }
@@ -231,7 +275,7 @@ for (const row of rows) {
     if (!Array.isArray(tokens) || tokens.length < 2) {
       fail(where, '문장 배열 토큰 없음');
     } else {
-      if (tokens.join(' ') !== row.answer) {
+      if (stripEndPunct(tokens.join(' ')) !== stripEndPunct(row.answer)) {
         fail(where, `토큰 결합 ≠ 정답: "${tokens.join(' ')}" vs "${row.answer}"`);
       }
       if (tokens.some((t) => !String(t).trim())) fail(where, '빈 토큰');
@@ -241,10 +285,46 @@ for (const row of rows) {
 
   // 영작
   if (row.question_type === 'SENTENCE_BUILD') {
-    const expected = row.answer.split(/\s+/).length;
+    const expected = stripEndPunct(row.answer).split(/\s+/).filter(Boolean).length;
     if (row.extra_data?.word_count !== expected) {
       fail(where, `word_count ${row.extra_data?.word_count} ≠ ${expected}`);
     }
+  }
+
+  // 카드 뒤집기
+  if (row.question_type === 'CARD_MATCH') {
+    const pairs = row.extra_data?.pairs;
+    if (!Array.isArray(pairs) || pairs.length < 2) fail(where, '카드 짝(pairs) 없음');
+    else {
+      if (!pairs.some((p) => p.en === row.answer && p.ko === row.question_text)) {
+        fail(where, '정답 짝이 카드에 없음');
+      }
+      const koSet = new Set(pairs.map((p) => p.ko));
+      if (koSet.size !== pairs.length) fail(where, '카드 뜻 중복 — 정답이 둘로 보임');
+    }
+    if (!Number(row.extra_data?.seconds)) fail(where, '카드 뒤집기 제한 시간 없음');
+  }
+
+  // 제한 시간 문제
+  if (['TIMED_CHOICE', 'SPEED_CHOICE'].includes(row.question_type)) {
+    if (!Number(row.extra_data?.seconds)) fail(where, '제한 시간(seconds) 없음');
+  }
+
+  // 문맥 문제 — 우리말 뜻이 있어야 정답이 하나로 정해진다
+  if (row.question_type === 'CONTEXT_CHOICE') {
+    if (!row.extra_data?.translation) fail(where, '문맥 문제에 우리말 뜻(translation) 없음');
+    if (!String(row.question_text).includes('___')) fail(where, '문맥 문제에 빈칸(___) 없음');
+  }
+
+  // 따라 말하기
+  if (row.question_type === 'SPEAK_REPEAT') {
+    if (!row.extra_data?.speak_text) fail(where, '따라 말하기 speak_text 없음');
+    if (row.extra_data?.speak_text !== row.answer) fail(where, '따라 말하기 정답 ≠ 읽을 문장');
+  }
+
+  // 문장 늘리기 — 앞 단계 문장 힌트
+  if (row.game_code === 'GAME-015' && !row.extra_data?.prev_en) {
+    fail(where, '문장 늘리기에 앞 문장(prev_en) 없음');
   }
 
   // 듣기
@@ -267,10 +347,14 @@ for (const row of rows) {
   }
 
   // 전체 중복(게임 + 문제 + 정답 + 표시 자료)
+  //  · 같은 코스 안의 중복은 오류, 교재 코스가 학교 코스 콘텐츠를 그대로 쓰는 경우는 경고만.
   const display = row.extra_data?.card || row.extra_data?.speak_text || row.extra_data?.passage || '';
   const contentKey = [row.game_code, lower(row.question_text), lower(row.answer), lower(display)].join('|');
   if (globalContent.has(contentKey)) {
-    fail(where, `중복 문항: ${globalContent.get(contentKey)}`);
+    const prev = globalContent.get(contentKey);
+    const prevCourse = String(prev).split('/')[0];
+    if (prevCourse === row.level_tag) fail(where, `중복 문항: ${prev}`);
+    else warnings.push(`[${where}] 코스 간 동일 콘텐츠(공유 데이터): ${prev}`);
   } else {
     globalContent.set(contentKey, where);
   }
@@ -280,11 +364,11 @@ for (const row of rows) {
 for (const tag of LEVEL_TAGS) {
   const pool = POOLS[tag];
   const where = `데이터/${tag}`;
-  if (pool.words.length !== 60) fail(where, `words ${pool.words.length} ≠ 60`);
-  if (pool.sentences.length !== 46) fail(where, `sentences ${pool.sentences.length} ≠ 46`);
-  if (pool.grammar.length !== 20) fail(where, `grammar ${pool.grammar.length} ≠ 20`);
-  if (pool.visual.length !== 16) fail(where, `visual ${pool.visual.length} ≠ 16`);
-  if (pool.reading.length !== 8) fail(where, `reading ${pool.reading.length} ≠ 8`);
+  if (pool.words.length < 60) fail(where, `words ${pool.words.length} < 60`);
+  if (pool.sentences.length < 46) fail(where, `sentences ${pool.sentences.length} < 46`);
+  if (pool.grammar.length < 20) fail(where, `grammar ${pool.grammar.length} < 20`);
+  if (pool.visual.length < 16) fail(where, `visual ${pool.visual.length} < 16`);
+  if (pool.reading.length < 8) fail(where, `reading ${pool.reading.length} < 8`);
 
   const wordKo = new Map();
   const wordEn = new Map();

@@ -16,7 +16,7 @@ const TEMPLATE_REGISTRY = ACADEMY_THEMES.reduce((acc, t) => {
 export default function AcademyTemplateRenderer({ academy, config, enabled_games, is_preview }) {
   const templateId = normalizeTemplateId(config?.template_id);
   const Template = TEMPLATE_REGISTRY[templateId] || AcademyLuxeSite;
-  // 게임 카드는 GAME-001 → GAME-009 순서로 보여 준다 (8종 게임 흐름).
+  // 게임 카드는 GAME-001 → GAME-009 순서로 보여 준다 (18종 게임 흐름).
   const games = [...(enabled_games || [])].sort((a, b) => String(a.game_code).localeCompare(String(b.game_code)));
   return (
     <Template

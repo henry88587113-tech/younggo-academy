@@ -37,7 +37,7 @@ const CATEGORY_TONE = {
 };
 
 /**
- * PublicDemoSection — 본사 홈(#/)의 "로그인 없는 8종 게임 체험" 구간.
+ * PublicDemoSection — 본사 홈(#/)의 "로그인 없는 18종 게임 체험" 구간.
  *
  * 게임 카드를 누르면 lib/demoTrial 이 문제 은행에서 5문항을 골라
  * 브라우저 안에서만 1판을 진행한다. Firestore 읽기·쓰기 0회 → 비용 0원,
@@ -60,7 +60,7 @@ export default function PublicDemoSection({ defaultLevel = '중등' }) {
         <div className="text-center">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-600">
             <Gamepad2 className="h-3.5 w-3.5" />
-            8종 게임 · 로그인 없이 바로
+            18종 게임 · 로그인 없이 바로
           </span>
           <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             게임 하나를 누르면 <span className="text-indigo-600">{DEMO_QUESTIONS_PER_ROUND}문항</span>이 바로 시작됩니다

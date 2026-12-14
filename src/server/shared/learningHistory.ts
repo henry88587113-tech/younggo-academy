@@ -25,6 +25,7 @@
 import { resolveAcademy, getJsonBody, fail } from './academyPeople.ts';
 import { resolveStudentPlayContext } from './studentPlayAuth.ts';
 import { normalizeForCompare, isAnswerAccepted as sharedIsAnswerAccepted } from '../../lib/answerCheck.js';
+import { mergeCatalog, isGameEnabled } from './gameCatalog.ts';
 
 export { resolveAcademy, getJsonBody, fail };
 
@@ -175,15 +176,18 @@ export async function resolveStudentForLearning(base44) {
  */
 export async function validateGameAvailable(svc, academy_id, game_code) {
   const games = await svc.entities.GameCatalog.filter({ game_code });
-  if (!games || games.length === 0) {
+  // 새로 추가된 게임은 Firestore GameCatalog 에 아직 행이 없을 수 있다 → 기본 카탈로그로 보완
+  const merged = mergeCatalog(games || []).filter((g) => g.game_code === game_code);
+  if (merged.length === 0) {
     return { error: fail('LEARNING-010', '게임을 찾을 수 없습니다.') };
   }
-  const game = games[0];
+  const game = merged[0];
   if (game.status !== 'ACTIVE') {
     return { error: fail('LEARNING-010', '비활성화된 게임입니다.') };
   }
   const configs = await svc.entities.AcademyGameConfig.filter({ academy_id, game_code });
-  if (!configs || configs.length === 0 || !configs[0].enabled) {
+  // 설정 행이 없으면 새 게임으로 보고 켜진 것으로 본다 (원장이 끈 게임은 false 행이 남는다)
+  if (!isGameEnabled(configs || [], game_code)) {
     return { error: fail('LEARNING-011', '해당 학원에서 사용할 수 없는 게임입니다.') };
   }
   return { game };

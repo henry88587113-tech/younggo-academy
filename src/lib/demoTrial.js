@@ -1,5 +1,5 @@
 /**
- * demoTrial.js — 공개 홈페이지(본사 · 가맹점)의 "로그인 없는 8종 게임 체험" 로컬 엔진.
+ * demoTrial.js — 공개 홈페이지(본사 · 가맹점)의 "로그인 없는 18종 게임 체험" 로컬 엔진.
  *
  * 원칙
  *  1) 체험은 100% 브라우저 안에서 돈다. Firestore 읽기/쓰기 0회 → 비용 0원,
@@ -113,7 +113,7 @@ export function buildDemoRound({ level = '중등', gameCode = 'GAME-001', count 
   };
 }
 
-/** 8종 게임 카드용 메타 목록 (GAME-001 → GAME-009 순서) */
+/** 18종 게임 카드용 메타 목록 (GAME-001 → GAME-009 순서) */
 export function demoGameList() {
   return GAME_CODES.map((code) => ({ code, ...GAME_META[code] }));
 }

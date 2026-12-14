@@ -3,7 +3,7 @@
  *
  * Base44 Entity 스키마(base44/entities/*.jsonc)를 그대로 따르는 초기 데이터.
  *  - 영고 테스트 학원 2곳 + 에이스 영어학원
- *  - 반 / 학생 / 선생님 / 문제 / 게임 8종 / 과제 / 학습결과 / 출석 / 플랜 / 로그
+ *  - 반 / 학생 / 선생님 / 문제 / 게임 18종 / 과제 / 학습결과 / 출석 / 플랜 / 로그
  *
  * 모든 날짜는 시드 생성 시점 기준 상대 날짜로 계산한다.
  */
@@ -95,6 +95,16 @@ const GAMES = [
     version: '0.9.8',
   },
   {
+    game_code: 'GAME-008',
+    game_name: '카드 뒤집기',
+    category: 'VOCABULARY',
+    question_type: 'CARD_MATCH',
+    description: '뒤집힌 카드를 열어 우리말과 영어 단어 짝을 제한 시간 안에 찾는 게임',
+    priority: 'P2',
+    status: 'ACTIVE',
+    version: '1.0.0',
+  },
+  {
     game_code: 'GAME-009',
     game_name: '듣고 정답 선택',
     category: 'LISTENING',
@@ -103,6 +113,96 @@ const GAMES = [
     priority: 'P1',
     status: 'ACTIVE',
     version: '1.1.5',
+  },
+  {
+    game_code: 'GAME-010',
+    game_name: '시간 제한 퀴즈',
+    category: 'VOCABULARY',
+    question_type: 'TIMED_CHOICE',
+    description: '제한 시간 10초 안에 뜻을 고르는 스피드 퀴즈',
+    priority: 'P2',
+    status: 'ACTIVE',
+    version: '1.0.0',
+  },
+  {
+    game_code: 'GAME-011',
+    game_name: '동의어 찾기',
+    category: 'VOCABULARY',
+    question_type: 'SYNONYM_CHOICE',
+    description: '주어진 단어와 뜻이 가장 가까운 영어 단어를 찾는 게임',
+    priority: 'P2',
+    status: 'ACTIVE',
+    version: '1.0.0',
+  },
+  {
+    game_code: 'GAME-012',
+    game_name: '문맥에 맞는 단어 찾기',
+    category: 'VOCABULARY',
+    question_type: 'CONTEXT_CHOICE',
+    description: '문장과 우리말 뜻을 보고 빈칸에 알맞은 단어를 고르는 게임',
+    priority: 'P2',
+    status: 'ACTIVE',
+    version: '1.0.0',
+  },
+  {
+    game_code: 'GAME-013',
+    game_name: '문장 패턴 바꾸기',
+    category: 'SENTENCE',
+    question_type: 'SENTENCE_BUILD',
+    description: '문장 패턴에 단어를 넣어 새로운 영어 문장을 만드는 게임',
+    priority: 'P2',
+    status: 'ACTIVE',
+    version: '1.0.0',
+  },
+  {
+    game_code: 'GAME-014',
+    game_name: '문장 패턴 훈련',
+    category: 'SENTENCE',
+    question_type: 'SENTENCE_ORDER',
+    description: '단계별로 늘어나는 문장을 단어 카드로 조합하는 게임',
+    priority: 'P2',
+    status: 'ACTIVE',
+    version: '1.0.0',
+  },
+  {
+    game_code: 'GAME-015',
+    game_name: '문장 늘리기',
+    category: 'SENTENCE',
+    question_type: 'SENTENCE_BUILD',
+    description: '짧은 문장에 표현을 더해 긴 문장을 직접 써 보는 게임',
+    priority: 'P2',
+    status: 'ACTIVE',
+    version: '1.0.0',
+  },
+  {
+    game_code: 'GAME-016',
+    game_name: '모의고사',
+    category: 'GRAMMAR',
+    question_type: 'MOCK_CHOICE',
+    description: '문법·독해·어휘를 한 번에 풀어 보는 실전 모의고사',
+    priority: 'P2',
+    status: 'ACTIVE',
+    version: '1.0.0',
+  },
+  {
+    game_code: 'GAME-017',
+    game_name: '따라 말하기',
+    category: 'SPEAKING',
+    question_type: 'SPEAK_REPEAT',
+    description: '영어 문장을 듣고 그대로 따라 말하며 발음을 익히는 게임',
+    priority: 'P2',
+    status: 'ACTIVE',
+    version: '1.0.0',
+  },
+  {
+    game_code: 'GAME-018',
+    game_name: '단어 빠르게 맞추기',
+    category: 'VOCABULARY',
+    question_type: 'SPEED_CHOICE',
+    description: '7초 안에 단어의 뜻을 고르고 연속 정답으로 콤보를 쌓는 게임',
+    priority: 'P2',
+    status: 'ACTIVE',
+    version: '1.0.0',
   },
 ];
 
@@ -387,7 +487,7 @@ export function buildSeed() {
     );
   };
 
-  // 코스 태그 6종 × 8게임 전체(1,004문항)를 탑재한다.
+  // 코스 태그 6종 × 8게임 전체(1,652문항)를 탑재한다.
   buildLevelQuestionsAll().forEach((row) => addQuestion(row));
 
   /* ---------------- 과제 ---------------- */
@@ -775,7 +875,7 @@ export function buildSeed() {
         { title: '초등 파닉스·리딩', description: '파닉스부터 영어책 읽기까지 탄탄한 기초를 만듭니다.', badge: '초등' },
         { title: '중등 내신 대비', description: '학교별 기출 분석과 서술형 대비로 내신 1등급을 목표합니다.', badge: '중등' },
         { title: '고등 수능·모의고사', description: '매주 실전 모의고사와 오답 데이터 분석으로 등급을 올립니다.', badge: '고등' },
-        { title: '게임형 단어 학습', description: '배틀링고 8종 게임으로 지루한 단어 암기를 매일의 놀이로 바꿉니다.', badge: 'PLAYON' },
+        { title: '게임형 단어 학습', description: '배틀링고 18종 게임으로 지루한 단어 암기를 매일의 놀이로 바꿉니다.', badge: 'PLAYON' },
       ],
     },
     30 * DAY

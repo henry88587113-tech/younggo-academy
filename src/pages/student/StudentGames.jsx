@@ -10,7 +10,7 @@ import { LEVEL_TAGS } from '@/data/questionBank/levels.js';
 /**
  * StudentGames
  * 학생 포털 게임 목록 페이지.
- * AcademyGameConfig 기준으로 사용 가능한 게임(8종)을 표시하고,
+ * AcademyGameConfig 기준으로 사용 가능한 게임(18종)을 표시하고,
  * 게임을 고르면 레벨(초등/중등/고등/수능) 선택 화면으로 이동한다.
  */
 export default function StudentGames() {

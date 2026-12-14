@@ -39,7 +39,7 @@ const GAME_SKILL = {
 /**
  * AcademyGameSection
  * TEMPLATE-01~06 공통 PLAYON LEARNING 섹션.
- *  - 8종 게임 카드 + 레벨 뱃지(초등/중등/고등/수능/초등 교재용/수능시험 교재용)
+ *  - 18종 게임 카드 + 레벨 뱃지(초등/중등/고등/수능/초등 교재용/수능시험 교재용)
  *  - 레벨 필터 + 카드의 "바로 체험" → 레벨 체험 모달 실행 (가입 없이)
  *
  * variant: 'cards' | 'list' | 'feature' | 'play'
@@ -68,7 +68,7 @@ export default function AcademyGameSection({
           {isPlay ? (
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-bold mb-4 text-white" style={primaryBg}>
               <Gamepad2 className="w-4 h-4" />
-              PLAYON LEARNING · 8종 게임
+              PLAYON LEARNING · 18종 게임
             </div>
           ) : (
             <SectionBadge icon={Gamepad2} label="PLAYON LEARNING" primaryText={primaryText} secondaryBg={secondaryBg} />
@@ -77,7 +77,7 @@ export default function AcademyGameSection({
             게임으로 배우는 영어
           </h2>
           <p className="text-sm text-slate-500 mt-2">
-            초등 파닉스부터 수능 빈칸추론까지, 8종 게임을 레벨별로 바로 체험해 보세요.
+            초등 파닉스부터 수능 빈칸추론까지, 18종 게임을 레벨별로 바로 체험해 보세요.
           </p>
         </div>
 

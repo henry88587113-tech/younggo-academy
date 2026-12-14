@@ -11,8 +11,8 @@
  *  - 쓰기는 곧바로 Firestore 에 반영하고, 성공한 뒤에만 미러를 갱신한다.
  *  - 페이지를 새로고침하면(다른 기기·다른 브라우저 포함) 다시 읽으므로
  *    서버에 저장된 최신 데이터가 그대로 보인다.
- *  - 첫 가동 시 Firestore 가 비어 있으면 시드(모범 가맹점 ACE-ENG · 1,004문항 ·
- *    8종 게임 · 학생/학습기록)를 1회 자동 주입한다. (트랜잭션으로 중복 방지)
+ *  - 첫 가동 시 Firestore 가 비어 있으면 시드(모범 가맹점 ACE-ENG · 1,652문항 ·
+ *    18종 게임 · 학생/학습기록)를 1회 자동 주입한다. (트랜잭션으로 중복 방지)
  *  - 문제 은행은 버전(_meta/question-bank-*) 단위로 증분 동기화한다.
  */
 import { signInAnonymously, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from 'firebase/auth';
@@ -223,6 +223,8 @@ const QUESTION_FIELDS = [
 const EXTRA_FIELDS = [
   'tokens', 'speak_text', 'speak_lang', 'card', 'is_emoji', 'word_card', 'hint', 'word_length', 'word_count',
   'passage', 'unit', 'sentence_parts', 'accepted_answers',
+  // 2026-12-14 영고 게임 이식으로 추가된 표시 자료
+  'pairs', 'seconds', 'translation', 'prev_en', 'prev_ko', 'pattern', 'word', 'word_ko', 'section', 'ko',
 ];
 
 function sameExtra(a, b) {

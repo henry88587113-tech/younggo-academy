@@ -1,18 +1,30 @@
 /**
  * questionBank.js — 플레이온 문제 은행 생성기.
  *
- * 6개 코스(초등·중등·고등·수능·초등 교재용·수능시험 교재용) × 8종 게임.
+ * 6개 코스(초등·중등·고등·수능·초등 교재용·수능시험 교재용) × 18종 게임.
  * 2026-12-14 방탈출용 4개 코스(초등·중등·고등·수능)에 문법 +10 · 그림·단어 카드 +8 · 독해 +8 씩 보강.
+ * 2026-12-14 영고(speak-young-go)에만 있던 게임 10종을 옮기며 카드 뒤집기·시간 제한 퀴즈·
+ *   동의어·문맥·문장 패턴·문장 늘리기·모의고사·따라 말하기·단어 빠르게를 추가했다.
  * 모든 정답·보기·해설은 코스 데이터 파일에서만 나온다.
  *
- *  - GAME-001 영어 단어 타이핑      24문항
- *  - GAME-002 단어 스펠링 챌린지    24문항
- *  - GAME-003 문법 빈칸 채우기      20문항
- *  - GAME-004 문장 어순 배열        16문항
- *  - GAME-005 영작 문장 완성        14문항
- *  - GAME-006 단어 뜻 객관식        12문항 + 독해 8문항 = 20문항
- *  - GAME-007 그림·단어 카드 고르기 16문항
- *  - GAME-009 듣고 정답 선택        16문항
+ *  - GAME-001 영어 단어 타이핑       24문항  (영고 타이핑 연습)
+ *  - GAME-002 단어 스펠링 챌린지     24문항  (영고 스펠링 맞추기)
+ *  - GAME-003 문법 빈칸 채우기       20~30문항 (영고 빈칸 채우기)
+ *  - GAME-004 문장 어순 배열         16문항  (영고 문장 순서 맞추기)
+ *  - GAME-005 영작 문장 완성         14문항
+ *  - GAME-006 단어 뜻 객관식         12문항 + 독해 (영고 단어 빠르게 맞추기 계열)
+ *  - GAME-007 그림·단어 카드 고르기   16~24문항 (영고 이미지 단어 맞추기)
+ *  - GAME-008 카드 뒤집기            12문항  (영고 카드 뒤집기)
+ *  - GAME-009 듣고 정답 선택         16문항
+ *  - GAME-010 시간 제한 퀴즈         12문항  (영고 시간 제한 퀴즈)
+ *  - GAME-011 동의어 찾기            10~12문항 (영고 동의어 찾기)
+ *  - GAME-012 문맥에 맞는 단어 찾기   10문항  (영고 문맥에 맞는 단어 찾기)
+ *  - GAME-013 문장 패턴 바꾸기        12문항  (영고 문장 패턴 바꾸기)
+ *  - GAME-014 문장 패턴 훈련          10문항  (영고 문장 패턴 훈련)
+ *  - GAME-015 문장 늘리기            10문항  (영고 문장 늘리기)
+ *  - GAME-016 모의고사               10문항  (영고 모의고사)
+ *  - GAME-017 따라 말하기            10문항  (영고 따라 말하기)
+ *  - GAME-018 단어 빠르게 맞추기      12문항  (영고 단어 빠르게 맞추기)
  *
  * 데이터 파일은 src/data/questionBank/*.js 이며, 시드(seedData.js)·검증 스크립트·
  * 화면(학생/원장/본사/공개 홈페이지)이 모두 이 모듈을 통해서만 문항을 읽는다.
@@ -27,6 +39,7 @@ import {
 } from './questionBank/levels.js';
 import ELEMENTARY from './questionBank/elementary.js';
 import MIDDLE from './questionBank/middle.js';
+import { EXTRA, BASE_LEVEL_OF } from './questionBank/extraGames.js';
 import HIGH from './questionBank/high.js';
 import SUNEUNG from './questionBank/suneung.js';
 import TEXTBOOK_ELEMENTARY from './questionBank/textbookElementary.js';
@@ -54,7 +67,7 @@ const POOLS = {
   '수능시험 교재용': TEXTBOOK_SUNEUNG,
 };
 
-/** 코스별 게임 문항 배분 (합계 150) */
+/** 코스별 게임 문항 배분 (학교 4개 코스 258문항 / 교재 2개 코스 222문항) */
 export const COURSE_GAME_COUNTS = {
   'GAME-001': 24,
   'GAME-002': 24,
@@ -63,7 +76,17 @@ export const COURSE_GAME_COUNTS = {
   'GAME-005': 14,
   'GAME-006': 28, // 단어 뜻 12 + 독해 전체(최대 16)
   'GAME-007': 24, // 그림·단어 카드 = 풀 전체(16 → 24)
+  'GAME-008': 12, // 카드 뒤집기 (단어 12개)
   'GAME-009': 16,
+  'GAME-010': 12, // 시간 제한 퀴즈 (단어 12개)
+  'GAME-011': 10, // 동의어 찾기 (코스 콘텐츠)
+  'GAME-012': 10, // 문맥에 맞는 단어 (코스 콘텐츠)
+  'GAME-013': 12, // 문장 패턴 바꾸기 (패턴 2종 × 단어 6개)
+  'GAME-014': 10, // 문장 패턴 훈련 (늘리기 5단계 × 2세트)
+  'GAME-015': 10, // 문장 늘리기 (늘리기 5단계 × 2세트)
+  'GAME-016': 10, // 모의고사 (문법 4 + 독해 3 + 동의어 3)
+  'GAME-017': 10, // 따라 말하기 (문장 10개)
+  'GAME-018': 12, // 단어 빠르게 맞추기 (단어 12개)
 };
 
 /** GAME-006에서 뜻 객관식으로 쓰는 단어 수 (나머지는 독해) */
@@ -79,7 +102,17 @@ const GAME_META = {
   'GAME-005': { type: 'SENTENCE_BUILD', category: 'SENTENCE' },
   'GAME-006': { type: 'MULTIPLE_CHOICE', category: 'VOCABULARY' },
   'GAME-007': { type: 'VISUAL_CHOICE', category: 'VISUAL' },
+  'GAME-008': { type: 'CARD_MATCH', category: 'VOCABULARY' },
   'GAME-009': { type: 'LISTENING_CHOICE', category: 'LISTENING' },
+  'GAME-010': { type: 'TIMED_CHOICE', category: 'VOCABULARY' },
+  'GAME-011': { type: 'SYNONYM_CHOICE', category: 'VOCABULARY' },
+  'GAME-012': { type: 'CONTEXT_CHOICE', category: 'VOCABULARY' },
+  'GAME-013': { type: 'SENTENCE_BUILD', category: 'SENTENCE' },
+  'GAME-014': { type: 'SENTENCE_ORDER', category: 'SENTENCE' },
+  'GAME-015': { type: 'SENTENCE_BUILD', category: 'SENTENCE' },
+  'GAME-016': { type: 'MOCK_CHOICE', category: 'GRAMMAR' },
+  'GAME-017': { type: 'SPEAK_REPEAT', category: 'SPEAKING' },
+  'GAME-018': { type: 'SPEED_CHOICE', category: 'VOCABULARY' },
 };
 
 export const GAME_CODES = Object.keys(GAME_META);
@@ -172,7 +205,7 @@ function withUnit(payload, item) {
 }
 
 /**
- * 한 코스의 8종 게임 문제 150개를 만든다.
+ * 한 코스의 18종 게임 문제 150개를 만든다.
  * @param {string} levelTag 초등 | 중등 | 고등 | 수능 | 초등 교재용 | 수능시험 교재용
  */
 export function buildLevelQuestions(levelTag) {
@@ -367,6 +400,283 @@ export function buildLevelQuestions(levelTag) {
             },
           },
           v
+        ),
+      })
+    );
+  });
+
+  // ── 영고에서 옮긴 게임 10종 ─────────────────────────────────
+  const extra = EXTRA[BASE_LEVEL_OF[levelTag]] || EXTRA['초등'];
+
+  // GAME-008 카드 뒤집기 (12) — 카드 4장(2쌍)을 뒤집어 '우리말 ↔ 영어' 짝을 찾는다
+  slice(words, 48, COURSE_GAME_COUNTS['GAME-008']).forEach((w, i) => {
+    const other = words[(48 + i + 7) % words.length] || words[0];
+    rows.push(
+      makeRow({
+        pool,
+        gameCode: 'GAME-008',
+        index: i,
+        payload: withUnit(
+          {
+            question_text: w.ko,
+            answer: w.en,
+            explanation: `${w.ko} = ${w.en}`,
+            extra_data: {
+              seconds: 10,
+              pairs: [
+                { en: w.en, ko: w.ko },
+                { en: other.en, ko: other.ko },
+              ],
+            },
+          },
+          w
+        ),
+      })
+    );
+  });
+
+  // GAME-010 시간 제한 퀴즈 (12) — 10초 안에 뜻 고르기
+  slice(words, 12, COURSE_GAME_COUNTS['GAME-010']).forEach((w, i) => {
+    const options = [w.ko, ...otherMeanings(words, w.ko, 3, 12 + i * 3)];
+    rows.push(
+      makeRow({
+        pool,
+        gameCode: 'GAME-010',
+        index: i,
+        payload: withUnit(
+          {
+            question_text: `${w.en}의 뜻은?`,
+            answer: w.ko,
+            option_1: options[0],
+            option_2: options[1],
+            option_3: options[2],
+            option_4: options[3],
+            explanation: `${w.en} = ${w.ko}`,
+            extra_data: { seconds: 10 },
+          },
+          w
+        ),
+      })
+    );
+  });
+
+  // GAME-011 동의어 찾기 — 뜻이 가장 가까운 영어 단어 고르기
+  extra.synonyms.slice(0, COURSE_GAME_COUNTS['GAME-011']).forEach((s, i) => {
+    rows.push(
+      makeRow({
+        pool,
+        gameCode: 'GAME-011',
+        index: i,
+        payload: {
+          question_text: `${s.word} (${s.ko})와 뜻이 가장 가까운 단어는?`,
+          answer: s.answer,
+          option_1: s.answer,
+          option_2: s.distractors[0],
+          option_3: s.distractors[1],
+          option_4: s.distractors[2],
+          explanation: `${s.word} = ${s.ko} · ${s.answer}와 뜻이 비슷합니다.`,
+          extra_data: { word: s.word, word_ko: s.ko },
+        },
+      })
+    );
+  });
+
+  // GAME-012 문맥에 맞는 단어 찾기 — 우리말 뜻이 주어지므로 정답은 하나만 성립한다
+  extra.context.slice(0, COURSE_GAME_COUNTS['GAME-012']).forEach((c, i) => {
+    rows.push(
+      makeRow({
+        pool,
+        gameCode: 'GAME-012',
+        index: i,
+        payload: {
+          question_text: c.sentence,
+          answer: c.answer,
+          option_1: c.answer,
+          option_2: c.distractors[0],
+          option_3: c.distractors[1],
+          option_4: c.distractors[2],
+          explanation: `${c.ko} → ${c.answer}`,
+          extra_data: { translation: c.ko },
+        },
+      })
+    );
+  });
+
+  // GAME-013 문장 패턴 바꾸기 — 패턴에 단어를 넣어 문장을 직접 쓴다
+  let p13 = 0;
+  extra.patterns.forEach((p) => {
+    p.words.forEach((w) => {
+      if (p13 >= COURSE_GAME_COUNTS['GAME-013']) return;
+      const answer = p.pattern.replace('___', w.en);
+      rows.push(
+        makeRow({
+          pool,
+          gameCode: 'GAME-013',
+          index: p13,
+          payload: {
+            question_text: `패턴 「${p.pattern}」에 '${w.ko}'를 넣어 문장을 완성하세요.`,
+            answer,
+            explanation: `${p.pattern} → ${answer} · ${w.ko}`,
+            extra_data: {
+              pattern: p.pattern,
+              word: w.en,
+              word_ko: w.ko,
+              word_count: answer.replace(/[.,]$/, '').split(' ').length,
+            },
+          },
+        })
+      );
+      p13 += 1;
+    });
+  });
+
+  // GAME-014 문장 패턴 훈련 — 단계별 문장을 단어 카드로 조합한다
+  const expandSteps = extra.expansions.flatMap((e) => e.steps);
+  expandSteps.slice(0, COURSE_GAME_COUNTS['GAME-014']).forEach((s, i) => {
+    rows.push(
+      makeRow({
+        pool,
+        gameCode: 'GAME-014',
+        index: i,
+        payload: {
+          question_text: s.ko,
+          answer: s.en,
+          explanation: `정답: ${s.en}`,
+          extra_data: { tokens: s.en.replace(/[.,]$/, '').split(' ') },
+        },
+      })
+    );
+  });
+
+  // GAME-015 문장 늘리기 — 앞 문장을 보고 한 단계 더 긴 문장을 직접 쓴다
+  expandSteps.slice(1, COURSE_GAME_COUNTS['GAME-015'] + 1).forEach((s, i) => {
+    const prev = expandSteps[i];
+    rows.push(
+      makeRow({
+        pool,
+        gameCode: 'GAME-015',
+        index: i,
+        payload: {
+          question_text: s.ko,
+          answer: s.en,
+          explanation: `앞 문장 ${prev.en} → ${s.en}`,
+          extra_data: { prev_en: prev.en, prev_ko: prev.ko, word_count: s.en.replace(/[.,]$/, '').split(' ').length },
+        },
+      })
+    );
+  });
+
+  // GAME-016 모의고사 — 문법·독해·동의어를 한 판에 섞는다
+  {
+    let g16 = 0;
+    grammar.slice(0, 4).forEach((g) => {
+      rows.push(
+        makeRow({
+          pool,
+          gameCode: 'GAME-016',
+          index: g16,
+          payload: withUnit(
+            {
+              question_text: g.text,
+              answer: g.answer,
+              option_1: g.options[0],
+              option_2: g.options[1],
+              option_3: g.options[2],
+              option_4: g.options[3],
+              explanation: g.note,
+              extra_data: { section: '문법', seconds: 600 },
+            },
+            g
+          ),
+        })
+      );
+      g16 += 1;
+    });
+    reading.slice(0, 3).forEach((r) => {
+      rows.push(
+        makeRow({
+          pool,
+          gameCode: 'GAME-016',
+          index: g16,
+          payload: withUnit(
+            {
+              question_text: r.prompt,
+              answer: r.answer,
+              option_1: r.options[0],
+              option_2: r.options[1],
+              option_3: r.options[2],
+              option_4: r.options[3],
+              explanation: r.note,
+              extra_data: { section: '독해', passage: r.passage, seconds: 600 },
+            },
+            r
+          ),
+        })
+      );
+      g16 += 1;
+    });
+    extra.synonyms.slice(0, 3).forEach((s) => {
+      rows.push(
+        makeRow({
+          pool,
+          gameCode: 'GAME-016',
+          index: g16,
+          payload: {
+            question_text: `${s.word} (${s.ko})와 뜻이 가장 가까운 단어는?`,
+            answer: s.answer,
+            option_1: s.answer,
+            option_2: s.distractors[0],
+            option_3: s.distractors[1],
+            option_4: s.distractors[2],
+            explanation: `${s.word} = ${s.ko} · ${s.answer}와 뜻이 비슷합니다.`,
+            extra_data: { section: '어휘', seconds: 600 },
+          },
+        })
+      );
+      g16 += 1;
+    });
+  }
+
+  // GAME-017 따라 말하기 — 문장을 듣고 그대로 따라 말한다
+  slice(sentences, 0, COURSE_GAME_COUNTS['GAME-017']).forEach((s, i) => {
+    rows.push(
+      makeRow({
+        pool,
+        gameCode: 'GAME-017',
+        index: i,
+        payload: withUnit(
+          {
+            question_text: s.en,
+            answer: s.en,
+            explanation: `${s.en} = ${s.ko}`,
+            extra_data: { speak_text: s.en, speak_lang: 'en-US', ko: s.ko },
+          },
+          s
+        ),
+      })
+    );
+  });
+
+  // GAME-018 단어 빠르게 맞추기 (12) — 7초 안에 뜻 고르기
+  slice(words, 36, COURSE_GAME_COUNTS['GAME-018']).forEach((w, i) => {
+    const options = [w.ko, ...otherMeanings(words, w.ko, 3, 36 + i * 4)];
+    rows.push(
+      makeRow({
+        pool,
+        gameCode: 'GAME-018',
+        index: i,
+        payload: withUnit(
+          {
+            question_text: `${w.en}의 뜻은?`,
+            answer: w.ko,
+            option_1: options[0],
+            option_2: options[1],
+            option_3: options[2],
+            option_4: options[3],
+            explanation: `${w.en} = ${w.ko}`,
+            extra_data: { seconds: 7 },
+          },
+          w
         ),
       })
     );

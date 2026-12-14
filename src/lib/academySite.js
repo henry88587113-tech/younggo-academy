@@ -47,7 +47,7 @@ export async function academySite_getPublicRanking(academy_code) {
   return res?.data ?? res;
 }
 
-/** 레벨 체험 문제 3개 (초등/중등/고등/수능 × 8종 게임) */
+/** 레벨 체험 문제 3개 (초등/중등/고등/수능 × 18종 게임) */
 export async function academySite_getTrialQuiz({ academy_code, level, game_code }) {
   const res = await base44.functions.invoke('academySite_getTrialQuiz', { academy_code, level, game_code });
   return res?.data ?? res;

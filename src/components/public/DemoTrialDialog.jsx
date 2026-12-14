@@ -32,7 +32,7 @@ import { GAME_META } from '@/lib/gameMeta';
 import { buildDemoRound, demoGameList, DEMO_QUESTIONS_PER_ROUND } from '@/lib/demoTrial';
 
 /**
- * DemoTrialDialog — 로그인 없는 8종 게임 1판(5문항) 체험.
+ * DemoTrialDialog — 로그인 없는 18종 게임 1판(5문항) 체험.
  *
  * 본사 홈(#/)과 가맹점 공개 페이지(#/a/:slug)가 같은 창을 쓴다.
  * 모든 문제·채점은 로컬(lib/demoTrial)에서만 일어나므로 Firestore 쓰기가 없고,
@@ -147,7 +147,7 @@ export default function DemoTrialDialog({
   }
 
   const selectedGame = games.find((g) => g.code === gameCode);
-  const stepTitle = step === 'setup' ? '8종 게임 체험' : `${selectedGame?.game_name || ''}`;
+  const stepTitle = step === 'setup' ? '18종 게임 체험' : `${selectedGame?.game_name || ''}`;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -194,7 +194,7 @@ export default function DemoTrialDialog({
             </div>
 
             <div>
-              <p className="mb-2 text-xs font-semibold text-slate-500">② 게임 고르기 (8종)</p>
+              <p className="mb-2 text-xs font-semibold text-slate-500">② 게임 고르기 (18종)</p>
               <div className="grid grid-cols-2 gap-2">
                 {games.map((g) => (
                   <button
@@ -358,7 +358,7 @@ export default function DemoTrialDialog({
         {step === 'setup' && (
           <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
             <Trophy className="h-3 w-3" />
-            지금까지 누적 <b className="text-slate-600">1,004문항</b> · 6개 코스 × 8종 게임에서 골라 나옵니다
+            지금까지 누적 <b className="text-slate-600">1,652문항</b> · 6개 코스 × 18종 게임에서 골라 나옵니다
           </div>
         )}
       </DialogContent>

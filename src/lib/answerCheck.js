@@ -133,9 +133,18 @@ function loose(value) {
  * @param {string} value 학생 답 / 정답
  * @param {string} [questionType] WORD_TYPING | SPELLING | SENTENCE_ORDER | SENTENCE_BUILD | GRAMMAR_FILL | ...
  */
+/**
+ * 객관식(보기 클릭) 유형 — 보기 원문 그대로 비교한다.
+ * 2026-12-14 영고 게임 이식으로 늘어난 보기형(동의어·문맥·시간 제한·단어 빠르게·모의고사·카드 뒤집기)도 함께 넣었다.
+ */
+const EXACT_MATCH_TYPES = [
+  'MULTIPLE_CHOICE', 'VISUAL_CHOICE', 'LISTENING_CHOICE',
+  'SYNONYM_CHOICE', 'CONTEXT_CHOICE', 'TIMED_CHOICE', 'SPEED_CHOICE', 'MOCK_CHOICE', 'CARD_MATCH',
+];
+
 export function normalizeForCompare(value, questionType) {
   const type = String(questionType || '');
-  if (['MULTIPLE_CHOICE', 'VISUAL_CHOICE', 'LISTENING_CHOICE'].includes(type)) {
+  if (EXACT_MATCH_TYPES.includes(type)) {
     return base(value); // 보기 원문 그대로 비교
   }
   return loose(value);

@@ -486,7 +486,7 @@ function Hero({ th, academy, config }) {
             {subtitle ? <p className="mt-4 max-w-xl text-sm sm:text-base leading-relaxed" style={{ color: t.heroMuted }}>{subtitle}</p> : null}
             <div className="mt-8"><HeroCtas th={th} config={config} compact /></div>
             <div className="mt-8 flex flex-wrap gap-2 text-[11px]" style={{ color: t.heroMuted }}>
-              {['8종 게임', '레벨 진단', '실시간 랭킹', '보강 미션'].map((x) => (
+              {['18종 게임', '레벨 진단', '실시간 랭킹', '보강 미션'].map((x) => (
                 <span key={x} className="px-2.5 py-1" style={{ border: `1px solid ${t.border}`, borderRadius: 999 }}>{x}</span>
               ))}
             </div>
@@ -609,7 +609,7 @@ function About({ th, academy, config }) {
             ) : null}
           </div>
           <div className="mt-5 flex flex-wrap gap-2 border-t pt-4 text-[11px]" style={{ borderColor: t.border, color: t.muted }}>
-            <span className="inline-flex items-center gap-1"><Check className="h-3.5 w-3.5" style={{ color: th.accentText.color }} />게임 학습 8종</span>
+            <span className="inline-flex items-center gap-1"><Check className="h-3.5 w-3.5" style={{ color: th.accentText.color }} />게임 학습 18종</span>
             <span className="inline-flex items-center gap-1"><Check className="h-3.5 w-3.5" style={{ color: th.accentText.color }} />실시간 학습 리포트</span>
             <span className="inline-flex items-center gap-1"><Check className="h-3.5 w-3.5" style={{ color: th.accentText.color }} />학원 전용 앱</span>
           </div>
@@ -657,7 +657,7 @@ function Games({ th, config, enabledGames, academy }) {
   if (!config.show_games || !enabledGames?.length) return null;
   return (
     <section id="games" className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
-      <SectionHeading th={th} icon={Gamepad2} label="PLAYON LEARNING" title="게임으로 배우는 영어" desc="초등 파닉스부터 수능 독해, 초등 교재용·수능시험 교재용까지 8종 게임을 바로 체험해 보세요." />
+      <SectionHeading th={th} icon={Gamepad2} label="PLAYON LEARNING" title="게임으로 배우는 영어" desc="초등 파닉스부터 수능 독해, 초등 교재용·수능시험 교재용까지 18종 게임을 바로 체험해 보세요." />
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {enabledGames.map((g) => {
           const meta = GAME_META[g.game_code] || {};

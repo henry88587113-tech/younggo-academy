@@ -1,5 +1,6 @@
 import { createClientFromRequest, jsonResponse } from '../../rt.js';
 import { resolveSiteAdminContext, getOrCreateConfig } from '../../shared/academySiteAuth.ts';
+import { enabledGameList } from '../../shared/gameCatalog.ts';
 
 /**
  * academySite_previewMyConfig
@@ -20,18 +21,11 @@ export default async function (req) {
 
     const config = await getOrCreateConfig(ctx.svc, ctx.academy_id);
 
-    const gameConfigs = await ctx.svc.entities.AcademyGameConfig.filter({
-      academy_id: ctx.academy_id,
-      enabled: true,
-    });
-    const gameCodes = gameConfigs.map((g) => g.game_code);
-    let games = [];
-    if (gameCodes.length > 0) {
-      const catalog = await ctx.svc.entities.GameCatalog.filter({ status: 'ACTIVE' });
-      games = catalog
-        .filter((g) => gameCodes.includes(g.game_code))
-        .sort((a, b) => String(a.game_code).localeCompare(String(b.game_code)));
-    }
+    const [gameConfigs, catalog] = await Promise.all([
+      ctx.svc.entities.AcademyGameConfig.filter({ academy_id: ctx.academy_id }),
+      ctx.svc.entities.GameCatalog.filter({ status: 'ACTIVE' }),
+    ]);
+    const games = enabledGameList(catalog || [], gameConfigs || []);
 
     return jsonResponse({
       success: true,

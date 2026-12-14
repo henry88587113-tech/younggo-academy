@@ -29,7 +29,7 @@ const FALLBACK_GAMES = {
 
 /**
  * StudentGamePlay
- * 학생 게임 플레이 — 먼저 레벨·교재(초등/중등/고등/수능/초등 교재용/수능시험 교재용)를 고르고 8종 게임을 플레이한다.
+ * 학생 게임 플레이 — 먼저 레벨·교재(초등/중등/고등/수능/초등 교재용/수능시험 교재용)를 고르고 18종 게임을 플레이한다.
  * 세션 생성·채점·결과 저장은 모두 서버 함수(learning_*)가 담당한다.
  */
 export default function StudentGamePlay() {
@@ -77,7 +77,7 @@ export default function StudentGamePlay() {
               <div className="flex items-center gap-2">
                 <p className="text-xs font-bold text-slate-500">{group.title}</p>
                 <span className="text-[10px] text-slate-400">
-                  {group.key === 'textbook' ? '교재 진도에 맞춘 8종 게임' : '학교 학년 수준'}
+                  {group.key === 'textbook' ? '교재 진도에 맞춘 18종 게임' : '학교 학년 수준'}
                 </span>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">

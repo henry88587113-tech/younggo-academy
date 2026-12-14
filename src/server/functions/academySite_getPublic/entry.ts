@@ -1,5 +1,6 @@
 import { createClientFromRequest, jsonResponse } from '../../rt.js';
 import { findAcademyByCode } from '../../shared/academySiteAuth.ts';
+import { enabledGameList } from '../../shared/gameCatalog.ts';
 
 /**
  * academySite_getPublic
@@ -64,18 +65,11 @@ export default async function (req) {
     }
 
     // enabled games
-    const gameConfigs = await svc.entities.AcademyGameConfig.filter({
-      academy_id: academy.id,
-      enabled: true,
-    });
-    const gameCodes = gameConfigs.map((g) => g.game_code);
-    let games = [];
-    if (gameCodes.length > 0) {
-      const catalog = await svc.entities.GameCatalog.filter({ status: 'ACTIVE' });
-      games = catalog
-        .filter((g) => gameCodes.includes(g.game_code))
-        .sort((a, b) => String(a.game_code).localeCompare(String(b.game_code)));
-    }
+    const [gameConfigs, catalog] = await Promise.all([
+      svc.entities.AcademyGameConfig.filter({ academy_id: academy.id }),
+      svc.entities.GameCatalog.filter({ status: 'ACTIVE' }),
+    ]);
+    const games = enabledGameList(catalog || [], gameConfigs || []);
 
     return jsonResponse({
       success: true,

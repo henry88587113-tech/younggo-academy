@@ -1,5 +1,6 @@
 import { createClientFromRequest, jsonResponse } from '../../rt.js';
 import { resolveSiteAdminContext, getOrCreateConfig } from '../../shared/academySiteAuth.ts';
+import { enabledGameList } from '../../shared/gameCatalog.ts';
 
 /**
  * academySite_getMyConfig
@@ -22,16 +23,11 @@ export default async function (req) {
     const config = await getOrCreateConfig(ctx.svc, ctx.academy_id);
 
     // enabled games 목록도 함께 반환 (관리자 화면에서 사용)
-    const gameConfigs = await ctx.svc.entities.AcademyGameConfig.filter({
-      academy_id: ctx.academy_id,
-      enabled: true,
-    });
-    const gameCodes = gameConfigs.map((g) => g.game_code);
-    let games = [];
-    if (gameCodes.length > 0) {
-      const catalog = await ctx.svc.entities.GameCatalog.filter({ status: 'ACTIVE' });
-      games = catalog.filter((g) => gameCodes.includes(g.game_code));
-    }
+    const [allConfigs, catalog] = await Promise.all([
+      ctx.svc.entities.AcademyGameConfig.filter({ academy_id: ctx.academy_id }),
+      ctx.svc.entities.GameCatalog.filter({ status: 'ACTIVE' }),
+    ]);
+    const games = enabledGameList(catalog || [], allConfigs || []);
 
     return jsonResponse({
       success: true,

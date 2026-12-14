@@ -6,7 +6,7 @@ import PublicDemoSection from '@/components/public/home/PublicDemoSection';
 
 /**
  * /demo — 헤더 '게임체험' 페이지.
- * 본사 홈(#/)과 같은 8종 게임 로컬 체험 구간을 그대로 쓰므로,
+ * 본사 홈(#/)과 같은 18종 게임 로컬 체험 구간을 그대로 쓰므로,
  * 어디서 들어와도 로그인 없이 5문항 1판을 바로 시작할 수 있다.
  */
 export default function DemoHome() {
@@ -26,7 +26,7 @@ export default function DemoHome() {
           <div>
             <h1 className="text-2xl font-bold text-slate-900">게임 체험</h1>
             <p className="text-sm text-slate-500">
-              로그인 없이 8종 게임을 5문항씩 플레이해보세요. 점수·랭킹은 저장되지 않습니다.
+              로그인 없이 18종 게임을 5문항씩 플레이해보세요. 점수·랭킹은 저장되지 않습니다.
             </p>
           </div>
         </div>

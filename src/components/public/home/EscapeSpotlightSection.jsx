@@ -37,7 +37,7 @@ export default function EscapeSpotlightSection({ compact = false }) {
               <br className="sm:hidden" /> 잠긴 문을 영어 문제로 열어라
             </h2>
             <p className="mt-2 text-[12.5px] leading-relaxed text-white/60 sm:text-[13.5px]">
-              위에서 내려다보는 미로에서 내 아바타가 걸어 다닙니다. 잠긴 문에 닿으면 플레이온 <b className="text-white/85">1,004문항</b>에서
+              위에서 내려다보는 미로에서 내 아바타가 걸어 다닙니다. 잠긴 문에 닿으면 플레이온 <b className="text-white/85">1,652문항</b>에서
               영어 문제가 열리고, 맞히면 열쇠를 얻어 문이 열립니다. 틀리면 5초 잠금.
               초등은 밝은 미로, <b className="text-white/85">고등·수능은 손전등 시야</b>로 난이도가 올라갑니다.
             </p>

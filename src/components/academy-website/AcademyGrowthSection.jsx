@@ -19,7 +19,7 @@ import { DEMO_QUESTIONS_PER_ROUND } from '@/lib/demoTrial';
 /**
  * AcademyGrowthSection
  * 학원 공개 사이트의 신규 학부모/원생 유입 구간.
- *  - 🎮 8종 게임 무료 체험: 초등/중등/고등/수능 + 교재 코스 × 8종 게임 실제 문제 5개
+ *  - 🎮 18종 게임 무료 체험: 초등/중등/고등/수능 + 교재 코스 × 18종 게임 실제 문제 5개
  *    → 결과 카드 → 상담 신청 (문제·채점은 로컬 체험 모드: Firestore 0회, 비용 0원)
  *  - 📱 학원 전용 앱 설치 안내
  *  - 🏆 배틀링고 전국 대항전
@@ -124,7 +124,7 @@ export default function AcademyGrowthSection({ academy }) {
                   </Badge>
                 </div>
                 <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                  초등·중등·고등·수능 + 초등 교재용·수능시험 교재용 × 8종 게임에서 골라 실제 문제 {DEMO_QUESTIONS_PER_ROUND}개를 풀어 보세요.
+                  초등·중등·고등·수능 + 초등 교재용·수능시험 교재용 × 18종 게임에서 골라 실제 문제 {DEMO_QUESTIONS_PER_ROUND}개를 풀어 보세요.
                 </p>
                 <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold" style={primaryText}>
                   체험 시작하기 <ArrowRight className="w-3.5 h-3.5" />
@@ -182,7 +182,7 @@ export default function AcademyGrowthSection({ academy }) {
         </DialogContent>
       </Dialog>
 
-      {/* 8종 게임 1판 체험 — 문제·채점 모두 로컬(비용 0원, GameSession/랭킹에 저장 없음) */}
+      {/* 18종 게임 1판 체험 — 문제·채점 모두 로컬(비용 0원, GameSession/랭킹에 저장 없음) */}
       <DemoTrialDialog
         open={open}
         onOpenChange={setOpen}

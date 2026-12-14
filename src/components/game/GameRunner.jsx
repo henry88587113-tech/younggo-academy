@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Loader2, CheckCircle2, XCircle, RotateCcw, Trophy,
   Volume2, Headphones, Keyboard, ListOrdered, Hand, Image as ImageIcon,
+  Timer, Search, BookOpen, Layers, Mic, Zap, FileText, TrendingUp, SpellCheck2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -13,13 +14,23 @@ import { gameNumberLabel } from '@/lib/gameMeta';
 
 const GAME_ICON = {
   'GAME-001': Keyboard,
-  'GAME-002': Keyboard,
+  'GAME-002': SpellCheck2,
   'GAME-003': Hand,
   'GAME-004': ListOrdered,
   'GAME-005': Keyboard,
   'GAME-006': Hand,
   'GAME-007': ImageIcon,
+  'GAME-008': Layers,
   'GAME-009': Headphones,
+  'GAME-010': Timer,
+  'GAME-011': Search,
+  'GAME-012': BookOpen,
+  'GAME-013': RotateCcw,
+  'GAME-014': ListOrdered,
+  'GAME-015': TrendingUp,
+  'GAME-016': FileText,
+  'GAME-017': Mic,
+  'GAME-018': Zap,
 };
 
 const GAME_HINT = {
@@ -30,8 +41,27 @@ const GAME_HINT = {
   'GAME-005': '우리말 문장을 영어로 완성하세요',
   'GAME-006': '알맞은 답을 고르세요',
   'GAME-007': '카드를 보고 알맞은 단어를 고르세요',
+  'GAME-008': '카드를 뒤집어 우리말과 영어 짝을 찾으세요',
   'GAME-009': '음성을 듣고 알맞은 답을 고르세요',
+  'GAME-010': '10초 안에 뜻을 고르세요',
+  'GAME-011': '뜻이 가장 가까운 단어를 고르세요',
+  'GAME-012': '빈칸에 알맞은 단어를 고르세요',
+  'GAME-013': '패턴에 단어를 넣어 문장을 완성하세요',
+  'GAME-014': '단어 카드를 눌러 문장을 만드세요',
+  'GAME-015': '앞 문장보다 한 단계 긴 문장을 써 보세요',
+  'GAME-016': '모의고사 · 문법 · 독해 · 어휘',
+  'GAME-017': '듣고 그대로 따라 말해 보세요',
+  'GAME-018': '7초 안에 뜻을 고르세요',
 };
+
+/** 보기(객관식) 계열 문제 유형 */
+const CHOICE_TYPES = [
+  'MULTIPLE_CHOICE', 'VISUAL_CHOICE', 'LISTENING_CHOICE', 'GRAMMAR_FILL',
+  'TIMED_CHOICE', 'SPEED_CHOICE', 'SYNONYM_CHOICE', 'CONTEXT_CHOICE', 'MOCK_CHOICE',
+];
+
+/** 문제마다 제한 시간이 있는 유형 */
+const TIMED_TYPES = ['TIMED_CHOICE', 'SPEED_CHOICE', 'CARD_MATCH'];
 
 function shuffle(arr) {
   const a = [...arr];
@@ -69,7 +99,7 @@ function LevelBadge({ level }) {
 }
 
 /**
- * GameRunner — 8종 게임 공통 플레이 엔진 (표현 컴포넌트)
+ * GameRunner — 18종 게임 공통 플레이 엔진 (표현 컴포넌트)
  *
  * 세션 생성/채점/저장은 부모가 책임진다.
  *  - onAnswer(question, submittedText, responseTimeMs) → { is_correct, correct_answer, explanation? }
@@ -100,6 +130,15 @@ export default function GameRunner({
   const [error, setError] = useState(null);
   const [spoken, setSpoken] = useState(false);
   const [audioState, setAudioState] = useState(''); // '' | voice | browser | error
+  // 카드 뒤집기 (GAME-008)
+  const [picked, setPicked] = useState([]); // 뒤집은 카드 key
+  const [matchedPairs, setMatchedPairs] = useState([]); // 맞힌 카드 key
+  const [cardWrong, setCardWrong] = useState(false);
+  // 따라 말하기 (GAME-017)
+  const [speak, setSpeak] = useState({ listening: false, transcript: '', similarity: 0, error: '' });
+  // 제한 시간 (시간 제한 퀴즈 · 단어 빠르게 · 카드 뒤집기 · 모의고사)
+  const [secondsLeft, setSecondsLeft] = useState(null);
+  const timeoutSentRef = useRef(-1);
   const startRef = useRef(Date.now());
   const questionStartRef = useRef(Date.now());
   const inputRef = useRef(null);
@@ -133,12 +172,96 @@ export default function GameRunner({
 
   const cardByKey = useMemo(() => new Map(tokenCards.map((c) => [c.key, c])), [tokenCards]);
 
+  /* ---------------- 카드 뒤집기 (GAME-008) ---------------- */
+  const cardPairs = current?.extra_data?.pairs || [];
+  const cardTargetGroup = useMemo(() => {
+    const found = cardPairs.findIndex((p) => p.ko === current?.question_text);
+    return found >= 0 ? found : 0;
+  }, [cardPairs, current?.question_text]);
+
+  const flipCards = useMemo(() => {
+    if (!cardPairs.length) return [];
+    const cards = [];
+    cardPairs.forEach((pair, group) => {
+      cards.push({ key: `en-${group}`, text: pair.en, group, kind: 'en' });
+      cards.push({ key: `ko-${group}`, text: pair.ko, group, kind: 'ko' });
+    });
+    return shuffle(cards);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current?.id]);
+
+  /**
+   * 한 장씩 뒤집어 같은 단어의 우리말·영어 짝을 만든다.
+   *  · 정답(문제의 우리말) 짝을 먼저 찾으면 정답 처리
+   *  · 다른 단어 짝을 먼저 찾으면 그 짝만 공개되고 계속 찾는다(시간 초과면 오답)
+   */
+  const handleCardClick = useCallback((card) => {
+    if (feedback || submitting) return;
+    if (matchedPairs.includes(card.key) || picked.includes(card.key)) return;
+    if (picked.length === 0) {
+      setPicked([card.key]);
+      return;
+    }
+    const first = flipCards.find((c) => c.key === picked[0]);
+    if (!first) { setPicked([card.key]); return; }
+    if (first.group === card.group && first.kind !== card.kind) {
+      setMatchedPairs((prev) => [...prev, first.key, card.key]);
+      setPicked([]);
+      if (card.group === cardTargetGroup) {
+        const pair = cardPairs[card.group];
+        submitAnswer(pair?.en || '');
+      }
+    } else {
+      setPicked([picked[0], card.key]);
+      setCardWrong(true);
+      setTimeout(() => {
+        setPicked([]);
+        setCardWrong(false);
+      }, 650);
+    }
+  }, [feedback, submitting, matchedPairs, picked, flipCards, cardTargetGroup, cardPairs]);
+
+  /* ---------------- 따라 말하기 (GAME-017) ---------------- */
+  const startListening = useCallback(() => {
+    const Recognition = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
+    if (!Recognition) {
+      setSpeak((prev) => ({ ...prev, error: '이 브라우저는 음성 인식을 지원하지 않아요. 직접 따라 말한 뒤 버튼을 눌러 주세요.' }));
+      return;
+    }
+    try {
+      const rec = new Recognition();
+      rec.lang = current?.extra_data?.speak_lang || 'en-US';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      setSpeak({ listening: true, transcript: '', similarity: 0, error: '' });
+      rec.onresult = (event) => {
+        const text = event.results?.[0]?.[0]?.transcript || '';
+        const target = String(current?.question_text || '').toLowerCase().replace(/[^a-z0-9 ]/g, '');
+        const got = text.toLowerCase().replace(/[^a-z0-9 ]/g, '');
+        const hit = target.split(' ').filter((word) => word && got.split(' ').includes(word)).length;
+        const similarity = target ? Math.round((hit / target.split(' ').filter(Boolean).length) * 100) : 0;
+        setSpeak({ listening: false, transcript: text, similarity, error: '' });
+      };
+      rec.onerror = () => {
+        setSpeak({ listening: false, transcript: '', similarity: 0, error: '음성을 듣지 못했어요. 마이크를 확인하고 다시 시도해 주세요.' });
+      };
+      rec.onend = () => setSpeak((prev) => ({ ...prev, listening: false }));
+      rec.start();
+    } catch (e) {
+      setSpeak({ listening: false, transcript: '', similarity: 0, error: '음성 인식을 시작하지 못했어요.' });
+    }
+  }, [current?.question_text, current?.extra_data?.speak_lang]);
+
   const resetForQuestion = useCallback(() => {
     setTyped('');
     setBuilt([]);
     setSelected(null);
     setFeedback(null);
     setSpoken(false);
+    setPicked([]);
+    setMatchedPairs([]);
+    setCardWrong(false);
+    setSpeak({ listening: false, transcript: '', similarity: 0, error: '' });
     questionStartRef.current = Date.now();
   }, []);
 
@@ -150,10 +273,43 @@ export default function GameRunner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idx]);
 
-  // 듣기 문제: 문제가 바뀌면 자동 재생 (브라우저가 막으면 버튼으로 다시 재생)
+  /* ---------------- 제한 시간 (시간 제한 퀴즈 · 단어 빠르게 · 카드 뒤집기) ---------------- */
+  const timedSeconds = useMemo(() => {
+    if (!current || !TIMED_TYPES.includes(current.question_type)) return 0;
+    const value = Number(current.extra_data?.seconds || 0);
+    return value > 0 ? value : 0;
+  }, [current]);
+
   useEffect(() => {
-    if (!current || feedback || finished) return;
-    if (current.question_type !== 'LISTENING_CHOICE') return;
+    if (!timedSeconds || finished) {
+      setSecondsLeft(null);
+      return undefined;
+    }
+    // 문제가 바뀌거나 피드백이 끝나면 그 문제의 제한 시간으로 다시 시작한다.
+    const deadline = Date.now() + timedSeconds * 1000;
+    setSecondsLeft(timedSeconds);
+    const timer = setInterval(() => {
+      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setSecondsLeft(left);
+      if (left <= 0) clearInterval(timer);
+    }, 200);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idx, timedSeconds, finished, feedback]);
+
+  // 제한 시간이 끝나면 그 문제만 오답으로 제출하고 넘어간다 (문제당 한 번만)
+  useEffect(() => {
+    if (secondsLeft !== 0 || !timedSeconds || feedback || finished) return;
+    if (timeoutSentRef.current === idx) return;
+    timeoutSentRef.current = idx;
+    submitAnswer('', { timeout: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [secondsLeft, idx, feedback, finished]);
+
+  // 듣기·따라 말하기 문제: 문제가 바뀌면 자동 재생 (브라우저가 막으면 버튼으로 다시 재생)
+  useEffect(() => {
+    if (!current || feedback || finished) return undefined;
+    if (!['LISTENING_CHOICE', 'SPEAK_REPEAT'].includes(current.question_type)) return undefined;
     const text = current.extra_data?.speak_text;
     if (!text) return;
     const timer = setTimeout(() => {
@@ -178,10 +334,11 @@ export default function GameRunner({
     }
   }, [idx, feedback, current]);
 
-  async function submitAnswer(value) {
+  async function submitAnswer(value, options = {}) {
+    const isTimeout = !!options.timeout;
     if (feedback || submitting || !current) return;
     const text = String(value ?? '').trim();
-    if (!text) return;
+    if (!text && !isTimeout) return;
     setSubmitting(true);
     setError(null);
     try {
@@ -194,7 +351,7 @@ export default function GameRunner({
       const record = {
         key: current.id,
         question_text: current.question_text,
-        student_answer: text,
+        student_answer: isTimeout ? '(시간 초과)' : text,
         correct_answer: res.correct_answer,
         is_correct: !!res.is_correct,
         explanation: res.explanation || current.explanation,
@@ -297,10 +454,14 @@ export default function GameRunner({
 
   const type = current.question_type;
   const isTyping = ['WORD_TYPING', 'SPELLING', 'SENTENCE_BUILD'].includes(type);
-  const isChoice = ['MULTIPLE_CHOICE', 'VISUAL_CHOICE', 'LISTENING_CHOICE', 'GRAMMAR_FILL'].includes(type);
+  const isChoice = CHOICE_TYPES.includes(type);
   const isOrder = type === 'SENTENCE_ORDER';
+  const isCard = type === 'CARD_MATCH';
+  const isSpeak = type === 'SPEAK_REPEAT';
   const speakText = current.extra_data?.speak_text;
   const passage = current.extra_data?.passage;
+  const translation = current.extra_data?.translation;
+  const prevSentence = current.extra_data?.prev_en;
   const picture = current.extra_data?.card;
 
   const replayListening = () => {
@@ -338,11 +499,23 @@ export default function GameRunner({
             </div>
             <p className="text-[11px] text-slate-400">
               {current.extra_data?.unit ? `${current.extra_data.unit} · ` : ''}
+              {current.extra_data?.section ? `${current.extra_data.section} · ` : ''}
               {GAME_HINT[gameCode] || ''} · <span title={gameCode}>{gameNumberLabel(gameCode)}</span>
             </p>
           </div>
         </div>
-        <div className="text-sm text-slate-500 shrink-0">
+        <div className="flex shrink-0 items-center gap-2 text-sm text-slate-500">
+          {timedSeconds > 0 && !feedback && !finished && (
+            <span
+              data-testid="game-timer"
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${
+                secondsLeft <= 3 ? 'bg-rose-50 text-rose-600' : 'bg-slate-100 text-slate-600'
+              }`}
+            >
+              <Timer className="h-3.5 w-3.5" />
+              {secondsLeft}초
+            </span>
+          )}
           {idx + 1} / {total}
         </div>
       </div>
@@ -430,10 +603,25 @@ export default function GameRunner({
             </div>
           )}
 
-          {!['VISUAL_CHOICE', 'SPELLING', 'GRAMMAR_FILL', 'LISTENING_CHOICE'].includes(type) && (
-            <div className={`space-y-1 ${passage ? 'mt-4' : ''}`}>
+          {translation && (
+            <p className="mt-3 text-sm text-slate-500" data-testid="context-translation">
+              우리말: <span className="font-semibold text-slate-700">{translation}</span>
+            </p>
+          )}
+
+          {prevSentence && (
+            <p className="mt-2 text-xs text-slate-500" data-testid="prev-sentence">
+              앞 문장: <span className="font-semibold text-slate-700">{prevSentence}</span>
+            </p>
+          )}
+
+          {!['VISUAL_CHOICE', 'SPELLING', 'GRAMMAR_FILL', 'LISTENING_CHOICE', 'CARD_MATCH'].includes(type) && (
+            <div className={`space-y-1 ${passage || translation ? 'mt-4' : ''}`}>
               {type === 'SENTENCE_ORDER' && (
                 <p className="text-xs text-slate-400 mb-1">우리말과 같은 뜻의 영어 문장을 만드세요</p>
+              )}
+              {type === 'SPEAK_REPEAT' && (
+                <p className="text-xs text-slate-400 mb-1">문장을 듣고 그대로 따라 말하세요</p>
               )}
               <p className={`font-bold text-slate-900 ${compact ? 'text-xl' : type === 'WORD_TYPING' ? 'text-4xl' : 'text-2xl'} leading-snug`}>
                 {current.question_text}
@@ -441,9 +629,27 @@ export default function GameRunner({
               {type === 'SENTENCE_BUILD' && current.extra_data?.word_count ? (
                 <p className="text-xs text-slate-400">{current.extra_data.word_count}단어</p>
               ) : null}
+              {type === 'SENTENCE_BUILD' && current.extra_data?.pattern && (
+                <p className="text-[11px] text-slate-400">
+                  패턴: <span className="font-mono text-indigo-600">{current.extra_data.pattern}</span>
+                  {current.extra_data.word_ko ? ` · 넣을 말: ${current.extra_data.word_ko}` : ''}
+                </p>
+              )}
+              {type === 'SPEAK_REPEAT' && current.extra_data?.ko && (
+                <p className="text-xs text-slate-400">{current.extra_data.ko}</p>
+              )}
             </div>
           )}
-          {type === 'MULTIPLE_CHOICE' && !passage && (
+
+          {type === 'CARD_MATCH' && (
+            <div className="space-y-2">
+              <p className="text-xs text-slate-400">카드를 뒤집어 우리말과 영어 짝을 찾으세요</p>
+              <p className="text-3xl font-black text-slate-900">‘{current.question_text}’</p>
+              <p className="text-[11px] text-slate-400">이 단어의 영어 카드를 먼저 찾으면 정답!</p>
+            </div>
+          )}
+
+          {(type === 'MULTIPLE_CHOICE' || type === 'TIMED_CHOICE' || type === 'SPEED_CHOICE' || type === 'MOCK_CHOICE') && !passage && (
             <p className="text-[11px] text-slate-400 mt-1">알맞은 답을 고르세요</p>
           )}
         </CardContent>
@@ -541,6 +747,71 @@ export default function GameRunner({
               </div>
             </div>
           )}
+
+          {isCard && (
+            <div className="grid grid-cols-2 gap-3" data-testid="flip-cards">
+              {flipCards.map((card) => {
+                const open = picked.includes(card.key) || matchedPairs.includes(card.key);
+                const isMatched = matchedPairs.includes(card.key);
+                return (
+                  <button
+                    key={card.key}
+                    type="button"
+                    onClick={() => handleCardClick(card)}
+                    disabled={submitting || isMatched}
+                    data-testid={`flip-card-${card.key}`}
+                    className={`flex h-24 items-center justify-center rounded-2xl border-2 px-2 text-center text-base font-bold transition-all ${
+                      isMatched
+                        ? 'border-green-400 bg-green-50 text-green-700'
+                        : open
+                          ? cardWrong
+                            ? 'border-rose-300 bg-rose-50 text-slate-800'
+                            : 'border-indigo-400 bg-white text-slate-900'
+                          : 'border-slate-300 bg-gradient-to-br from-indigo-500 to-violet-600 text-white/80 hover:from-indigo-600 hover:to-violet-700'
+                    }`}
+                  >
+                    {open ? card.text : '🂠'}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {isSpeak && (
+            <div className="space-y-2.5" data-testid="speak-area">
+              <div className="flex gap-2">
+                <Button variant="outline" className="flex-1" onClick={replayListening}>
+                  <Volume2 className="mr-1 h-4 w-4" /> 듣기
+                </Button>
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={startListening}
+                  disabled={speak.listening}
+                  data-testid="speak-mic"
+                >
+                  {speak.listening ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Mic className="mr-1 h-4 w-4" />}
+                  말하기
+                </Button>
+              </div>
+              {speak.transcript && (
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-left">
+                  <p className="text-[10px] font-semibold text-slate-400">인식된 말</p>
+                  <p className="text-sm text-slate-700">{speak.transcript}</p>
+                  <p className="text-[11px] text-indigo-600">일치도 {speak.similarity}%</p>
+                </div>
+              )}
+              {speak.error && <p className="text-xs text-rose-500">{speak.error}</p>}
+              <div className="flex gap-2">
+                <Button variant="outline" className="flex-1" onClick={() => setSpeak({ listening: false, transcript: '', similarity: 0, error: '' })}>
+                  다시 말할게요
+                </Button>
+                <Button className="flex-1" onClick={() => submitAnswer(current.question_text)} disabled={submitting} data-testid="speak-done">
+                  정확히 말했어요
+                </Button>
+              </div>
+            </div>
+          )}
         </>
       )}
 
@@ -574,7 +845,7 @@ export default function GameRunner({
             )}
           </div>
 
-          {current.question_type === 'LISTENING_CHOICE' && speakText && (
+          {(current.question_type === 'LISTENING_CHOICE' || current.question_type === 'SPEAK_REPEAT') && speakText && (
             <button
               type="button"
               onClick={replayListening}

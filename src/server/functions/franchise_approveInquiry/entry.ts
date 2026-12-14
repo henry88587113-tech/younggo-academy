@@ -11,6 +11,7 @@ import {
   DEFAULT_TEMPLATE_ID,
   fail,
 } from '../../shared/franchiseSite.ts';
+import { mergeCatalog } from '../../shared/gameCatalog.ts';
 
 /**
  * franchise_approveInquiry
@@ -115,7 +116,9 @@ export default async function (req) {
     );
 
     // ── 3) 기본 게임 설정 (GAME-006 활성) ─────────────────────────────
-    const games = await svc.entities.GameCatalog.filter({ status: 'ACTIVE' }, 'game_code');
+    //    카탈로그는 Firestore + 기본 카탈로그를 합쳐서 본다 — 새로 추가된 게임도 설정 행을 만든다.
+    const catalog = await svc.entities.GameCatalog.filter({ status: 'ACTIVE' }, 'game_code');
+    const games = mergeCatalog(catalog || []).filter((g) => g.status === 'ACTIVE');
     const enabledGames: string[] = [];
     for (const game of games || []) {
       const enabled = game.game_code === 'GAME-006';

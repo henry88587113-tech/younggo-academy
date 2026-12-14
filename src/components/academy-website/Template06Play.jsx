@@ -88,7 +88,7 @@ export default function Template06Play({ academy, config, enabled_games, is_prev
 
       <AcademyProgramsSection config={config} primaryBg={primaryBg} primaryText={primaryText} secondaryBg={secondaryBg} variant="play" />
 
-      {/* PLAYON LEARNING — 8종 게임 · 레벨 뱃지 · 바로 체험 (핵심 섹션) */}
+      {/* PLAYON LEARNING — 18종 게임 · 레벨 뱃지 · 바로 체험 (핵심 섹션) */}
       <AcademyGameSection
         config={config}
         enabled_games={enabled_games}
