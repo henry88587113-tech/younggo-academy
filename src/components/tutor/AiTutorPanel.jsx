@@ -1836,6 +1836,7 @@ export default function AiTutorPanel({
           minimize: '화면 접기 (통화는 계속)',
           tikitaka: '티키타카 진행 중',
           speakHint: '편하게 말해 보세요. 다 들으면 선생님이 바로 답해요.',
+          ready: '통화 중 · 말이 끝나면 자동으로 들어요',
         }}
       />
 

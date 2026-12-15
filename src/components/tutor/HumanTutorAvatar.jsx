@@ -246,12 +246,12 @@ export default function HumanTutorAvatar({
               style={{
                 left: `${MOUTH.x * 100}%`,
                 top: `${MOUTH.y * 100}%`,
-                width: '9%',
-                height: '5%',
+                width: '9.5%',
+                height: '3.8%',
                 transform: 'translate(-50%, -50%) scale(1, 0.5)',
                 background: 'radial-gradient(ellipse at 50% 40%, rgba(70,20,28,0.9) 0%, rgba(110,40,50,0.55) 55%, transparent 100%)',
                 boxShadow: '0 0 10px rgba(0,0,0,0.18)',
-                filter: 'blur(2.2px)',
+                filter: 'blur(2px)',
                 opacity: 0,
                 willChange: 'transform, opacity',
               }}
