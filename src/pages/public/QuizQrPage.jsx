@@ -180,7 +180,7 @@ function SpellGame({ item, checked, onCheck }) {
   return (
     <div className="space-y-3">
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center">
-        <p className="font-mono text-[22px] font-bold tracking-[3px] text-slate-900">{item.hint}</p>
+        <p className={`font-mono font-bold tracking-[2px] text-slate-900 ${(item.hint || '').length > 16 ? 'text-[16px]' : 'text-[22px]'}`}>{item.hint}</p>
       </div>
       <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3">
         <Keyboard className="h-4 w-4 text-slate-400" />

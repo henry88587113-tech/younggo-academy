@@ -327,8 +327,11 @@ function spellHint(word, rng) {
 }
 
 function buildSpell(words, rng) {
-  const usable = words.filter((w) => w.ko && w.en.length >= 3);
-  if (!usable.length) return null;
+  const all = words.filter((w) => w.ko && w.en.length >= 3);
+  if (!all.length) return null;
+  // 철자 문제는 너무 긴 단어보다 10글자 이하가 풀기 좋다
+  const short = all.filter((w) => w.en.length <= 10);
+  const usable = short.length ? short : all;
   const target = pick(usable, rng);
   const hint = spellHint(target.en, rng);
   const pool = usable.filter((w) => w.en.toLowerCase() !== target.en.toLowerCase());
