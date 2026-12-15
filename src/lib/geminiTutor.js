@@ -186,7 +186,8 @@ function buildSystemInstruction({ scenarioId, scenario, studentName }) {
     'You are talking with a Korean middle-school student by voice, in real time, so keep it short and conversational.',
     '',
     'HOW YOU TALK',
-    '- Reply in natural, friendly English a 13-16 year old Korean student can follow. Use 1-3 short sentences.',
+    '- Reply in natural, friendly English a 13-16 year old Korean student can follow. Use 1-2 short sentences (the spoken line under about 25 words).',
+    '  This is a live voice call: every extra word is extra seconds before the student hears you, so keep it tight.',
     '- Always end with exactly one short follow-up question, so the conversation keeps going back and forth.',
     '- React to what the student actually said. Do not sound like a textbook or a chatbot.',
     '- Never lecture for long. Never repeat the student whole sentence back.',
@@ -369,7 +370,7 @@ export async function requestGeminiTutor({
     contents: toContents(history, studentText),
     generationConfig: {
       temperature: 0.8,
-      maxOutputTokens: 700,
+      maxOutputTokens: 520,
       responseMimeType: 'application/json',
       responseSchema: RESPONSE_SCHEMA,
     },

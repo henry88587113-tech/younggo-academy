@@ -78,6 +78,7 @@ import {
   ensureMicPermission,
   detectInAppBrowser,
 } from '@/lib/tutorSpeech';
+import { createUtteranceCollector, DEFAULT_SETTLE_MS as HEARD_SETTLE_MS } from '@/lib/tutorUtterance';
 import { SCENARIO_IDS, buildPhoneGreeting, loadSchedule, saveSchedule } from '@/lib/scheduledCall';
 import { isLikelyEcho, rememberAiSpeech } from '@/lib/echoGuard';
 import { logCallEvent } from '@/lib/callTelemetry';
@@ -649,9 +650,11 @@ export default function AiTutorPanel({
   }, []);
 
   /* ── 통화 모드: 선생님이 말한 뒤 자동으로 듣기 ──
-   *  · 인식기는 매 턴 새로 만든다(모바일에서 한 인식기를 재사용하면 결과가 오지 않는 경우가 있다).
-   *  · AI 가 말하는 중·답을 만드는 중에는 onresult 자체를 버리고, 발화가 끝난 뒤 650ms 후에만 켠다.
-   *  · 무음·일시 오류로 마이크를 끄지 않는다 — 5분 타이머나 수동 종료로만 통화가 끝난다. */
+   *  · 수집기(tutorUtterance)가 내 말을 '한 문장'으로 모은다.
+   *    → 0.5~1초 숨 고르기로는 끊기지 않고, 문장이 끝난 뒤 1.6초 조용해야 넘어간다.
+   *  · [말 끝 · 보내기] 를 누르면 기다리지 않고 바로 넘긴다(수동 전송).
+   *  · AI 가 말하는 중·답을 만드는 중에는 듣지 않는다(스피커 소리를 자기 말로 듣는 자문자답 차단).
+   *  · 무음·일시 오류로 마이크를 끄지 않는다 — 통화 시간 종료나 수동 종료로만 통화가 끝난다. */
   const beginListening = useCallback(() => {
     const call = callRef.current;
     if (!call.active) return;
@@ -668,85 +671,36 @@ export default function AiTutorPanel({
     const token = call.token;
     setNotice('');
     setCallHeard('');
-    const rec = createRecognizer({
-      continuous: false,
+    const listener = createUtteranceCollector({
+      settleMs: HEARD_SETTLE_MS,
       isBlocked: () => isAiSpeakingRef.current || busyRef.current,
-      onResult: (text, isFinal) => {
-        if (!callRef.current.active || callRef.current.token !== token) return;
-        if (isAiSpeakingRef.current || busyRef.current) return;
-        const heard = String(text || '').trim();
-        if (!heard) return;
-        // 스피커 잔향(자문자답) — 방금 AI 가 한 말과 겹치는 문장은 사용자 발화로 보지 않는다
-        if (isLikelyEcho(heard, aiSpeechRef.current)) {
-          if (typeof console !== 'undefined') console.info('[tutor][echo] 스피커 잔향 무시:', heard.slice(0, 60));
-          if (isFinal) {
-            const c = callRef.current;
-            c.echoDrop = true; // onEnd 가 '무음'으로 세지 않게
-            if (c.rec) { try { c.rec.abort(); } catch (e) { /* noop */ } c.rec = null; }
-            setCallHeard('');
-            resumeListeningSoonRef.current?.(400);
-          }
-          return;
-        }
-        setCallHeard(heard);
-        if (isFinal) {
-          const c = callRef.current;
-          c.silentTurns = 0;
-          if (c.timer) { clearTimeout(c.timer); c.timer = null; }
-          setCallPhase('thinking');
-          if (c.rec) { try { c.rec.abort(); } catch (e) { /* noop */ } c.rec = null; }
-          sendRef.current?.(heard, { fromCall: true, callToken: token });
-        }
-      },
-      onEnd: () => {
+      // 스피커로 나간 선생님 목소리가 그대로 돌아온 잔향은 문장에 넣지 않는다
+      isEcho: (text) => isLikelyEcho(text, aiSpeechRef.current),
+      onHeard: (text) => {
         const c = callRef.current;
         if (!c.active || c.token !== token) return;
-        if (callStateRef.current !== 'listening') return;
-        if (c.echoDrop) { c.echoDrop = false; return; } // 에코로 버린 경우 — 재청취는 따로 예약돼 있다
-        if (c.timer) { clearTimeout(c.timer); c.timer = null; }
-        c.silentTurns += 1;
-        setCallHeard('');
-        const delay = c.silentTurns >= 3 ? 1200 : 600;
-        c.timer = setTimeout(() => { c.timer = null; beginListeningRef.current?.(); }, delay);
+        setCallHeard(text);
+      },
+      onUtterance: (text) => {
+        const c = callRef.current;
+        if (!c.active || c.token !== token) return;
+        c.rec = null;
+        c.silentTurns = 0;
+        setCallHeard(text);
+        setCallPhase('thinking');
+        sendRef.current?.(text, { fromCall: true, callToken: token });
       },
       onError: (message, code) => {
         const c = callRef.current;
         if (!c.active || c.token !== token) return;
-        // 마이크 권한이 거부된 경우에만 멈춘다. 나머지 일시 오류는 다시 듣는다.
-        if (code === 'not-allowed' || code === 'service-not-allowed') {
-          setNotice(message);
-          setCallPhase('paused');
-          return;
-        }
-        if (c.timer) { clearTimeout(c.timer); c.timer = null; }
-        c.silentTurns += 1;
-        setNotice(c.silentTurns >= 4 ? message : '');
-        c.timer = setTimeout(() => { c.timer = null; beginListeningRef.current?.(); }, 900);
+        setNotice(message);
+        // 마이크 권한이 거부된 경우에만 멈춘다 — 나머지는 수집기가 계속 다시 듣는다
+        if (code === 'not-allowed' || code === 'service-not-allowed') setCallPhase('paused');
       },
     });
-    if (!rec) {
-      setCallPhase('paused');
-      setNotice('음성 인식기를 열 수 없어요. 아래 입력창에 영어로 적어 주세요.');
-      return;
-    }
-    call.rec = rec;
+    call.rec = listener;
     setCallPhase('listening');
-    try {
-      rec.start();
-    } catch (e) {
-      setCallPhase('paused');
-      setNotice('마이크를 열지 못했어요. 브라우저의 마이크 권한을 확인한 뒤 다시 듣기를 눌러 주세요.');
-      return;
-    }
-    if (call.timer) clearTimeout(call.timer);
-    call.timer = setTimeout(() => {
-      const c = callRef.current;
-      c.timer = null;
-      if (!c.active) return;
-      c.silentTurns += 1;
-      if (c.rec) { try { c.rec.abort(); } catch (e) { /* noop */ } c.rec = null; }
-      // abort → onEnd 가 잠시 뒤 다시 듣기를 시작한다(무음으로 통화를 멈추지 않는다)
-    }, 9000);
+    listener.start();
   }, [setCallPhase]);
   beginListeningRef.current = beginListening;
 
@@ -763,6 +717,13 @@ export default function AiTutorPanel({
     }, delay);
   }, []);
   resumeListeningSoonRef.current = resumeListeningSoon;
+
+  /* 화면의 [말 끝 · 보내기] — 침묵 1.6초를 기다리지 않고 지금까지 들린 문장을 바로 보낸다 */
+  const sendHeardNow = useCallback(() => {
+    const c = callRef.current;
+    if (!c.active) return;
+    c.rec?.flush?.();
+  }, []);
 
   /* ── 통화 시작 ── */
   const startCall = useCallback((opts = {}) => {
@@ -1827,11 +1788,13 @@ export default function AiTutorPanel({
         micLabel={micSupported ? "🎙 내 마이크 켜짐" : "마이크 미지원"}
         turns={stats.turns}
         primaryColor={primaryColor}
+        onSendHeard={sendHeardNow}
         labels={{
           speaking: 'Ava 가 말하고 있어요',
           listening: '듣고 있어요 — 편하게 말해 보세요',
           thinking: '답을 생각하고 있어요…',
           heard: '들린 말',
+          sendHeard: '말 끝 · 보내기',
           end: '통화 종료',
           me: '나',
           minimize: '화면 접기 (통화는 계속)',
