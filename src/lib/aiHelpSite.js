@@ -48,6 +48,7 @@ export const AI_HELP_SITE = {
   intents: [
     {
       id: 'franchise',
+      strong: ['가맹', '도입', '상담'],
       keywords: {
         ko: ['가맹', '가맹점', '도입', '문의', '상담', '학원', '원장'],
         en: ['franchise', 'partnership', 'inquiry', 'contact', 'academy', 'owner'],
@@ -64,6 +65,7 @@ export const AI_HELP_SITE = {
     },
     {
       id: 'demo',
+      strong: ['체험', '데모', '모범'],
       keywords: {
         ko: ['체험', '구경', '데모', '모범', '에이스', '미리'],
         en: ['demo', 'try', 'preview', 'sample', 'test drive'],
@@ -80,6 +82,7 @@ export const AI_HELP_SITE = {
     },
     {
       id: 'tutor',
+      strong: ['아바타', '튜터'],
       keywords: {
         ko: ['아바타', '튜터', 'ai', '회화', '발음', '대화'],
         en: ['avatar', 'tutor', 'ai', 'speaking', 'pronunciation'],
@@ -96,6 +99,7 @@ export const AI_HELP_SITE = {
     },
     {
       id: 'cost',
+      strong: ['비용', '요금', '가격'],
       keywords: {
         ko: ['비용', '요금', '가격', '얼마', '월 사용', '구독', '결제'],
         en: ['cost', 'price', 'fee', 'how much', 'subscription', 'payment'],
@@ -112,6 +116,7 @@ export const AI_HELP_SITE = {
     },
     {
       id: 'features',
+      strong: ['기능', '출결', '수납'],
       keywords: {
         ko: ['기능', '무엇', '뭘 할 수', '출결', '수납', '숙제', '성적', '관리'],
         en: ['feature', 'features', 'attendance', 'tuition', 'homework', 'grades'],
@@ -128,6 +133,7 @@ export const AI_HELP_SITE = {
     },
     {
       id: 'account',
+      strong: ['로그인'],
       keywords: {
         ko: ['로그인', '계정', '비밀번호', '아이디', '초대', '학생 계정'],
         en: ['login', 'log in', 'account', 'password', 'invite'],
@@ -144,6 +150,7 @@ export const AI_HELP_SITE = {
     },
     {
       id: 'tournament',
+      strong: ['대회'],
       keywords: {
         ko: ['대회', '참가', '배틀', '토너먼트'],
         en: ['tournament', 'compete', 'battle'],
@@ -160,6 +167,7 @@ export const AI_HELP_SITE = {
     },
     {
       id: 'guide',
+      strong: ['가이드', '사용법'],
       keywords: {
         ko: ['가이드', '사용법', '어떻게 하', '설명', '30초', '시작'],
         en: ['guide', 'how to use', 'manual', 'tutorial', 'start'],
@@ -176,6 +184,7 @@ export const AI_HELP_SITE = {
     },
     {
       id: 'partner',
+      strong: ['영업', '파트너'],
       keywords: {
         ko: ['영업', '영업사원', '파트너', '사원 코드', '제휴'],
         en: ['sales', 'partner', 'reseller', 'referral'],
@@ -192,6 +201,7 @@ export const AI_HELP_SITE = {
     },
     {
       id: 'student',
+      strong: ['학생', '학부모'],
       keywords: {
         ko: ['학생', '학부모', '숙제', '결석', '게임 숙제'],
         en: ['student', 'parent', 'homework', 'absence'],
@@ -208,6 +218,7 @@ export const AI_HELP_SITE = {
     },
     {
       id: 'trouble',
+      strong: ['오류', '버그'],
       keywords: {
         ko: ['오류', '에러', '버그', '안 돼', '안돼', '멈춰', '로딩'],
         en: ['bug', 'error', 'not working', "doesn't work", 'stuck'],
