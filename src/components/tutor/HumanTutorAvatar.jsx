@@ -18,9 +18,9 @@ import { syntheticLipSyncLevel } from '@/lib/lipSync';
 const IMG_W = 1024;
 const IMG_H = 1536;
 /** 사진 안에서의 입 위치 (비율) — 생성한 초상화 기준 */
-const MOUTH = { x: 0.5, y: 0.398 };
+const MOUTH = { x: 0.503, y: 0.43 };
 /** 사진 안에서의 눈 위치 (비율) — 깜박임 오버레이용 */
-const EYES = [{ x: 0.449, y: 0.309 }, { x: 0.6, y: 0.307 }];
+const EYES = [{ x: 0.356, y: 0.306 }, { x: 0.698, y: 0.309 }];
 
 function nextBlinkDelay() {
   return 2200 + Math.random() * 3600;
@@ -60,7 +60,6 @@ export default function HumanTutorAvatar({
   const stageRef = useRef(null);
   const faceRef = useRef(null);
   const mouthRef = useRef(null);
-  const lipRef = useRef(null);
   const glowRef = useRef(null);
   const lidRefs = useRef([null, null]);
   const localEnergyRef = useRef(0);
@@ -138,14 +137,10 @@ export default function HumanTutorAvatar({
       current += (target - current) * (target > current ? 0.5 : 0.22);
       const open = current;
       if (mouthRef.current) {
-        mouthRef.current.style.transform = `translate(-50%, -50%) scale(${1 + open * 0.32}, ${0.45 + open * 1.75})`;
-        mouthRef.current.style.opacity = String(Math.min(0.9, open * 0.72));
+        mouthRef.current.style.transform = `translate(-50%, -50%) scale(${1 + open * 0.12}, ${0.6 + open * 0.7})`;
+        mouthRef.current.style.opacity = String(Math.min(0.55, open * 0.62));
         // QA 확인용: 지금 입 모양이 실제 음성 파형인지(analyser) 대체 파형인지(fallback)
         mouthRef.current.dataset.lip = useFallback ? 'fallback' : rawEnergy > 0.05 ? 'analyser' : 'silent';
-      }
-      if (lipRef.current) {
-        lipRef.current.style.transform = `translate(-50%, ${open * 46}%) scaleX(${1 + open * 0.16})`;
-        lipRef.current.style.opacity = String(0.18 + open * 0.5);
       }
       if (glowRef.current) {
         glowRef.current.style.opacity = String(0.16 + open * 0.5);
@@ -284,23 +279,6 @@ export default function HumanTutorAvatar({
               />
             ))}
 
-            {/* 아랫입술 빛 — 입이 열릴 때 함께 내려간다 */}
-            <div
-              ref={lipRef}
-              className="pointer-events-none absolute rounded-full"
-              aria-hidden="true"
-              style={{
-                left: `${MOUTH.x * 100}%`,
-                top: `${MOUTH.y * 100 + 2.4}%`,
-                width: '7.4%',
-                height: '2.6%',
-                transform: 'translate(-50%, 0)',
-                background: 'radial-gradient(ellipse at 50% 30%, rgba(255,236,232,0.85) 0%, rgba(240,150,150,0.35) 60%, transparent 100%)',
-                filter: 'blur(1.6px)',
-                opacity: 0.18,
-                willChange: 'transform, opacity',
-              }}
-            />
             </div>
 
             {/* 아래쪽 비네트 — 이름표가 사진 위에서 읽히도록 */}
