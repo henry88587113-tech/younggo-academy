@@ -6,6 +6,8 @@ import '@/lib/installux.js';
 import { initDataStore } from '@/api/firestoreDb.js';
 import { captureSalesRef } from '@/lib/salesLeads.js';
 import { BugErrorBoundary, installBugButton, installErrorCollector } from '@/lib/errorReporter.js';
+import { installAiHelp } from '@/lib/aiHelpWidget.js';
+import { AI_HELP_SITE } from '@/lib/aiHelpSite.js';
 
 /**
  * 부팅 순서
@@ -20,6 +22,12 @@ installErrorCollector({ site: 'playon' });
 if (typeof document !== 'undefined') {
   if (document.body) installBugButton({ site: 'playon' });
   else document.addEventListener('DOMContentLoaded', () => installBugButton({ site: 'playon' }));
+}
+
+// 💬 AI 안내 도우미 — 내장 FAQ(즉시) + 무료 LLM(0원) 폴백 (우하단 🐛 버튼 위에 뜬다)
+if (typeof document !== 'undefined') {
+  if (document.body) installAiHelp(AI_HELP_SITE);
+  else document.addEventListener('DOMContentLoaded', () => installAiHelp(AI_HELP_SITE));
 }
 
 const rootEl = document.getElementById('root');
