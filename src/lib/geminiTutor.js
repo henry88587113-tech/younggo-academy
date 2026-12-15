@@ -378,7 +378,9 @@ export async function requestGeminiTutor({
 
   // Google 쪽 일시 과부하(503)·게이트웨이 오류는 잠깐 뒤 다시 시도한다.
   // 응답이 12초 넘게 안 오면 끊고 다시 시도한다(통화 모드에서 긴 침묵 방지).
-  const retryDelays = [400, 1100, 2400];
+  /* 통화 중에는 오래 기다리지 않는다 — 503(모델 붐빔)이면 짧게 두 번까지만 다시 시도하고
+     바로 내장 엔진으로 답한다(예전 400+1100+2400ms 로 6초 넘게 멈추던 원인). */
+  const retryDelays = [250, 700];
   const ATTEMPT_TIMEOUT_MS = 12000;
   let response = null;
   let body = null;
