@@ -112,4 +112,121 @@ if (!process.env.SKIP_MAZE) {
   console.log(`   ${maze.checked}판 검사 · 길을 뚫어 고친 판 ${maze.repaired}`);
 }
 
+console.log('== 6) 시험지·QR 생성기 (교재 → 시험지 + 복습게임)');
+{
+  const { parseWorksheetInput } = await import('../src/lib/worksheetParse.js');
+  const { buildWorksheet, PASSAGE_TYPES, WORD_TYPES } = await import('../src/lib/worksheetGenerate.js');
+  const { buildQuizLink, decodeQuizPayload } = await import('../src/lib/worksheetQuiz.js');
+  const { buildWorksheetHtml } = await import('../src/lib/worksheetPrint.js');
+  const { qrMatrix } = await import('../src/lib/qrEncode.js');
+  const { PASSAGE_SAMPLE, WORD_SAMPLE } = await import('../src/lib/worksheetSamples.js');
+
+  const passage = parseWorksheetInput(PASSAGE_SAMPLE);
+  const wordlist = parseWorksheetInput(WORD_SAMPLE);
+  if (passage.mode !== 'passage') r.fail('시험지', `수능 지문 샘플이 지문으로 인식되지 않음(${passage.mode})`);
+  if (passage.sentences.length < 7) r.fail('시험지', `수능 지문 샘플 문장 수 부족(${passage.sentences.length})`);
+  if (wordlist.mode !== 'words') r.fail('시험지', `단어 샘플이 단어장으로 인식되지 않음(${wordlist.mode})`);
+  if (wordlist.words.length < 8) r.fail('시험지', `단어 샘플 단어 수 부족(${wordlist.words.length})`);
+  const noMeaning = wordlist.words.filter((w) => !w.ko).length;
+  if (noMeaning) r.fail('시험지', `단어 샘플 중 뜻을 모르는 단어 ${noMeaning}개`);
+
+  const checkItem = (item, where) => {
+    if (!item.prompt) r.fail(where, '문제 문장 없음');
+    scanText(r, `${where} 문제`, String(item.prompt));
+    if (item.kind === 'mc') {
+      const opts = item.options || [];
+      if (opts.length < 3) r.fail(where, `보기가 ${opts.length}개뿐`);
+      const normed = opts.map((o) => String(o).trim().toLowerCase());
+      if (new Set(normed).size !== normed.length) r.fail(where, '보기 중복');
+      if (!Number.isInteger(item.answerIndex) || item.answerIndex < 0 || item.answerIndex >= opts.length) r.fail(where, '정답 번호가 보기 범위를 벗어남');
+      opts.forEach((o, i) => scanText(r, `${where} 보기${i + 1}`, String(o)));
+    } else if (item.kind === 'order') {
+      if (!item.words || item.words.length < 3) r.fail(where, '문장 배열 단어 부족');
+      if (!item.answer) r.fail(where, '문장 배열 정답 없음');
+    } else if (item.kind === 'match') {
+      const pairs = item.pairs || [];
+      if (pairs.length < 3) r.fail(where, '매칭 단어 부족');
+      if (pairs.some((p) => !p.en || !p.ko)) r.fail(where, '매칭 쌍에 빈 값');
+      const kos = pairs.map((p) => p.ko);
+      if (new Set(kos).size !== kos.length) r.fail(where, '매칭 뜻 중복');
+    } else if (item.kind === 'spell') {
+      if (!item.answer) r.fail(where, '철자 정답 없음');
+      if (!item.hint) r.fail(where, '철자 힌트 없음');
+    } else {
+      r.fail(where, `알 수 없는 문항 종류: ${item.kind}`);
+    }
+    if (item.kind !== 'match' && !item.explanation) r.warn(where, '해설 없음');
+  };
+
+  let builtCount = 0;
+  for (const SEED of [1, 7, 42, 1234, 98765]) {
+    for (const type of PASSAGE_TYPES) {
+      const out = buildWorksheet({ mode: 'passage', sentences: passage.sentences, types: [type.id], count: 2, seed: SEED });
+      out.items.forEach((item, i) => checkItem(item, `지문 ${type.label} seed${SEED}#${i + 1}`));
+      if (!out.items.length) r.fail(`지문 ${type.label}`, `seed ${SEED}에서 문항 0개`);
+      builtCount += out.items.length;
+    }
+    for (const type of WORD_TYPES) {
+      const out = buildWorksheet({ mode: 'words', words: wordlist.words, types: [type.id], count: 2, seed: SEED });
+      out.items.forEach((item, i) => checkItem(item, `단어 ${type.label} seed${SEED}#${i + 1}`));
+      if (!out.items.length) r.fail(`단어 ${type.label}`, `seed ${SEED}에서 문항 0개`);
+      builtCount += out.items.length;
+    }
+  }
+
+  // 같은 seed 면 같은 문제(QR 재생성 보장)
+  const runA = buildWorksheet({ mode: 'passage', sentences: passage.sentences, types: ['topic', 'blank', 'order'], count: 3, seed: 555 });
+  const runB = buildWorksheet({ mode: 'passage', sentences: passage.sentences, types: ['topic', 'blank', 'order'], count: 3, seed: 555 });
+  if (JSON.stringify(runA.items.map((i) => i.prompt)) !== JSON.stringify(runB.items.map((i) => i.prompt))) {
+    r.fail('시험지', '같은 seed 인데 문항이 달라짐(QR 재생성 불가)');
+  }
+
+  // QR 링크 · 인쇄 HTML
+  const qrChecks = [
+    { label: '수능 지문', mode: 'passage', types: ['topic', 'grammar', 'blank', 'order', 'insert'], source: passage, count: 8, text: PASSAGE_SAMPLE },
+    { label: '단어장', mode: 'words', types: ['match', 'spell', 'meaning', 'arrange'], source: wordlist, count: 8, text: WORD_SAMPLE },
+  ];
+  for (const cfg of qrChecks) {
+    const built = buildWorksheet({
+      mode: cfg.mode, sentences: cfg.source.sentences, words: cfg.source.words, types: cfg.types, count: cfg.count, seed: 2026,
+    });
+    if (!built.items.length) { r.fail(`QR ${cfg.label}`, '문항 0개'); continue; }
+    const link = buildQuizLink({
+      mode: cfg.mode, title: `${cfg.label} 시험지`, text: cfg.text, words: cfg.source.words,
+      types: cfg.types, count: built.items.length, seed: 2026, items: built.items,
+    });
+    if (!link.url.includes('#/quiz-qr?d=')) r.fail(`QR ${cfg.label}`, `링크 형식 오류: ${link.url.slice(0, 60)}`);
+    if (link.bytes > 800) r.fail(`QR ${cfg.label}`, `QR 내용이 너무 김(${link.bytes}자) — 종이에서 안 읽힘`);
+    const decoded = decodeQuizPayload(link.payload);
+    if (!decoded) r.fail(`QR ${cfg.label}`, 'QR 내용을 다시 읽지 못함');
+    else if (decoded.kind === 'items') {
+      if (decoded.items.length !== link.itemCount) r.fail(`QR ${cfg.label}`, `문항 수 불일치(${decoded.items.length} ≠ ${link.itemCount})`);
+      decoded.items.forEach((item, i) => checkItem(item, `QR ${cfg.label}#${i + 1}`));
+    }
+    let matrix = null;
+    try {
+      matrix = qrMatrix(link.url, { ec: 'M' });
+    } catch (err) {
+      r.fail(`QR ${cfg.label}`, `QR 생성 실패: ${err.message}`);
+    }
+    if (matrix) {
+      if (matrix.size !== matrix.modules.length) r.fail(`QR ${cfg.label}`, 'QR 행렬 크기 불일치');
+      if (matrix.version > 26) r.fail(`QR ${cfg.label}`, `QR 버전이 너무 높음(v${matrix.version}) — 인쇄 후 인식 어려움`);
+    }
+    console.log(`   ${cfg.label}: ${built.items.length}문항 · QR ${link.kind === 'items' ? `${link.itemCount}문항 담김` : '재생성 방식'} · ${link.bytes}자 · v${matrix ? matrix.version : '-'}`);
+
+    const html = buildWorksheetHtml({
+      academyName: '검사용 학원', title: '검사 시험지', dateLabel: '2026-01-01', items: built.items, qrUrl: link.url,
+    });
+    if (!html.includes('<!DOCTYPE html>')) r.fail(`시험지 ${cfg.label}`, 'HTML 머리말 없음');
+    if (!html.includes('<svg')) r.fail(`시험지 ${cfg.label}`, '시험지에 QR(svg) 없음');
+    if (!html.includes('정답 및 해설')) r.fail(`시험지 ${cfg.label}`, '정답·해설지 없음');
+    built.items.forEach((item, i) => scanText(r, `시험지 ${cfg.label}#${i + 1}`, String(item.prompt)));
+  }
+
+  const allTypes = buildWorksheet({ mode: 'passage', sentences: passage.sentences, types: [...PASSAGE_TYPES.map((t) => t.id), 'match'], count: 10, seed: 77 });
+  allTypes.items.forEach((item, i) => checkItem(item, `전체 유형#${i + 1}`));
+  console.log(`   생성 문항 ${builtCount}개 검사 · 전체 유형 ${allTypes.items.length}문항 · 경고 ${allTypes.warnings.length}건`);
+}
+
 reportAndExit(r, { title: '플레이온(younggo-academy) 배포 전 차단기' });

@@ -43,6 +43,7 @@ import HoneycombPage from '@/pages/public/HoneycombPage';
 import EscapePage from '@/pages/public/EscapePage';
 import AcademySitePage from '@/pages/public/AcademySitePage';
 import ParentAbsenceReply from '@/pages/public/ParentAbsenceReply';
+import QuizQrPage from '@/pages/public/QuizQrPage';
 import DemoHome from '@/pages/demo/DemoHome';
 import AcademyLayout from '@/components/academy/AcademyLayout';
 import AcademyDashboard from '@/pages/academy/AcademyDashboard';
@@ -66,6 +67,7 @@ import ClassAnalyticsDetail from '@/pages/academy/ClassAnalyticsDetail';
 import AcademyRanking from '@/pages/academy/AcademyRanking';
 import AcademyHomework from '@/pages/academy/AcademyHomework';
 import AcademyGrowth from '@/pages/academy/AcademyGrowth';
+import AcademyWorksheet from '@/pages/academy/AcademyWorksheet';
 import HQCsvImport from '@/pages/hq/HQCsvImport';
 import StudentLayout from '@/components/student/StudentLayout';
 import StudentHome from '@/pages/student/StudentHome';
@@ -148,6 +150,8 @@ const AuthenticatedApp = () => {
       <Route path="/honeycomb" element={<HoneycombPage />} />
       {/* MAZE ESCAPE - 로그인 없이 체험 (미로 방탈출 영어 퀴즈) */}
       <Route path="/escape" element={<EscapePage />} />
+      {/* WORKSHEET QUIZ - 시험지 QR을 찍으면 열리는 복습 게임 (로그인 없이) */}
+      <Route path="/quiz-qr" element={<QuizQrPage />} />
 
       {/* ACADEMY PUBLIC SITE - 인증 불필요, 독립 렌더링 */}
       <Route path="/a/:academyCode" element={<AcademySitePage />} />
@@ -190,6 +194,7 @@ const AuthenticatedApp = () => {
           <Route path="/academy/assignments" element={<AcademyAssignments />} />
           <Route path="/academy/homework" element={<AcademyHomework />} />
           <Route path="/academy/growth" element={<AcademyGrowth />} />
+          <Route path="/academy/worksheet" element={<AcademyWorksheet />} />
           <Route path="/academy/attendance" element={<AcademyAttendance />} />
           <Route path="/academy/games" element={<AcademyGames />} />
           <Route path="/academy/ai-tutor" element={<AcademyAiTutor />} />

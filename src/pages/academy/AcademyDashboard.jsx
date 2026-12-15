@@ -26,6 +26,7 @@ import {
   BellRing,
   ClipboardCheck,
   TrendingUp,
+  FileText,
 } from 'lucide-react';
 import * as people from '@/lib/academyPeople';
 import * as attendanceApi from '@/lib/academyAttendance';
@@ -70,6 +71,7 @@ const QUICK_ACTIONS = [
   { to: '/academy/assignments', label: '숙제관리', desc: '오늘 학습 세트', icon: ClipboardList },
   { to: '/academy/homework', label: '게임 숙제 현황', desc: '미완료·지연 학생', icon: ClipboardCheck },
   { to: '/academy/growth', label: '성장 그래프', desc: '주간·회차 상승 추이', icon: TrendingUp },
+  { to: '/academy/worksheet', label: '시험지·QR 생성기', desc: '교재 → 시험지+복습QR', icon: FileText },
   { to: '/academy/tuition', label: '원생 수납관리', desc: '할인·미납 정산', icon: Wallet },
   { to: '/academy/analytics', label: '학습통계', desc: '반·학생 추이', icon: BarChart3 },
 ];
