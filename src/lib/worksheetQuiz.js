@@ -129,9 +129,14 @@ export function itemContext(item) {
   return '';
 }
 
-/** QR에 담을 만한(폰에서 혼자 풀 수 있는) 문항인지 */
+/** QR에 담을 만한(폰이 혼자 풀 수 있는) 문항인지 */
 function isSelfContained(item) {
   if (item.kind !== 'mc') return true;
+  // 어법 5곳 밑줄형은 지문 전체가 있어야 풀 수 있다 → 제외
+  if (item.typeId === 'grammar') {
+    const marks = (String(item.passage || '').match(/\[\[/g) || []).length;
+    if (marks > 1) return false;
+  }
   return Boolean(itemContext(item));
 }
 

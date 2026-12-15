@@ -353,7 +353,7 @@ export default function QuizQrPage() {
                 if (!shown) return null;
                 return (
                   <div className="mb-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-[12.5px] leading-relaxed text-slate-600">
-                    {shown.replace(/\[\[([^\]:]{1,6}):([^\]]+)\]\]/g, (_m, label, word) => `${label}${word}`)}
+                    {shown.replace(/\[\[([^\]:·]{1,6})[:·]([^\]]+)\]\]/g, (_m, label, word) => `${label} ${word}`)}
                   </div>
                 );
               })()}

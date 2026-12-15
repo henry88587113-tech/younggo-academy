@@ -494,6 +494,26 @@ export function keyWordMatchItem(sentences, seed = 7) {
   return item ? { ...item, typeLabel: '단어 뜻 매칭', source: 'builtin' } : null;
 }
 
+/**
+ * QR 복습게임용 '짧은 문항 묶음' — 지문에서 뽑은 핵심 단어로 만든다.
+ * 폰 화면에서 혼자 풀 수 있고 QR 용량도 적게 먹는다(뜻 연결 · 4지선다 · 철자).
+ */
+export function buildReviewItems({ sentences = [], words = [], seed = 1, limit = 6 }) {
+  const pool = (words && words.length ? words : passageWords([], sentences)).filter((w) => w && w.en && w.ko);
+  if (pool.length < 4) return [];
+  const rng = makeRng((Number(seed) || 1) + 11);
+  const items = [];
+  const push = (item, typeId) => {
+    if (!item) return;
+    items.push({ ...item, typeLabel: typeLabel(typeId), source: 'builtin' });
+  };
+  push(buildMatch(pool, rng), 'match');
+  push(buildMeaningMc(pool, rng), 'meaning');
+  push(buildSpell(pool, rng), 'spell');
+  push(buildMeaningMc(pool, rng), 'meaning');
+  return items.slice(0, limit);
+}
+
 /** 지문에서 뽑은 핵심 단어를 단어장처럼 쓴다 */
 function passageWords(words, sentences) {
   if (words && words.length) return words;
@@ -508,6 +528,19 @@ function passageWords(words, sentences) {
       seen.add(key);
       out.push({ en: token, ko, koSource: 'dictionary' });
       if (out.length >= 12) return out;
+    }
+  }
+  if (out.length >= 4) return out;
+  // 정확히 일치하는 단어가 적으면 어형 변화까지 허용해 한 번 더 (QR 복습게임용)
+  for (const s of sentences) {
+    for (const token of s.match(/[A-Za-z][A-Za-z'-]{2,}/g) || []) {
+      const key = token.toLowerCase();
+      if (seen.has(key) || STOPWORDS.has(key)) continue;
+      const ko = lookupMeaning(key);
+      if (!ko) continue;
+      seen.add(key);
+      out.push({ en: token, ko, koSource: 'dictionary' });
+      if (out.length >= 8) return out;
     }
   }
   return out;
