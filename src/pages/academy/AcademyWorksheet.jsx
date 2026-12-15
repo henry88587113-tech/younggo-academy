@@ -101,10 +101,18 @@ function mergeItems(aiItems, builtinItems, types, count) {
   const builtin = [...builtinItems];
   const out = [];
   const wanted = [];
+  let topicUsed = false;
   for (let i = 0; i < count; i += 1) wanted.push(types[i % types.length]);
   for (const type of wanted) {
+    // 주제 문항은 같은 지문에 한 번만 (같은 글을 두 번 실으면 시험지가 어색해진다)
+    if (type === 'topic' && topicUsed) {
+      if (ai.length) out.push(ai.shift());
+      else if (builtin.length) out.push(builtin.shift());
+      continue;
+    }
     let idx = ai.findIndex((it) => it.typeId === type);
     if (idx >= 0) {
+      if (type === 'topic') topicUsed = true;
       out.push(ai.splice(idx, 1)[0]);
       continue;
     }
