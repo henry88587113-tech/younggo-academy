@@ -1811,6 +1811,7 @@ export default function AiTutorPanel({
         )}
         name="Ava"
         subtitle="원어민 영어 선생님 · 말이 끝나면 자동으로 들어요"
+        energyRef={energyRef}
         speaking={speaking}
         listening={avatarListening}
         thinking={busy || callState === 'thinking'}
