@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { syntheticLipSyncLevel } from '@/lib/lipSync';
 
 /**
  * HumanTutorAvatar — AI 튜터 "Ava" 의 사람 선생님 아바타 무대.
@@ -18,6 +19,12 @@ const IMG_W = 1024;
 const IMG_H = 1536;
 /** 사진 안에서의 입 위치 (비율) — 생성한 초상화 기준 */
 const MOUTH = { x: 0.5, y: 0.398 };
+/** 사진 안에서의 눈 위치 (비율) — 깜박임 오버레이용 */
+const EYES = [{ x: 0.449, y: 0.309 }, { x: 0.6, y: 0.307 }];
+
+function nextBlinkDelay() {
+  return 2200 + Math.random() * 3600;
+}
 
 /**
  * 사진 미리 받기 — 모듈이 로드되는 순간부터 내려받기 시작한다.
@@ -48,13 +55,18 @@ export default function HumanTutorAvatar({
   name = 'Ava',
   subtitle = '원어민 영어 선생님 · 언제나 여기 있어요',
   topRight = null,
+  minimal = false,
 }) {
   const stageRef = useRef(null);
+  const faceRef = useRef(null);
   const mouthRef = useRef(null);
+  const lipRef = useRef(null);
   const glowRef = useRef(null);
+  const lidRefs = useRef([null, null]);
   const localEnergyRef = useRef(0);
   const energyRef = energyRefProp || localEnergyRef;
   const speakingRef = useRef(speaking);
+  const listeningRef = useRef(listening);
   const [box, setBox] = useState({ w: 0, h: 0, left: 0, top: 0 });
   const [photoReady, setPhotoReady] = useState(false);
   const imgRef = useRef(null);
@@ -72,6 +84,10 @@ export default function HumanTutorAvatar({
   useEffect(() => {
     speakingRef.current = speaking;
   }, [speaking]);
+
+  useEffect(() => {
+    listeningRef.current = listening;
+  }, [listening]);
 
   useLayoutEffect(() => {
     const el = stageRef.current;
@@ -99,22 +115,63 @@ export default function HumanTutorAvatar({
     };
   }, []);
 
-  /* 입 모양 — 말할 때 음성 에너지에 맞춰 벌어졌다 닫힌다. */
+  /* 입·눈·호흡 — 한 프레임 루프에서 모두 처리 (실제 음성 파형 → 입 벌림) */
   useEffect(() => {
     let raf = 0;
     let current = 0;
-    const tick = () => {
+    let lid = 0;
+    let blinkAt = performance.now() + nextBlinkDelay();
+    let blinkStart = 0;
+    let lastTs = performance.now();
+    let quietMs = 0; // 실제 음성이 0으로만 들어오는 환경(무음 기기·미리듣기 차단) 감지용
+    const tick = (now) => {
       raf = requestAnimationFrame(tick);
-      const target = speakingRef.current ? Math.min(1, Math.max(0, energyRef.current || 0)) : 0;
-      current += (target - current) * (target > current ? 0.45 : 0.16);
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+      lastTs = now;
+      const t = now / 1000;
+      const rawEnergy = Math.min(1, Math.max(0, energyRef.current || 0));
+      if (rawEnergy > 0.05) quietMs = 0;
+      else if (speakingRef.current) quietMs += dt * 1000;
+      // 실제 파형이 계속 0 이면(무음 장치·오디오 잠금) 말소리 대체 파형으로 입을 계속 움직인다
+      const useFallback = speakingRef.current && quietMs > 650;
+      const target = speakingRef.current ? (useFallback ? syntheticLipSyncLevel(t) : rawEnergy) : 0;
+      current += (target - current) * (target > current ? 0.5 : 0.22);
+      const open = current;
       if (mouthRef.current) {
-        const open = current;
-        mouthRef.current.style.transform = `translate(-50%, -50%) scale(${1 + open * 0.22}, ${0.5 + open * 1.5})`;
-        mouthRef.current.style.opacity = String(open * 0.5);
+        mouthRef.current.style.transform = `translate(-50%, -50%) scale(${1 + open * 0.32}, ${0.45 + open * 1.75})`;
+        mouthRef.current.style.opacity = String(Math.min(0.9, open * 0.72));
+        // QA 확인용: 지금 입 모양이 실제 음성 파형인지(analyser) 대체 파형인지(fallback)
+        mouthRef.current.dataset.lip = useFallback ? 'fallback' : rawEnergy > 0.05 ? 'analyser' : 'silent';
+      }
+      if (lipRef.current) {
+        lipRef.current.style.transform = `translate(-50%, ${open * 46}%) scaleX(${1 + open * 0.16})`;
+        lipRef.current.style.opacity = String(0.18 + open * 0.5);
       }
       if (glowRef.current) {
-        glowRef.current.style.opacity = String(0.16 + current * 0.5);
-        glowRef.current.style.transform = `translate(-50%, -50%) scale(${1 + current * 0.06})`;
+        glowRef.current.style.opacity = String(0.16 + open * 0.5);
+        glowRef.current.style.transform = `translate(-50%, -50%) scale(${1 + open * 0.06})`;
+      }
+
+      /* 눈 깜박임 */
+      if (blinkStart === 0 && now >= blinkAt) blinkStart = now;
+      if (blinkStart > 0) {
+        const p = (now - blinkStart) / 150;
+        if (p >= 1) { blinkStart = 0; lid = 0; blinkAt = now + nextBlinkDelay(); }
+        else lid = p < 0.5 ? p * 2 : (1 - p) * 2;
+      }
+      lidRefs.current.forEach((el) => {
+        if (!el) return;
+        el.style.opacity = String(lid * 0.85);
+        el.style.transform = `translate(-50%, -50%) scaleY(${0.15 + lid * 0.85})`;
+      });
+
+      /* 고개 — 호흡 + 들을 때 끄덕임 + 말할 때 미세한 움직임 */
+      if (faceRef.current) {
+        const breath = Math.sin(t * 1.15) * 1.6;
+        const nod = listeningRef.current ? Math.sin(t * 3.4) * 1.1 : 0;
+        const talk = open * Math.sin(t * 7.2) * 0.9;
+        faceRef.current.style.transform =
+          `translateY(${breath + nod + talk}px) scale(${1 + Math.sin(t * 1.15) * 0.002})`;
       }
     };
     raf = requestAnimationFrame(tick);
@@ -148,6 +205,7 @@ export default function HumanTutorAvatar({
             className={cn('ava-photo absolute', state !== 'ready' && 'ava-photo--active')}
             style={{ width: box.w, height: box.h, left: box.left, top: box.top }}
           >
+            <div ref={faceRef} className="h-full w-full will-change-transform" style={{ transformOrigin: '50% 60%' }}>
             <img
               ref={imgRef}
               src={AVATAR_SRC}
@@ -204,6 +262,47 @@ export default function HumanTutorAvatar({
               }}
             />
 
+            {/* 눈꺼풀 — 깜박임 */}
+            {EYES.map((eye, i) => (
+              <span
+                key={i}
+                ref={(el) => { lidRefs.current[i] = el; }}
+                className="pointer-events-none absolute"
+                aria-hidden="true"
+                style={{
+                  left: `${eye.x * 100}%`,
+                  top: `${eye.y * 100}%`,
+                  width: '4.4%',
+                  height: '2.2%',
+                  borderRadius: '999px',
+                  background: 'linear-gradient(to bottom, rgba(38,26,22,0.85) 0%, rgba(60,42,34,0.35) 100%)',
+                  filter: 'blur(0.7px)',
+                  transform: 'translate(-50%, -50%) scaleY(0.15)',
+                  opacity: 0,
+                  willChange: 'transform, opacity',
+                }}
+              />
+            ))}
+
+            {/* 아랫입술 빛 — 입이 열릴 때 함께 내려간다 */}
+            <div
+              ref={lipRef}
+              className="pointer-events-none absolute rounded-full"
+              aria-hidden="true"
+              style={{
+                left: `${MOUTH.x * 100}%`,
+                top: `${MOUTH.y * 100 + 2.4}%`,
+                width: '7.4%',
+                height: '2.6%',
+                transform: 'translate(-50%, 0)',
+                background: 'radial-gradient(ellipse at 50% 30%, rgba(255,236,232,0.85) 0%, rgba(240,150,150,0.35) 60%, transparent 100%)',
+                filter: 'blur(1.6px)',
+                opacity: 0.18,
+                willChange: 'transform, opacity',
+              }}
+            />
+            </div>
+
             {/* 아래쪽 비네트 — 이름표가 사진 위에서 읽히도록 */}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent" />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/10 via-transparent to-transparent" />
@@ -220,6 +319,8 @@ export default function HumanTutorAvatar({
       )}
 
       {/* 좌상단 상태 배지 */}
+      {!minimal && (
+      <>
       <div className="absolute left-3 top-3 flex items-center gap-1.5">
         <span
           className={cn(
@@ -274,6 +375,8 @@ export default function HumanTutorAvatar({
           </span>
         )}
       </div>
+      </>
+      )}
     </div>
   );
 }

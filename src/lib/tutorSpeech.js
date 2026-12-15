@@ -30,6 +30,7 @@ import {
   estimateVoiceMs,
   voiceAudioSupported,
 } from './voiceTts.js';
+import { syntheticLipSyncLevel } from './lipSync.js';
 
 export { pickVoice, waitForVoices };
 
@@ -115,9 +116,8 @@ function speakBrowser({ text, lang = 'en-US', onEnergy, onEnd, onSilent, rate = 
     if (finished) return;
     const ms = now() - startedAt;
     const t = ms / 1000;
-    // 말하는 리듬을 흉내내는 파형 (0.15 ~ 1)
-    const pulse = Math.abs(Math.sin(t * 9.4)) * 0.62 + Math.abs(Math.sin(t * 21.7)) * 0.28;
-    onEnergy?.(Math.min(1, 0.18 + pulse));
+    // 말하는 리듬을 흉내내는 파형 (0.06 ~ 1) — 브라우저 내장 음성은 소리를 직접 읽을 수 없다
+    onEnergy?.(Math.max(0.06, syntheticLipSyncLevel(t)));
     // 실제 음성이 예상보다 길게 이어지면 그 끝까지 입을 움직인다(최대 2.2배).
     const realStillPlaying = realStarted && !realEnded;
     if (ms >= durationMs && (!realStillPlaying || ms >= durationMs * 2.2)) {
@@ -191,7 +191,7 @@ function speakBrowser({ text, lang = 'en-US', onEnergy, onEnd, onSilent, rate = 
  * @returns {{cancel:()=>void, durationMs:number, engine:string}}
  */
 export function speakTutor({
-  text, lang = 'en-US', voice, onEnergy, onStart, onEnd, onSilent, onEngine, rate = 0.94,
+  text, lang = 'en-US', voice, onEnergy, onStart, onEnd, onSilent, onEngine, onChunk, rate = 0.94,
 }) {
   const value = String(text || '').trim();
   if (!value) {
@@ -211,6 +211,7 @@ export function speakTutor({
     if (cancelled) return;
     engine = 'browser';
     onEngine?.('browser');
+    onChunk?.(String(remaining || value));
     active = speakBrowser({
       text: remaining || value,
       lang,
@@ -232,6 +233,7 @@ export function speakTutor({
     voice,
     rate: apiRate,
     onEnergy,
+    onChunk,
     onEnd: () => {
       if (!cancelled) onEnd?.();
     },

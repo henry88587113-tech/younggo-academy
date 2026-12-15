@@ -39,6 +39,7 @@ import {
   History,
 } from 'lucide-react';
 import HumanTutorAvatar from '@/components/tutor/HumanTutorAvatar';
+import VideoCallStage from '@/components/tutor/VideoCallStage';
 import TutorAvatar from '@/components/tutor/TutorAvatar';
 import ScheduledCallCard from '@/components/tutor/ScheduledCallCard';
 import CallReplayModal from '@/components/tutor/CallReplayModal';
@@ -226,6 +227,10 @@ export default function AiTutorPanel({
   const [lastReplay, setLastReplay] = useState(null);
   const [replayOpen, setReplayOpen] = useState(false);
   const [timeUpNotice, setTimeUpNotice] = useState('');
+  /* 화상통화 스테이지 — 통화 중에는 아바타를 크게 보여 준다 */
+  const [callStageOpen, setCallStageOpen] = useState(false);
+  const [callElapsed, setCallElapsed] = useState(0);
+  const [speakLine, setSpeakLine] = useState({ en: '', ko: '' });
   /* ── 무료 AI 체험 횟수 — Gemini 호출만 셈. 비로그인 5회 · 로그인/데모 하루 30회 ── */
   const memberSession = !!user?.is_real_session || !!user?.is_demo_role;
   const quotaId = quotaUserId(user);
@@ -428,12 +433,15 @@ export default function AiTutorPanel({
     aiSpeechRef.current = rememberAiSpeech(aiSpeechRef.current, text);
     setAiSpeaking(true);
     setPlayingId(messageId || null);
+    setSpeakLine({ en: '', ko: '' });
     speechRef.current = speakTutor({
       text,
       onEnergy: (energy) => { energyRef.current = energy; },
       onStart: () => setAiSpeaking(true),
       onSilent: () => setVoiceHint(VOICE_SILENT_HINT),
       onEngine: setVoiceEngine,
+      /* 문장(chunk) 단위로 자막을 바꿔 준다 — 화상통화 자막이 실제 소리와 같이 흐른다 */
+      onChunk: (chunk) => setSpeakLine({ en: String(chunk || ''), ko: '' }),
       onEnd: () => {
         energyRef.current = 0;
         setAiSpeaking(false);
@@ -454,6 +462,7 @@ export default function AiTutorPanel({
       onEnergy: (energy) => { energyRef.current = energy; },
       onSilent: () => setVoiceHint(VOICE_SILENT_HINT),
       onEngine: setVoiceEngine,
+      onChunk: (chunk) => setSpeakLine((prev) => ({ en: prev.en, ko: String(chunk || '') })),
       onEnd: () => {
         energyRef.current = 0;
         setAiSpeaking(false);
@@ -512,6 +521,8 @@ export default function AiTutorPanel({
     }
     stopAllAudio();
     setCallActive(false);
+    setCallStageOpen(false);
+    setSpeakLine({ en: '', ko: '' });
     callStateRef.current = 'idle';
     setCallState('idle');
     setCallHeard('');
@@ -791,6 +802,9 @@ export default function AiTutorPanel({
     setRemainingSec(limitMin * 60);
     setTimeUpNotice('');
     setCallActive(true);
+    setCallStageOpen(true);
+    setCallElapsed(0);
+    setSpeakLine({ en: '', ko: '' });
     setCallHeard('');
     setLastReplay(null);
     setCallPhase('speaking');
@@ -1152,8 +1166,25 @@ export default function AiTutorPanel({
   }, [keyDraft]);
 
   const scenario = getScenario(scenarioId);
+
+  /* 통화 경과 시간 — 화상통화 스테이지 시계 */
+  useEffect(() => {
+    if (!callActive) { setCallElapsed(0); return undefined; }
+    const started = callRef.current.startedAt || Date.now();
+    const id = setInterval(() => {
+      setCallElapsed(Math.max(0, Math.round((Date.now() - started) / 1000)));
+    }, 500);
+    return () => clearInterval(id);
+  }, [callActive]);
   const cleanTurns = Math.max(0, stats.turns - stats.correctedTurns);
   const avatarListening = listening || (callActive && callState === 'listening');
+
+  /* 화상통화 자막의 한국어 줄 — 지금 읽고 있는 메시지의 번역 */
+  const callCaptionKo = (() => {
+    if (!playingId) return '';
+    const hit = messages.find((m) => m.id === playingId);
+    return hit?.korean || '';
+  })();
 
   const avatarToggle = (
     <button
@@ -1751,6 +1782,62 @@ export default function AiTutorPanel({
           </div>
         </div>
       </div>
+
+      {/* 🎥 화상통화 스테이지 — 통화 중에는 Ava 가 화면 가득, 입 모양은 실제 음성으로 움직인다 */}
+      <VideoCallStage
+        open={callActive && callStageOpen}
+        onEnd={endCall}
+        onMinimize={() => setCallStageOpen(false)}
+        avatar={(
+          avatarMode === 'human' ? (
+            <HumanTutorAvatar
+              speaking={speaking}
+              listening={avatarListening}
+              thinking={busy}
+              energyRef={energyRef}
+              primaryColor={primaryColor}
+              name="Ava"
+              minimal
+              className="h-full w-full rounded-3xl"
+            />
+          ) : (
+            <TutorAvatar
+              speaking={speaking}
+              energyRef={energyRef}
+              primaryColor={primaryColor}
+              className="h-full w-full rounded-3xl"
+            />
+          )
+        )}
+        name="Ava"
+        subtitle="원어민 영어 선생님 · 말이 끝나면 자동으로 들어요"
+        speaking={speaking}
+        listening={avatarListening}
+        thinking={busy || callState === 'thinking'}
+        seconds={callElapsed}
+        limitSeconds={remainingSec !== null ? callLimitMin * 60 : 0}
+        engine={engineNow}
+        engineLabel="✨ 실시간 회화"
+        localEngineLabel="내장 엔진"
+        caption={speakLine.en}
+        captionKo={speakLine.ko || callCaptionKo}
+        heard={callHeard}
+        micOn={micSupported}
+        micLabel={micSupported ? "🎙 내 마이크 켜짐" : "마이크 미지원"}
+        turns={stats.turns}
+        primaryColor={primaryColor}
+        labels={{
+          speaking: 'Ava 가 말하고 있어요',
+          listening: '듣고 있어요 — 편하게 말해 보세요',
+          thinking: '답을 생각하고 있어요…',
+          heard: '들린 말',
+          end: '통화 종료',
+          me: '나',
+          minimize: '화면 접기 (통화는 계속)',
+          tikitaka: '티키타카 진행 중',
+          speakHint: '편하게 말해 보세요. 다 들으면 선생님이 바로 답해요.',
+        }}
+      />
 
       {/* 통화 대본 다시 보기/듣기 — 방금 통화(이 기기) */}
       <CallReplayModal
