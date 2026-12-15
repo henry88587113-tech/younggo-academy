@@ -3,7 +3,8 @@
  *
  * 음성은 두 단계로 동작한다.
  *  1) 성우 음성(우선) — younggo-voice-api(Edge-TTS)에서 MP3 를 받아 재생한다. (voiceTts.js)
- *     Ava(영어) = en-US-AvaMultilingualNeural, 한국어 안내 = ko-KR-SunHiNeural
+ *     Ava(영어) = en-US-JennyNeural, 한국어 안내 = ko-KR-SunHiNeural
+ *     (다국어 성우 AvaMultilingual 은 이 서버에서 합성이 7배 느려 2026-12-15 교체)
  *     · 120자(문장 경계) 단위 분할 → 첫 문장을 빨리 재생하고, 재생 동안 다음 문장을 병렬로 미리 받는다.
  *     · 첫 문장 9초 · 뒤 문장 20초 타임아웃.
  *  2) 브라우저 내장 음성(자동 폴백) — 네트워크·타임아웃·재생 실패 시
