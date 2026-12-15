@@ -15,6 +15,11 @@ export const AI_HELP_SITE = {
     introTutor: { ko: 'AI 아바타 튜터 소개', en: 'AI avatar tutor', href: '#/intro/tutor' },
     features: { ko: '기능 보기', en: 'Features', href: '#/features' },
     battlelingo: { ko: '배틀링고 대회', en: 'BattleLingo tournaments', href: 'https://battlelingo.com' },
+    partnerApply: {
+      ko: '통합 영업센터(파트너)',
+      en: 'Partner sales center',
+      href: 'https://henry88587113-tech.github.io/younggo-academy/sales/',
+    },
     login: { ko: '로그인', en: 'Log in', href: '#/login' },
     register: { ko: '회원가입', en: 'Sign up', href: '#/register' },
     guide: {
@@ -190,10 +195,10 @@ export const AI_HELP_SITE = {
         en: ['sales', 'partner', 'reseller', 'referral'],
       },
       answer: {
-        ko: '영업·파트너로 참여하시려면 통합 영업센터에서 파트너 지원을 하시면 됩니다. 사원 코드를 받으면 전용 상담 링크로 실적이 쌓입니다.',
-        en: 'To sell as a partner, apply in the partner center; you get a staff code and your own referral links.',
+        ko: '영업·파트너로 참여하시려면 [통합 영업센터(파트너)]에서 파트너 지원을 하시면 됩니다. 사원 코드를 받으면 전용 상담 링크로 실적이 쌓입니다.',
+        en: 'To sell as a partner, apply in the partner sales center; you get a staff code and your own referral links.',
       },
-      links: ['contact', 'intro'],
+      links: ['partnerApply', 'contact'],
       followups: {
         ko: ['가맹점/학원 도입 문의'],
         en: ['Academy partnership inquiry'],
