@@ -485,15 +485,6 @@ export function buildWorksheet(config) {
   return { mode, items, warnings: uniq(warnings) };
 }
 
-/** 지문 핵심 단어로 만드는 '뜻 연결' 복습 문항 (QR 복습게임용) */
-export function keyWordMatchItem(sentences, seed = 7) {
-  const words = passageWords([], sentences);
-  if (words.length < 4) return null;
-  const rng = makeRng(seed);
-  const item = buildMatch(words, rng);
-  return item ? { ...item, typeLabel: '단어 뜻 매칭', source: 'builtin' } : null;
-}
-
 /**
  * QR 복습게임용 '짧은 문항 묶음' — 지문에서 뽑은 핵심 단어로 만든다.
  * 폰 화면에서 혼자 풀 수 있고 QR 용량도 적게 먹는다(뜻 연결 · 4지선다 · 철자).
@@ -519,31 +510,48 @@ function passageWords(words, sentences) {
   if (words && words.length) return words;
   const out = [];
   const seen = new Set();
-  for (const s of sentences) {
-    for (const token of s.match(/[A-Za-z][A-Za-z'-]{3,}/g) || []) {
-      const key = token.toLowerCase();
-      if (seen.has(key) || STOPWORDS.has(key)) continue;
-      const ko = lookupMeaning(key);
-      if (!ko) continue;
-      seen.add(key);
-      out.push({ en: token, ko, koSource: 'dictionary' });
-      if (out.length >= 12) return out;
+  const add = (token, ko) => {
+    const key = token.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ en: token, ko, koSource: 'dictionary' });
+  };
+  const tokensOf = (minLen) => {
+    const list = [];
+    for (const s of sentences) for (const t of s.match(/[A-Za-z][A-Za-z'-]*/g) || []) {
+      const key = t.toLowerCase();
+      if (key.length < minLen || STOPWORDS.has(key)) continue;
+      list.push(t);
     }
+    return list;
+  };
+
+  // 1) 사전에 '원형 그대로' 있는 단어
+  for (const token of tokensOf(4)) {
+    const hit = WORD_DICT.get(token.toLowerCase());
+    if (hit && hit.ko) add(token, hit.ko);
+    if (out.length >= 12) return out;
   }
   if (out.length >= 4) return out;
-  // 정확히 일치하는 단어가 적으면 어형 변화까지 허용해 한 번 더 (QR 복습게임용)
-  for (const s of sentences) {
-    for (const token of s.match(/[A-Za-z][A-Za-z'-]{2,}/g) || []) {
-      const key = token.toLowerCase();
-      if (seen.has(key) || STOPWORDS.has(key)) continue;
-      const ko = lookupMeaning(key);
-      if (!ko) continue;
-      seen.add(key);
-      out.push({ en: token, ko, koSource: 'dictionary' });
-      if (out.length >= 8) return out;
-    }
+
+  // 2) 어형이 바뀐 단어(-s·-ing·-ed)까지 — 오역(parking→공원)을 피하려고 원형이 사전에 있는 것만
+  for (const token of tokensOf(4)) {
+    const key = token.toLowerCase();
+    const stems = [key.replace(/ies$/, 'y'), key.replace(/es$/, ''), key.replace(/s$/, ''), key.replace(/ing$/, ''), key.replace(/ed$/, ''), key.replace(/(.)\1ing$/, '$1')];
+    const hit = stems.map((st) => WORD_DICT.get(st)).find((x) => x && x.ko);
+    if (hit) add(token, hit.ko);
+    if (out.length >= 8) return out;
   }
   return out;
+}
+
+/** 지문 핵심 단어로 만드는 '뜻 연결' 복습 문항 (QR 복습게임용) */
+export function keyWordMatchItem(sentences, seed = 7) {
+  const words = passageWords([], sentences);
+  if (words.length < 4) return null;
+  const rng = makeRng(seed);
+  const item = buildMatch(words, rng);
+  return item ? { ...item, typeLabel: '단어 뜻 매칭', source: 'builtin' } : null;
 }
 
 /** 단어 목록에 사전에 없는 뜻을 AI 로 채울 때 쓰는 대상 */

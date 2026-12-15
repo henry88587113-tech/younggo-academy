@@ -6,7 +6,7 @@ import {
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useCurrentAcademy } from '@/contexts/CurrentAcademyContext';
-import { parseWorksheetInput } from '@/lib/worksheetParse';
+import { parseWorksheetInput, extractKeywords } from '@/lib/worksheetParse';
 import { buildWorksheet, buildReviewItems, PASSAGE_TYPES, WORD_TYPES } from '@/lib/worksheetGenerate';
 import { generateWithAi, fillMeaningsWithAi } from '@/lib/worksheetLlm';
 import { buildQuizLink } from '@/lib/worksheetQuiz';
@@ -242,7 +242,17 @@ export default function AcademyWorksheet() {
       }
 
       // QR 복습게임: 지문 시험지는 '핵심 단어 게임'을 먼저 담고, 종이의 빈칸·어법·순서 문항을 이어 담는다.
-      const reviewItems = mode === 'passage' ? buildReviewItems({ sentences: parsed.sentences, seed, limit: 4 }) : [];
+      let reviewItems = [];
+      if (mode === 'passage') {
+        const keyWords = extractKeywords(parsed.sentences, 8).map((en) => ({ en, ko: '', koSource: 'none' }));
+        let reviewWords = keyWords;
+        if (keyWords.length) {
+          setProgress('복습게임 단어 뜻을 준비하고 있어요…');
+          const filled = await fillMeaningsWithAi(keyWords);
+          reviewWords = filled.words.filter((w) => w.ko);
+        }
+        reviewItems = buildReviewItems({ words: reviewWords, sentences: parsed.sentences, seed, limit: 4 });
+      }
       const quizItems = [...reviewItems, ...items].map((it, i) => ({ ...it, id: `qz${i + 1}` }));
 
       const link = buildQuizLink({
