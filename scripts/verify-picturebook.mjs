@@ -17,6 +17,8 @@ const OUT = process.env.OUT || '/workspace/handoffs/🖼️-플레이온-그림�
 const SAMPLE_IMG = process.env.SAMPLE_IMG || '/workspace/handoffs/🖼️-플레이온-그림책-교재-업로드-그림-문제-게임-출제-구현/assets/picturebook-rainy-day.jpg';
 const SAMPLE_PDF = process.env.SAMPLE_PDF || '/workspace/handoffs/🖼️-플레이온-그림책-교재-업로드-그림-문제-게임-출제-구현/assets/picturebook-2pages.pdf';
 const PIN = process.env.HQ_PIN || '88587113';
+const CB = process.env.CB || ''; // GitHub Pages CDN 캐시를 피하려고 index.html 주소에 붙인다
+const appUrl = (hash = '') => `${BASE}${CB ? `?cb=${encodeURIComponent(CB)}` : ''}${hash}`;
 const TAG = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -40,7 +42,7 @@ const browser = await chromium.launch({
 });
 const ctx = await browser.newContext({ viewport: { width: 1360, height: 1100 }, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
 const page = await ctx.newPage();
-page.setDefaultTimeout(30000);
+page.setDefaultTimeout(45000);
 page.on('pageerror', (e) => report.consoleErrors.push(`pageerror: ${e.message}`));
 page.on('console', (m) => {
   if (m.type() === 'error' && !/favicon|Failed to load resource|net::ERR|401|403|permission|FirebaseError/i.test(m.text())) {
@@ -50,26 +52,27 @@ page.on('console', (m) => {
 page.on('dialog', (d) => d.accept().catch(() => {}));
 
 async function switchRole(roleLabel = '학원 원장') {
-  await page.goto(`${BASE}#/academy/question-upload`, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(5000);
+  // 라이브(Firestore)에서는 첫 화면이 '실서버에 연결하는 중…' 뒤에 뜬다 — 넉넉히 기다린다
+  await page.goto(appUrl(''), { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(7000);
   const badge = page.locator('button[aria-expanded]').filter({ hasText: /LIVE DEMO|DEMO/ }).first();
   if (await badge.count()) {
     await badge.click();
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(900);
     const pinInput = page.getByTestId('hq-pin-input').last();
     if (await pinInput.count()) {
       await pinInput.fill(PIN);
       await page.getByTestId('hq-pin-submit').last().click();
-      await page.waitForTimeout(700);
+      await page.waitForTimeout(2500);
     }
     const roleBtn = page.locator('button', { hasText: roleLabel }).first();
     if (await roleBtn.count()) {
       await roleBtn.click();
-      await page.waitForTimeout(1500);
+      await page.waitForTimeout(3000);
     }
   }
-  await page.goto(`${BASE}#/academy/question-upload`, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(3500);
+  await page.goto(appUrl('#/academy/question-upload'), { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(8000);
 }
 
 try {
@@ -196,9 +199,29 @@ try {
   check('세트가 기기에도 저장(그림은 세트당 1번 · imageRef)', packed, setData ? `${(setData.items || []).length}문항 · 그림 ${(setData.images || []).length}장` : '없음');
   report.setId = setId;
 
+  /* Firestore 실서버에 실제로 저장됐는지 확인 (로컬 모드면 404) */
+  try {
+    const res = await fetch(`https://firestore.googleapis.com/v1/projects/playon-academy/databases/(default)/documents/AcademyQuestionSet/${setId}`);
+    if (res.ok) {
+      const doc = await res.json();
+      const f = doc.fields || {};
+      const items = (f.items?.arrayValue?.values || []).length;
+      const images = (f.images?.arrayValue?.values || []).length;
+      const itemHasInlineImage = (f.items?.arrayValue?.values || []).some((v) => v?.mapValue?.fields?.imageUrl);
+      const refs = (f.items?.arrayValue?.values || []).filter((v) => v?.mapValue?.fields?.imageRef).length;
+      report.firestore = { exists: true, items, images, itemHasInlineImage, refs };
+      check('Firestore 실서버에 세트 저장(그림은 images[] 로 1번)', items > 0 && images > 0 && !itemHasInlineImage && refs === items, `문항 ${items} · 그림 ${images}장 · imageRef ${refs}`);
+    } else {
+      report.firestore = { exists: false, status: res.status };
+      check('Firestore 실서버에 세트 저장', false, `HTTP ${res.status} (로컬 저장 모드일 수 있음)`);
+    }
+  } catch (e) {
+    check('Firestore 실서버에 세트 저장', false, e?.message || 'REST 확인 실패');
+  }
+
   /* ───────── 4) STEP 4 — 게임 화면(그림+문제) ───────── */
   const gameHref = `${BASE}#/academy/games/play/GAME-007?set=${setId}`;
-  await page.goto(gameHref, { waitUntil: 'domcontentloaded' });
+  await page.goto(appUrl(`#/academy/games/play/GAME-007?set=${setId}`), { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-testid="game-question-image"]', { timeout: 40000 });
   const gameImgOk = await page.evaluate(() => {
     const img = document.querySelector('[data-testid="game-question-image"]');
@@ -207,24 +230,11 @@ try {
   check('게임 화면에 교재 그림 표시', !!gameImgOk && gameImgOk.w > 100, JSON.stringify(gameImgOk));
   const gamePrompt = await page.locator('[data-testid="game-question-image"]').locator('xpath=../..').innerText();
   check('그림과 문제가 함께 표시', /그림/.test(gamePrompt) && gamePrompt.length > 10, gamePrompt.replace(/\s+/g, ' ').slice(0, 90));
-  const firstPictureItem = (setData?.items || []).find((item) => item.imageUrl || item.imageRef);  // 캐시에는 imageRef 로 들어 있다
-  const wantAnswer = String(firstPictureItem?.answer || '').trim();
-  check('첫 그림 문항 정답 확인', !!wantAnswer, wantAnswer);
-  const optionBtn = page.locator('button', { hasText: new RegExp(`^${wantAnswer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }).first();
-  if (await optionBtn.count()) {
-    await optionBtn.click();
-  } else {
-    await page.getByText(wantAnswer, { exact: true }).first().click();
-  }
-  await page.waitForSelector('text=정답!', { timeout: 15000 });
-  const feedback = await page.locator('text=정답!').first().innerText();
-  check('그림 문제 정답 처리(즉시 채점)', /정답/.test(feedback), feedback);
-  await shot(page, 'step4-game-correct', true);
-
   /* ───────── 4b) 폰 화면 — 위 그림 / 아래 문제 ───────── */
   // 같은 페이지의 화면 크기만 폰으로 바꾼다 — 저장된 세트(브라우저 저장소)를 그대로 유지해야 한다
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(gameHref, { waitUntil: 'domcontentloaded' });
+  // 주소를 살짝 바꿔 새로 열어야 앞 문제의 '정답' 표시가 남지 않는다
+  await page.goto(appUrl(`#/academy/games/play/GAME-007?set=${setId}&v=m`), { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-testid="game-question-image"]', { timeout: 40000 });
   await page.waitForTimeout(800);
   const layout = await page.evaluate(() => {
@@ -246,8 +256,40 @@ try {
   report.shots['step4-mobile'] = mShot;
   await page.setViewportSize({ width: 1360, height: 1100 });
 
+  const firstPictureItem = (setData?.items || []).find((item) => item.imageUrl || item.imageRef);  // 캐시에는 imageRef 로 들어 있다
+  const wantAnswer = String(firstPictureItem?.answer || '').trim();
+  check('첫 그림 문항 정답 확인', !!wantAnswer, wantAnswer);
+  const optionBtn = page.locator('button', { hasText: new RegExp(`^${wantAnswer.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }).first();
+  if (await optionBtn.count()) {
+    await optionBtn.click();
+  } else {
+    await page.getByText(wantAnswer, { exact: true }).first().click();
+  }
+  await page.waitForSelector('text=정답!', { timeout: 15000 });
+  const feedback = await page.locator('text=정답!').first().innerText();
+  check('그림 문제 정답 처리(즉시 채점)', /정답/.test(feedback), feedback);
+  await shot(page, 'step4-game-correct', true);
+
+  /* ───────── 4c) 학생 포털 화면 — 같은 그림+문제 ───────── */
+  await switchRole('학생');
+  const studentUrl = appUrl(`#/student/games/GAME-007?set=${setId}`);
+  await page.goto(studentUrl, { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(6000);
+  const studentOk = await page.evaluate(() => ({
+    hash: location.hash,
+    hasImg: !!document.querySelector('[data-testid="game-question-image"]'),
+    text: document.body.innerText.replace(/\s+/g, ' ').slice(0, 120),
+  }));
+  check('학생 포털에서도 그림+문제 표시', studentOk.hasImg, `${studentOk.hash} · ${studentOk.text.slice(0, 70)}`);
+  if (studentOk.hasImg) {
+    const sShot = path.join(OUT, `picturebook-step4-student-${TAG}.png`);
+    await page.screenshot({ path: sShot, fullPage: true });
+    report.shots['step4-student'] = sShot;
+  }
+  await switchRole('학원 원장');
+
   /* ───────── 5) 방탈출 — 잠긴 문에 그림+문제 · 정답 +100점 ───────── */
-  await page.goto(`${BASE}#/escape?set=${setId}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(appUrl(`#/escape?set=${setId}`), { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-testid="escape-set-summary"]', { timeout: 40000 });
   const setSummary = await page.getByTestId('escape-set-summary').innerText();
   check('방탈출 로비에 우리 세트 적용', setSummary.length > 5, setSummary.replace(/\s+/g, ' ').slice(0, 90));
@@ -318,7 +360,7 @@ try {
   }
 
   /* ───────── 6) 테스트 세트 정리 ───────── */
-  await page.goto(`${BASE}#/academy/question-upload`, { waitUntil: 'domcontentloaded' });
+  await page.goto(appUrl('#/academy/question-upload'), { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(4000);
   await page.getByTestId('question-tab-picture').click();
   await page.waitForTimeout(1200);
@@ -333,6 +375,12 @@ try {
   await page.waitForTimeout(1200);
   const stillThere = await page.locator('[data-testid="picture-set-list"] li', { hasText: `검수용 그림책 세트 ${TAG}` }).count();
   check('테스트 세트 삭제 정리', stillThere === 0, `남은 테스트 세트 ${stillThere}건`);
+  try {
+    const res = await fetch(`https://firestore.googleapis.com/v1/projects/playon-academy/databases/(default)/documents/AcademyQuestionSet/${setId}`);
+    if (report.firestore?.exists) {
+      check('Firestore 문서도 삭제됨', res.status === 404, `HTTP ${res.status}`);
+    }
+  } catch (e) { /* noop */ }
 } catch (e) {
   check('검증 스크립트 완주', false, e?.message || String(e));
   try { await shot(page, 'error', true); } catch (err) { /* noop */ }
