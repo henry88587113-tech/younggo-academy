@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Volume2, Check, Repeat, Gamepad2, Sparkles } from 'lucide-react';
 import { KOREAN_STAGES, koreanCourseStats } from '@/data/koreanCourse.js';
+import AcademyAppInstall from '@/components/academy/AcademyAppInstall';
 
 /**
  * KoreanCourseSection — 학원 공개 홈페이지의 '왕초보 한국어 6단계' 안내
@@ -81,6 +82,94 @@ export default function KoreanCourseSection({ th, academy, config }) {
         <Link to={`/a/${academy.academy_code}/korean`} className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold" style={{ ...th.accentBg, borderRadius: 999 }}>
           카드부터 시작 <ArrowRight className="h-3.5 w-3.5" />
         </Link>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * KoreanHero — 한국어 트랙(코리언클릭 국제교육원) 학원 홈페이지의 첫 화면
+ *
+ * 기존 테마 히어로는 영어 학원 문구('자연처럼 자라는 영어' 등)를 쓰기 때문에,
+ * korean_course 학원에서는 이 히어로를 대신 그린다. (다른 학원 화면은 그대로)
+ */
+export function KoreanHero({ th, academy, config }) {
+  const t = th.t;
+  const name = academy?.academy_name || config?.site_title || '';
+  const subtitle = config?.site_subtitle || '전 세계 누구나 무료로 배우는 한국어';
+  const logo = config?.logo_url || academy?.logo_url;
+  const tel = (config?.consultation_phone || config?.phone || '').replace(/[^0-9+]/g, '');
+  const accent = th.accentText.color;
+
+  return (
+    <section
+      className="relative overflow-hidden"
+      style={{ background: `linear-gradient(135deg, ${t.heroBg ? '' : ''}${accent} 0%, #2A1215 62%, #111827 100%)`, color: '#FFFFFF' }}
+      data-testid="korean-hero"
+    >
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.12]"
+        style={{
+          backgroundImage: 'radial-gradient(circle at 18% 20%, #FFFFFF 0, transparent 42%), radial-gradient(circle at 82% 70%, #FFD7A8 0, transparent 46%)',
+        }}
+        aria-hidden
+      />
+      <div className="relative mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
+        <div className="grid gap-10 lg:grid-cols-[1.1fr_.9fr] lg:items-center">
+          <div>
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-3 py-1 text-[11px] font-bold tracking-[0.18em]">
+              <Sparkles className="h-3.5 w-3.5" /> KOREAN STARTER · 한글부터
+            </span>
+            <h1 className="mt-5 text-[32px] font-bold leading-[1.16] sm:text-[50px]">
+              {name || '한국어 수업'}
+            </h1>
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/80 sm:text-base">{subtitle}</p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link
+                to={`/a/${academy?.academy_code}/korean`}
+                className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold shadow-lg transition hover:-translate-y-0.5"
+                style={{ color: accent }}
+              >
+                <Volume2 className="h-4 w-4" /> 왕초보 6단계 시작하기
+              </Link>
+              <AcademyAppInstall
+                academyName={name}
+                academyCode={academy?.academy_code}
+                logoUrl={logo}
+                primaryColor={accent}
+                variant="ghost"
+                tone="onDark"
+              />
+              {tel ? (
+                <a href={`tel:${tel}`} className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-white/10 px-5 py-3 text-sm font-semibold text-white/90">
+                  <Sparkles className="h-4 w-4" /> 전화 상담
+                </a>
+              ) : null}
+            </div>
+          </div>
+          <div className="rounded-3xl border border-white/15 bg-white/10 p-5 backdrop-blur-sm">
+            <p className="text-[11px] font-bold tracking-[0.16em] text-white/70">HOW IT WORKS</p>
+            <ol className="mt-3 space-y-2.5 text-sm text-white/85">
+              {[
+                ['교재 카드로 먼저 외우기', '소리를 듣고 따라 읽어요'],
+                ['아는 카드는 알아요(통과)', '모르는 것만 더 외우기로 모아요'],
+                ['외운 단원은 바로 게임', '10문항 4지선다·듣기로 확인'],
+                ['이력은 자동 저장', '선생님은 많이 막힌 단계만 짚어요'],
+              ].map(([title, desc], i) => (
+                <li key={title} className="flex gap-2.5">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/20 text-[11px] font-bold">{i + 1}</span>
+                  <span>
+                    <b>{title}</b>
+                    <span className="ml-1 text-white/60">— {desc}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <div className="mt-4 flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-[11px] text-white/75">
+              <Check className="h-3.5 w-3.5" /> 로그인 없이 이름만 넣으면 이력이 학원에 쌓입니다
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );

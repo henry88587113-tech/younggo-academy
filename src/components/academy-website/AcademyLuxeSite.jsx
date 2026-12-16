@@ -26,7 +26,7 @@ import { GAME_META } from '@/lib/gameMeta';
 import { LEVEL_TAGS } from '@/data/questionBank/levels.js';
 import AcademyGrowthSection from './AcademyGrowthSection';
 import AcademyTutorSection from './AcademyTutorSection';
-import KoreanCourseSection from './KoreanCourseSection';
+import KoreanCourseSection, { KoreanHero } from './KoreanCourseSection';
 import useAiTutorSetting from '@/hooks/useAiTutorSetting';
 import AcademyAppInstall from '@/components/academy/AcademyAppInstall';
 import PreviewBanner from './shared/PreviewBanner';
@@ -610,7 +610,7 @@ function About({ th, academy, config }) {
             ) : null}
           </div>
           <div className="mt-5 flex flex-wrap gap-2 border-t pt-4 text-[11px]" style={{ borderColor: t.border, color: t.muted }}>
-            <span className="inline-flex items-center gap-1"><Check className="h-3.5 w-3.5" style={{ color: th.accentText.color }} />게임 학습 18종</span>
+            <span className="inline-flex items-center gap-1"><Check className="h-3.5 w-3.5" style={{ color: th.accentText.color }} />{config.korean_course ? '왕초보 6단계 · 교재 카드 103장' : '게임 학습 18종'}</span>
             <span className="inline-flex items-center gap-1"><Check className="h-3.5 w-3.5" style={{ color: th.accentText.color }} />실시간 학습 리포트</span>
             <span className="inline-flex items-center gap-1"><Check className="h-3.5 w-3.5" style={{ color: th.accentText.color }} />학원 전용 앱</span>
           </div>
@@ -969,6 +969,7 @@ export default function AcademyLuxeSite({ academy, config, enabled_games, is_pre
   if (!academy || !config) return null;
 
   const academyName = academy.academy_name || config.site_title || '';
+  const koreanTrack = !!config.korean_course;
   const logo = config.logo_url || academy.logo_url;
   const tel = (config.consultation_phone || config.phone || '').replace(/[^0-9+]/g, '');
 
@@ -1004,7 +1005,7 @@ export default function AcademyLuxeSite({ academy, config, enabled_games, is_pre
             ) : null}
             <a href="#about" className="hover:opacity-70">학원소개</a>
             {config.korean_course ? <a href="#korean" className="hover:opacity-70" data-testid="academy-nav-korean">한국어 6단계</a> : null}
-            {config.programs?.length ? <a href="#programs" className="hover:opacity-70">프로그램</a> : null}
+            {config.programs?.length && !config.korean_course ? <a href="#programs" className="hover:opacity-70">프로그램</a> : null}
             {config.show_games ? <a href="#games" className="hover:opacity-70">게임학습</a> : null}
             {config.show_ranking ? <a href="#ranking" className="hover:opacity-70">랭킹</a> : null}
             {config.show_contact ? <a href="#contact" className="hover:opacity-70">상담</a> : null}
@@ -1031,31 +1032,37 @@ export default function AcademyLuxeSite({ academy, config, enabled_games, is_pre
         </div>
       </header>
 
-      <Hero th={th} academy={academy} config={siteConfig} />
+      {/* 한국어 트랙(코리언클릭 국제교육원)은 영어 학원용 문구 대신 한국어 히어로를 쓴다 */}
+      {koreanTrack ? <KoreanHero th={th} academy={academy} config={siteConfig} /> : <Hero th={th} academy={academy} config={siteConfig} />}
 
       {/* 👩‍🏫 원어민 AI 선생님 실시간 영어 프리토킹 — 메인 상단 핵심 배너 (원장님 OFF 시 숨김) */}
-      <AcademyTutorSection th={th} academy={academy} config={siteConfig} />
+      {koreanTrack ? null : <AcademyTutorSection th={th} academy={academy} config={siteConfig} />}
 
       <About th={th} academy={academy} config={config} />
 
       {/* 왕초보 한국어 6단계 — 코리언클릭 국제교육원 직영 과정(config.korean_course)에서만 */}
       <KoreanCourseSection th={th} academy={academy} config={config} />
 
-      <div id="programs">
-        <Programs th={th} config={config} />
-      </div>
+      {/* 한국어 트랙은 바로 위 6단계 섹션이 프로그램 안내를 겸한다 (같은 카드가 두 번 나오지 않게) */}
+      {koreanTrack ? null : (
+        <div id="programs">
+          <Programs th={th} config={config} />
+        </div>
+      )}
 
       <Games th={th} config={config} enabledGames={enabled_games} academy={academy} />
 
       <Ranking th={th} academy={academy} config={config} />
 
-      {/* 전환 구간(무료 체험·앱 설치·전국 대항전) — 기능 유지: 기존 섹션 재사용 */}
-      <section style={{ backgroundColor: theme.dark ? theme.panel : '#FFFFFF' }}>
-        <AcademyGrowthSection
-          academy={{ ...academy, primary_color: accent, secondary_color: theme.palette.secondary }}
-          config={config}
-        />
-      </section>
+      {/* 전환 구간(무료 체험·앱 설치·전국 대항전) — 영어 학원 화면에서만 (한국어 트랙은 6단계 섹션이 그 역할) */}
+      {koreanTrack ? null : (
+        <section style={{ backgroundColor: theme.dark ? theme.panel : '#FFFFFF' }}>
+          <AcademyGrowthSection
+            academy={{ ...academy, primary_color: accent, secondary_color: theme.palette.secondary }}
+            config={config}
+          />
+        </section>
+      )}
 
       <Contact th={th} config={config} />
 
