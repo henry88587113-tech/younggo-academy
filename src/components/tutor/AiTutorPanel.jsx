@@ -67,6 +67,7 @@ import {
   GEMINI_FREE_QUOTA,
   GEMINI_HISTORY_TURNS,
 } from '@/lib/geminiTutor';
+import { askFastTutor } from '@/lib/fastTutor';
 import {
   speakTutor,
   speakKorean,
@@ -705,7 +706,7 @@ export default function AiTutorPanel({
   beginListeningRef.current = beginListening;
 
   /* AI 발화가 끝난 뒤 650ms 쉬었다가 다시 듣기 — 폰 스피커 잔향이 사라진 뒤에만 */
-  const resumeListeningSoon = useCallback((delay = 650) => {
+  const resumeListeningSoon = useCallback((delay = 400) => {
     const call = callRef.current;
     if (!call.active) return;
     const token = call.token;
@@ -914,7 +915,47 @@ export default function AiTutorPanel({
     let reply = null;
     let engine = 'local';
     const allowGemini = fromCall || paidAccess || aiQuotaLeft > 0;
-    const geminiEngine = allowGemini ? await ensureGeminiEngine() : null;
+    /* ① 초고속 경로 — younggo-voice-api /api/tutor (Groq, 실측 0.5~0.7초).
+       통화에서 '말 끝 → 첫 소리'가 가장 짧은 길이라 이것을 가장 먼저 탄다. */
+    if (allowGemini) {
+      const fast = await askFastTutor({
+        scenarioId,
+        scenario: getScenario(scenarioId),
+        history: historySnapshot,
+        studentText: text,
+        name: studentName,
+      });
+      if (fast.ok) {
+        bumpAiUsage({ turns: 1 }).catch(() => {});
+        bumpCallStat({
+          studentKey: identity.student_key,
+          studentName: identity.student_name,
+          academyId: identity.academy_id,
+          turns: 1,
+        }).catch(() => {});
+        engine = 'gemini';
+        if (!fromCall) {
+          const nextQuota = recordAiCall({ isMember: memberSession, userId: quotaId });
+          setAiQuota(nextQuota);
+        }
+        correctionIssueCount = fast.correction?.issues?.length || 0;
+        reply = {
+          english: fast.english,
+          korean: fast.korean,
+          chips: fast.chips,
+          praise: fast.praise,
+          correction: { ...fast.correction, original: text },
+        };
+        setMessages((prev) => prev.map((m) => (
+          m.id === studentMsgId
+            ? { ...m, correction: { ...fast.correction, original: text } }
+            : m
+        )));
+      }
+    }
+
+    /* ② 느리거나 막히면 기존 Gemini 직접 호출 → ③ 내장 엔진 */
+    const geminiEngine = reply ? null : (allowGemini ? await ensureGeminiEngine() : null);
     if (geminiEngine?.connected && geminiEngine.api_key) {
       bumpAiUsage({ turns: 1 }).catch(() => {});
       bumpCallStat({
