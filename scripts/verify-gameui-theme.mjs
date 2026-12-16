@@ -123,6 +123,7 @@ try {
     await levelBtn.click();
     await page.waitForTimeout(6000);
   }
+  await page.getByTestId('game-stage').waitFor({ timeout: 25000 }).catch(() => {});
   const stage = page.getByTestId('game-stage');
   check('공통 게임창(GameStageShell) 표시', await stage.count() > 0);
   check('게임창 테마 B 적용(학생 화면)', (await stage.getAttribute('data-game-theme')) === 'B');

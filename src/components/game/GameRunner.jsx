@@ -648,8 +648,10 @@ export default function GameRunner({
       feedback={feedback ? (
         <GameFeedbackBanner
           type={feedback.is_correct ? 'success' : 'danger'}
-          title={feedback.is_correct ? '정답이에요!' : '아쉬워요, 오답이에요'}
-          desc={undefined}
+          title={feedback.is_correct ? '정답!' : '오답'}
+          desc={feedback.is_correct
+            ? '지금처럼 계속! 틀린 문제가 없으면 오답노트에 쌓이지 않아요.'
+            : '내 답과 정답을 비교하고, 아래 해설을 한 번 읽어 보세요.'}
           testId="game-feedback-banner"
         >
           <p style={{ margin: '6px 0 0', fontSize: 15, fontWeight: 800, color: 'inherit' }}>
