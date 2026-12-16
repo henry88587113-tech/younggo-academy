@@ -215,10 +215,14 @@ export default function DemoTrialDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-h-[94vh] overflow-y-auto p-4 sm:max-w-2xl sm:p-6"
+        className={
+          step === 'quiz'
+            ? 'max-h-[96vh] overflow-y-auto p-3 sm:max-w-3xl sm:p-4'
+            : 'max-h-[94vh] overflow-y-auto p-4 sm:max-w-2xl sm:p-6'
+        }
         data-testid="demo-trial-dialog"
       >
-        <DialogHeader>
+        <DialogHeader className={step === 'quiz' ? 'space-y-0.5' : undefined}>
           <DialogTitle className="flex items-center gap-2 text-base">
             <Gamepad2 className="h-4 w-4" style={primaryText} />
             {stepTitle}
@@ -227,9 +231,13 @@ export default function DemoTrialDialog({
               로그인 없이 · {DEMO_QUESTIONS_PER_ROUND}문항
             </span>
           </DialogTitle>
-          <DialogDescription className="text-xs text-slate-500">
-            실제 학습 문제로 1판만 맛보는 체험 모드예요. 점수·랭킹은 저장되지 않습니다.
-          </DialogDescription>
+          {/* 체험 문제 화면에서는 설명을 접어 보기 C/D와 [다음 문제]가 한 화면에 들어오게 한다.
+              (뮤즈 검수 FAIL: 데스크톱에서 보기 C/D·다음 버튼이 잘려 내부 스크롤이 필요했음) */}
+          {step !== 'quiz' && (
+            <DialogDescription className="text-xs text-slate-500">
+              실제 학습 문제로 1판만 맛보는 체험 모드예요. 점수·랭킹은 저장되지 않습니다.
+            </DialogDescription>
+          )}
         </DialogHeader>
 
         {step === 'setup' && (

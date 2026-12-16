@@ -469,7 +469,8 @@ export function buildLevelQuestions(levelTag) {
     );
   });
 
-  // GAME-011 동의어 찾기 — 뜻이 가장 가까운 영어 단어 고르기
+  // GAME-011 동의어 찾기 — 문맥 문장 속 빈칸에, 제시어와 뜻이 가장 가까운 단어를 넣는다.
+  //  (뮤즈 검수 FAIL: 문맥 없이 유의어와 반의어가 나란히 있어 어떤 보기도 자연스러웠다 → 문맥 문장 필수)
   extra.synonyms.slice(0, COURSE_GAME_COUNTS['GAME-011']).forEach((s, i) => {
     rows.push(
       makeRow({
@@ -477,14 +478,16 @@ export function buildLevelQuestions(levelTag) {
         gameCode: 'GAME-011',
         index: i,
         payload: {
-          question_text: `${s.word} (${s.ko})와 뜻이 가장 가까운 단어는?`,
+          question_text: s.sentence
+            ? `${s.sentence} — 빈칸에 ${s.word}(${s.ko})와 뜻이 가장 가까운 단어를 넣으세요.`
+            : `${s.word} (${s.ko})와 뜻이 가장 가까운 단어는?`,
           answer: s.answer,
           option_1: s.answer,
           option_2: s.distractors[0],
           option_3: s.distractors[1],
           option_4: s.distractors[2],
           explanation: `${s.word} = ${s.ko} · ${s.answer}와 뜻이 비슷합니다.`,
-          extra_data: { word: s.word, word_ko: s.ko },
+          extra_data: { word: s.word, word_ko: s.ko, ...(s.sentence ? { sentence: s.sentence } : {}) },
         },
       })
     );

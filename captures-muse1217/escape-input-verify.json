@@ -1,0 +1,60 @@
+{
+  "results": [
+    {
+      "name": "play 화면",
+      "ok": true,
+      "detail": "{\"x\":0,\"y\":0}"
+    },
+    {
+      "name": "키보드 방향키로 실제 이동",
+      "ok": true,
+      "detail": "moved=3"
+    },
+    {
+      "name": "화면 방향 버튼으로 이동",
+      "ok": true,
+      "detail": "pad=4 moved=2"
+    },
+    {
+      "name": "문 개수 = 코스 설정",
+      "ok": true,
+      "detail": "doors=3"
+    },
+    {
+      "name": "문 d1(3,2) 실제 도달",
+      "ok": true,
+      "detail": "pos={\"x\":4,\"y\":2} quiz=true"
+    },
+    {
+      "name": "문 d1 열림",
+      "ok": true,
+      "detail": "opened=[\"d1\"]"
+    },
+    {
+      "name": "문 d2(7,0) 실제 도달",
+      "ok": true,
+      "detail": "pos={\"x\":6,\"y\":0} quiz=true"
+    },
+    {
+      "name": "문 d2 열림",
+      "ok": false,
+      "detail": "opened=[\"d1\"]"
+    },
+    {
+      "name": "문 d3(8,6) 실제 도달",
+      "ok": true,
+      "detail": "pos={\"x\":6,\"y\":0} quiz=true"
+    },
+    {
+      "name": "문 d3 열림",
+      "ok": false,
+      "detail": "opened=[\"d1\"]"
+    },
+    {
+      "name": "출구 도달·탈출",
+      "ok": false,
+      "detail": "pos={\"x\":6,\"y\":0} escaped=null"
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,56 @@
+{
+  "level": "초등",
+  "results": [
+    {
+      "name": "미로 화면 진입",
+      "ok": true,
+      "detail": "screen=play pos={\"x\":0,\"y\":0}"
+    },
+    {
+      "name": "설정한 문 수만큼 자물쇠가 있음",
+      "ok": true,
+      "detail": "total=3 doors=3 course=초등"
+    },
+    {
+      "name": "문 d1(1,5) 도달",
+      "ok": true,
+      "detail": "pos={\"x\":1,\"y\":4} quiz=true"
+    },
+    {
+      "name": "문 d1 열림",
+      "ok": true,
+      "detail": "opened=[\"d1\"]"
+    },
+    {
+      "name": "문 d2(4,6) 도달",
+      "ok": true,
+      "detail": "pos={\"x\":4,\"y\":5} quiz=true"
+    },
+    {
+      "name": "문 d2 열림",
+      "ok": false,
+      "detail": "opened=[\"d1\"]"
+    },
+    {
+      "name": "문 d3(2,7) 도달",
+      "ok": true,
+      "detail": "pos={\"x\":4,\"y\":5} quiz=true"
+    },
+    {
+      "name": "문 d3 열림",
+      "ok": false,
+      "detail": "opened=[\"d1\"]"
+    },
+    {
+      "name": "출구 도달",
+      "ok": false,
+      "detail": "pos={\"x\":4,\"y\":5} escaped=null"
+    },
+    {
+      "name": "방문한 칸 수(전체 대비)",
+      "ok": true,
+      "detail": "visited=8/81 steps=10"
+    }
+  ],
+  "errors": []
+}
