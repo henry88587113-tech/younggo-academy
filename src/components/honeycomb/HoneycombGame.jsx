@@ -427,7 +427,7 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
                   roundType === 'alphabet' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-500'
                 }`}>1</span>
                 <p className="text-sm font-extrabold text-slate-900">A~Z 알파벳 순서</p>
-                <p className="mt-0.5 text-[11px] leading-snug text-slate-500">26간 벌집을 A부터 Z까지</p>
+                <p className="mt-0.5 text-[11px] leading-snug text-slate-500">26칸 벌집을 A부터 Z까지</p>
               </button>
               <button
                 type="button"

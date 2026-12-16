@@ -321,7 +321,9 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
   };
 
   /* 혼자 연습 새로고침 복원 — 방 코드가 없어도 같은 시드로 미로를 다시 만들어 자리·열린 문·점수를 살린다.
-     (뮤즈 검수 FAIL: 혼자 연습 1/25 진행 후 F5 하면 설정 화면으로 돌아가고 난이도도 초기화) */
+     (뮤즈 검수 FAIL: 혼자 연습 1/25 진행 후 F5 하면 설정 화면으로 돌아가고 난이도도 초기화)
+     경과 타이머는 저장해 둔 실제 플레이 시간(elapsed_ms)만큼만 되감는다 —
+     저장된 start_ms 를 그대로 쓰면 자리 비운 시간까지 더해져 71:38 처럼 불어났다. */
   const soloResumeTriedRef = useRef(false);
   useEffect(() => {
     if (soloResumeTriedRef.current) return;
@@ -334,7 +336,9 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
       const lvl = buildEscapeLevel(saved.course, saved.seed);
       deckRef.current = buildEscapeQuizPool(saved.course);
       setCourse(saved.course);
-      resumePlay(lvl, Number(saved.start_ms) || Date.now(), saved);
+      const playedMs = Math.max(0, Number(saved.elapsed_ms) || 0);
+      const resumedStart = playedMs > 0 ? Date.now() - playedMs : Number(saved.start_ms) || Date.now();
+      resumePlay(lvl, resumedStart, saved);
       flashNotice('이어서 계속합니다 — 처음부터 하려면 결과 화면에서 새 미로로 다시 도전하세요.', 6000);
     } catch (e) { /* 복원에 실패하면 평소처럼 설정 화면에서 시작한다 */ }
   }, [initialJoinCode, resumePlay, flashNotice]);
@@ -349,6 +353,8 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
       course: lvl.course,
       seed: lvl.seed,
       start_ms: startRef.current,
+      // 지금까지 실제로 뛴 시간 — 다시 열었을 때 자리 비운 시간이 붙지 않게 이 값을 쓴다.
+      elapsed_ms: finished?.ms || Math.max(0, Date.now() - startRef.current),
       px: pos.x,
       py: pos.y,
       open: openIds,
@@ -493,7 +499,8 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
     if (!room?.code) return;
     setBusy(true);
     try {
-      await startEscapeRoom(room.code);
+      const ok = await startEscapeRoom(room.code);
+      if (!ok) setNotice('최소 2명이 모여야 시작할 수 있어요. 친구에게 방 코드를 보내 주세요.');
     } catch (e) {
       setNotice('시작하지 못했어요. 다시 눌러 주세요.');
     }
@@ -938,7 +945,14 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
   if (screen === 'lobby') {
     const players = (room?.players || []).filter((p) => !p.left);
     const cap = room?.capacity || capacity;
-    const canStart = mode === 'duel' ? players.length >= 2 : players.length >= 1;
+    // 1:1 이든 학원 단체든 혼자서는 시작하지 않는다 — 최소 2명이 모여야 한다(뮤즈 검수 FAIL).
+    const minPlayers = 2;
+    const canStart = players.length >= minPlayers;
+    const startLabel = canStart
+      ? `시작 (${players.length}명)`
+      : players.length === 0
+        ? '참가자를 기다리는 중'
+        : '친구를 기다리는 중 (최소 2명)';
     return (
       <Panel>
         <div data-testid="escape-lobby" className="rounded-2xl border border-white/10 bg-[#0b1226] p-4 text-white sm:p-6">
@@ -1019,7 +1033,7 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
               onClick={startRoom}
               className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-4 py-3 text-[14px] font-black text-white shadow-lg shadow-indigo-900/40 transition disabled:opacity-40"
             >
-              <Play className="h-4 w-4" /> 시작 {mode === 'duel' && players.length < 2 ? '(친구를 기다리는 중)' : `(${players.length}명)`}
+              <Play className="h-4 w-4" /> {startLabel}
             </button>
           ) : (
             <p data-testid="escape-lobby-wait" className="mt-4 flex items-center justify-center gap-2 rounded-xl bg-white/5 px-4 py-3 text-[12.5px] font-bold text-white/60">

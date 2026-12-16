@@ -76,7 +76,7 @@ function toPlayableQuestion(q) {
  * @param {{level?:string, gameCode?:string, count?:number}} p
  * @returns {{level:string, gameCode:string, gameName:string, questions:Array, grade:Function}}
  */
-export function buildDemoRound({ level = '중등', gameCode = 'GAME-001', count = DEMO_QUESTIONS_PER_ROUND } = {}) {
+export function buildDemoRound({ level = '중등', gameCode = 'GAME-001', count = DEMO_QUESTIONS_PER_ROUND, questionIds = null } = {}) {
   const safeLevel = isDemoLevel(level) ? level : '중등';
   const safeGame = isDemoGameCode(gameCode) ? gameCode : 'GAME-001';
 
@@ -84,7 +84,11 @@ export function buildDemoRound({ level = '중등', gameCode = 'GAME-001', count 
   // '단어 뜻 객관식'(GAME-006)은 단어 뜻 문항만 낸다 — 독해 지문 문항이 섞이면 게임 이름과 어긋난다.
   // (뮤즈 자동검수 FAIL: 체험 게임 '단어 뜻 객관식' 중급 Q1 에 독해 문항·비슷한 부정문 보기)
   const bank = safeGame === 'GAME-006' ? pickWordMeaningQuestions(bankAll) : bankAll;
-  const picked = shuffle(bank).slice(0, Math.min(count, bank.length));
+  // 새로고침 이어하기 — 저장된 문제 id 순서가 있으면 같은 문제를 같은 순서로 다시 세운다.
+  const restored = Array.isArray(questionIds) && questionIds.length
+    ? questionIds.map((id) => bank.find((q) => q.id === id)).filter(Boolean)
+    : null;
+  const picked = restored && restored.length ? restored : shuffle(bank).slice(0, Math.min(count, bank.length));
 
   // 정답은 이 클로저 안에만 산다. (허용 정답 포함)
   const answers = new Map(picked.map((q) => [q.id, {

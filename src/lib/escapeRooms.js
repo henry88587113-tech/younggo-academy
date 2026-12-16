@@ -138,6 +138,8 @@ export function saveSoloEscape(data) {
       course: String(data?.course || ''),
       seed: Number(data?.seed) || 0,
       start_ms: Number(data?.start_ms) || Date.now(),
+      // 실제로 미로를 뛴 시간(누적) — 자리 비운 시간은 빼고 저장한다.
+      elapsed_ms: Math.max(0, Math.round(Number(data?.elapsed_ms) || 0)),
       px: Number(data?.px) || 0,
       py: Number(data?.py) || 0,
       open: Array.isArray(data?.open) ? data.open : [],
@@ -374,6 +376,10 @@ export async function joinEscapeRoom(code, nickname) {
 
 export async function startEscapeRoom(code) {
   const clean = normalizeEscapeCode(code);
+  // 혼자서는 시작하지 않는다 — 최소 2명이 모여야 한다(뮤즈 검수 FAIL: 1/2인 방에서 '시작하기 (1명)'으로 혼자 시작).
+  const snapshot = canUseRemote() ? await getEscapeRoom(clean).catch(() => null) : localRead(clean);
+  const activeCount = (snapshot?.players || []).filter((p) => !p.left).length;
+  if (activeCount < 2) return false;
   if (!canUseRemote()) return localStart(clean);
   const db = getFbDb();
   const ref = doc(db, ESCAPE_ROOM_COLLECTION, clean);

@@ -11,6 +11,7 @@ import PostGameReview from '@/components/student/PostGameReview';
 import PictureCard from '@/components/game/PictureCard';
 import { playEnglishAudio, stopEnglishAudio, unlockGameAudio, gameAudioSupported } from '@/lib/gameAudio';
 import { gameNumberLabel } from '@/lib/gameMeta';
+import { clearRunnerState, readRunnerState, writeRunnerState } from '@/lib/demoSession';
 
 const GAME_ICON = {
   'GAME-001': Keyboard,
@@ -118,14 +119,22 @@ export default function GameRunner({
   exitLabel = '나가기',
   onRestart,
   compact = false,
+  // 새로고침 이어하기 — 값이 있으면 문항 번호·채점 결과를 브라우저에 저장하고 복원한다.
+  resumeKey = '',
 }) {
-  const [idx, setIdx] = useState(0);
+  const resumedRef = useRef(null);
+  if (resumedRef.current === null) resumedRef.current = readRunnerState(resumeKey) || {};
+  const resumed = resumedRef.current;
+  const [idx, setIdx] = useState(() => {
+    const saved = Number(resumed?.idx) || 0;
+    return Math.max(0, Math.min(saved, Math.max(0, questions.length - 1)));
+  });
   const [typed, setTyped] = useState('');
   const [built, setBuilt] = useState([]); // SENTENCE_ORDER: 화면에 놓인 단어 카드 key 배열
   const [selected, setSelected] = useState(null);
   const [feedback, setFeedback] = useState(null); // { is_correct, correct_answer, explanation }
   const [submitting, setSubmitting] = useState(false);
-  const [results, setResults] = useState([]);
+  const [results, setResults] = useState(() => (Array.isArray(resumed?.results) ? resumed.results : []));
   const [finished, setFinished] = useState(false);
   const [error, setError] = useState(null);
   const [spoken, setSpoken] = useState(false);
@@ -139,7 +148,7 @@ export default function GameRunner({
   // 제한 시간 (시간 제한 퀴즈 · 단어 빠르게 · 카드 뒤집기 · 모의고사)
   const [secondsLeft, setSecondsLeft] = useState(null);
   const timeoutSentRef = useRef(-1);
-  const startRef = useRef(Date.now());
+  const startRef = useRef(Number(resumed?.startedAt) || Date.now());
   const questionStartRef = useRef(Date.now());
   const inputRef = useRef(null);
 
@@ -399,6 +408,7 @@ export default function GameRunner({
   }
 
   function restart() {
+    if (resumeKey) clearRunnerState(resumeKey);
     if (onRestart) {
       onRestart();
       return;
@@ -412,6 +422,16 @@ export default function GameRunner({
     setSelected(null);
     startRef.current = Date.now();
   }
+
+  // 새로고침 이어하기 — 문항 번호·채점 결과를 브라우저에 남긴다(끝나면 지운다).
+  useEffect(() => {
+    if (!resumeKey) return;
+    if (finished || !questions.length) {
+      clearRunnerState(resumeKey);
+      return;
+    }
+    writeRunnerState(resumeKey, { idx, results, startedAt: startRef.current });
+  }, [resumeKey, finished, idx, results, questions.length]);
 
   if (!questions.length) {
     return (

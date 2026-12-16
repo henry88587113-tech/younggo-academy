@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import {
   Dialog,
@@ -30,6 +30,7 @@ import { copyText } from '@/lib/parentReport';
 import { LEVEL_TAGS, LEVEL_META } from '@/data/questionBank/levels.js';
 import { GAME_META } from '@/lib/gameMeta';
 import { buildDemoRound, demoGameList, DEMO_QUESTIONS_PER_ROUND } from '@/lib/demoTrial';
+import { clearDemoSession, clearRunnerState, readDemoSession, writeDemoSession } from '@/lib/demoSession';
 
 /**
  * DemoTrialDialog — 로그인 없는 18종 게임 1판(5문항) 체험.
@@ -64,10 +65,25 @@ export default function DemoTrialDialog({
   const [form, setForm] = useState({ name: '', phone: '', note: '' });
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState(null);
+  // 이어하기 저장 키 — 이번 판의 난이도·게임으로 고정한다(새 판은 startRound 에서 지운다).
+  const runnerKey = round ? `demo:${round.level}:${round.gameCode}` : '';
+  // 창을 닫으면 이어하기 상태도 지운다(사용자가 일부러 닫은 판을 다음에 다시 열지 않게).
+  const closeDialog = () => {
+    clearDemoSession();
+    clearRunnerState(runnerKey);
+    onOpenChange?.(false);
+  };
+
+  // 이어하기로 창을 다시 열 때는 아래 초기화(선택 화면으로 되돌리기)를 건너뛴다.
+  const restoringRef = useRef(false);
 
   // 창을 열 때마다 항상 선택 화면에서 시작하고, 부모가 지정한 게임을 그대로 받는다.
   useEffect(() => {
     if (!open) return;
+    if (restoringRef.current) {
+      restoringRef.current = false;
+      return;
+    }
     setStep('setup');
     setLevel(LEVEL_TAGS.includes(initialLevel) ? initialLevel : '중등');
     setGameCode(games.some((g) => g.code === initialGameCode) ? initialGameCode : 'GAME-001');
@@ -81,7 +97,48 @@ export default function DemoTrialDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialLevel, initialGameCode]);
 
+  // 새로고침 이어하기 — 저장된 체험 판이 있으면 창을 다시 열고 같은 문제로 이어 간다.
+  // (뮤즈 검수 FAIL: 단어 뜻 객관식 Q2/5·20점에서 F5 하면 홈으로 돌아가 진행이 사라졌다)
+  const resumedRef = useRef(false);
+  useEffect(() => {
+    if (resumedRef.current) return;
+    resumedRef.current = true;
+    if (open) return;
+    const saved = readDemoSession();
+    if (!saved) return;
+    try {
+      const built = buildDemoRound({ level: saved.level, gameCode: saved.gameCode, questionIds: saved.ids });
+      if (!built.questions.length) {
+        clearDemoSession();
+        return;
+      }
+      setLevel(built.level);
+      setGameCode(built.gameCode);
+      setRound(built);
+      setStep('quiz');
+      restoringRef.current = true;
+      onOpenChange?.(true);
+    } catch (e) {
+      clearDemoSession();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // 진행 저장 — 창이 열려 있는 동안 고른 게임·문제 목록을 남긴다(결과 화면에선 지운다).
+  useEffect(() => {
+    if (!open) return;
+    if (step !== 'quiz' || !round?.questions?.length) return;
+    writeDemoSession({
+      level: round.level,
+      gameCode: round.gameCode,
+      ids: round.questions.map((question) => question.id),
+    });
+  }, [open, step, round]);
+
   function startRound(nextLevel = level, nextGame = gameCode) {
+    // 새 판은 언제나 처음부터 — 이전 판의 이어하기 상태는 버린다.
+    clearDemoSession();
+    clearRunnerState(runnerKey);
     const built = buildDemoRound({ level: nextLevel, gameCode: nextGame });
     setLevel(built.level);
     setGameCode(built.gameCode);
@@ -93,6 +150,9 @@ export default function DemoTrialDialog({
   }
 
   function finishRound(summary) {
+    // 체험이 끝났으면 이어하기 상태도 지운다(다음에 열면 새 판).
+    clearDemoSession();
+    clearRunnerState(runnerKey);
     const category = GAME_META[gameCode]?.category;
     setReviewList(summary.results || []);
     setResult(
@@ -236,9 +296,10 @@ export default function DemoTrialDialog({
               gameName={round.gameName}
               level={round.level}
               questions={round.questions}
+              resumeKey={runnerKey}
               onAnswer={(question, submitted) => round.grade(question, submitted)}
               onFinish={finishRound}
-              onExit={() => onOpenChange(false)}
+              onExit={closeDialog}
               exitLabel="닫기"
               onRestart={() => startRound()}
               compact
