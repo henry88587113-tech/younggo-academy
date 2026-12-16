@@ -209,7 +209,7 @@ function normalizeRoom(raw) {
   };
 }
 
-function newRoomPayload({ code, course, capacity, mode, hostName, pid, doorTotal, seed, nickname, hostPlays = true }) {
+function newRoomPayload({ code, course, capacity, mode, hostName, pid, doorTotal, seed, nickname, hostPlays = true, setId = '' }) {
   const now = Date.now();
   return {
     code,
@@ -222,6 +222,8 @@ function newRoomPayload({ code, course, capacity, mode, hostName, pid, doorTotal
     host_pid: pid,
     host_name: hostName || nickname,
     host_plays: !!hostPlays,
+    // 학원이 올린 문제 세트로 방을 열었으면 그 id 를 함께 적는다 — 들어오는 사람도 같은 문제로 달린다.
+    set_id: setId || '',
     watch_pid: '',
     start_at: null,
     start_ms: null,
@@ -286,10 +288,10 @@ export async function probeEscapeClock(code) {
   return Math.max(-3000, Math.min(3000, best.skew));
 }
 
-export async function createEscapeRoom({ course, capacity, mode = 'class', nickname, doorTotal, seed, hostPlays = true }) {
+export async function createEscapeRoom({ course, capacity, mode = 'class', nickname, doorTotal, seed, hostPlays = true, setId = '' }) {
   const pid = getEscapePid();
   const cap = Math.max(2, Math.min(ESCAPE_MAX_PLAYERS, Number(capacity) || 2));
-  if (!canUseRemote()) return localCreate({ course, capacity: cap, mode, nickname, doorTotal, seed, pid, hostPlays });
+  if (!canUseRemote()) return localCreate({ course, capacity: cap, mode, nickname, doorTotal, seed, pid, hostPlays, setId });
 
   const db = getFbDb();
   for (let attempt = 0; attempt < 6; attempt += 1) {
@@ -298,7 +300,7 @@ export async function createEscapeRoom({ course, capacity, mode = 'class', nickn
     const exists = await getDoc(ref);
     if (exists.exists()) continue;
     const payload = newRoomPayload({
-      code, course, capacity: cap, mode, hostName: nickname, pid, doorTotal, seed, nickname, hostPlays,
+      code, course, capacity: cap, mode, hostName: nickname, pid, doorTotal, seed, nickname, hostPlays, setId,
     });
     await setDoc(ref, { ...payload, created_at: serverTimestamp() });
     const skewMs = await probeEscapeClock(code);
@@ -517,12 +519,12 @@ function writeLocalRooms(rooms) {
   } catch (e) { /* 저장 실패 무시 */ }
 }
 
-function localCreate({ course, capacity, mode, nickname, doorTotal, seed, pid, hostPlays }) {
+function localCreate({ course, capacity, mode, nickname, doorTotal, seed, pid, hostPlays, setId }) {
   const rooms = readLocalRooms();
   let code = makeEscapeCode();
   while (rooms[code]) code = makeEscapeCode();
   const payload = newRoomPayload({
-    code, course, capacity, mode, hostName: nickname, pid, doorTotal, seed, nickname, hostPlays,
+    code, course, capacity, mode, hostName: nickname, pid, doorTotal, seed, nickname, hostPlays, setId,
   });
   rooms[code] = { ...payload, created_at: Date.now() };
   writeLocalRooms(rooms);

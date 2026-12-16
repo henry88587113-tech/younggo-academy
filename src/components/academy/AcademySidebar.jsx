@@ -52,6 +52,7 @@ const ACTIVE_MENU = [
   { to: '/academy/analytics', label: '학습통계', icon: BarChart3 },
   { to: '/academy/ranking', label: '랭킹', icon: Trophy },
   { to: '/academy/csv-import', label: 'CSV 업로드', icon: Upload },
+  { to: '/academy/question-upload', label: '문제 업로드', icon: BookOpen },
   { to: '/academy/tuition', label: '원생 수납관리', icon: Wallet, ownerOnly: true },
   { to: '/academy/billing', label: '구독 관리', icon: CreditCard, ownerOnly: true },
 ];
@@ -68,11 +69,9 @@ function battlelingoUrl({ academyName, academyCode, studentName, medium }) {
   return `${BATTLELINGO_TOURNAMENT}?${params.toString()}`;
 }
 
-const DISABLED_MENU = [
-  { label: '문제관리', icon: BookOpen },
-];
+const DISABLED_MENU = [];
 
-const TEACHER_MENU_PATHS = ['/academy/assignments', '/academy/attendance'];
+const TEACHER_MENU_PATHS = ['/academy/assignments', '/academy/attendance', '/academy/question-upload'];
 
 /**
  * Sidebar 내부 콘텐츠 — Desktop aside와 Mobile drawer가 동일하게 재사용.
@@ -146,22 +145,26 @@ function SidebarContent({ onNavigate }) {
               배틀링고 대회
             </a>
 
-            <p className="px-3 pt-5 pb-1 text-[10px] font-medium uppercase tracking-wider text-slate-400">
-              추후 제공 예정
-            </p>
-            {DISABLED_MENU.map((item) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={item.label}
-                  className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-300 cursor-not-allowed select-none"
-                >
-                  <Icon className="w-4 h-4" />
-                  {item.label}
-                  <Lock className="w-3 h-3 ml-auto text-slate-300" />
-                </div>
-              );
-            })}
+            {DISABLED_MENU.length > 0 && (
+              <>
+                <p className="px-3 pt-5 pb-1 text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                  추후 제공 예정
+                </p>
+                {DISABLED_MENU.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div
+                      key={item.label}
+                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-300 cursor-not-allowed select-none"
+                    >
+                      <Icon className="w-4 h-4" />
+                      {item.label}
+                      <Lock className="w-3 h-3 ml-auto text-slate-300" />
+                    </div>
+                  );
+                })}
+              </>
+            )}
           </>
         )}
       </nav>

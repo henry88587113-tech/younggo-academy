@@ -16,6 +16,8 @@ export default function EscapePage() {
   const academyName = (params.get('academy') || '').trim();
   const academyCode = (params.get('code') || '').trim();
   const joinCode = (params.get('room') || '').trim();
+  // 선생님이 '우리 학원 문제'로 방탈출을 열며 보낸 링크 (#/escape?set=…)
+  const initialSetId = (params.get('set') || '').trim();
   const backTo = academyCode ? `/a/${academyCode}` : '/';
   const backLabel = academyCode ? '학원 홈페이지로 돌아가기' : 'PLAYON 홈으로';
 
@@ -51,7 +53,7 @@ export default function EscapePage() {
         </p>
 
         <div className="mt-4">
-          <EscapeGame variant="guest" academyName={academyName} initialJoinCode={joinCode} />
+          <EscapeGame variant="guest" academyName={academyName} initialJoinCode={joinCode} initialSetId={initialSetId} />
         </div>
 
         <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">

@@ -8,6 +8,7 @@
  */
 import { buildLevelQuestions } from '../data/questionBank.js';
 import { ESCAPE_TYPING_BANK, ESCAPE_ORDER_BANK } from './escapeMissionBank.js';
+import { buildEscapeSetSource } from './questionSetBuild.js';
 import { escapeCourse } from './escapeMaze.js';
 import {
   MISSION_BOSS, MISSION_CHOICE, MISSION_ORDER, MISSION_TYPING,
@@ -109,6 +110,20 @@ export function isEscapeQuizCorrect(quiz, choice) {
 
 export { QUIZ_GAME_CODES };
 
+/**
+ * 학원이 올린 문제 세트 → 방탈출 문제 묶음.
+ *  · choice : 잠긴 문 4지선다 (buildEscapeSetSource 의 결과를 그대로 쓴다)
+ *  · typing : ⌨️ 타이핑 · order : 🧩 문장 나열
+ * 세트가 비어 있으면 화면은 기본 문제은행으로 그대로 돌아간다.
+ */
+export function buildEscapeSetDeck(rows) {
+  try {
+    return buildEscapeSetSource(Array.isArray(rows) ? rows : []);
+  } catch (e) {
+    return { choice: [], typing: [], order: [], total: 0 };
+  }
+}
+
 /* ─────────────────── 미니게임(타이핑·문장 나열·보스 미션) ─────────────────── */
 
 /** 코스의 문 개수에 맞춘 미션 배치 — 마지막 문은 언제나 보스 */
@@ -134,11 +149,13 @@ export function bossSizeForCourse(course) {
  * @param {string} type typing | order
  * @param {Set<string>} usedIds 이번 판에서 이미 낸 문제 id
  */
-export function drawMissionQuestion(course, type, usedIds) {
+export function drawMissionQuestion(course, type, usedIds, setSource) {
   const key = String(course || '중등');
   const bank = type === MISSION_ORDER ? ESCAPE_ORDER_BANK : ESCAPE_TYPING_BANK;
-  const pool = bank.filter((q) => q.level === key);
-  const source = pool.length ? pool : bank;
+  // 학원이 올린 문제 세트에 그 종류 문항이 있으면 그것을 먼저 낸다 (없으면 문제은행)
+  const setPool = setSource ? (type === MISSION_ORDER ? setSource.order : setSource.typing) : null;
+  const levelPool = bank.filter((q) => q.level === key);
+  const source = (setPool && setPool.length) ? setPool : (levelPool.length ? levelPool : bank);
   const used = usedIds || new Set();
   const fresh = source.filter((q) => !used.has(q.id));
   const pickFrom = fresh.length ? fresh : source;
@@ -151,12 +168,12 @@ export function drawMissionQuestion(course, type, usedIds) {
 }
 
 /** 보스 미션에 쓸 문제 묶음 — 타이핑·나열·객관식이 섞인 3~5문제 */
-export function drawBossMission(course, deck, usedIds) {
+export function drawBossMission(course, deck, usedIds, setSource) {
   const size = bossSizeForCourse(course);
   const items = [];
   for (const kind of bossMissionTypes(size)) {
     if (kind === MISSION_TYPING || kind === MISSION_ORDER) {
-      const q = drawMissionQuestion(course, kind, usedIds);
+      const q = drawMissionQuestion(course, kind, usedIds, setSource);
       if (q) items.push(q);
     } else {
       const q = drawEscapeQuiz(deck, usedIds);

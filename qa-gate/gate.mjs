@@ -17,6 +17,12 @@ import { isMissionCorrect, normalizeAnswer } from '../src/lib/escapeMissions.js'
 import { ESCAPE_COURSES, buildEscapeLevel, verifyEscapeReachability, escapeCourse } from '../src/lib/escapeMaze.js';
 import { HONEYCOMB_WORDS } from '../src/data/honeycomb.js';
 import { pickWordMeaningQuestions } from '../src/lib/gameQuestionFilter.js';
+import { readFileSync } from 'node:fs';
+import {
+  parsePastedText, parseCsvText, tableToItems, dedupeItems, buildSampleCsv, itemStats, withIds,
+} from '../src/lib/questionSetParse.js';
+import { buildGameQuestions, buildEscapeSetSource } from '../src/lib/questionSetBuild.js';
+import { readXlsxTable } from '../src/lib/xlsxLite.js';
 
 const SEEDS = Number(process.env.SEEDS || 120);
 const r = makeReporter('플레이온');
@@ -259,6 +265,105 @@ console.log('== 7) 게임 이름과 문제 유형 일치 · 보기 중복');
       seen.add(key);
     }
   }
+}
+
+console.log('== 8) 교사 문제 업로드 (파싱 · 게임/방탈출 변환 · 엑셀)');
+{
+  // ① 붙여넣기 4지선다
+  const paste = '사과 | apple | banana | grape | melon\n학교 | school | house | park | bank\n행복한 | happy | angry | tired | hungry';
+  const parsed = tableToItems(parsePastedText(paste));
+  if (parsed.items.length !== 3) r.fail('업로드 붙여넣기', `문항 3개를 기대했는데 ${parsed.items.length}개`);
+  for (const item of parsed.items) {
+    if (!item.answer) r.fail('업로드 붙여넣기', `정답 누락: ${item.prompt}`);
+    if (item.options.length < 2) r.fail('업로드 붙여넣기', `보기 부족: ${item.prompt}`);
+    if (!item.options.includes(item.answer)) r.fail('업로드 붙여넣기', `정답이 보기에 없음: ${item.answer}`);
+    scanText(r, `업로드 ${item.prompt}`, item.prompt);
+  }
+  console.log(`   4지선다 붙여넣기 ${parsed.items.length}문항 · 오류 ${parsed.errors.length}건`);
+
+  // ② 단어장(영어|뜻) — 방향을 뒤집어 넣어도 영어/뜻을 알아서 가른다
+  const words = tableToItems(parsePastedText('apple | 사과\n학교 | school\nbanana,바나나'));
+  if (words.items.length !== 3) r.fail('업로드 단어장', `3문항 기대 · ${words.items.length}`);
+  for (const item of words.items) {
+    if (item.kind !== 'vocab') r.fail('업로드 단어장', `단어 문항이 아님: ${item.prompt}`);
+    if (/[가-힣]/.test(item.answer)) r.fail('업로드 단어장', `영어 정답에 한글: ${item.answer}`);
+    if (/[가-힣]/.test(item.en)) r.fail('업로드 단어장', `영어 칸에 한글: ${item.en}`);
+  }
+
+  // ③ CSV: 따옴표 안 쉼표·머리글 이름으로 열 찾기
+  const csv = '문제,정답,오답1,오답2,오답3\r\n"사과, 빨간 과일",apple,banana,grape,melon\r\n학교,school,house,park,bank';
+  const csvItems = tableToItems(parseCsvText(csv));
+  if (csvItems.items.length !== 2) r.fail('업로드 CSV', `2문항 기대 · ${csvItems.items.length}`);
+  if (csvItems.items[0]?.prompt !== '사과, 빨간 과일') r.fail('업로드 CSV', `따옴표 안 쉼표가 잘림: ${csvItems.items[0]?.prompt}`);
+  if (!csvItems.headerFound) r.fail('업로드 CSV', '머리글을 찾지 못함');
+
+  // ④ 샘플 양식 왕복 + 중복 제거
+  const sampleItems = tableToItems(parseCsvText(buildSampleCsv('mc'))).items;
+  if (sampleItems.length !== 3) r.fail('업로드 샘플양식', `3문항 기대 · ${sampleItems.length}`);
+  const dup = dedupeItems([...sampleItems, ...sampleItems]);
+  if (dup.length !== sampleItems.length) r.fail('업로드 중복제거', `겹치는 문항이 남음 (${dup.length})`);
+  const wordSample = tableToItems(parseCsvText(buildSampleCsv('words'))).items;
+  if (wordSample.length !== 4) r.fail('업로드 샘플양식(단어)', `4문항 기대 · ${wordSample.length}`);
+
+  // ⑤ 엑셀(.xlsx) — 실제 파일(qa-gate/fixtures)을 읽는다
+  const xlsxBuffer = readFileSync(new URL('./fixtures/question-sample.xlsx', import.meta.url));
+  const { table } = await readXlsxTable(xlsxBuffer);
+  const xlsxItems = tableToItems(table).items;
+  if (xlsxItems.length !== 3) r.fail('업로드 엑셀', `3문항 기대 · ${xlsxItems.length}`);
+  if (xlsxItems[0]?.answer !== 'apple') r.fail('업로드 엑셀', `첫 문항 정답이 다름: ${xlsxItems[0]?.answer}`);
+  console.log(`   엑셀 ${table.length}행 → ${xlsxItems.length}문항`);
+
+  // ⑥ 게임 문항 변환 — 정답 1개 · 보기 중복 없음
+  const items = withIds(dedupeItems([...parsed.items, ...words.items]));
+  // 문장(2단어 이상) 정답이 있어야 하는 게임 — 아래 setItems 로 검사한다
+  const sentenceCodes = ['GAME-004', 'GAME-005', 'GAME-013', 'GAME-014', 'GAME-015', 'GAME-017'];
+  const supports = ['GAME-001', 'GAME-002', 'GAME-003', 'GAME-004', 'GAME-005', 'GAME-006', 'GAME-009', 'GAME-010', 'GAME-011', 'GAME-012', 'GAME-013', 'GAME-014', 'GAME-015', 'GAME-016', 'GAME-017', 'GAME-018'];
+  const sentenceItems = [...items,
+    { id: 's1', kind: 'mc', prompt: '나는 학교에 간다', answer: 'I go to school', options: ['I go to school'], en: '', ko: '', explanation: '' },
+    { id: 's2', kind: 'mc', prompt: '그는 행복하다', answer: 'He is happy', options: ['He is happy'], en: '', ko: '', explanation: '' },
+  ];
+  for (const code of supports) {
+    const built = buildGameQuestions(sentenceCodes.includes(code) ? sentenceItems : items, code);
+    if (!built.questions.length) { r.fail(`업로드→${code}`, `문항이 하나도 안 나옴 (${built.reason})`); continue; }
+    for (const q of built.questions) {
+      if (!q.question_text || !q.answer) r.fail(`업로드→${code}`, '문제/정답 누락');
+      const opts = [q.option_1, q.option_2, q.option_3, q.option_4].filter((v) => v != null && v !== '');
+      if (!opts.length) continue;
+      const normed = opts.map((v) => norm(String(v)).toLowerCase());
+      if (new Set(normed).size !== normed.length) r.fail(`업로드→${code}`, `보기 중복: ${opts.join(' / ')}`);
+      if (normed.filter((v) => v === norm(String(q.answer)).toLowerCase()).length !== 1) {
+        r.fail(`업로드→${code}`, `정답이 보기에 정확히 1개가 아님: ${q.answer}`);
+      }
+    }
+    console.log(`   ${code}: ${built.questions.length}문항`);
+  }
+  // 그림 카드 계열은 일부러 막아 둔다 (자료 없이 내면 화면이 빈다)
+  for (const code of ['GAME-007', 'GAME-008']) {
+    const built = buildGameQuestions(items, code);
+    if (built.questions.length) r.fail(`업로드→${code}`, '그림·카드 게임에 업로드 문제가 나옴');
+  }
+
+  // ⑦ 방탈출 변환 — 4지선다 보기 정리 · 타이핑은 영어 · 나열은 토큰=정답
+  const setItems = sentenceItems;
+  const esc = buildEscapeSetSource(setItems);
+  if (!esc.choice.length || !esc.typing.length || !esc.order.length) {
+    r.fail('업로드→방탈출', `구성 부족 choice ${esc.choice.length} typing ${esc.typing.length} order ${esc.order.length}`);
+  }
+  for (const q of esc.choice) {
+    const opts = q.options.map((v) => norm(v).toLowerCase());
+    if (new Set(opts).size !== opts.length) r.fail('업로드→방탈출', `보기 중복: ${q.options.join(' / ')}`);
+    if (opts.filter((v) => v === norm(q.answer).toLowerCase()).length !== 1) r.fail('업로드→방탈출', `정답 1개 아님: ${q.answer}`);
+  }
+  for (const q of esc.typing) {
+    if (!/[A-Za-z]/.test(q.answer)) r.fail('업로드→방탈출', `타이핑 정답이 영어가 아님: ${q.answer}`);
+    if (!isMissionCorrect({ ...q, type: 'typing', accept: [] }, q.answer)) r.fail('업로드→방탈출', `타이핑 채점 실패: ${q.answer}`);
+  }
+  for (const q of esc.order) {
+    if (q.tokens.join(' ') !== q.answer) r.fail('업로드→방탈출', `나열 토큰과 정답이 다름: ${q.answer}`);
+    if (!isMissionCorrect({ ...q, type: 'order' }, q.tokens)) r.fail('업로드→방탈출', `나열 채점 실패: ${q.answer}`);
+  }
+  const st = itemStats(setItems);
+  console.log(`   방탈출 4지선다 ${esc.choice.length} · 타이핑 ${esc.typing.length} · 나열 ${esc.order.length} (총 ${st.total}문항)`);
 }
 
 reportAndExit(r, { title: '플레이온(younggo-academy) 배포 전 차단기' });

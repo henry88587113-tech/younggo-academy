@@ -40,6 +40,8 @@ export const ENTITY_NAMES = [
   'LearningAssignment',
   'LearningAssignmentItem',
   'Question',
+  // 교사·원장이 올린 문제 세트 (게임·방탈출 출제용) — 2026-12-16
+  'AcademyQuestionSet',
   'QuestionResult',
   'StudentProfile',
   'TeacherProfile',

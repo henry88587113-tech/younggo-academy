@@ -130,6 +130,19 @@ export default function AcademyGames() {
         </p>
       </div>
 
+      {/* 학원이 올린 문제로 게임·방탈출 출제 (2026-12-16) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/60 px-4 py-3" data-testid="academy-games-upload-banner">
+        <div className="min-w-0">
+          <p className="text-sm font-bold text-emerald-900">우리 학원 문제로 게임·방탈출 출제</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-emerald-800/70">
+            엑셀·CSV·붙여넣기로 문제를 올리면 18종 학습게임과 미로 방탈출에서 <b>‘우리 학원 업로드 문제’</b>로 바로 나옵니다.
+          </p>
+        </div>
+        <Button size="sm" className="shrink-0 gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700" onClick={() => navigate('/academy/question-upload')}>
+          <BookOpen className="h-4 w-4" /> 문제 업로드
+        </Button>
+      </div>
+
       {/* 프리미엄 기능: AI 아바타 튜터 ON/OFF + 미리보기 */}
       <div
         className="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 via-white to-violet-50 p-5"

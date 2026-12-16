@@ -59,6 +59,7 @@ import AcademyWebsite from '@/pages/academy/AcademyWebsite';
 import AcademyWebsitePreview from '@/pages/academy/AcademyWebsitePreview';
 import GamePlay from '@/pages/academy/GamePlay';
 import AcademyCsvImport from '@/pages/academy/AcademyCsvImport';
+import AcademyQuestionUpload from '@/pages/academy/AcademyQuestionUpload';
 import AcademyBilling from '@/pages/academy/AcademyBilling';
 import AcademyTuition from '@/pages/academy/AcademyTuition';
 import AcademyStudentHistory from '@/pages/academy/StudentHistory';
@@ -206,6 +207,8 @@ const AuthenticatedApp = () => {
           <Route path="/academy/analytics/classes/:classId" element={<ClassAnalyticsDetail />} />
           <Route path="/academy/ranking" element={<AcademyRanking />} />
           <Route path="/academy/csv-import" element={<AcademyCsvImport />} />
+          {/* 교사·원장 문제 업로드 → 게임·방탈출 출제 (2026-12-16) */}
+          <Route path="/academy/question-upload" element={<AcademyQuestionUpload />} />
           <Route path="/academy/billing" element={<AcademyBilling />} />
           <Route path="/academy/tuition" element={<AcademyTuition />} />
         </Route>

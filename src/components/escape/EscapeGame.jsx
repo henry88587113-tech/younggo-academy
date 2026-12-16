@@ -9,9 +9,10 @@ import {
   formatEscapeClock, formatEscapeKorean, nextStepToward, sortEscapePlayers,
 } from '@/lib/escapeMaze';
 import {
-  buildEscapeQuizPool, drawBossMission, drawEscapeQuiz, drawMissionQuestion,
+  buildEscapeQuizPool, buildEscapeSetDeck, drawBossMission, drawEscapeQuiz, drawMissionQuestion,
   escapeMissionPlan, escapeQuizBreakdown, missionKindForDoor,
 } from '@/lib/escapeQuiz';
+import { getQuestionSet, listQuestionSets, setItemCount } from '@/lib/questionSets';
 import {
   MISSION_BOSS, MISSION_CHOICE, MISSION_ORDER, MISSION_TYPING,
   bossProgress, isMissionCorrect, missionSeconds,
@@ -88,7 +89,14 @@ function saveBest(course, ms) {
  *   대기실에서 인원이 모이면 '시작' → 모두 3·2·1 카운트다운 뒤 각자 미로에서 동시 출발.
  * · 선생님(방장이 관전만 하는 경우) 화면은 2분할: 오른쪽 전체 현황판 + 왼쪽 학생 미로 생중계.
  */
-export default function EscapeGame({ variant = 'guest', academyName = '', initialJoinCode = '' }) {
+export default function EscapeGame({
+  variant = 'guest',
+  academyName = '',
+  initialJoinCode = '',
+  // 학원 포털(학생·원장)에서 열면 그 학원이 올린 문제 세트를 고를 수 있다. (2026-12-16)
+  academyId = '',
+  initialSetId = '',
+}) {
   const myPid = useMemo(() => getEscapePid(), []);
   const roomLinkOf = (code) => {
     if (!code) return '';
@@ -99,6 +107,14 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
   const screenRef = useRef('setup');
   const [mode, setMode] = useState(initialJoinCode ? 'class' : 'solo');
   const [course, setCourse] = useState('중등');
+  // 문제 소스 — basic: 플레이온 문제은행 / set: 학원이 올린 문제 (기본 문제)
+  const [sourceMode, setSourceMode] = useState(initialSetId ? 'set' : 'bank');
+  const [activeSet, setActiveSet] = useState(null);
+  const [setOptions, setSetOptions] = useState([]);
+  const [setCodeInput, setSetCodeInput] = useState('');
+  const [setError, setSetError] = useState('');
+  // 방 만들기·입장 링크가 ?set= 을 함께 들고 다닌다 (학생에게 같은 문제로 뛰게 하려고)
+  const [setId, setSetId] = useState(initialSetId || '');
   const [nickname, setNickname] = useState(() => loadEscapeName() || (variant === 'student' ? '학생' : '학생 1'));
   const [capacity, setCapacity] = useState(30);
   const [teacherWatch, setTeacherWatch] = useState(mode === 'class');
@@ -182,8 +198,64 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
   }, []);
   useEffect(() => () => { if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current); }, []);
 
-  const deck = useMemo(() => buildEscapeQuizPool(course), [course]);
+  /** 학원이 올린 문제 → 방탈출 문항(4지선다·타이핑·문장 나열) */
+  const setSource = useMemo(
+    () => (activeSet ? buildEscapeSetDeck(activeSet.items || []) : null),
+    [activeSet]
+  );
+  const deck = useMemo(
+    () => (setSource && setSource.choice.length ? setSource.choice : buildEscapeQuizPool(course)),
+    [course, setSource]
+  );
   useEffect(() => { deckRef.current = deck; }, [deck]);
+
+  /** 세트 하나 불러오기 — 링크(?set=) · 방에 적힌 set_id · 목록에서 고르기 모두 이 길로 들어온다 */
+  const loadSetById = useCallback(async (id) => {
+    const clean = String(id || '').trim();
+    if (!clean) return;
+    setSetError('');
+    const set = await getQuestionSet(clean, academyId);
+    if (!set) {
+      setSetError('그 문제 세트를 찾지 못했어요. 문제 업로드 화면에서 링크를 다시 복사해 주세요.');
+      return;
+    }
+    setActiveSet(set);
+    setSetId(set.id);
+    setSourceMode('set');
+    if (ESCAPE_COURSES.some((c) => c.id === set.level_tag)) setCourse(set.level_tag);
+  }, [academyId]);
+
+  /* 학원 포털이면 우리 학원 세트 목록 (없으면 기본 문제만) */
+  useEffect(() => {
+    if (!academyId) return undefined;
+    let alive = true;
+    (async () => {
+      const rows = await listQuestionSets(academyId);
+      if (alive) setSetOptions(rows);
+    })();
+    return () => { alive = false; };
+  }, [academyId]);
+
+  /* 선생님이 준 링크(#/escape?set=…)로 들어온 경우 */
+  useEffect(() => {
+    if (initialSetId) loadSetById(initialSetId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialSetId]);
+
+  /* 방에 적힌 세트 — 들어온 사람도 방장과 같은 문제로 달린다 */
+  useEffect(() => {
+    const id = room?.set_id || '';
+    if (!id || id === (activeSet?.id || '')) return;
+    loadSetById(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [room?.set_id]);
+
+  const chooseBank = () => {
+    setSourceMode('bank');
+    setActiveSet(null);
+    setSetId('');
+    setSetError('');
+  };
 
   useEffect(() => { screenRef.current = screen; }, [screen]);
   useEffect(() => { saveEscapeName(nickname); }, [nickname]);
@@ -393,6 +465,7 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
       const created = await createEscapeRoom({
         course, capacity: cap, mode, nickname: nickname.trim() || '학생 1',
         doorTotal: lvl.doorTotal, seed, hostPlays: mode === 'class' ? !teacherWatch : true,
+        setId: sourceMode === 'set' && activeSet ? activeSet.id : '',
       });
       levelRef.current = lvl;
       setLevel(lvl);
@@ -687,7 +760,7 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
       return picked ? { ...picked, type: MISSION_CHOICE } : null;
     };
     if (kind === MISSION_BOSS) {
-      const items = drawBossMission(courseId, deckRef.current, usedIdsRef.current);
+      const items = drawBossMission(courseId, deckRef.current, usedIdsRef.current, setSource);
       if (items.length) {
         const first = items[0];
         const seconds = missionSeconds(first.type, baseSeconds);
@@ -704,7 +777,7 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
     }
     let q = null;
     if (kind === MISSION_TYPING || kind === MISSION_ORDER) {
-      q = drawMissionQuestion(courseId, kind, usedIdsRef.current);
+      q = drawMissionQuestion(courseId, kind, usedIdsRef.current, setSource);
     } else {
       const picked = drawEscapeQuiz(deckRef.current, usedIdsRef.current);
       q = picked ? { ...picked, type: MISSION_CHOICE } : null;
@@ -718,7 +791,7 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
     };
     quizRef.current = st;
     setQuiz(st);
-  }, [course]);
+  }, [course, setSource]);
 
   /** 제한 시간 초과 — 오답으로 치지 않는다(감점·잠금 없음). 같은 문에서 다시 도전. */
   const timeoutQuiz = useCallback(() => {
@@ -1476,18 +1549,129 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
             <p className="mt-1.5 text-[10.5px] font-bold leading-relaxed text-amber-200/80" data-testid="escape-mission-summary">
               ⌨️ 타이핑 · 🧩 문장 나열 · 4지선다가 골고루 섞이고, 마지막 문은 👑 보스 미션(연속 3~5문제)입니다
             </p>
-            <p className="mt-1.5 text-[10.5px] leading-relaxed text-white/40" data-testid="escape-course-summary">
-              {ESCAPE_COURSES.find((c) => c.id === course)?.desc} · 이 코스 문제은행{' '}
-              <b className="text-white/65">{escapeQuizBreakdown(course).total}문항</b>
-              (문법 {escapeQuizBreakdown(course).grammar} · 어휘·독해 {escapeQuizBreakdown(course).vocab} · 그림 {escapeQuizBreakdown(course).picture})에서
-              잠긴 문 {ESCAPE_COURSES.find((c) => c.id === course)?.doors ?? 0}개에 한 문제씩 랜덤 출제
-              {' · '}코스마다 문제 내용이 달라요
-            </p>
+            {sourceMode === 'set' && setSource ? (
+              <p className="mt-1.5 text-[10.5px] leading-relaxed text-emerald-200/80" data-testid="escape-set-summary">
+                <b className="text-emerald-100">{activeSet?.title}</b> · {setItemCount(activeSet)}문항 —{' '}
+                4지선다 {setSource.choice.length} · ⌨️ 타이핑 {setSource.typing.length} · 🧩 문장 나열 {setSource.order.length}
+                {' '}· 잠긴 문 {ESCAPE_COURSES.find((c) => c.id === course)?.doors ?? 0}개에 한 문제씩
+                {(!setSource.choice.length || !setSource.typing.length || !setSource.order.length) ? ' (없는 종류는 문제은행에서 채워요)' : ''}
+              </p>
+            ) : (
+              <p className="mt-1.5 text-[10.5px] leading-relaxed text-white/40" data-testid="escape-course-summary">
+                {ESCAPE_COURSES.find((c) => c.id === course)?.desc} · 이 코스 문제은행{' '}
+                <b className="text-white/65">{escapeQuizBreakdown(course).total}문항</b>
+                (문법 {escapeQuizBreakdown(course).grammar} · 어휘·독해 {escapeQuizBreakdown(course).vocab} · 그림 {escapeQuizBreakdown(course).picture})에서
+                잠긴 문 {ESCAPE_COURSES.find((c) => c.id === course)?.doors ?? 0}개에 한 문제씩 랜덤 출제
+                {' · '}코스마다 문제 내용이 달라요
+              </p>
+            )}
             <div className="mt-1 flex flex-wrap items-center justify-center gap-2 text-[10.5px] text-white/35">
               <span>잠긴 문(🔒)에 닿으면 영어 문제가 열립니다</span>
               <span className="text-white/20">·</span>
               <span>십자 버튼을 길게 누르면 계속 이동</span>
             </div>
+          </div>
+
+          {/* 문제 소스 — 기본 문제은행 vs 우리 학원이 올린 문제 */}
+          <div data-testid="escape-source">
+            <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-white/40">문제 소스</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                data-testid="escape-source-bank"
+                onClick={chooseBank}
+                className={`rounded-xl border px-3 py-2.5 text-left transition ${
+                  sourceMode === 'bank' ? 'border-indigo-400 bg-indigo-500/20' : 'border-white/10 bg-white/[0.03] hover:border-white/25'
+                }`}
+              >
+                <p className="text-[12.5px] font-black">기본 문제</p>
+                <p className="mt-0.5 text-[10.5px] leading-snug text-white/45">플레이온 문제은행 · 초등~수능</p>
+              </button>
+              <button
+                type="button"
+                data-testid="escape-source-set"
+                onClick={() => {
+                  setSourceMode('set');
+                  if (setOptions.length === 1) loadSetById(setOptions[0].id);
+                  else if (!activeSet && setId) loadSetById(setId);
+                }}
+                className={`rounded-xl border px-3 py-2.5 text-left transition ${
+                  sourceMode === 'set' ? 'border-emerald-300 bg-emerald-500/15' : 'border-white/10 bg-white/[0.03] hover:border-white/25'
+                }`}
+              >
+                <p className="text-[12.5px] font-black">우리 학원 업로드 문제</p>
+                <p className="mt-0.5 text-[10.5px] leading-snug text-white/45">
+                  {setOptions.length ? `올린 세트 ${setOptions.length}개` : '선생님이 올린 문제 세트'}
+                </p>
+              </button>
+            </div>
+
+            {sourceMode === 'set' && (
+              <div className="mt-2 space-y-1.5">
+                {activeSet ? (
+                  <div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-300/40 bg-emerald-500/10 px-3 py-2">
+                    <span className="text-[12px] font-black text-emerald-100">{activeSet.title}</span>
+                    <span className="text-[10.5px] text-emerald-200/70">
+                      {activeSet.level_tag} · {setItemCount(activeSet)}문항
+                    </span>
+                    <button
+                      type="button"
+                      onClick={chooseBank}
+                      className="ml-auto rounded-lg bg-white/10 px-2 py-1 text-[10.5px] font-bold text-white/70 hover:bg-white/20"
+                    >
+                      해제
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    {setOptions.length > 0 && (
+                      <div className="grid gap-1.5 sm:grid-cols-2">
+                        {setOptions.map((set) => (
+                          <button
+                            key={set.id}
+                            type="button"
+                            data-testid={`escape-set-${set.id}`}
+                            onClick={() => loadSetById(set.id)}
+                            className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-2 text-left hover:border-emerald-300/50"
+                          >
+                            <p className="truncate text-[11.5px] font-bold text-white/85">{set.title}</p>
+                            <p className="text-[10px] text-white/40">{set.level_tag} · {setItemCount(set)}문항</p>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <div className="flex gap-1.5">
+                      <input
+                        data-testid="escape-set-code"
+                        value={setCodeInput}
+                        onChange={(e) => setSetCodeInput(e.target.value)}
+                        placeholder="세트 링크 또는 코드 (선생님이 준 링크 붙여넣기)"
+                        className="w-full rounded-lg border border-white/10 bg-white/[0.06] px-2.5 py-2 text-[11.5px] text-white placeholder:text-white/25 focus:border-emerald-400 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        data-testid="escape-set-load"
+                        onClick={() => {
+                          const raw = setCodeInput.trim();
+                          const match = raw.match(/[?&]set=([^&\s]+)/);
+                          const id = match ? decodeURIComponent(match[1]) : raw;
+                          if (id) loadSetById(id);
+                        }}
+                        className="shrink-0 rounded-lg bg-white/15 px-3 py-2 text-[11.5px] font-black hover:bg-white/25"
+                      >
+                        불러오기
+                      </button>
+                    </div>
+                    {setError ? <p className="text-[10.5px] font-semibold text-rose-300">{setError}</p> : null}
+                    {!academyId && !setOptions.length ? (
+                      <p className="text-[10.5px] leading-relaxed text-white/35">
+                        학원 학생·선생님은 로그인하면 우리 학원 세트가 여기에 바로 나옵니다.
+                      </p>
+                    ) : null}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* 이름 */}

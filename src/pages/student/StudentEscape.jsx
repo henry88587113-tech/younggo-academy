@@ -1,13 +1,21 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, DoorOpen, KeyRound, Radio, Users } from 'lucide-react';
 import EscapeGame from '@/components/escape/EscapeGame';
+import { useStudentPlay } from '@/contexts/StudentPlayContext';
 
 /**
  * StudentEscape — 학생 포털 '미로 방탈출 영어 퀴즈'
  * 혼자 연습 · 1:1 대결 · 학원 단체(최대 30명) · 선생님 중계 화면.
  */
 export default function StudentEscape() {
+  const { loading, academy_id: academyId } = useStudentPlay();
+  const [params] = useSearchParams();
+  // 선생님이 우리 학원 문제로 방탈출을 열면 ?set=세트id 로 들어온다.
+  const initialSetId = (params.get('set') || '').trim();
+  if (loading) {
+    return <div className="flex justify-center py-20 text-sm text-slate-400">불러오는 중…</div>;
+  }
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div>
@@ -40,7 +48,7 @@ export default function StudentEscape() {
         ))}
       </div>
 
-      <EscapeGame variant="student" />
+      <EscapeGame variant="student" academyId={academyId} initialSetId={initialSetId} />
 
       <p className="flex items-center gap-1 text-[11px] text-slate-400">
         <Radio className="h-3.5 w-3.5" /> 선생님은 방을 만들 때 '관전만'을 고르면 2분할 중계 화면으로 학급 전체를 볼 수 있습니다.

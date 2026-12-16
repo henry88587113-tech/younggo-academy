@@ -3,6 +3,7 @@ import {
   FileText, Sparkles, Printer, Copy, QrCode, Loader2, Wand2, RefreshCw, ExternalLink,
   Check, AlertTriangle, BookOpen, Phone, Eye,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useCurrentAcademy } from '@/contexts/CurrentAcademyContext';
@@ -339,7 +340,13 @@ export default function AcademyWorksheet() {
             <b className="text-slate-700"> 학생용 QR 복습게임</b>이 한 번에 나옵니다. 무료 AI → 내장 생성기 순서라 실패하지 않습니다.
           </p>
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Link
+            to="/academy/question-upload"
+            className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800"
+          >
+            📚 우리 학원 문제 올리고 게임·방탈출로 출제
+          </Link>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-[11px] font-bold text-emerald-700 ring-1 ring-inset ring-emerald-100">
             <Sparkles className="h-3.5 w-3.5" /> 무료 AI + 내장 생성기
           </span>
