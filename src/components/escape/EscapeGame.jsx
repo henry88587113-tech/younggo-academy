@@ -20,7 +20,7 @@ import {
   ESCAPE_MAX_PLAYERS, clearEscapeProgress, createEscapeRoom, finishEscapePlayer,
   getEscapePid, getEscapeRoom, joinEscapeRoom, leaveEscapeRoom, loadEscapeProgress,
   normalizeEscapeCode, purgeStaleEscapeRooms, saveEscapeProgress, setEscapeWatch, startEscapeRoom,
-  updateEscapeProgress,
+  updateEscapeProgress, clearSoloEscape, loadSoloEscape, saveSoloEscape, closeEscapeRoom,
 } from '@/lib/escapeRooms';
 import { isFirestore } from '@/api/firestoreDb';
 import EscapeMazeCanvas from '@/components/escape/EscapeMazeCanvas';
@@ -104,6 +104,8 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
   const [joinCode, setJoinCode] = useState(initialJoinCode ? String(initialJoinCode).toUpperCase().slice(0, 6) : '');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  // 방이 닫혔을 때 학생 화면에 띄우는 종료 안내(모달)
+  const [closedNotice, setClosedNotice] = useState('');
   const [copied, setCopied] = useState(false);
   const [best, setBest] = useState(() => loadBest());
 
@@ -317,6 +319,45 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
     beginPlay(buildEscapeLevel(course, seed), Date.now());
   };
 
+  /* 혼자 연습 새로고침 복원 — 방 코드가 없어도 같은 시드로 미로를 다시 만들어 자리·열린 문·점수를 살린다.
+     (뮤즈 검수 FAIL: 혼자 연습 1/25 진행 후 F5 하면 설정 화면으로 돌아가고 난이도도 초기화) */
+  const soloResumeTriedRef = useRef(false);
+  useEffect(() => {
+    if (soloResumeTriedRef.current) return;
+    soloResumeTriedRef.current = true;
+    if (initialJoinCode) return;
+    const saved = loadSoloEscape();
+    if (!saved) return;
+    if (!ESCAPE_COURSES.some((c) => c.id === saved.course)) return;
+    try {
+      const lvl = buildEscapeLevel(saved.course, saved.seed);
+      deckRef.current = buildEscapeQuizPool(saved.course);
+      setCourse(saved.course);
+      resumePlay(lvl, Number(saved.start_ms) || Date.now(), saved);
+      flashNotice('이어서 계속합니다 — 처음부터 하려면 결과 화면에서 새 미로로 다시 도전하세요.', 6000);
+    } catch (e) { /* 복원에 실패하면 평소처럼 설정 화면에서 시작한다 */ }
+  }, [initialJoinCode, resumePlay, flashNotice]);
+
+  /* 혼자 판 진행 저장 — 새로고침 직전 상태까지 남긴다(방 모드는 방 문서·진행도 백업을 따로 쓴다). */
+  useEffect(() => {
+    if (screen !== 'play' && screen !== 'result') return;
+    if (roomRef.current?.code) return;
+    const lvl = levelRef.current;
+    if (!lvl?.seed) return;
+    saveSoloEscape({
+      course: lvl.course,
+      seed: lvl.seed,
+      start_ms: startRef.current,
+      px: pos.x,
+      py: pos.y,
+      open: openIds,
+      doors: doorsDone,
+      correct,
+      wrong,
+      escaped_ms: finished?.ms || null,
+    });
+  }, [screen, pos, openIds, doorsDone, correct, wrong, finished]);
+
   /* 방 코드를 주소에 남긴다 — 새로고침해도 같은 방으로 다시 들어와 방장 자리·참가자 신원을 잃지 않는다. */
   const syncRoomUrl = useCallback((code) => {
     try {
@@ -464,6 +505,7 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
       await leaveEscapeRoom(room.code, myPid);
     }
     if (room?.code) clearEscapeProgress(room.code, myPid);
+    else clearSoloEscape(); // 혼자 판을 그만두면 이어하기도 지운다
     setRoom(null);
     setLevel(null);
     setScreen('setup');
@@ -475,9 +517,29 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
 
   const leaveToSetup = async () => {
     if (room?.code) await leaveEscapeRoom(room.code, myPid);
+    else clearSoloEscape();
     setRoom(null);
     setScreen('setup');
     setBoardOpen(false);
+    syncRoomUrl('');
+  };
+
+  /* 방장이 '방 닫기' — 방 문서를 지워 남은 학생 화면에도 종료 안내가 뜨게 한다.
+     (예전에는 방장만 나가고 방이 남아, 학생 화면에는 게임·순위가 계속 떴다 — 뮤즈 검수 FAIL) */
+  const closeRoomForAll = async () => {
+    const code = room?.code;
+    if (!code) {
+      setScreen('setup');
+      return;
+    }
+    try { await closeEscapeRoom(code); } catch (e) { /* 이미 지워졌으면 그대로 진행 */ }
+    clearEscapeProgress(code, myPid);
+    setRoom(null);
+    setLevel(null);
+    setScreen('setup');
+    setBoardOpen(false);
+    setNotice('');
+    setJoinCode('');
     syncRoomUrl('');
   };
 
@@ -493,9 +555,12 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
         const fresh = await getEscapeRoom(room.code);
         if (stop) return;
         if (!fresh) {
-          setNotice('방이 닫혔어요.');
+          // 방장이 방을 닫았거나 방이 사라졌다 — 진행 중이던 학생 화면에도 확실히 알린다.
           setRoom(null);
+          setLevel(null);
+          setBoardOpen(false);
           setScreen('setup');
+          setClosedNotice('방장이 방을 닫았어요. 게임이 종료되어 로비로 이동했습니다.');
           return;
         }
         setRoom(fresh);
@@ -980,7 +1045,7 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
               <button
                 type="button"
                 data-testid="escape-watch-close"
-                onClick={exitToSetup}
+                onClick={closeRoomForAll}
                 className="rounded-lg bg-rose-500/20 px-3 py-1.5 text-[11.5px] font-bold text-rose-200 hover:bg-rose-500/30"
               >
                 방 닫기
@@ -1262,7 +1327,7 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
               </button>
               <button
                 type="button"
-                onClick={exitToSetup}
+                onClick={isHost ? closeRoomForAll : exitToSetup}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-[12px] font-bold hover:bg-white/20"
               >
                 {isHost ? '방 닫고 처음으로' : '처음으로'}
@@ -1311,6 +1376,25 @@ export default function EscapeGame({ variant = 'guest', academyName = '', initia
 
   return (
     <Panel>
+      {closedNotice ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm" data-testid="escape-room-closed">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-5 text-center shadow-2xl">
+            <p className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-rose-50 text-rose-500">
+              <LogOut className="h-5 w-5" />
+            </p>
+            <p className="mt-3 text-[15px] font-black text-slate-900">방이 종료되었어요</p>
+            <p className="mt-1 break-keep text-[12.5px] leading-relaxed text-slate-600">{closedNotice}</p>
+            <button
+              type="button"
+              data-testid="escape-room-closed-ok"
+              onClick={() => setClosedNotice('')}
+              className="mt-4 w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-[13px] font-black text-white hover:bg-indigo-500"
+            >
+              로비로 이동
+            </button>
+          </div>
+        </div>
+      ) : null}
       <div data-testid="escape-game" className="rounded-2xl border border-white/10 bg-[#0b1226] overflow-hidden text-white">
         <div className="border-b border-white/5 bg-gradient-to-br from-indigo-600/20 to-violet-600/10 px-4 py-4 sm:px-6">
           <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-indigo-300">

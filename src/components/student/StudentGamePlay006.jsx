@@ -4,6 +4,7 @@ import { Loader2, CheckCircle2, XCircle, RotateCcw, Trophy, AlertCircle } from '
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { learning_startSession, learning_submitAnswer, learning_finishSession } from '@/lib/studentLearning';
+import { pickWordMeaningQuestions } from '@/lib/gameQuestionFilter';
 import PostGameReview from '@/components/student/PostGameReview';
 
 const GAME_CODE = 'GAME-006';
@@ -74,7 +75,8 @@ export default function StudentGamePlay006() {
       return;
     }
     setSession(res.data.session);
-    setQuestions(shuffle(res.data.questions));
+    // '단어 뜻 객관식' 게임이므로 독해 지문 문항은 빼고 단어 뜻 문항만 낸다(뮤즈 검수 FAIL).
+    setQuestions(shuffle(pickWordMeaningQuestions(res.data.questions)));
     setPhase('playing');
     questionStartTimeRef.current = Date.now();
   }

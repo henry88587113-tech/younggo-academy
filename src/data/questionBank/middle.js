@@ -233,7 +233,7 @@ export default {
       passage: 'Reading before bed can help you relax. However, using a phone in bed may make it harder to fall asleep.',
       prompt: '이 글의 내용과 일치하는 것은?',
       answer: '침대에서 휴대전화를 쓰면 잠들기 어려울 수 있다',
-      options: ['침대에서 휴대전화를 쓰면 잠들기 어려울 수 있다', '자기 전 독서는 잠을 방해한다', '휴대전화는 숙면을 돕는다', '독서는 잠들기 어렵게 만든다'],
+      options: ['침대에서 휴대전화를 쓰면 잠들기 어려울 수 있다', '자기 전 독서는 잠을 방해한다', '휴대전화는 숙면을 돕는다', '자기 전 가벼운 운동은 잠을 깨운다'],
       note: 'using a phone in bed may make it harder to fall asleep이 근거입니다.',
     },
     {
@@ -247,7 +247,7 @@ export default {
       passage: "Jin usually takes the bus, but today he walked to school because the bus was late.",
       prompt: "Jin이 오늘 걸어간 이유는?",
       answer: "버스가 늦었기 때문이다",
-      options: ["버스가 늦었기 때문이다", "버스를 놓쳤기 때문이다", "날씨가 좋았기 때문이다", "자전거가 고장 났기 때문이다"],
+      options: ["버스가 늦었기 때문이다", "자전거 바퀴가 펑크 났기 때문이다", "날씨가 좋았기 때문이다", "길이 막혔기 때문이다"],
       note: "because the bus was late → 버스가 늦었기 때문입니다.",
     },
     {

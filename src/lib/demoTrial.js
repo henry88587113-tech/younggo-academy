@@ -13,6 +13,7 @@
 import { buildLevelQuestions, LEVEL_TAGS } from '@/data/questionBank';
 import { GAME_CODES, GAME_META } from '@/lib/gameMeta';
 import { isAnswerAccepted, normalizeForCompare } from '@/lib/answerCheck';
+import { pickWordMeaningQuestions } from '@/lib/gameQuestionFilter';
 
 /** 한 판 체험 문항 수 (기본 5문항) */
 export const DEMO_QUESTIONS_PER_ROUND = 5;
@@ -79,7 +80,10 @@ export function buildDemoRound({ level = '중등', gameCode = 'GAME-001', count 
   const safeLevel = isDemoLevel(level) ? level : '중등';
   const safeGame = isDemoGameCode(gameCode) ? gameCode : 'GAME-001';
 
-  const bank = courseQuestions(safeLevel).filter((q) => q.game_code === safeGame);
+  const bankAll = courseQuestions(safeLevel).filter((q) => q.game_code === safeGame);
+  // '단어 뜻 객관식'(GAME-006)은 단어 뜻 문항만 낸다 — 독해 지문 문항이 섞이면 게임 이름과 어긋난다.
+  // (뮤즈 자동검수 FAIL: 체험 게임 '단어 뜻 객관식' 중급 Q1 에 독해 문항·비슷한 부정문 보기)
+  const bank = safeGame === 'GAME-006' ? pickWordMeaningQuestions(bankAll) : bankAll;
   const picked = shuffle(bank).slice(0, Math.min(count, bank.length));
 
   // 정답은 이 클로저 안에만 산다. (허용 정답 포함)

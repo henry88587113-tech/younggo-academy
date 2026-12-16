@@ -10,12 +10,13 @@
 import {
   makeReporter, scanText, checkChoice, makeUniqueGuard, gateMazeCells, reportAndExit,
 } from './lib-gate.mjs';
-import { buildLevelQuestionsAll, levelCounts, courseGameMatrix } from '../src/data/questionBank.js';
+import { buildLevelQuestionsAll, levelCounts, courseGameMatrix, LEVEL_TAGS } from '../src/data/questionBank.js';
 import { buildEscapeQuizPool, escapeQuizBreakdown } from '../src/lib/escapeQuiz.js';
 import { ESCAPE_TYPING_BANK, ESCAPE_ORDER_BANK } from '../src/lib/escapeMissionBank.js';
 import { isMissionCorrect, normalizeAnswer } from '../src/lib/escapeMissions.js';
 import { ESCAPE_COURSES, buildEscapeLevel, verifyEscapeReachability, escapeCourse } from '../src/lib/escapeMaze.js';
 import { HONEYCOMB_WORDS } from '../src/data/honeycomb.js';
+import { pickWordMeaningQuestions } from '../src/lib/gameQuestionFilter.js';
 
 const SEEDS = Number(process.env.SEEDS || 120);
 const r = makeReporter('플레이온');
@@ -227,6 +228,37 @@ console.log('== 6) 시험지·QR 생성기 (교재 → 시험지 + 복습게임)
   const allTypes = buildWorksheet({ mode: 'passage', sentences: passage.sentences, types: [...PASSAGE_TYPES.map((t) => t.id), 'match'], count: 10, seed: 77 });
   allTypes.items.forEach((item, i) => checkItem(item, `전체 유형#${i + 1}`));
   console.log(`   생성 문항 ${builtCount}개 검사 · 전체 유형 ${allTypes.items.length}문항 · 경고 ${allTypes.warnings.length}건`);
+}
+
+console.log('== 7) 게임 이름과 문제 유형 일치 · 보기 중복');
+{
+  // 뮤즈 자동검수 FAIL: '단어 뜻 객관식'(GAME-006) 중급 Q1 에 단어 뜻이 아닌 독해 문항이 나옴.
+  // 게임 화면에 내는 문항은 모두 단어 뜻 문항(지문 없음)이어야 한다.
+  for (const tag of LEVEL_TAGS) {
+    const rows = all.filter((row) => row.level_tag === tag && row.game_code === 'GAME-006');
+    const playable = pickWordMeaningQuestions(rows);
+    if (playable.length < 4) r.fail(`단어 뜻 객관식 ${tag}`, `낼 수 있는 문항이 ${playable.length}개뿐`);
+    playable.forEach((row) => {
+      if (row.extra_data?.passage) r.fail(`단어 뜻 객관식 ${tag}`, `독해 지문 문항이 섞임: ${row.id}`);
+      if (!/의\s*뜻은\s*\?/.test(String(row.question_text || ''))) {
+        r.fail(`단어 뜻 객관식 ${tag}`, `단어 뜻 문항이 아님: ${row.id} "${row.question_text}"`);
+      }
+    });
+    console.log(`   ${tag}: 낼 문항 ${playable.length}개(전체 GAME-006 ${rows.length}개)`);
+  }
+
+  // 보기에 같은 말이 두 번 들어가면 정답이 둘처럼 보인다 — 표기만 다른 중복도 잡는다.
+  const normOpt = (v) => String(v ?? '').normalize('NFKC').replace(/[\s.,?!'"()~·]/g, '').toLowerCase();
+  for (const row of all) {
+    const opts = [row.option_1, row.option_2, row.option_3, row.option_4].filter((v) => v != null && v !== '');
+    if (opts.length < 2) continue;
+    const seen = new Set();
+    for (const opt of opts) {
+      const key = normOpt(opt);
+      if (seen.has(key)) r.fail(`보기 ${row.id}`, `같은 보기가 두 번: "${opt}"`);
+      seen.add(key);
+    }
+  }
 }
 
 reportAndExit(r, { title: '플레이온(younggo-academy) 배포 전 차단기' });

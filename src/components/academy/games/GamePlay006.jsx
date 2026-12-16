@@ -4,6 +4,7 @@ import { Loader2, CheckCircle2, XCircle, RotateCcw, Trophy } from 'lucide-react'
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { question_list } from '@/lib/academyQuestions';
+import { pickWordMeaningQuestions } from '@/lib/gameQuestionFilter';
 
 const GAME_CODE = 'GAME-006';
 const GAME_NAME = '단어 뜻 객관식';
@@ -30,7 +31,8 @@ export default function GamePlay006() {
     (async () => {
       const res = await question_list({ game_code: GAME_CODE, status: 'ACTIVE' });
       if (res.success && res.data.questions.length > 0) {
-        setQuestions(shuffle(res.data.questions));
+        // '단어 뜻 객관식' 게임이므로 독해 지문 문항은 빼고 단어 뜻 문항만 낸다(뮤즈 검수 FAIL).
+        setQuestions(shuffle(pickWordMeaningQuestions(res.data.questions)));
       }
       setLoading(false);
     })();

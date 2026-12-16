@@ -64,3 +64,25 @@ export async function updateRoom(id, patch) {
 export async function removeRoom(id) {
   try { await base44.entities[ROOM_ENTITY].delete(id); } catch (e) { /* noop */ }
 }
+
+/**
+ * 탭을 그냥 닫는 등 '나가기' 없이 남은 방 정리 — 같은 코드가 계속 막히지 않게 한다.
+ * 만든 지 2시간이 지난 방은 아무도 쓰지 않는 빈 방으로 본다.
+ */
+export async function purgeStaleRooms() {
+  try {
+    const rows = await base44.entities[ROOM_ENTITY].list();
+    const limitMs = Date.now() - 2 * 60 * 60 * 1000;
+    let removed = 0;
+    for (const row of rows || []) {
+      const stamp = Date.parse(row?.created_date || row?.created_at || '');
+      if (Number.isFinite(stamp) && stamp < limitMs) {
+        await removeRoom(row.id);
+        removed += 1;
+      }
+    }
+    return removed;
+  } catch (e) {
+    return 0;
+  }
+}

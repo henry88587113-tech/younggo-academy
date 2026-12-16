@@ -8,7 +8,7 @@ import {
   letterLabel, formatClock, GAME_LIMIT_MS, DEFAULT_LESSON_ID,
 } from '@/data/honeycomb';
 import { speakEnglish } from '@/lib/speech';
-import { createRoom, findRoomByCode, getRoom, updateRoom } from '@/lib/honeycombRooms';
+import { createRoom, findRoomByCode, getRoom, updateRoom, removeRoom, purgeStaleRooms } from '@/lib/honeycombRooms';
 
 const MODES = [
   { id: 'solo', label: '혼자 연습', icon: User, desc: '내 기록에 도전' },
@@ -223,6 +223,9 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
   const retry = () => startRound();
   const backToSetup = () => {
     clearPoll();
+    // 온라인 1:1 방은 한 명이라도 나가면 끝난 방이다 — 문서를 지워 빈 방이 남지 않게 한다.
+    // (예전에는 방이 남아 같은 코드로 다시 들어가면 '정원이 가득 찼어요 (2/2)'가 됐다 — 뮤즈 검수 FAIL)
+    if (mode === 'online' && room?.id) removeRoom(room.id).catch(() => {});
     setScreen('setup');
     setRoom(null);
     setResult(null);
@@ -235,7 +238,14 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
     pollRef.current = setInterval(async () => {
       try {
         const fresh = await getRoom(roomId);
-        if (!fresh) return;
+        if (!fresh) {
+          // 상대가 나가면서 방이 지워졌다 — 남은 사람도 로비로 돌아간다(빈 방이 남지 않음)
+          clearPoll();
+          setRoom(null);
+          setScreen('setup');
+          setNotice('친구가 방을 나가서 대결이 끝났어요.');
+          return;
+        }
         setRoom(fresh);
         if (isHost && fresh.guest_name && fresh.status === 'waiting') setNotice('');
         if (fresh.status === 'playing' && screenRef.current === 'lobby') {
@@ -266,6 +276,7 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
     setBusy(true);
     setNotice('');
     try {
+      await purgeStaleRooms(); // 탭을 닫아 남은 옛 방을 먼저 치운다
       const created = await createRoom({
         lesson: roundType === 'word' ? wordObj.word : lessonId,
         playMode: roundType,
