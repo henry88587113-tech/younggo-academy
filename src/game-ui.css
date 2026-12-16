@@ -401,6 +401,19 @@ html[data-game-theme="A"] .gsh-pill.is-danger,
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
+/* 체험 다이얼로그(작은 창) 안에서는 보기를 낮추고 촘촘히 — 4개 보기와 [다음 문제]가 한 화면에 들어오게 */
+.is-embedded .gopt-grid { gap: 10px; }
+.is-embedded .gopt {
+  min-height: 0;
+  padding: 8px 14px;
+  border-radius: 14px;
+  font-size: 16px;
+  line-height: 1.2;
+}
+.is-embedded .gopt-badge { width: 26px; height: 26px; font-size: 12px; }
+@media (min-width: 1024px) {
+  .is-embedded .gopt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .gopt {
   position: relative;
   display: flex; align-items: center; gap: 14px;

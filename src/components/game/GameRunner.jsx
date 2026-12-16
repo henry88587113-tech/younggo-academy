@@ -888,7 +888,7 @@ export default function GameRunner({
           {isChoice && (
             <div
               className="gopt-grid"
-              style={type === 'GRAMMAR_FILL' ? { gridTemplateColumns: 'minmax(0, 1fr)' } : undefined}
+              style={type === 'GRAMMAR_FILL' && !compact ? { gridTemplateColumns: 'minmax(0, 1fr)' } : undefined}
               data-testid="game-options"
             >
               {options.map((opt, i) => (
