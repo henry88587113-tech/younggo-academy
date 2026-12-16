@@ -27,7 +27,9 @@ if [ "${SKIP_GATE:-0}" != "1" ] && [ -f qa-gate/gate.mjs ]; then
   fi
 fi
 REMOTE_URL="$(git remote get-url "${REMOTE:-origin}")"
-TMP="$(mktemp -d)"
+# /tmp 가 128MB(tmpfs)뿐인 작업 환경에서는 gh-pages 자산을 풀다가 꽉 찬다 → 작업 공간에 만든다.
+TMP="$(mktemp -d "${DEPLOY_TMP_ROOT:-$(pwd)/../.deploy-pyon-tmp}.XXXXXX")"
+mkdir -p "$TMP"
 
 npm run build
 
