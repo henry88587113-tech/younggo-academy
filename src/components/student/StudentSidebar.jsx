@@ -1,9 +1,10 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Home, Lock, Gamepad2, History, Trophy, Swords, Mic, BookOpen, Hexagon, DoorOpen, NotebookPen } from 'lucide-react';
+import { Home, Lock, Gamepad2, History, Trophy, Swords, Mic, BookOpen, Hexagon, DoorOpen, NotebookPen, Languages } from 'lucide-react';
 import { useStudentPlay } from '@/contexts/StudentPlayContext';
 import useAiTutorSetting from '@/hooks/useAiTutorSetting';
 import { cn } from '@/lib/utils';
+import { isKoreanTrack } from '@/lib/koreanCourse';
 
 function battlelingoUrl({ academyName, academyCode, studentName }) {
   const params = new URLSearchParams();
@@ -24,6 +25,8 @@ function battlelingoUrl({ academyName, academyCode, studentName }) {
  */
 export default function StudentSidebar({ className, onNavigate }) {
   const { academy_id, academy_name, academy_code, logo_url, primary_color, student_name, class_name } = useStudentPlay();
+  // 왕초보 한국어 6단계 — 한국어 트랙 학원에서만 메뉴에 보인다
+  const koreanTrack = isKoreanTrack({ academy_code });
   const aiTutorEnabled = useAiTutorSetting(academy_id);
   const battlelingoHref = battlelingoUrl({ academyName: academy_name, academyCode: academy_code, studentName: student_name });
 
@@ -77,6 +80,25 @@ export default function StudentSidebar({ className, onNavigate }) {
           <Home className="w-4 h-4" />
           홈
         </NavLink>
+
+        {koreanTrack ? (
+          <NavLink
+            to="/student/korean"
+            onClick={onNavigate}
+            data-testid="student-menu-korean"
+            className={({ isActive }) =>
+              `flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                isActive
+                  ? 'bg-slate-900 text-white'
+                  : 'text-slate-600 hover:bg-slate-100'
+              }`
+            }
+          >
+            <Languages className="w-4 h-4" />
+            한국어 6단계
+            <span className="ml-auto rounded-full bg-rose-100 px-1.5 py-0.5 text-[9px] font-bold text-rose-700">NEW</span>
+          </NavLink>
+        ) : null}
 
         <NavLink
           to="/student/games"

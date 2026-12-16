@@ -11,6 +11,8 @@ import StudentAiTutorCard from '@/components/student/StudentAiTutorCard';
 import { useAcademyManifest } from '@/lib/pwaInstall';
 import ShareButton from '@/components/ShareButton';
 import { buildPublicUrl } from '@/lib/siteAddress';
+import { isKoreanTrack } from '@/lib/koreanCourse';
+import { Languages } from 'lucide-react';
 
 /**
  * StudentHome
@@ -20,6 +22,7 @@ import { buildPublicUrl } from '@/lib/siteAddress';
  */
 export default function StudentHome() {
   const { academy_name, academy_code, logo_url, primary_color, student_name, student_number, class_name, class_code, level } = useStudentPlay();
+  const koreanTrack = isKoreanTrack({ academy_code });
 
   useAcademyManifest({
     academyName: academy_name,
@@ -80,6 +83,32 @@ export default function StudentHome() {
           />
         </div>
       </div>
+
+      {/* 왕초보 한국어 6단계 — 한국어 트랙(코리언클릭 국제교육원) 학생에게 먼저 보여 준다 */}
+      {koreanTrack ? (
+        <Link
+          to="/student/korean"
+          data-testid="student-korean-card"
+          className="block overflow-hidden rounded-2xl p-5 text-white shadow-sm transition hover:shadow-md"
+          style={{ background: `linear-gradient(135deg, ${primary_color || '#B4232A'} 0%, #1F2937 100%)` }}
+        >
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="flex items-center gap-1.5 text-[11px] font-bold text-white/70">
+                <Languages className="h-3.5 w-3.5" /> KOREAN STARTER · 6 STEPS
+                <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[9px] font-bold text-white">NEW</span>
+              </p>
+              <p className="mt-1 text-base font-bold">왕초보 한국어 6단계 — 카드로 외우고 게임으로 확인</p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-white/70">
+                한글 → 숫자 → 요일·시간 → 색상 → 기초 단어 → 동사 시제 · 아는 카드는 알아요(통과)로 넘기세요
+              </p>
+            </div>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 ring-1 ring-inset ring-white/15">
+              <ArrowRight className="h-4 w-4" />
+            </span>
+          </div>
+        </Link>
+      ) : null}
 
       {/* Academy Info Card */}
       <Card>

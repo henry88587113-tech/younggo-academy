@@ -26,6 +26,7 @@ import { GAME_META } from '@/lib/gameMeta';
 import { LEVEL_TAGS } from '@/data/questionBank/levels.js';
 import AcademyGrowthSection from './AcademyGrowthSection';
 import AcademyTutorSection from './AcademyTutorSection';
+import KoreanCourseSection from './KoreanCourseSection';
 import useAiTutorSetting from '@/hooks/useAiTutorSetting';
 import AcademyAppInstall from '@/components/academy/AcademyAppInstall';
 import PreviewBanner from './shared/PreviewBanner';
@@ -1002,6 +1003,7 @@ export default function AcademyLuxeSite({ academy, config, enabled_games, is_pre
               </a>
             ) : null}
             <a href="#about" className="hover:opacity-70">학원소개</a>
+            {config.korean_course ? <a href="#korean" className="hover:opacity-70" data-testid="academy-nav-korean">한국어 6단계</a> : null}
             {config.programs?.length ? <a href="#programs" className="hover:opacity-70">프로그램</a> : null}
             {config.show_games ? <a href="#games" className="hover:opacity-70">게임학습</a> : null}
             {config.show_ranking ? <a href="#ranking" className="hover:opacity-70">랭킹</a> : null}
@@ -1035,6 +1037,9 @@ export default function AcademyLuxeSite({ academy, config, enabled_games, is_pre
       <AcademyTutorSection th={th} academy={academy} config={siteConfig} />
 
       <About th={th} academy={academy} config={config} />
+
+      {/* 왕초보 한국어 6단계 — 코리언클릭 국제교육원 직영 과정(config.korean_course)에서만 */}
+      <KoreanCourseSection th={th} academy={academy} config={config} />
 
       <div id="programs">
         <Programs th={th} config={config} />

@@ -279,6 +279,7 @@ export function buildSeed() {
     LearningAssignmentItem: [],
     Question: [],
     QuestionResult: [],
+    KoreanProgress: [],
     StudentProfile: [],
     TeacherProfile: [],
   };

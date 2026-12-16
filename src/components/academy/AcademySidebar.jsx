@@ -25,10 +25,12 @@ import {
   FileText,
   Palette,
   NotebookPen,
+  Languages,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import AcademyLogo from './AcademyLogo';
 import { useCurrentAcademy } from '@/contexts/CurrentAcademyContext';
+import { isKoreanTrack } from '@/lib/koreanCourse';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -56,6 +58,8 @@ const ACTIVE_MENU = [
   { to: '/academy/csv-import', label: 'CSV 업로드', icon: Upload },
   { to: '/academy/question-upload', label: '문제 업로드', icon: BookOpen },
   { to: '/academy/wrong-notebook', label: '학생 오답노트', icon: NotebookPen },
+  // 왕초보 한국어 6단계 — 한국어 트랙(코리언클릭 국제교육원) 학원에서만 보인다
+  { to: '/academy/korean', label: '한국어 6단계', icon: Languages, koreanOnly: true },
   { to: '/academy/theme', label: '게임 UI 테마', icon: Palette, ownerOnly: true },
   { to: '/academy/tuition', label: '원생 수납관리', icon: Wallet, ownerOnly: true },
   { to: '/academy/billing', label: '구독 관리', icon: CreditCard, ownerOnly: true },
@@ -88,11 +92,13 @@ const TEACHER_MENU_PATHS = [
  * onNavigate: 메뉴 클릭 시 drawer를 닫기 위한 콜백 (mobile 전용).
  */
 function SidebarContent({ onNavigate }) {
-  const { academy_name, academy_code, academy_role } = useCurrentAcademy();
+  const { academy_name, academy_code, academy_role, academy } = useCurrentAcademy();
+  const koreanTrack = isKoreanTrack(academy);
   const battlelingoHref = battlelingoUrl({ academyName: academy_name, academyCode: academy_code, medium: 'academy_menu' });
+  const visible = ACTIVE_MENU.filter((item) => !item.koreanOnly || koreanTrack);
   const menuItems = academy_role === 'TEACHER'
-    ? ACTIVE_MENU.filter((item) => TEACHER_MENU_PATHS.includes(item.to))
-    : ACTIVE_MENU.filter((item) => !item.ownerOnly || academy_role === 'ACADEMY_OWNER');
+    ? visible.filter((item) => TEACHER_MENU_PATHS.includes(item.to))
+    : visible.filter((item) => !item.ownerOnly || academy_role === 'ACADEMY_OWNER');
 
   return (
     <>

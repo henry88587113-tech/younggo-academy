@@ -43,6 +43,8 @@ export const ENTITY_NAMES = [
   // 교사·원장이 올린 문제 세트 (게임·방탈출 출제용) — 2026-12-16
   'AcademyQuestionSet',
   'QuestionResult',
+  // 왕초보 한국어 6단계 학습 이력 (학생 × 단계 1건) — 2026-12-17 코리언클릭 국제교육원 직영 과정
+  'KoreanProgress',
   'StudentProfile',
   'TeacherProfile',
   // 본사 전용 결제 테스트실(비공개) — 일반 화면에서는 쓰지 않는 컬렉션

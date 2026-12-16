@@ -33,6 +33,7 @@ import HQLogs from '@/pages/hq/HQLogs';
 import HQAiTutor from '@/pages/hq/HQAiTutor';
 import HQBillingPlans from '@/pages/hq/HQBillingPlans';
 import HQPaymentLab from '@/pages/hq/HQPaymentLab';
+import HQKorean from '@/pages/hq/HQKorean';
 import PublicLayout from '@/components/public/PublicLayout';
 import HomePage from '@/pages/public/HomePage';
 import FeaturesPage from '@/pages/public/FeaturesPage';
@@ -45,6 +46,7 @@ import EscapePage from '@/pages/public/EscapePage';
 import AcademySitePage from '@/pages/public/AcademySitePage';
 import ParentAbsenceReply from '@/pages/public/ParentAbsenceReply';
 import QuizQrPage from '@/pages/public/QuizQrPage';
+import KoreanCoursePage from '@/pages/public/KoreanCoursePage';
 import DemoHome from '@/pages/demo/DemoHome';
 import AcademyLayout from '@/components/academy/AcademyLayout';
 import AcademyDashboard from '@/pages/academy/AcademyDashboard';
@@ -72,6 +74,7 @@ import AcademyGrowth from '@/pages/academy/AcademyGrowth';
 import AcademyWorksheet from '@/pages/academy/AcademyWorksheet';
 import AcademyTheme from '@/pages/academy/AcademyTheme';
 import AcademyWrongNotebook from '@/pages/academy/AcademyWrongNotebook';
+import AcademyKoreanProgress from '@/pages/academy/AcademyKoreanProgress';
 import WrongNotebook from '@/pages/WrongNotebook';
 import HQCsvImport from '@/pages/hq/HQCsvImport';
 import StudentLayout from '@/components/student/StudentLayout';
@@ -84,6 +87,7 @@ import StudentAiTutor from '@/pages/student/StudentAiTutor';
 import StudentReading from '@/pages/student/StudentReading';
 import StudentHoneycomb from '@/pages/student/StudentHoneycomb';
 import StudentEscape from '@/pages/student/StudentEscape';
+import StudentKorean from '@/pages/student/StudentKorean';
 // Add page imports here
 
 /** 로컬 세션(로그아웃/로그인 이동)에서 react-router navigate 를 쓸 수 있게 연결 */
@@ -158,6 +162,9 @@ const AuthenticatedApp = () => {
       {/* WORKSHEET QUIZ - 시험지 QR을 찍으면 열리는 복습 게임 (로그인 없이) */}
       <Route path="/quiz-qr" element={<QuizQrPage />} />
 
+      {/* KOREAN STARTER - 코리언클릭 국제교육원 왕초보 6단계 (로그인 없이 바로 시작) */}
+      <Route path="/a/:academyCode/korean" element={<KoreanCoursePage />} />
+
       {/* ACADEMY PUBLIC SITE - 인증 불필요, 독립 렌더링 */}
       <Route path="/a/:academyCode" element={<AcademySitePage />} />
 
@@ -191,6 +198,8 @@ const AuthenticatedApp = () => {
           {/* 본사 전용 비공개 결제 테스트실 — 다른 화면에는 링크를 두지 않는다 */}
           <Route path="/hq/payment-lab" element={<HQPaymentLab />} />
           <Route path="/hq/csv-import" element={<HQCsvImport />} />
+          {/* 한국어 직영 가맹점(코리언클릭 국제교육원) 세팅·운영 현황 — 본사 전용 */}
+          <Route path="/hq/korean" element={<HQKorean />} />
         </Route>
         <Route element={<AcademyLayout />}>
           <Route path="/academy/dashboard" element={<AcademyDashboard />} />
@@ -208,6 +217,8 @@ const AuthenticatedApp = () => {
           <Route path="/academy/theme" element={<AcademyTheme />} />
           {/* 학생 오답노트 — 학생이 게임에서 틀린 문제를 학원에서 본다 */}
           <Route path="/academy/wrong-notebook" element={<AcademyWrongNotebook />} />
+          {/* 왕초보 한국어 6단계 통합관리 — 코리언클릭 국제교육원 직영 과정 */}
+          <Route path="/academy/korean" element={<AcademyKoreanProgress />} />
           <Route path="/academy/ai-tutor" element={<AcademyAiTutor />} />
           <Route path="/academy/website" element={<AcademyWebsite />} />
           <Route path="/academy/website/preview" element={<AcademyWebsitePreview />} />
@@ -232,6 +243,8 @@ const AuthenticatedApp = () => {
           <Route path="/student/reading" element={<StudentReading />} />
           <Route path="/student/honeycomb" element={<StudentHoneycomb />} />
           <Route path="/student/escape" element={<StudentEscape />} />
+          {/* 왕초보 한국어 6단계 — 카드로 외우고 게임으로 확인, 이력 자동 저장 */}
+          <Route path="/student/korean" element={<StudentKorean />} />
           <Route path="/student/history" element={<StudentHistory />} />
           <Route path="/student/ranking" element={<StudentRanking />} />
         </Route>

@@ -521,4 +521,88 @@ console.log('== 9) 그림책·교재 업로드 → 그림+문제 (유형 선택 
   console.log(`   3장×5유형 15문항 → 문서에는 그림 ${bigCompact.images.length}장(${Math.round(docImageBytes / 1024)}KB) · 문항은 imageRef 로 연결`);
 }
 
+
+console.log('== 10) 왕초보 한국어 6단계 (코리언클릭 국제교육원 직영 과정)');
+{
+  const { KOREAN_STAGES, koreanCourseStats, koreanSpeechText, getKoreanStage } = await import('../src/data/koreanCourse.js');
+  const { buildStageQuiz, progressMap, courseTotals, normalizeStageProgress } = await import('../src/lib/koreanProgressMath.js');
+  const { buildProgressPatch, summarizeStudent } = await import('../src/lib/koreanProgressStore.js');
+
+  if (KOREAN_STAGES.length !== 6) r.fail('한국어 6단계', `단계가 6개가 아님(${KOREAN_STAGES.length})`);
+  const stats = koreanCourseStats();
+  const seenIds = new Set();
+  const seenKo = new Map();
+  let cards = 0;
+  let quizTotal = 0;
+  for (const stage of KOREAN_STAGES) {
+    const where = `한국어 ${stage.no}단계(${stage.id})`;
+    if (!stage.title || !stage.subtitle) r.fail(where, '단계 이름/부제 없음');
+    if (stage.items.length < 10) r.fail(where, `카드가 ${stage.items.length}장 (10장 이상 필요)`);
+    const kos = new Set();
+    const ens = new Set();
+    for (const item of stage.items) {
+      cards += 1;
+      if (seenIds.has(item.id)) r.fail(where, `카드 id 중복: ${item.id}`);
+      seenIds.add(item.id);
+      if (!item.ko || !item.rom || !item.en) r.fail(`${where} ${item.id}`, '한국어/발음/뜻 중 빠진 값');
+      // 낱자(ㄱ·ㅏ)는 일부러 한 글자다 — 자모만 있는지 검사하는 scanText 는 쓰지 않고 직접 본다.
+      for (const [key, value] of [['ko', item.ko], ['rom', item.rom], ['en', item.en], ['note', item.note]]) {
+        if (value == null || value === '') continue;
+        if (String(value) !== String(value).normalize('NFC')) r.fail(`${where} ${item.id}`, `${key} 한글 NFD 깨짐`);
+        if (/<\/?[a-zA-Z][^>]*>|&(?:[a-zA-Z]{2,8}|#\d{2,5});/.test(String(value))) r.fail(`${where} ${item.id}`, `${key} HTML 노출`);
+      }
+      const speech = koreanSpeechText(item);
+      if (!speech) r.fail(`${where} ${item.id}`, '소리로 읽을 말(tts) 없음');
+      if (seenKo.has(`${stage.id}|${item.ko}`)) r.fail(where, `같은 카드가 두 번: ${item.ko}`);
+      seenKo.set(`${stage.id}|${item.ko}`, item.id);
+      if (kos.has(item.ko)) r.fail(where, `한국어 중복: ${item.ko}`);
+      kos.add(item.ko);
+      if (item.en && ens.has(item.en)) r.warn(where, `영어 뜻 중복: ${item.en}`);
+      if (item.en) ens.add(item.en);
+    }
+    // 게임(4지선다) — 같은 seed 면 같은 문제, 보기 4개·정답 1개
+    const quiz = buildStageQuiz(stage, { count: 10, seed: 20261217 });
+    if (quiz.length < 5) r.fail(where, `게임 문항이 ${quiz.length}개뿐`);
+    quizTotal += quiz.length;
+    for (const q of quiz) {
+      if (q.options.length !== 4) r.fail(`${where} 게임`, `보기 ${q.options.length}개`);
+      if (new Set(q.options).size !== q.options.length) r.fail(`${where} 게임`, `보기 중복: ${q.options.join(' / ')}`);
+      if (q.options.filter((o) => o === q.answer).length !== 1) r.fail(`${where} 게임`, `정답이 보기에 1개가 아님: ${q.answer}`);
+      if (q.answerIndex < 0) r.fail(`${where} 게임`, '정답 위치 없음');
+      if (!q.prompt) r.fail(`${where} 게임`, '문제 문장 없음');
+    }
+    const again = buildStageQuiz(stage, { count: 10, seed: 20261217 });
+    if (JSON.stringify(quiz.map((q) => q.id)) !== JSON.stringify(again.map((q) => q.id))) {
+      r.fail(where, '같은 seed 인데 게임 문항이 달라짐');
+    }
+  }
+  if (cards !== stats.total) r.fail('한국어 6단계', `카드 합계 불일치(${cards} ≠ ${stats.total})`);
+
+  // 진행 저장·집계 — 없는 카드 id 는 버리고, 점수는 0~100 으로 자른다
+  const stage1 = getKoreanStage('hangul');
+  const patch = buildProgressPatch('hangul', {
+    known_ids: [stage1.items[0].id, 'nope', stage1.items[0].id, stage1.items[1].id],
+    review_ids: [stage1.items[1].id, stage1.items[2].id],
+    game_best: 180,
+    game_plays: -3,
+  });
+  if (patch.error) r.fail('한국어 저장', patch.error.error_message);
+  if (patch.known_ids.length !== 2) r.fail('한국어 저장', `없는 id 가 걸러지지 않음(${patch.known_ids.length})`);
+  if (patch.review_ids.includes(stage1.items[1].id)) r.fail('한국어 저장', '통과 카드가 더 외우기에 남음');
+  if (patch.game_best !== 100) r.fail('한국어 저장', `점수 상한이 안 걸림(${patch.game_best})`);
+  if (patch.game_plays !== 0) r.fail('한국어 저장', `도전 횟수 하한이 안 걸림(${patch.game_plays})`);
+  const wrongStage = buildProgressPatch('없는단계', { known_ids: [] });
+  if (!wrongStage.error) r.fail('한국어 저장', '없는 단계가 통과됨');
+
+  const map = progressMap([{ stage_id: 'hangul', known_ids: [stage1.items[0].id], review_ids: [], game_best: 80, game_plays: 2 }]);
+  const totals = courseTotals(map);
+  if (totals.known !== 1 || totals.total !== stats.total) r.fail('한국어 진행', `합계 계산 틀림(${totals.known}/${totals.total})`);
+  if (map.numbers.known_ids.length !== 0) r.fail('한국어 진행', '빈 단계가 채워지지 않음');
+  const sum = summarizeStudent([{ stage_id: 'hangul', known_ids: [stage1.items[0].id, stage1.items[1].id] }]);
+  if (sum.by_stage.hangul !== 2 || sum.percent <= 0) r.fail('한국어 진행', '단계별 통과 수 집계 틀림');
+  const cleaned = normalizeStageProgress({ stage_id: 'hangul', known_ids: ['nope', stage1.items[0].id], game_best: 999 }, 'hangul');
+  if (cleaned.known_ids.length !== 1 || cleaned.game_best !== 100) r.fail('한국어 진행', '저장 줄 정리 틀림');
+  console.log(`   ${stats.stages}단계 · 카드 ${stats.total}장 · 게임 문항 ${quizTotal}개 검사`);
+}
+
 reportAndExit(r, { title: '플레이온(younggo-academy) 배포 전 차단기' });
