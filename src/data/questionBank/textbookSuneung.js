@@ -132,7 +132,7 @@ export default {
     { text: 'Hardly had the meeting begun ___ the fire alarm went off.', answer: 'when', options: ['then', 'when', 'than', 'that'], note: 'Hardly ~ when ... 구문입니다.', unit: 'Part 4 Grammar' },
     { text: 'The scientist is said ___ the Nobel Prize twice.', answer: 'to have won', options: ['to win', 'to have won', 'winning', 'won'], note: '이미 수상한 일이므로 to have won입니다.', unit: 'Part 4 Grammar' },
     { text: 'The question is too vague ___ by the students.', answer: 'to be answered', options: ['to answer', 'to be answered', 'answering', 'answered'], note: '질문은 학생들에 의해 대답되는 대상이므로 수동 to be answered입니다.', unit: 'Part 4 Grammar' },
-    { text: 'Only if the data ___ verified can the results be trusted.', answer: 'are', options: ['is', 'are', 'was', 'be'], note: '주어 the data가 복수이므로 are입니다.', unit: 'Part 4 Grammar' },
+    { text: 'Only if the figures ___ verified can the results be trusted.', answer: 'are', options: ['are', 'is', 'was', 'be'], note: '주어 the figures가 복수이므로 are입니다.', unit: 'Part 4 Grammar' },
     { text: 'The committee recommended that the proposal ___ reconsidered.', answer: 'be', options: ['is', 'be', 'was', 'will be'], note: 'recommend that + 주어 + (should) be + 과거분사입니다.', unit: 'Part 4 Grammar' },
     { text: 'There is little point in ___ about the past.', answer: 'complaining', options: ['complain', 'complaining', 'to complain', 'complained'], note: 'there is little point in + 동명사 구문입니다.', unit: 'Part 4 Grammar' },
     { text: 'The rate of inflation ___ steadily over the past year.', answer: 'has fallen', options: ['have fallen', 'has fallen', 'fell', 'fall'], note: 'over the past year와 함께 현재완료 has fallen을 씁니다.', unit: 'Part 4 Grammar' },

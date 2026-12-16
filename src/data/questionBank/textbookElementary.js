@@ -125,7 +125,7 @@ export default {
     { text: 'Those ___ my shoes.', answer: 'are', options: ['is', 'are', 'am', 'be'], note: 'Those는 복수이므로 are를 씁니다.', unit: 'Unit 1 Greetings' },
     { text: 'My mother is a nurse. ___ works at a hospital.', answer: 'She', options: ['She', 'He', 'It', 'They'], note: '어머니를 가리키는 인칭대명사는 She입니다.', unit: 'Unit 2 My Family' },
     { text: 'I ___ a brother.', answer: 'have', options: ['have', 'has', 'am', 'do'], note: '주어 I 뒤에는 have를 씁니다.', unit: 'Unit 2 My Family' },
-    { text: 'He ___ two apples.', answer: 'has', options: ['have', 'has', 'having', 'had'], note: '3인칭 단수 He 뒤에는 has를 씁니다.', unit: 'Unit 2 My Family' },
+    { text: 'He ___ two apples.', answer: 'has', options: ['has', 'have', 'having', 'to have'], note: '3인칭 단수 He 뒤에는 has를 씁니다.', unit: 'Unit 2 My Family' },
     { text: 'We ___ to the zoo yesterday.', answer: 'went', options: ['go', 'goes', 'went', 'going'], note: 'yesterday가 있으므로 과거형 went를 씁니다.', unit: 'Unit 6 Around Town' },
     { text: 'She ___ TV now.', answer: 'is watching', options: ['watch', 'watches', 'is watching', 'watched'], note: 'now가 있으므로 현재진행형 is watching입니다.', unit: 'Unit 8 Hobbies and Daily Life' },
     { text: 'I can ___ the piano.', answer: 'play', options: ['play', 'plays', 'playing', 'to play'], note: '조동사 can 뒤에는 동사원형을 씁니다.', unit: 'Unit 8 Hobbies and Daily Life' },
@@ -139,7 +139,7 @@ export default {
     { text: 'I want ___ some water.', answer: 'to drink', options: ['drink', 'drinks', 'to drink', 'drinking'], note: 'want to + 동사원형 구문입니다.', unit: 'Unit 5 Food and Drinks' },
     { text: '___ books are these?', answer: 'Whose', options: ['Who', 'Whose', 'Which', 'What'], note: '소유를 묻는 의문사는 Whose입니다.', unit: 'Unit 7 School Life' },
     { text: 'Please ___ the door.', answer: 'open', options: ['open', 'opens', 'opening', 'opened'], note: '명령문은 동사원형으로 시작합니다.', unit: 'Unit 7 School Life' },
-    { text: 'School ___ at nine.', answer: 'starts', options: ['start', 'starts', 'starting', 'started'], note: '주어 School이 3인칭 단수이므로 starts를 씁니다.', unit: 'Unit 7 School Life' },
+    { text: 'School ___ at nine.', answer: 'starts', options: ['start', 'starts', 'starting', 'to start'], note: '주어 School이 3인칭 단수이므로 starts를 씁니다.', unit: 'Unit 7 School Life' },
     { text: 'They ___ playing soccer now.', answer: 'are', options: ['is', 'am', 'are', 'be'], note: '복수 주어 They 뒤에는 are를 씁니다.', unit: 'Unit 8 Hobbies and Daily Life' },
   ],
 

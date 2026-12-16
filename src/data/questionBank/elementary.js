@@ -122,7 +122,7 @@ export default {
 
   grammar: [
     { text: 'I ___ a student.', answer: 'am', options: ['am', 'is', 'are', 'be'], note: 'be동사는 주어 I와 함께 am을 씁니다.' },
-    { text: 'She ___ apples.', answer: 'likes', options: ['like', 'likes', 'liking', 'liked'], note: '3인칭 단수 주어 뒤 동사에는 -s를 붙입니다.' },
+    { text: 'She ___ apples.', answer: 'likes', options: ['like', 'likes', 'liking', 'to like'], note: '3인칭 단수 주어 뒤 동사에는 -s를 붙입니다.' },
     { text: 'They ___ playing soccer.', answer: 'are', options: ['am', 'is', 'are', 'be'], note: '복수 주어 They 뒤에는 are를 씁니다.' },
     { text: 'He ___ to school yesterday.', answer: 'went', options: ['go', 'goes', 'went', 'going'], note: 'yesterday가 있으므로 go의 과거형 went를 씁니다.' },
     { text: 'We ___ English every day.', answer: 'study', options: ['study', 'studies', 'studying', 'studied'], note: '주어 We 뒤에는 동사원형 study를 씁니다.' },
@@ -142,10 +142,10 @@ export default {
     { text: 'There ___ a book on the desk.', answer: 'is', options: ['is', 'are', 'am', 'be'], note: '단수 명사 a book 뒤에는 is를 씁니다.' },
     { text: '___ you happy?', answer: 'Are', options: ['Are', 'Is', 'Am', 'Do'], note: '주어 you와 be동사는 Are로 시작합니다.' },
     { text: "They ___ soccer every Saturday.", answer: "play", options: ["play", "plays", "playing", "played"], note: "복수 주어 They 뒤에는 동사원형 play를 씁니다." },
-    { text: "My brother ___ a new bike.", answer: "has", options: ["has", "have", "having", "had"], note: "3인칭 단수 주어에는 has를 씁니다." },
+    { text: "My brother ___ a new bike.", answer: "has", options: ['has', 'have', 'having', 'to have'], note: "3인칭 단수 주어에는 has를 씁니다." },
     { text: "There ___ a cat under the table.", answer: "is", options: ["is", "are", "am", "be"], note: "단수 명사 a cat 뒤에는 is를 씁니다." },
     { text: "I ___ ten years old.", answer: "am", options: ["am", "is", "are", "be"], note: "주어 I 뒤의 be동사는 am입니다." },
-    { text: "He ___ TV after dinner.", answer: "watches", options: ["watches", "watch", "watching", "watched"], note: "3인칭 단수 주어 He 뒤 동사에는 -es를 붙입니다." },
+    { text: "He ___ TV after dinner.", answer: "watches", options: ['watches', 'watch', 'watching', 'to watch'], note: "3인칭 단수 주어 He 뒤 동사에는 -es를 붙입니다." },
     { text: "We ___ to the zoo last Sunday.", answer: "went", options: ["went", "go", "goes", "going"], note: "last Sunday는 과거이므로 went를 씁니다." },
     { text: "___ she like apples?", answer: "Does", options: ["Does", "Do", "Is", "Are"], note: "3인칭 단수 주어의 일반동사 의문문은 Does로 시작합니다." },
     { text: "I ___ my homework now.", answer: "am doing", options: ["am doing", "do", "does", "did"], note: "now가 있으므로 현재진행형 am doing입니다." },
