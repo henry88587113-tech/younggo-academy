@@ -22,7 +22,8 @@ export const GAME_SOURCE_KIND = {
   'GAME-004': { kind: 'order', type: 'SENTENCE_ORDER' },
   'GAME-005': { kind: 'build', type: 'SENTENCE_BUILD' },
   'GAME-006': { kind: 'choice', type: 'MULTIPLE_CHOICE' },
-  'GAME-007': null, // 그림 카드가 있어야 하는 게임 — 업로드 문제로는 내지 않는다
+  // 그림 카드 게임 — 그림책·교재 사진을 올린 세트(imageUrl 있음)만 낸다 (2026-12-16)
+  'GAME-007': { kind: 'picture', type: 'VISUAL_CHOICE' },
   'GAME-008': null, // 카드 뒤집기 — 짝 카드 구성이 따로 필요
   'GAME-009': { kind: 'listening', type: 'LISTENING_CHOICE' },
   'GAME-010': { kind: 'choice', type: 'TIMED_CHOICE', seconds: 10 },
@@ -43,6 +44,21 @@ export function gameSupportsSet(gameCode) {
 
 function norm(value) {
   return String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * 그림책·교재 사진이 붙은 문항의 그림 정보 → 게임 문항 extra_data.
+ * 그림이 없으면 빈 객체라 기존 문항 모양이 그대로 유지된다.
+ */
+function imageExtra(item) {
+  const url = String(item?.imageUrl || '');
+  if (!url) return {};
+  return { image_url: url, image_label: norm(item?.imageLabel) };
+}
+
+/** 이 세트에 그림이 붙은 문항이 있는가 */
+export function setHasPictures(items) {
+  return (items || []).some((item) => !!item?.imageUrl);
 }
 
 function isSentence(text) {
@@ -156,6 +172,20 @@ export function buildGameQuestions(items, gameCode) {
       explanation: item.explanation || '',
       source_type: 'ACADEMY_SET',
     };
+    const image = imageExtra(item);
+    if (support.kind === 'picture') {
+      // 그림책·교재 사진 문제 — 그림 + 보기. 그림이 없는 문항은 낼 수 없다.
+      const prompt = norm(item.prompt);
+      const answer = norm(item.answer);
+      if (!item.imageUrl || !prompt || !answer) return;
+      const options = withFourOptions(answer, item.options || [], pool, index);
+      if (options.length < 2) return;
+      const q = { ...base, question_text: prompt, answer, extra_data: { ...image } };
+      options.forEach((text, i) => { q[`option_${i + 1}`] = text; });
+      for (let i = options.length; i < 4; i += 1) q[`option_${i + 1}`] = `보기${i + 1}`;
+      questions.push(q);
+      return;
+    }
     if (support.kind === 'choice') {
       const prompt = choicePrompt(item, pool, index);
       const answer = choiceAnswer(item);
@@ -169,7 +199,7 @@ export function buildGameQuestions(items, gameCode) {
         // 보기가 4개보다 적으면 게임 화면이 빈 보기를 그리지 않도록 채워 둔다
         for (let i = padded.length; i < 4; i += 1) base[`option_${i + 1}`] = `${letters[i]} 보기`;
       }
-      questions.push({ ...base, question_text: prompt, answer, extra_data: {} });
+      questions.push({ ...base, question_text: prompt, answer, extra_data: { ...image } });
       return;
     }
     if (support.kind === 'typing' || support.kind === 'spelling') {
@@ -177,9 +207,11 @@ export function buildGameQuestions(items, gameCode) {
       if (!pair) return;
       questions.push({
         ...base,
-        question_text: pair.prompt,
+        // 그림 단어 문제는 '그림을 보고 영어 단어를 쓰세요' 로 묻는다 (그림이 함께 나온다)
+        question_text: item.imageUrl ? '그림을 보고 영어 단어를 쓰세요.' : pair.prompt,
         answer: pair.answer,
         extra_data: {
+          ...image,
           word_length: pair.answer.replace(/[^A-Za-z]/g, '').length || pair.answer.length,
           hint: support.kind === 'spelling' ? `${pair.answer.slice(0, 1)}${'_'.repeat(Math.max(0, pair.answer.length - 1))}` : '',
         },
@@ -196,7 +228,7 @@ export function buildGameQuestions(items, gameCode) {
         ...base,
         question_text: '음성을 듣고 알맞은 뜻을 고르세요.',
         answer,
-        extra_data: { speak_text: pair.answer, speak_lang: 'en-US' },
+        extra_data: { ...image, speak_text: pair.answer, speak_lang: 'en-US' },
       };
       options.forEach((text, i) => { q[`option_${i + 1}`] = text; });
       for (let i = options.length; i < 4; i += 1) q[`option_${i + 1}`] = `보기${i + 1}`;
@@ -211,7 +243,7 @@ export function buildGameQuestions(items, gameCode) {
         ...base,
         question_text: sentence.prompt,
         answer: sentence.answer,
-        extra_data: { tokens },
+        extra_data: { ...image, tokens },
       });
       return;
     }
@@ -222,7 +254,7 @@ export function buildGameQuestions(items, gameCode) {
         ...base,
         question_text: sentence.prompt,
         answer: sentence.answer,
-        extra_data: { word_count: sentence.answer.split(' ').length },
+        extra_data: { ...image, word_count: sentence.answer.split(' ').length },
       });
       return;
     }
@@ -233,18 +265,20 @@ export function buildGameQuestions(items, gameCode) {
         ...base,
         question_text: sentence.answer,
         answer: sentence.answer,
-        extra_data: { speak_text: sentence.answer, speak_lang: 'en-US', ko: item.prompt || '' },
+        extra_data: { ...image, speak_text: sentence.answer, speak_lang: 'en-US', ko: item.prompt || '' },
       });
     }
   });
 
   let reason = '';
   if (!questions.length) {
-    reason = support.kind === 'choice'
-      ? '보기(정답·오답)를 읽을 수 있는 문제가 없어요. 4지선다 형식으로 올려 주세요.'
-      : support.kind === 'order' || support.kind === 'build' || support.kind === 'speak'
-        ? '두 단어 이상의 영어 문장 정답이 있어야 이 게임에 낼 수 있어요.'
-        : '영어 정답이 있는 문제가 없어요. 영어|뜻 형식으로 올리면 바로 낼 수 있어요.';
+    reason = support.kind === 'picture'
+      ? '그림이 붙은 문제가 없어요. ‘그림책·교재’ 탭에서 사진을 올리고 그림 문제를 만들면 이 게임에 나옵니다.'
+      : support.kind === 'choice'
+        ? '보기(정답·오답)를 읽을 수 있는 문제가 없어요. 4지선다 형식으로 올려 주세요.'
+        : support.kind === 'order' || support.kind === 'build' || support.kind === 'speak'
+          ? '두 단어 이상의 영어 문장 정답이 있어야 이 게임에 낼 수 있어요.'
+          : '영어 정답이 있는 문제가 없어요. 영어|뜻 형식으로 올리면 바로 낼 수 있어요.';
   }
   return { questions, reason, usable: questions.length };
 }
@@ -270,10 +304,12 @@ export function buildEscapeSetSource(items) {
     if (prompt && answer && options.length >= 2) {
       choice.push({
         id: `c-${id}`,
-        gameCode: item.kind === 'vocab' ? 'GAME-006' : 'UPLOAD',
+        gameCode: item.kind === 'vocab' ? 'GAME-006' : item.imageUrl ? 'GAME-007' : 'UPLOAD',
         prompt,
         passage: '',
         card: '',
+        image: String(item.imageUrl || ''),
+        imageLabel: norm(item.imageLabel),
         unit: '',
         answer,
         options,
@@ -288,9 +324,13 @@ export function buildEscapeSetSource(items) {
         id: `t-${id}`,
         type: 'typing',
         cat: 'typing',
-        prompt: `‘${pair.prompt}’를 영어로 쓰세요.`,
+        prompt: item.imageUrl
+          ? '그림을 보고 영어 단어를 쓰세요.'
+          : `‘${pair.prompt}’를 영어로 쓰세요.`,
         answer: pair.answer,
         accept: [],
+        image: String(item.imageUrl || ''),
+        imageLabel: norm(item.imageLabel),
         hint: `${pair.answer.replace(/[^A-Za-z]/g, '').length}글자`,
         why: item.explanation || `정답은 ‘${pair.answer}’입니다.`,
       });
@@ -307,6 +347,8 @@ export function buildEscapeSetSource(items) {
           prompt: `‘${sentence.prompt}’를 영어 어순으로 배열하세요.`,
           tokens,
           answer: sentence.answer,
+          image: String(item.imageUrl || ''),
+          imageLabel: norm(item.imageLabel),
           why: item.explanation || `정답은 ‘${sentence.answer}’입니다.`,
         });
       }

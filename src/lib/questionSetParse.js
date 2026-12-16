@@ -282,9 +282,11 @@ export function itemStats(items) {
   const list = Array.isArray(items) ? items.filter(Boolean) : [];
   const mc = list.filter((item) => item.kind === 'mc').length;
   const vocab = list.filter((item) => item.kind === 'vocab').length;
-  const choiceable = list.filter((item) => item.kind === 'mc'
-    ? item.options.length >= 2
-    : true).length;
+  // 그림책·교재 사진에서 만든 문항 (2026-12-16)
+  const picture = list.filter((item) => item.kind === 'picture').length;
+  const choiceable = list.filter((item) => (item.kind === 'mc' || item.kind === 'picture'
+    ? (Array.isArray(item.options) ? item.options.length >= 2 : false)
+    : true)).length;
   const sentences = list.filter((item) => /[A-Za-z]/.test(item.answer || '') && String(item.answer).trim().split(/\s+/).length >= 2).length;
-  return { total: list.length, mc, vocab, choiceable, sentences };
+  return { total: list.length, mc, vocab, picture, choiceable, sentences };
 }

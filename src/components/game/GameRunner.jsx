@@ -483,6 +483,17 @@ export default function GameRunner({
   const translation = current.extra_data?.translation;
   const prevSentence = current.extra_data?.prev_en;
   const picture = current.extra_data?.card;
+  // 그림책·교재 사진에서 만든 문제 — 그림과 문제를 함께 보여 준다 (PC: 왼쪽 그림 / 오른쪽 문제, 폰: 위 그림 / 아래 문제)
+  const questionImage = current.extra_data?.image_url || current.image_url || '';
+  const rawImageLabel = current.extra_data?.image_label || current.image_label || '';
+  // 그림 설명이 정답을 그대로 담고 있으면(예: 낱말 칸에 umbrella) 화면에 쓰지 않는다 — 정답 노출 방지
+  const labelText = rawImageLabel.toLowerCase();
+  const answerText = String(current.answer || '').toLowerCase();
+  const labelSpoils = !!labelText && (
+    labelText === answerText
+    || (answerText.length >= 3 && (labelText.includes(answerText) || answerText.includes(labelText)))
+  );
+  const imageLabel = labelSpoils ? '' : rawImageLabel;
 
   const replayListening = () => {
     if (!speakText) return;
@@ -550,6 +561,29 @@ export default function GameRunner({
       {/* 문제 본문 */}
       <Card>
         <CardContent className={`text-center ${compact ? 'p-5' : 'p-7'}`}>
+          <div
+            className={
+              questionImage && !compact
+                ? 'grid gap-4 text-center sm:grid-cols-[minmax(0,42%)_minmax(0,1fr)] sm:items-center'
+                : questionImage
+                  ? 'space-y-3'
+                  : ''
+            }
+          >
+            {questionImage ? (
+              <figure className="mx-auto w-full" data-testid="game-question-figure">
+                <img
+                  src={questionImage}
+                  alt={imageLabel || '교재 그림'}
+                  data-testid="game-question-image"
+                  className="mx-auto max-h-[34vh] w-full rounded-xl border border-slate-200 bg-white object-contain shadow-sm"
+                />
+                {imageLabel ? (
+                  <figcaption className="mt-1 text-[11px] font-semibold text-slate-400">{imageLabel}</figcaption>
+                ) : null}
+              </figure>
+            ) : null}
+            <div className="min-w-0">
           {type === 'LISTENING_CHOICE' && (
             <div className="space-y-3">
               <button
@@ -582,11 +616,18 @@ export default function GameRunner({
 
           {type === 'VISUAL_CHOICE' && (
             <div className={`flex flex-col items-center justify-center gap-2 ${compact ? 'py-1' : 'py-2'}`}>
-              <PictureCard
-                emoji={picture}
-                size={compact ? 'md' : 'lg'}
-                ariaLabel={`그림 카드 ${picture || ''}`}
-              />
+              {!questionImage && (
+                <PictureCard
+                  emoji={picture}
+                  size={compact ? 'md' : 'lg'}
+                  ariaLabel={`그림 카드 ${picture || ''}`}
+                />
+              )}
+              {questionImage && current.question_text ? (
+                <p className={`font-bold leading-snug text-slate-900 ${compact ? 'text-lg' : 'text-2xl'}`}>
+                  {current.question_text}
+                </p>
+              ) : null}
               <p className="text-[11px] font-semibold text-slate-400">그림을 보고 알맞은 답을 고르세요</p>
             </div>
           )}
@@ -672,6 +713,8 @@ export default function GameRunner({
           {(type === 'MULTIPLE_CHOICE' || type === 'TIMED_CHOICE' || type === 'SPEED_CHOICE' || type === 'MOCK_CHOICE') && !passage && (
             <p className="text-[11px] text-slate-400 mt-1">알맞은 답을 고르세요</p>
           )}
+            </div>
+          </div>
         </CardContent>
       </Card>
 

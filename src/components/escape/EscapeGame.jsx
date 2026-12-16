@@ -987,6 +987,8 @@ export default function EscapeGame({
               type: quizRef.current.q.type || 'choice',
               prompt: quizRef.current.q.prompt,
               options: quizRef.current.q.options,
+              image: quizRef.current.q.image || '',
+              imageLabel: quizRef.current.q.imageLabel || '',
               tokens: quizRef.current.q.tokens,
               answer: quizRef.current.q.answer,
               result: quizRef.current.result,
@@ -1906,6 +1908,25 @@ function QuizModal({ quiz, onAnswer, onTimeout, score = 0 }) {
             <span data-testid="escape-quiz-type" data-type={type} className="inline-block rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-black text-indigo-700">⌨️ 타이핑</span>
           ) : type === MISSION_ORDER ? (
             <span data-testid="escape-quiz-type" data-type={type} className="inline-block rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-black text-indigo-700">🧩 문장 나열</span>
+          ) : null}
+          {q.image ? (
+            <figure className="mb-2" data-testid="escape-quiz-figure">
+              <img
+                src={q.image}
+                alt={q.imageLabel || '교재 그림'}
+                data-testid="escape-quiz-image"
+                className="mx-auto max-h-[30vh] w-full rounded-lg border border-slate-200 bg-white object-contain"
+              />
+              {(() => {
+                // 그림 설명이 정답을 담고 있으면 숨긴다 (정답 노출 방지)
+                const label = String(q.imageLabel || '').toLowerCase();
+                const answer = String(q.answer || '').toLowerCase();
+                if (!label) return null;
+                const spoils = label === answer || (answer.length >= 3 && (label.includes(answer) || answer.includes(label)));
+                if (spoils) return null;
+                return <figcaption className="mt-1 text-center text-[10.5px] font-semibold text-slate-400">{q.imageLabel}</figcaption>;
+              })()}
+            </figure>
           ) : null}
           {q.card ? (
             <div className="mb-2 flex justify-center">

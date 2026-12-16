@@ -21,6 +21,7 @@ import {
 } from '@/lib/questionSets';
 import { buildQuizLink } from '@/lib/worksheetQuiz';
 import { qrSvg } from '@/lib/qrEncode';
+import PictureBookWizard from '@/components/academy/PictureBookWizard';
 
 /**
  * AcademyQuestionUpload — 📚 문제 업로드 (교사·원장)
@@ -76,6 +77,8 @@ export default function AcademyQuestionUpload() {
   const [editing, setEditing] = useState(null); // { index, prompt, answer, ko, options:[3] }
   const [manual, setManual] = useState({ prompt: '', answer: '', o1: '', o2: '', o3: '' });
   const [quizLink, setQuizLink] = useState(null);
+  // 입력 방식 — 📄 엑셀·CSV / 🖼️ 그림책·교재 (2026-12-16 성헌님 승인 흐름)
+  const [tab, setTab] = useState('sheet');
   const fileRef = useRef(null);
 
   const loadSets = useCallback(async () => {
@@ -320,9 +323,9 @@ export default function AcademyQuestionUpload() {
             <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">교사·원장</span>
           </h1>
           <p className="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-slate-500">
-            학원에서 쓰는 문제(엑셀·CSV·붙여넣기)를 올리면 <b className="text-slate-700">18종 학습게임</b>과
-            <b className="text-slate-700"> 미로 방탈출</b>, <b className="text-slate-700">QR 복습게임</b>에서
-            ‘우리 학원 업로드 문제’로 바로 출제됩니다.
+            학원에서 쓰는 문제(엑셀·CSV·붙여넣기)와 <b className="text-slate-700">그림책·교재 사진</b>을 올리면{' '}
+            <b className="text-slate-700">18종 학습게임</b>과 <b className="text-slate-700">미로 방탈출</b>,{' '}
+            <b className="text-slate-700">QR 복습게임</b>에서 ‘우리 학원 업로드 문제’로 바로 출제됩니다.
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -335,6 +338,27 @@ export default function AcademyQuestionUpload() {
         </div>
       </div>
 
+      {/* 입력 방식 — 문제 파일 / 그림책·교재 (2026-12-16) */}
+      <div className="flex flex-wrap gap-1.5" data-testid="question-upload-tabs">
+        <button
+          type="button"
+          onClick={() => setTab('sheet')}
+          className={`inline-flex items-center gap-1.5 rounded-xl border-2 px-3.5 py-2 text-[12.5px] font-bold transition-colors ${tab === 'sheet' ? 'border-indigo-400 bg-indigo-50 text-indigo-800' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'}`}
+          data-testid="question-tab-sheet"
+        >
+          <FileSpreadsheet className="h-4 w-4" /> 문제 파일 (엑셀·CSV·붙여넣기)
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('picture')}
+          className={`inline-flex items-center gap-1.5 rounded-xl border-2 px-3.5 py-2 text-[12.5px] font-bold transition-colors ${tab === 'picture' ? 'border-emerald-400 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'}`}
+          data-testid="question-tab-picture"
+        >
+          🖼️ 그림책·교재 (그림+문제)
+        </button>
+      </div>
+
+      {tab === 'sheet' ? (
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         {/* ─────────── 왼쪽: 만들기 ─────────── */}
         <div className="space-y-4">
@@ -754,7 +778,8 @@ export default function AcademyQuestionUpload() {
                 <li>· <b>타이핑·스펠링</b>: 뜻을 보고 영어 단어를 직접 씁니다.</li>
                 <li>· <b>문장 어순·영작</b>: 정답이 두 단어 이상인 문장이면 단어 카드·직접 입력으로 나와요.</li>
                 <li>· <b>미로 방탈출</b>: 일반 문은 4지선다·타이핑·문장 나열, 마지막 보스 문은 3~5문제 연속 맞추기.</li>
-                <li>· <b>그림 카드·카드 뒤집기</b>는 그림 자료가 필요해 기본 문제로 진행돼요.</li>
+                <li>· <b>그림 보고 단어 고르기(GAME-007)</b>: ‘그림책·교재’ 탭에서 그림을 올려 만든 세트면 교재 그림이 카드로 나와요.</li>
+                <li>· <b>카드 뒤집기(GAME-008)</b>는 짝 카드 구성이 따로 필요해 기본 문제로 진행돼요.</li>
               </ul>
               <p className="mt-2 flex items-start gap-1 text-[10.5px] text-slate-400">
                 <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
@@ -764,6 +789,105 @@ export default function AcademyQuestionUpload() {
           </Card>
         </div>
       </div>
+      ) : (
+        <div className="space-y-4">
+          <PictureBookWizard
+            academyId={academy_id}
+            academyCode={academy_code}
+            academyName={academy_name}
+            onSaved={loadSets}
+          />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <PictureSavedSets
+              sets={sets}
+              loading={loadingSets}
+              onRefresh={loadSets}
+              onRemove={removeSet}
+              onCopy={copyText}
+            />
+            <Card className="border-slate-200 bg-slate-50/70 shadow-sm">
+              <CardContent className="space-y-1.5 p-4 text-[11.5px] leading-relaxed text-slate-600 sm:p-5">
+                <p className="flex items-center gap-1.5 text-[12px] font-bold text-slate-800">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" /> 그림책·교재 문제는 이렇게 나가요
+                </p>
+                <p>· <b>그림 보고 단어 고르기</b>·4지선다·빈칸·어순·따라 말하기 — 고른 유형마다 그림 한 장에서 문항 하나씩.</p>
+                <p>· 학생 화면은 <b>PC 왼쪽 그림 / 오른쪽 문제</b>, <b>폰 위 그림 / 아래 문제</b>로 나옵니다.</p>
+                <p>· 미로 방탈출 잠긴 문에서도 그림+문제가 나오고, 정답이면 <b>+100점</b>이 바로 올라갑니다.</p>
+                <p className="flex items-start gap-1 pt-1 text-[10.5px] text-amber-700">
+                  <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
+                  올린 교재는 수업용으로만 사용되며, 저작권은 원저작자에게 있습니다.
+                </p>
+                <p className="text-[10.5px] text-slate-400">
+                  그림은 올릴 때 브라우저에서 최대 800px·WebP로 줄여 저장해요. 세트 하나에 그림 3장까지예요.
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      )}
     </div>
+  );
+}
+
+/** 그림책·교재로 만든 세트 목록 — 저장 직후 방탈출·그림 게임 링크를 바로 준다 */
+function PictureSavedSets({ sets = [], loading = false, onRefresh, onRemove, onCopy }) {
+  const pictureSets = (sets || []).filter((set) => (set.source || '') === 'PICTURE' || (set.items || []).some((item) => item?.imageUrl));
+  return (
+    <Card className="border-slate-200 shadow-sm">
+      <CardContent className="p-4 sm:p-5">
+        <div className="flex items-center justify-between">
+          <p className="text-[13px] font-bold text-slate-900">저장된 그림 문제 세트 <span className="text-slate-400">{pictureSets.length}</span></p>
+          <button type="button" onClick={onRefresh} className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-slate-800">
+            {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />} 새로고침
+          </button>
+        </div>
+        {loading && !pictureSets.length ? (
+          <p className="mt-3 text-[11.5px] text-slate-400">불러오는 중…</p>
+        ) : pictureSets.length === 0 ? (
+          <p className="mt-3 rounded-lg bg-slate-50 p-3 text-[11.5px] text-slate-500">아직 그림으로 만든 세트가 없어요. 위에서 교재 그림을 올려 첫 세트를 만들어 보세요.</p>
+        ) : (
+          <ul className="mt-2 space-y-1.5" data-testid="picture-set-list">
+            {pictureSets.map((set) => (
+              <li key={set.id} className="rounded-lg border border-slate-200 bg-white p-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-[12px] font-bold text-slate-800">{set.title}</p>
+                    <p className="text-[10.5px] text-slate-500">
+                      {set.level_tag} · {setItemCount(set)}문항 · 그림 {(set.items || []).filter((item) => item?.imageUrl).length}장
+                      {set.updated_date ? ` · ${String(set.updated_date).slice(0, 10)}` : ''}
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[9.5px] font-bold text-emerald-700">{set.source || 'PICTURE'}</span>
+                </div>
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  <a
+                    href={setLinks(set.id).escape}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-0.5 rounded bg-white px-2 py-1 text-[10.5px] font-semibold text-slate-600 ring-1 ring-inset ring-slate-200 hover:text-indigo-700"
+                  >
+                    <DoorOpen className="h-3 w-3" /> 방탈출
+                  </a>
+                  <a
+                    href={setLinks(set.id).game('GAME-007')}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-0.5 rounded bg-white px-2 py-1 text-[10.5px] font-semibold text-slate-600 ring-1 ring-inset ring-slate-200 hover:text-indigo-700"
+                  >
+                    <Gamepad2 className="h-3 w-3" /> 그림 게임
+                  </a>
+                  <button type="button" onClick={() => onCopy(setLinks(set.id).escape, '방탈출')} className="inline-flex items-center gap-0.5 rounded bg-white px-2 py-1 text-[10.5px] font-semibold text-slate-600 ring-1 ring-inset ring-slate-200">
+                    <Copy className="h-3 w-3" /> 링크
+                  </button>
+                  <button type="button" onClick={() => onRemove(set)} className="inline-flex items-center gap-0.5 rounded bg-white px-2 py-1 text-[10.5px] font-semibold text-rose-600 ring-1 ring-inset ring-rose-100 hover:bg-rose-50">
+                    <Trash2 className="h-3 w-3" /> 삭제
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
   );
 }

@@ -33,7 +33,8 @@ export default function GamePlay() {
   const [sets, setSets] = useState([]);
   const [loadingSets, setLoadingSets] = useState(false);
   const [activeSet, setActiveSet] = useState(null);
-  const [source, setSource] = useState('bank'); // bank | set
+  // ?set= 링크로 들어오면 첫 렌더부터 '우리 학원 문제' — 기본 문제 로드가 세트 문제를 덮어쓰지 않게
+  const [source, setSource] = useState(presetSetId ? 'set' : 'bank'); // bank | set
   const gameName = GAME_META[gameCode]?.game_name || gameCode;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -96,9 +97,9 @@ export default function GamePlay() {
   }, [gameCode, level]);
 
   useEffect(() => {
-    if (source === 'set') return;
+    if (source === 'set' || presetSetId) return;
     load();
-  }, [load, nonce, source]);
+  }, [load, nonce, source, presetSetId]);
 
   const onAnswer = useCallback(async (question, answer) => {
     const isCorrect = isAnswerAccepted(answer, {
@@ -118,6 +119,7 @@ export default function GamePlay() {
   };
 
   const setCounts = useMemo(() => sets.map((set) => ({ set, usable: buildGameQuestions(set.items || [], gameCode).usable })), [sets, gameCode]);
+
 
   if (!activeSet && !level) {
     return (

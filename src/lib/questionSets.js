@@ -15,6 +15,7 @@
  */
 import { base44 } from '@/api/base44Client';
 import { withIds, dedupeItems } from '@/lib/questionSetParse';
+import { compactPictureImages, hydratePictureImages } from '@/lib/pictureQuestions';
 import { LEVEL_TAGS } from '@/data/questionBank/levels.js';
 
 export const QUESTION_SET_ENTITY = 'AcademyQuestionSet';
@@ -29,7 +30,9 @@ export function readCachedSets(academyId) {
   try {
     const raw = localStorage.getItem(cacheKey(academyId));
     const list = raw ? JSON.parse(raw) : [];
-    return Array.isArray(list) ? list : [];
+    if (!Array.isArray(list)) return [];
+    // 캐시에는 그림을 한 번만 담아 두었으므로, 읽을 때 문항에 다시 붙인다
+    return list.map((row) => ({ ...row, items: hydratePictureImages(row.items, row.images) }));
   } catch (e) {
     return [];
   }
@@ -46,10 +49,19 @@ function sortSets(sets) {
 }
 
 /** 캐시 한 건만 갱신 */
+/** 브라우저 저장소(5MB)를 아끼려고 그림은 세트당 한 번만 담는다 */
+function compactForCache(set) {
+  if (!set) return set;
+  const compact = compactPictureImages(set.items || []);
+  const stored = { ...set, items: compact.items };
+  if (compact.images.length) stored.images = compact.images;
+  return stored;
+}
+
 export function cacheOneSet(academyId, set) {
   if (!academyId || !set?.id) return;
   const list = readCachedSets(academyId).filter((row) => row.id !== set.id);
-  list.unshift(set);
+  list.unshift(compactForCache(set));
   writeCachedSets(academyId, list.slice(0, 30));
 }
 
@@ -63,8 +75,10 @@ export async function listQuestionSets(academyId) {
   if (!academyId) return cached;
   try {
     const rows = await base44.entities[QUESTION_SET_ENTITY].filter({ academy_id: academyId }, '-updated_date', 100);
-    const sets = sortSets(rows || []);
-    writeCachedSets(academyId, sets.slice(0, 30));
+    // 그림은 세트에 한 번만 저장돼 있다 → 화면이 쓰는 모양(imageUrl)으로 되돌린다
+    const sets = sortSets((rows || []).map((row) => ({ ...row, items: hydratePictureImages(row.items, row.images) })));
+    // 캐시에는 그림을 한 번만 담는다(읽을 때 readCachedSets 가 다시 붙인다)
+    writeCachedSets(academyId, sets.slice(0, 30).map(compactForCache));
     return sets;
   } catch (e) {
     return cached;
@@ -77,8 +91,9 @@ export async function getQuestionSet(id, academyId) {
   try {
     const row = await base44.entities[QUESTION_SET_ENTITY].get(id);
     if (row) {
-      cacheOneSet(row.academy_id || academyId, row);
-      return row;
+      const hydrated = { ...row, items: hydratePictureImages(row.items, row.images) };
+      cacheOneSet(row.academy_id || academyId, hydrated);
+      return hydrated;
     }
   } catch (e) { /* 없거나 잠시 끊김 → 캐시로 */ }
   const cached = readCachedSets(academyId).find((row) => String(row.id) === String(id));
@@ -112,7 +127,9 @@ async function currentWriter() {
  *          title:string, level_tag:string, note?:string, items:object[], source?:string}} input
  */
 export async function saveQuestionSet(input) {
-  const items = withIds(dedupeItems(input.items || []));
+  const withItemIds = withIds(dedupeItems(input.items || []));
+  // 그림책·교재 그림은 세트당 한 번만 저장한다 (Firestore 문서 1MB 한도)
+  const { items, images } = compactPictureImages(withItemIds);
   const now = new Date().toISOString();
   const payload = {
     academy_id: input.academy_id,
@@ -127,18 +144,21 @@ export async function saveQuestionSet(input) {
     status: 'ACTIVE',
     updated_date: now,
   };
+  if (images.length) payload.images = images;
   const created_by = await currentWriter();
   if (created_by) payload.created_by = created_by;
+  const hydrated = (row) => ({ ...row, items: hydratePictureImages(row.items, row.images) });
 
   if (input.id) {
     const saved = await base44.entities[QUESTION_SET_ENTITY].update(input.id, payload);
-    const row = { ...payload, ...(saved || {}), id: input.id };
+    const row = hydrated({ ...payload, ...(saved || {}), id: input.id });
     cacheOneSet(input.academy_id, row);
     return row;
   }
   const created = await base44.entities[QUESTION_SET_ENTITY].create({ ...payload, created_date: now });
-  cacheOneSet(input.academy_id, created);
-  return created;
+  const row = hydrated(created);
+  cacheOneSet(input.academy_id, row);
+  return row;
 }
 
 export async function deleteQuestionSet(id, academyId) {

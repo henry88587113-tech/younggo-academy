@@ -22,6 +22,11 @@ import {
   parsePastedText, parseCsvText, tableToItems, dedupeItems, buildSampleCsv, itemStats, withIds,
 } from '../src/lib/questionSetParse.js';
 import { buildGameQuestions, buildEscapeSetSource } from '../src/lib/questionSetBuild.js';
+import {
+  PICTURE_COPYRIGHT_NOTICE, PICTURE_TYPE_IDS, compactPictureImages, dataUrlBytes,
+  fallbackPictureQuestions, hydratePictureImages, normalizePictureAiItems, normalizePictureTypes,
+  pictureBytesOf, pictureItemProblem, pictureSetSummary, pictureTypeLabel, uniquePictureBytes,
+} from '../src/lib/pictureQuestions.js';
 import { readXlsxTable } from '../src/lib/xlsxLite.js';
 
 const SEEDS = Number(process.env.SEEDS || 120);
@@ -364,6 +369,156 @@ console.log('== 8) 교사 문제 업로드 (파싱 · 게임/방탈출 변환 ·
   }
   const st = itemStats(setItems);
   console.log(`   방탈출 4지선다 ${esc.choice.length} · 타이핑 ${esc.typing.length} · 나열 ${esc.order.length} (총 ${st.total}문항)`);
+}
+
+console.log('== 9) 그림책·교재 업로드 → 그림+문제 (유형 선택 · AI 응답 다듬기 · 게임/방탈출 변환)');
+{
+  // ⓪ 5종 유형 고르기 — 순서·중복·오타 정리
+  if (PICTURE_TYPE_IDS.length !== 5) r.fail('그림 유형', `5종을 기대했는데 ${PICTURE_TYPE_IDS.length}종`);
+  const picked = normalizePictureTypes(['speak', 'choice', 'choice', '없는유형', 'picture_word']);
+  if (picked.join(',') !== 'picture_word,choice,speak') r.fail('그림 유형', `선택 정리가 틀림: ${picked.join(',')}`);
+  if (!PICTURE_COPYRIGHT_NOTICE.includes('저작권')) r.fail('그림 저작권', '업로드 영역 저작권 안내 문구가 없음');
+
+  // ① AI 응답 → 저장 문항 (정답 1개·보기 중복 0·고른 유형만)
+  const imageUrl = `data:image/webp;base64,${'A'.repeat(400)}`;
+  const aiRaw = [
+    { type: 'picture_word', prompt: '그림 속 아이가 든 것은?', answer: 'umbrella', options: ['umbrella', 'hat', 'bag', 'boots'], ko: '우산', explanation: '빗속에서 아이가 우산을 들고 있어요.' },
+    { type: 'choice', prompt: '그림에 무슨 날씨인가요?', answer: 'rainy', options: ['rainy', 'rainy', 'sunny', 'snowy'], explanation: '빗방울이 보여요.' },
+    { type: 'blank', prompt: 'The girl has an umbrella.', answer: 'umbrella', options: ['umbrella', 'apple', 'desk'], explanation: '우산을 들고 있어요.' },
+    { type: 'order', prompt: '아이가 노란 우비를 입고 있다.', answer: 'The girl wears a yellow raincoat', tokens: ['The', 'girl', 'wears', 'a', 'yellow', 'raincoat'] },
+    { type: 'speak', prompt: '비가 내리고 있어요.', answer: 'It is raining outside' },
+    { type: 'order', prompt: '중복 유형은 버려야 함', answer: 'It is raining outside' },
+    { type: 'nope', prompt: '고르지 않은 유형', answer: 'x' },
+    { type: 'choice', prompt: '', answer: 'empty' },
+    { type: 'choice', prompt: '보기가 하나뿐', answer: 'only', options: ['only'] },
+  ];
+  const normalized = normalizePictureAiItems(aiRaw, {
+    types: PICTURE_TYPE_IDS, imageUrl, imageLabel: '그림책 12쪽', pool: ['raincoat'],
+  });
+  if (normalized.items.length !== 5) r.fail('그림 AI 다듬기', `5문항을 기대했는데 ${normalized.items.length}문항 (${normalized.notes.join(' / ')})`);
+  const typeOrder = normalized.items.map((i) => i.type).join(',');
+  if (typeOrder !== 'picture_word,choice,blank,order,speak') r.fail('그림 AI 다듬기', `유형·순서가 틀림: ${typeOrder}`);
+  for (const item of normalized.items) {
+    if (item.imageUrl !== imageUrl) r.fail('그림 AI 다듬기', `${pictureTypeLabel(item.type)}: 그림이 문항에 안 붙음`);
+    if (item.imageLabel !== '그림책 12쪽') r.fail('그림 AI 다듬기', `${pictureTypeLabel(item.type)}: 그림 라벨 누락`);
+    const problem = pictureItemProblem(item);
+    if (problem) r.fail('그림 AI 다듬기', `${pictureTypeLabel(item.type)}: ${problem}`);
+    scanText(r, `그림 ${item.type} 문제`, item.prompt);
+    if (item.type === 'order') {
+      if (item.tokens.join(' ') !== item.answer) r.fail('그림 AI 다듬기', `어순 토큰과 정답이 다름: ${item.answer}`);
+      if (item.tokens.length < 2) r.fail('그림 AI 다듬기', '어순 토큰이 부족함');
+    }
+    if (item.type === 'speak' && item.answer.split(' ').length < 2) r.fail('그림 AI 다듬기', '따라 말하기 정답이 문장이 아님');
+    if (['picture_word', 'choice', 'blank'].includes(item.type)) {
+      const opts = item.options.map((v) => norm(v).toLowerCase());
+      if (opts.length < 2) r.fail('그림 AI 다듬기', `${item.type}: 보기 부족`);
+      if (new Set(opts).size !== opts.length) r.fail('그림 AI 다듬기', `${item.type}: 보기 중복 ${item.options.join('/')}`);
+      if (opts.filter((v) => v === norm(item.answer).toLowerCase()).length !== 1) r.fail('그림 AI 다듬기', `${item.type}: 정답이 보기에 1개가 아님`);
+      if (item.type === 'blank' && !item.prompt.includes('___')) r.fail('그림 AI 다듬기', `빈칸 표시가 없음: ${item.prompt}`);
+    }
+  }
+  console.log(`   AI 응답 ${aiRaw.length}건 → 저장 문항 ${normalized.items.length}개 (버린 이유 ${normalized.notes.length}건)`);
+
+  // ② AI 없이(키 없음·한도) 만드는 폴백 — 낱말을 적었을 때 / 안 적었을 때
+  const fbWithWord = fallbackPictureQuestions({ types: PICTURE_TYPE_IDS, caption: 'umbrella', pool: ['hat', 'bag'], pageLabel: '그림책 12쪽', imageUrl });
+  const wordItem = fbWithWord.items.find((i) => i.type === 'picture_word');
+  if (!wordItem) r.fail('그림 폴백', '낱말을 적었는데 그림 단어 문항이 없음');
+  else {
+    if (wordItem.answer !== 'umbrella') r.fail('그림 폴백', `낱말이 정답이 아님: ${wordItem.answer}`);
+    if (!wordItem.options.includes('umbrella')) r.fail('그림 폴백', '정답이 보기에 없음');
+    if (pictureItemProblem(wordItem)) r.fail('그림 폴백', `낱말 문항이 저장 불가: ${pictureItemProblem(wordItem)}`);
+  }
+  const fbEmpty = fallbackPictureQuestions({ types: ['order', 'speak'], caption: '', pool: [], pageLabel: '', imageUrl });
+  if (!fbEmpty.needsFill) r.fail('그림 폴백', '낱말이 없을 때 빈 틀 표시가 없음');
+  if (fbEmpty.items.some((i) => i.answer)) r.fail('그림 폴백', '없는 정답을 지어냄 (내용을 만들면 안 됨)');
+  if (!fbEmpty.items.every((i) => !!pictureItemProblem(i))) r.fail('그림 폴백', '빈 틀인데 저장 가능으로 판정됨');
+
+  // ③ 그림 문항 → 게임 문항 (GAME-007 그림 카드 · 다른 게임에도 그림이 따라감)
+  const pictureItems = withIds(normalized.items.map((item, i) => ({ ...item, id: `p${i + 1}` })));
+  const built007 = buildGameQuestions(pictureItems, 'GAME-007');
+  if (built007.questions.length !== 5) r.fail('그림→GAME-007', `5문항을 기대했는데 ${built007.questions.length} (${built007.reason})`);
+  for (const q of built007.questions) {
+    if (q.question_type !== 'VISUAL_CHOICE') r.fail('그림→GAME-007', `문제 유형이 VISUAL_CHOICE가 아님: ${q.question_type}`);
+    if (q.extra_data?.image_url !== imageUrl) r.fail('그림→GAME-007', '그림(image_url)이 문항에 없음');
+    const opts = [q.option_1, q.option_2, q.option_3, q.option_4].filter((v) => v != null && v !== '');
+    if (opts.length !== 4) r.fail('그림→GAME-007', `보기 ${opts.length}개 (4개 필요)`);
+    const normed = opts.map((v) => norm(v).toLowerCase());
+    if (new Set(normed).size !== normed.length) r.fail('그림→GAME-007', `보기 중복: ${opts.join(' / ')}`);
+    if (normed.filter((v) => v === norm(q.answer).toLowerCase()).length !== 1) r.fail('그림→GAME-007', '정답이 보기에 1개가 아님');
+  }
+  for (const code of ['GAME-006', 'GAME-003', 'GAME-010']) {
+    const built = buildGameQuestions(pictureItems, code);
+    if (!built.questions.length) { r.fail(`그림→${code}`, `문항이 없음 (${built.reason})`); continue; }
+    for (const q of built.questions) {
+      if (q.extra_data?.image_url !== imageUrl) r.fail(`그림→${code}`, '그림이 문항에 없음');
+    }
+  }
+  const built004 = buildGameQuestions(pictureItems, 'GAME-004');
+  if (!built004.questions.length) r.fail('그림→GAME-004', `어순 문항이 없음 (${built004.reason})`);
+  else if (built004.questions.some((q) => !q.extra_data?.image_url)) r.fail('그림→GAME-004', '어순 문항에 그림이 없음');
+  const built017 = buildGameQuestions(pictureItems, 'GAME-017');
+  if (!built017.questions.length || built017.questions.some((q) => !q.extra_data?.image_url)) r.fail('그림→GAME-017', '따라 말하기 문항/그림 누락');
+  const textItems = tableToItems(parsePastedText('사과 | apple | banana | grape | melon')).items;
+  const textOnly007 = buildGameQuestions(withIds(textItems), 'GAME-007');
+  if (textOnly007.questions.length) r.fail('그림→GAME-007', '그림 없는 세트가 그림 게임에 나옴');
+  if (!textOnly007.reason) r.fail('그림→GAME-007', '그림 없는 세트 안내 문구가 없음');
+  console.log(`   GAME-007 ${built007.questions.length}문항 · 004 ${built004.questions.length} · 017 ${built017.questions.length} (그림 없는 세트는 0문항 + 안내)`);
+
+  // ④ 그림 문항 → 방탈출 (그림이 문 문제에 함께 나감)
+  const escPicture = buildEscapeSetSource(pictureItems);
+  if (!escPicture.choice.length) r.fail('그림→방탈출', '4지선다 문항이 없음');
+  if (!escPicture.choice.every((q) => q.image === imageUrl)) r.fail('그림→방탈출', '4지선다에 그림이 없음');
+  for (const q of escPicture.choice) {
+    const opts = q.options.map((v) => norm(v).toLowerCase());
+    if (new Set(opts).size !== opts.length) r.fail('그림→방탈출', `보기 중복: ${q.options.join(' / ')}`);
+    if (opts.filter((v) => v === norm(q.answer).toLowerCase()).length !== 1) r.fail('그림→방탈출', '정답이 보기에 1개가 아님');
+  }
+  if (escPicture.typing.some((q) => !q.image)) r.fail('그림→방탈출', '타이핑 문항에 그림이 없음');
+  if (escPicture.order.some((q) => !q.image)) r.fail('그림→방탈출', '나열 문항에 그림이 없음');
+  for (const q of escPicture.order) {
+    if (q.tokens.join(' ') !== q.answer) r.fail('그림→방탈출', `나열 토큰과 정답이 다름: ${q.answer}`);
+  }
+  console.log(`   방탈출 그림 4지선다 ${escPicture.choice.length} · 타이핑 ${escPicture.typing.length} · 나열 ${escPicture.order.length}`);
+
+  // ⓑ 화면 요구사항 — 폰 카메라 촬영 버튼(capture=environment)과 저작권 안내가 화면 코드에 있어야 한다
+  const wizardSrc = readFileSync(new URL('../src/components/academy/PictureBookWizard.jsx', import.meta.url), 'utf8');
+  if (!/capture="environment"/.test(wizardSrc)) r.fail('그림 화면', '카메라로 바로 찍기(capture="environment") 입력이 없음');
+  if (!/picture-camera-button/.test(wizardSrc)) r.fail('그림 화면', '카메라 버튼(testid=picture-camera-button)이 없음');
+  if (!/PICTURE_COPYRIGHT_NOTICE/.test(wizardSrc)) r.fail('그림 화면', '업로드 영역 저작권 안내 문구가 화면에 없음');
+
+  // ⑤ 저장·용량 계산 — 그림이 중복 저장되지 않고, 세트 한도를 넘으면 화면이 막는다
+  const bytes = dataUrlBytes(imageUrl);
+  if (bytes !== 300) r.fail('그림 용량', `dataURL 400글자 → 300바이트를 기대했는데 ${bytes}`);
+  const summary = pictureSetSummary(pictureItems);
+  if (summary.withImage !== 5) r.fail('그림 요약', `그림 붙은 문항 ${summary.withImage}개 (5개 기대)`);
+  if (summary.total !== 5) r.fail('그림 요약', `문항 ${summary.total}개 (5개 기대)`);
+  const keptImage = dedupeItems([...pictureItems, ...pictureItems]);
+  if (keptImage.length !== 5) r.fail('그림 저장', `중복 제거 후 ${keptImage.length}문항 (5개 기대)`);
+  if (keptImage.some((item) => !item.imageUrl)) r.fail('그림 저장', '중복 제거에서 그림이 빠짐');
+  if (pictureBytesOf(pictureItems) !== 5 * bytes) r.fail('그림 용량', '세트 그림 용량 합계가 틀림');
+  console.log(`   그림 ${summary.pages}장 · 문항 ${summary.total}개 · 용량 ${Math.round(pictureBytesOf(pictureItems) / 1024)}KB`);
+
+  // ⑥ 저장 모양 — 그림은 세트에 한 번만(Firestore 1MB 한도) · 읽을 때 문항에 다시 붙는다
+  const compact = compactPictureImages(pictureItems);
+  if (compact.images.length !== 1) r.fail('그림 저장', `같은 그림 5문항인데 images ${compact.images.length}개 (1개 기대)`);
+  if (compact.items.some((item) => item.imageUrl)) r.fail('그림 저장', '압축 후에도 문항에 그림 본문이 남음');
+  if (!compact.items.every((item) => item.imageRef === 'img1')) r.fail('그림 저장', '문항이 그림을 가리키지(imageRef) 않음');
+  const hydrated = hydratePictureImages(compact.items, compact.images);
+  if (!hydrated.every((item) => item.imageUrl === imageUrl)) r.fail('그림 읽기', '되살린 그림이 원본과 다름');
+  if (!hydrated.every((item) => !!item.imageLabel)) r.fail('그림 읽기', '되살릴 때 그림 라벨이 빠짐');
+  if (uniquePictureBytes(pictureItems) !== bytes) r.fail('그림 용량', `서로 다른 그림 용량이 ${uniquePictureBytes(pictureItems)} (${bytes} 기대)`);
+  // 3장 × 5유형 = 15문항이라도 문서에는 그림 3장만 들어간다
+  const threePages = [];
+  for (let p = 1; p <= 3; p += 1) {
+    const url = `data:image/webp;base64,${String(p).repeat(400)}`;
+    normalized.items.forEach((item, i) => threePages.push({ ...item, id: `p${p}-${i}`, imageUrl: url, imageLabel: `그림 ${p}` }));
+  }
+  const bigCompact = compactPictureImages(threePages);
+  if (bigCompact.images.length !== 3) r.fail('그림 저장', `3장 15문항인데 images ${bigCompact.images.length}개 (3개 기대)`);
+  if (bigCompact.items.length !== 15) r.fail('그림 저장', `문항 ${bigCompact.items.length}개 (15개 기대)`);
+  const docImageBytes = bigCompact.images.reduce((sum, img) => sum + dataUrlBytes(img.url), 0);
+  if (docImageBytes > 700 * 1024) r.fail('그림 저장', `그림 3장 ${Math.round(docImageBytes / 1024)}KB — 문서 한도(1MB)에 너무 가까움`);
+  console.log(`   3장×5유형 15문항 → 문서에는 그림 ${bigCompact.images.length}장(${Math.round(docImageBytes / 1024)}KB) · 문항은 imageRef 로 연결`);
 }
 
 reportAndExit(r, { title: '플레이온(younggo-academy) 배포 전 차단기' });
