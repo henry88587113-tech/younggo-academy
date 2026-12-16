@@ -1,0 +1,47 @@
+{
+  "base": "https://henry88587113-tech.github.io/younggo-academy",
+  "checks": [
+    {
+      "name": "단어 뜻 객관식 체험에 들어간다",
+      "ok": true,
+      "detail": "PLAYON 기능소개 게임체험 도입문의 앱 설치 가맹점 신청 로그인 학원 전용 · 게임 기반 학습 플랫폼 외우기 싫어하는 학생들, 게임으로 바꿉니다 당신들이 사용하는 교재도 게임으로 가능 학원에서 사용하는 문제를 게"
+    },
+    {
+      "name": "체험 진행이 localStorage에 저장된다",
+      "ok": true,
+      "detail": "session=true · runner=true · idx=2"
+    },
+    {
+      "name": "새로고침 뒤 같은 문항·점수로 이어진다(홈으로 튕기지 않음)",
+      "ok": true,
+      "detail": "저장 idx=2 · 새로고침 후 3/5 점수=undefined"
+    },
+    {
+      "name": "1:1 방에서 1명일 때 시작 버튼이 잠긴다",
+      "ok": true,
+      "detail": "인원=1 / 2명 입장 · 버튼='친구를 기다리는 중 (최소 2명)' · disabled=true"
+    },
+    {
+      "name": "허니콤이 '26칸'으로 표기된다",
+      "ok": true,
+      "detail": "26칸=true · 26간=false"
+    },
+    {
+      "name": "혼자 미로가 시작되고 진행이 저장된다",
+      "ok": true,
+      "detail": "key=playon_escape_solo_v1 · 시계=0:04"
+    },
+    {
+      "name": "새로고침 복귀 시 경과 타이머가 자리 비운 시간을 더하지 않는다",
+      "ok": true,
+      "detail": "시계=0:15 (15초)"
+    },
+    {
+      "name": "콘솔/페이지 오류 없음",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "failures": [],
+  "errors": []
+}
