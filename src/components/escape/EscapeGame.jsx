@@ -26,6 +26,7 @@ import { isFirestore } from '@/api/firestoreDb';
 import EscapeMazeCanvas from '@/components/escape/EscapeMazeCanvas';
 import EscapeStatusBoard from '@/components/escape/EscapeStatusBoard';
 import PictureCard from '@/components/game/PictureCard';
+import { useTypingFocusGate } from '@/lib/typingFocus';
 
 const SCORE_CORRECT = 100;
 const SCORE_WRONG = -25;
@@ -1638,6 +1639,8 @@ function QuizModal({ quiz, onAnswer, onTimeout, score = 0 }) {
 
   /* 타이핑 입력값 · 나열 칩 — 다음 문제로 넘어가면 비운다 */
   const [typed, setTyped] = useState('');
+  // 이동키를 누른 채 문이 열리면 남은 키('d')가 입력창에 먼저 들어간다 → 키가 조용해진 뒤에 포커스한다.
+  const typingInputRef = useTypingFocusGate(type === MISSION_TYPING && !answered, `${quiz.doorId}:${quiz.step || 0}`, () => setTyped(''));
   const [placed, setPlaced] = useState([]);
   useEffect(() => {
     setTyped('');
@@ -1720,10 +1723,10 @@ function QuizModal({ quiz, onAnswer, onTimeout, score = 0 }) {
               }}
             >
               <input
+                ref={typingInputRef}
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
                 disabled={answered}
-                autoFocus
                 autoComplete="off"
                 autoCapitalize="none"
                 autoCorrect="off"
