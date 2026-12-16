@@ -367,7 +367,18 @@ export default function EscapeGame({
     setCooldowns({});
     const inside = (x, y) => Number.isFinite(x) && Number.isFinite(y)
       && x >= 0 && y >= 0 && x < levelObj.cols && y < levelObj.rows;
-    const at = inside(Number(saved?.px), Number(saved?.py))
+    // 저장된 자리가 벽이면 사방이 막혀 아바타가 영영 못 움직인다(키를 눌러도 반응 없음 — 뮤즈 검수 FAIL).
+    // 그럴 때는 미로 시작점으로 돌아간다.
+    const walkable = (() => {
+      if (!inside(Number(saved?.px), Number(saved?.py))) return false;
+      const sx = Number(saved.px);
+      const sy = Number(saved.py);
+      if (sx === levelObj.start.x && sy === levelObj.start.y) return true;
+      return ['n', 'e', 's', 'w'].some((dir) => canWalk(levelObj, sx, sy, dir))
+        || (levelObj.exit.x === sx && levelObj.exit.y === sy)
+        || (levelObj.doors || []).some((d) => d.x === sx && d.y === sy);
+    })();
+    const at = walkable
       ? { x: Number(saved.px), y: Number(saved.py) }
       : { ...levelObj.start };
     posRef.current = at;
@@ -435,7 +446,34 @@ export default function EscapeGame({
       wrong,
       escaped_ms: finished?.ms || null,
     });
-  }, [screen, pos, openIds, doorsDone, correct, wrong, finished]);
+    // ★ level(코스·시드)도 의존성에 넣는다 — 값이 같은 새 판(0/0)을 시작할 때
+    //   이전 판의 저장값이 그대로 남아 F5 하면 다른 코스(초등 0/3)로 열리던 문제(뮤즈 검수 FAIL).
+  }, [screen, level, pos, openIds, doorsDone, correct, wrong, finished]);
+
+  /* 진행 시간은 화면을 움직이지 않아도 계속 흘러간다 — 1초마다 저장해
+     새로고침 직후 타이머가 3:50 → 3:00 으로 되감기지 않게 한다. */
+  useEffect(() => {
+    if (screen !== 'play') return undefined;
+    if (roomRef.current?.code) return undefined;
+    const id = setInterval(() => {
+      const lvl = levelRef.current;
+      if (!lvl?.seed) return;
+      saveSoloEscape({
+        course: lvl.course,
+        seed: lvl.seed,
+        start_ms: startRef.current,
+        elapsed_ms: Math.max(0, Date.now() - startRef.current),
+        px: posRef.current.x,
+        py: posRef.current.y,
+        open: [...openRef.current],
+        doors: doorsRef.current,
+        correct: correctRef.current,
+        wrong: wrongRef.current,
+        escaped_ms: finishedRef.current?.ms || null,
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [screen]);
 
   /* 방 코드를 주소에 남긴다 — 새로고침해도 같은 방으로 다시 들어와 방장 자리·참가자 신원을 잃지 않는다. */
   const syncRoomUrl = useCallback((code) => {
@@ -735,7 +773,8 @@ export default function EscapeGame({
         py: posRef.current.y,
         open: [...openRef.current],
       }).catch(() => {});
-    } else if (saveBest(levelRef.current?.course || course, ms)) {
+    } else if (openRef.current.size >= (Number(levelRef.current?.doorTotal) || 0)
+      && saveBest(levelRef.current?.course || course, ms)) {
       setBest(loadBest());
     }
   }, [course, myPid]);
@@ -885,11 +924,11 @@ export default function EscapeGame({
     return rebuilt;
   }, []);
 
-  const move = useCallback((dir) => {
+  const move = useCallback((dir, force = false) => {
     if (screenRef.current !== 'play') return;
     if (finishedRef.current || quizRef.current) return;
     if (Date.now() < startRef.current) return;
-    if (Date.now() - lastStepRef.current < STEP_GAP_MS) return;
+    if (!force && Date.now() - lastStepRef.current < STEP_GAP_MS) return;
     const lvl = healLevel();
     if (!lvl) return;
     const cur = posRef.current;
@@ -910,7 +949,17 @@ export default function EscapeGame({
     lastStepRef.current = Date.now();
     posRef.current = nxt;
     setPos(nxt);
-    if (nxt.x === lvl.exit.x && nxt.y === lvl.exit.y) endRun();
+    if (nxt.x === lvl.exit.x && nxt.y === lvl.exit.y) {
+      // 잠긴 문을 다 열지 않고 탈출구에 닿은 경우(지름길) — 탈출 처리하지 않는다.
+      // 예전에는 그대로 탈출 처리되어 0/3 판이 '최고 기록'으로 저장됐다(뮤즈 검수 FAIL).
+      const total = Number(lvl.doorTotal) || 0;
+      if (openRef.current.size < total) {
+        const left = Math.max(1, total - openRef.current.size);
+        flashNotice(`🔒 아직 잠긴 문이 ${left}개 남았어요 — 문을 열어야 탈출할 수 있어요.`, 2600);
+        return;
+      }
+      endRun();
+    }
   }, [endRun, openQuiz, flashNotice, healLevel]);
 
   /* 입력을 잃지 않는 이동 — 두 번 연속 눌렀을 때 두 번째가 버려지지 않도록 마지막 입력을 잡아 둔다 */
@@ -950,13 +999,32 @@ export default function EscapeGame({
   }, [screen, quiz, queueMove]);
 
   const startHold = (dir) => {
-    queueMove(dir);
+    // 한 번 콕 누르면 반드시 한 칸 — 간격 제한에 걸려 첫 입력이 삼켜지지 않게 한다.
+    move(dir, true);
     stopHold();
     holdRef.current = setInterval(() => queueMove(dir), HOLD_GAP_MS);
   };
   const stopHold = () => {
     if (holdRef.current) clearInterval(holdRef.current);
     holdRef.current = null;
+  };
+
+  /* 스와이프 이동 — 폰에서 미로를 끌면 그 방향으로 한 칸 */
+  const swipeRef = useRef(null);
+  const onSwipeStart = (e) => {
+    const t = e.touches?.[0];
+    swipeRef.current = t ? { x: t.clientX, y: t.clientY } : null;
+  };
+  const onSwipeEnd = (e) => {
+    const start = swipeRef.current;
+    const t = e.changedTouches?.[0];
+    swipeRef.current = null;
+    if (!start || !t) return;
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) < 22 && Math.abs(dy) < 22) return;
+    if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 'e' : 'w', true);
+    else move(dy > 0 ? 's' : 'n', true);
   };
   useEffect(() => () => stopHold(), []);
 
@@ -1207,7 +1275,13 @@ export default function EscapeGame({
               </div>
             </div>
 
-            <div ref={canvasWrapRef} className="relative flex justify-center">
+            <div
+              ref={canvasWrapRef}
+              className="relative flex touch-none justify-center select-none"
+              onTouchStart={onSwipeStart}
+              onTouchEnd={onSwipeEnd}
+              data-testid="escape-canvas-wrap"
+            >
               <EscapeMazeCanvas
                 level={level}
                 pos={pos}

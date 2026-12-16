@@ -126,7 +126,14 @@ export default function GameRunner({
   resumeKey = '',
 }) {
   const resumedRef = useRef(null);
-  if (resumedRef.current === null) resumedRef.current = readRunnerState(resumeKey) || {};
+  if (resumedRef.current === null) {
+    const saved = readRunnerState(resumeKey) || {};
+    // 이미 한 판을 끝낸 상태(문항 수만큼 결과가 쌓임)는 이어하지 않는다 —
+    // 그대로 쓰면 첫 진입부터 5/5·✓5·500 으로 열린다(뮤즈 검수 FAIL).
+    const savedResults = Array.isArray(saved.results) ? saved.results : [];
+    const questionCount = Array.isArray(questions) ? questions.length : 0;
+    resumedRef.current = questionCount > 0 && savedResults.length >= questionCount ? {} : saved;
+  }
   const resumed = resumedRef.current;
   // 게임 문항 — [틀린 문제만 다시 풀기]에서 이 목록만 바꿔 다시 시작한다.
   const [queue, setQueue] = useState(() => (Array.isArray(questions) ? questions : []));
@@ -136,7 +143,9 @@ export default function GameRunner({
   }, [questions]);
   const [idx, setIdx] = useState(() => {
     const saved = Number(resumed?.idx) || 0;
-    return Math.max(0, Math.min(saved, Math.max(0, questions.length - 1)));
+    const answered = Array.isArray(resumed?.results) ? resumed.results.length : 0;
+    // 이어하기 — 이미 답한 문항 수보다 앞으로는 가지 않는다(5/5 인데 ✓4 같은 표시 방지).
+    return Math.max(0, Math.min(Math.max(saved, answered), Math.max(0, questions.length - 1)));
   });
   const [typed, setTyped] = useState('');
   const [built, setBuilt] = useState([]);
@@ -650,7 +659,7 @@ export default function GameRunner({
           type={feedback.is_correct ? 'success' : 'danger'}
           title={feedback.is_correct ? '정답!' : '오답'}
           desc={feedback.is_correct
-            ? '지금처럼 계속! 틀린 문제가 없으면 오답노트에 쌓이지 않아요.'
+            ? '정확해요! 이대로 다음 문제도 풀어 보세요.'
             : '내 답과 정답을 비교하고, 아래 해설을 한 번 읽어 보세요.'}
           testId="game-feedback-banner"
         >

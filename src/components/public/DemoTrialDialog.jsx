@@ -140,6 +140,9 @@ export default function DemoTrialDialog({
     clearDemoSession();
     clearRunnerState(runnerKey);
     const built = buildDemoRound({ level: nextLevel, gameCode: nextGame });
+    // 시작하는 판의 키도 지운다 — 예전에는 "이전 판" 키만 지워서, 같은 난이도·게임을 다시 열면
+    // 지난 판의 5/5·6/6 이 그대로 열렸다(뮤즈 검수 FAIL).
+    clearRunnerState(`demo:${built.level}:${built.gameCode}`);
     setLevel(built.level);
     setGameCode(built.gameCode);
     setRound(built);

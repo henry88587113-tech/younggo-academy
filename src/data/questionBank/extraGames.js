@@ -77,7 +77,7 @@ export const EXTRA = {
           { en: 'apples', ko: '사과' },
           { en: 'books', ko: '책' },
           { en: 'music', ko: '음악' },
-          { en: 'dogs', ko: '강아지' },
+          { en: 'dogs', ko: '개' },
           { en: 'cake', ko: '케이크' },
           { en: 'milk', ko: '우유' },
         ],
@@ -133,14 +133,14 @@ export const EXTRA = {
 
     context: [
       { sentence: 'We must ___ the environment for future generations.', answer: 'protect', distractors: ['destroy', 'pollute', 'ignore'], ko: '우리는 다음 세대를 위해 환경을 보호해야 한다.' },
-      { sentence: 'The teacher ___ the grammar rule again.', answer: 'explained', distractors: ['forgot', 'hid', 'ignored'], ko: '선생님은 문법 규칙을 다시 설명했다.' },
+      { sentence: 'The teacher ___ the grammar rule again in simple words, so everyone understood it.', answer: 'explained', distractors: ['forgot', 'hid', 'ignored'], ko: '선생님은 모두가 이해하도록 문법 규칙을 쉬운 말로 다시 설명했다.' },
       { sentence: 'Regular exercise can ___ your health.', answer: 'improve', distractors: ['damage', 'reduce', 'ignore'], ko: '규칙적인 운동은 건강을 향상시킬 수 있다.' },
-      { sentence: 'She ___ her goals every year.', answer: 'achieves', distractors: ['avoids', 'refuses', 'forgets'], ko: '그녀는 매년 목표를 성취한다.' },
+      { sentence: 'She ___ her goals every year by planning step by step.', answer: 'achieves', distractors: ['avoids', 'refuses', 'forgets'], ko: '그녀는 단계별로 계획을 세워 매년 목표를 성취한다.' },
       { sentence: 'The company will ___ a new product next month.', answer: 'produce', distractors: ['destroy', 'remove', 'hide'], ko: '그 회사는 다음 달 신제품을 생산할 것이다.' },
       { sentence: 'He ___ the plan to the class.', answer: 'introduced', distractors: ['refused', 'forgot', 'denied'], ko: '그는 반 친구들에게 그 계획을 소개했다.' },
       { sentence: 'Many students ___ in the school festival.', answer: 'participate', distractors: ['refuse', 'forget', 'avoid'], ko: '많은 학생이 학교 축제에 참여한다.' },
       { sentence: 'Washing your hands can ___ illness.', answer: 'prevent', distractors: ['cause', 'spread', 'increase'], ko: '손을 씻으면 병을 예방할 수 있다.' },
-      { sentence: 'The museum will ___ the painting to the public.', answer: 'reveal', distractors: ['hide', 'sell', 'destroy'], ko: '박물관은 그 그림을 대중에게 공개할 것이다.' },
+      { sentence: 'The museum will ___ the painting to the public for the first time.', answer: 'reveal', distractors: ['conceal', 'cover', 'fold'], ko: '박물관은 그 그림을 처음으로 대중에게 공개할 것이다.' },
       { sentence: 'He ___ to the question politely.', answer: 'responded', distractors: ['ignored', 'refused', 'forgot'], ko: '그는 그 질문에 정중하게 응답했다.' },
     ],
 

@@ -379,6 +379,11 @@ export function buildLevelQuestions(levelTag) {
     // 카드가 영어 단어여도(유의어 문항) 그림을 붙여 "그림 보고 고르기" 형태로 낸다.
     const picture = pictureFor(v.card);
     const isEmojiCard = picture.fromEmoji;
+    // 그림(이모지)만으로는 뜻이 하나로 정해지지 않는 상위 코스 문항이 있다
+    // (예: 🤔 → believable 도 confusing 도 그럴듯함 — 뮤즈 검수 FAIL).
+    // 그럴 때는 카드의 우리말 뜻을 괄호 힌트로 함께 보여 줘 정답을 하나로 정한다.
+    const glossMatch = /[(（]([^()（）]+)[)）]\s*$/.exec(String(v.note || ''));
+    const gloss = !isEmojiCard && glossMatch ? glossMatch[1].trim() : '';
     rows.push(
       makeRow({
         pool,
@@ -386,7 +391,11 @@ export function buildLevelQuestions(levelTag) {
         index: i,
         payload: withUnit(
           {
-            question_text: isEmojiCard ? '그림에 알맞은 영어 단어는?' : '그림이 나타내는 뜻과 가장 가까운 표현은?',
+            question_text: isEmojiCard
+              ? '그림에 알맞은 영어 단어는?'
+              : gloss
+                ? `그림과 가장 잘 어울리는 표현은? (힌트: ${gloss})`
+                : '그림이 나타내는 뜻과 가장 가까운 표현은?',
             answer: v.answer,
             option_1: v.options[0],
             option_2: v.options[1],
