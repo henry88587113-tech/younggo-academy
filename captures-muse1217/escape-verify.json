@@ -12,9 +12,9 @@
       "detail": "total=3 doors=3 course=초등"
     },
     {
-      "name": "문 d1(1,5) 도달",
+      "name": "문 d1(4,3) 도달",
       "ok": true,
-      "detail": "pos={\"x\":1,\"y\":4} quiz=true"
+      "detail": "pos={\"x\":3,\"y\":3} quiz=true"
     },
     {
       "name": "문 d1 열림",
@@ -22,34 +22,34 @@
       "detail": "opened=[\"d1\"]"
     },
     {
-      "name": "문 d2(4,6) 도달",
+      "name": "문 d2(0,7) 도달",
       "ok": true,
-      "detail": "pos={\"x\":4,\"y\":5} quiz=true"
+      "detail": "pos={\"x\":0,\"y\":6} quiz=true"
     },
     {
       "name": "문 d2 열림",
-      "ok": false,
-      "detail": "opened=[\"d1\"]"
+      "ok": true,
+      "detail": "opened=[\"d1\",\"d2\"]"
     },
     {
-      "name": "문 d3(2,7) 도달",
+      "name": "문 d3(3,5) 도달",
       "ok": true,
-      "detail": "pos={\"x\":4,\"y\":5} quiz=true"
+      "detail": "pos={\"x\":3,\"y\":6} quiz=true"
     },
     {
       "name": "문 d3 열림",
       "ok": false,
-      "detail": "opened=[\"d1\"]"
+      "detail": "opened=[\"d1\",\"d2\"]"
     },
     {
       "name": "출구 도달",
       "ok": false,
-      "detail": "pos={\"x\":4,\"y\":5} escaped=null"
+      "detail": "pos={\"x\":3,\"y\":6} escaped=null"
     },
     {
       "name": "방문한 칸 수(전체 대비)",
       "ok": true,
-      "detail": "visited=8/81 steps=10"
+      "detail": "visited=25/81 steps=29"
     }
   ],
   "errors": []

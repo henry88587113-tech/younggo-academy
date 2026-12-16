@@ -45,7 +45,19 @@ const geom = await page.evaluate(() => {
 });
 console.log("geom:", JSON.stringify(geom && { needsScroll: geom.needsScroll, nextVisible: geom.nextVisible, scrollH: geom.scrollH, clientH: geom.clientH }));
 check("체험 다이얼로그: 내부 스크롤 없이 한 화면", !!geom && !geom.needsScroll, geom ? `scrollH=${geom.scrollH} clientH=${geom.clientH}` : "다이얼로그 없음");
-check("체험 다이얼로그: [다음 문제]가 잘리지 않고 보임", !!geom?.nextVisible, JSON.stringify(geom?.buttons?.filter((b) => /다음/.test(b.t)) || []));
+// 답을 고른 뒤(해설·다음 버튼이 뜬 상태)에도 잘리지 않는지 — 가장 높은 상태
+await page.locator('[data-testid="game-option-0"]').first().click().catch(() => {});
+await page.waitForTimeout(1500);
+const after = await page.evaluate(() => {
+  const dlg = document.querySelector('[data-testid="demo-trial-dialog"]');
+  const r = dlg.getBoundingClientRect();
+  const next = [...dlg.querySelectorAll('button')].find((b) => /다음 문제|다음/.test(b.innerText));
+  const d = (next || {}).getBoundingClientRect ? next.getBoundingClientRect() : null;
+  return { scrollH: dlg.scrollHeight, clientH: dlg.clientHeight, hasNext: !!next, nextBottom: d ? Math.round(d.bottom) : null, dialogBottom: Math.round(r.bottom), nextVisible: !!next && d.bottom <= r.bottom + 1 };
+});
+console.log("after-answer:", JSON.stringify(after));
+check("체험 다이얼로그: 답한 뒤에도 [다음 문제]가 잘리지 않음", after.hasNext && after.nextVisible && after.scrollH <= after.clientH + 2, JSON.stringify(after));
+await page.screenshot({ path: `${OUT}/demo-after-answer.png` });
 
 /* 2문항 풀이 후 새로고침 → 이어하기 */
 const answerTwo = async () => {

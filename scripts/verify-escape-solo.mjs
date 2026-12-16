@@ -133,6 +133,13 @@ if (st && lv) {
     const s = await getState();
     const quiz = s?.quiz;
     if (!quiz) return false;
+    // 보스 문: 정답 뒤 [다음 문제] 버튼이 뜨면 눌러 연속 문제를 이어 간다
+    const nextBtn = page.locator('[data-testid="escape-quiz"] button').filter({ hasText: /다음 문제|계속|다음/ }).first();
+    if (quiz.result === 'correct' && (await nextBtn.count())) {
+      await nextBtn.click().catch(() => {});
+      await page.waitForTimeout(1400);
+      return true;
+    }
     if (Array.isArray(quiz.options)?.length) {
       const answer = String(quiz.answer ?? "");
       const btns = page.locator('[data-testid="escape-quiz"] button');
@@ -144,6 +151,18 @@ if (st && lv) {
           break;
         }
       }
+    } else if (quiz.type === 'order' && Array.isArray(quiz.tokens)) {
+      // 문장 나열 — 정답 어순대로 칩을 차례로 누르고 제출한다
+      const want = String(quiz.answer || '').split(/\s+/).map((w) => w.replace(/[.?!"',]/g, ''));
+      for (const word of want) {
+        const chips = page.locator('[data-testid="escape-quiz-order-chip"]');
+        const n = await chips.count();
+        for (let i = 0; i < n; i += 1) {
+          const t = (await chips.nth(i).innerText().catch(() => '')).replace(/[.?!"',]/g, '').trim();
+          if (t === word) { await chips.nth(i).click().catch(() => {}); break; }
+        }
+      }
+      await page.locator('[data-testid="escape-quiz-submit"]').click().catch(() => {});
     } else if (quiz.tokens) {
       const input = page.locator('[data-testid="escape-quiz"] input').first();
       if (await input.count()) { await input.fill(String(quiz.answer || "")).catch(() => {}); await page.keyboard.press("Enter").catch(() => {}); }
@@ -164,10 +183,12 @@ if (st && lv) {
     const quizOpen = !!s2.quiz;
     check(`문 ${door.id}(${door.x},${door.y}) 도달`, arrived || quizOpen, `pos=${JSON.stringify(s2.pos)} quiz=${quizOpen}`);
     if (quizOpen) {
-      for (let attempt = 0; attempt < 4; attempt += 1) {
+      console.log('   quiz:', JSON.stringify({ type: s2.quiz.type, boss: s2.quiz.boss, need: s2.quiz.need, streak: s2.quiz.streak, answer: s2.quiz.answer, options: s2.quiz.options, tokens: s2.quiz.tokens }));
+      for (let attempt = 0; attempt < 30; attempt += 1) {
         await answerQuiz();
         const s3 = await getState();
         if (!s3.quiz) break;
+        console.log("   attempt", attempt, JSON.stringify({ result: s3.quiz.result, streak: s3.quiz.streak, need: s3.quiz.need, answer: s3.quiz.answer, type: s3.quiz.type }));
         if (s3.quiz.result === "wrong") await page.waitForTimeout(3000);
       }
       const s4 = await getState();

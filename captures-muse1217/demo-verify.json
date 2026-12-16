@@ -2,13 +2,13 @@
   "results": [
     {
       "n": "체험 다이얼로그: 내부 스크롤 없이 한 화면",
-      "ok": false,
-      "d": "scrollH=951 clientH=689"
+      "ok": true,
+      "d": "scrollH=559 clientH=559"
     },
     {
-      "n": "체험 다이얼로그: [다음 문제]가 잘리지 않고 보임",
-      "ok": false,
-      "d": "[]"
+      "n": "체험 다이얼로그: 답한 뒤에도 [다음 문제]가 잘리지 않음",
+      "ok": true,
+      "d": "{\"scrollH\":668,\"clientH\":668,\"hasNext\":true,\"nextBottom\":647,\"dialogBottom\":695,\"nextVisible\":true}"
     },
     {
       "n": "체험: 새로고침 후 체험 창이 다시 열리고 진행 유지",
@@ -18,55 +18,55 @@
   ],
   "geom": {
     "dialog": {
-      "top": 14,
-      "bottom": 706,
-      "h": 691
+      "top": 79,
+      "bottom": 641,
+      "h": 561
     },
-    "scrollH": 951,
-    "clientH": 689,
-    "needsScroll": true,
+    "scrollH": 559,
+    "clientH": 559,
+    "needsScroll": false,
     "buttons": [
       {
         "t": "닫기",
-        "top": -158,
-        "bottom": -120,
-        "visible": false
+        "top": 169,
+        "bottom": 207,
+        "visible": true
       },
       {
         "t": "❓\n사용법",
-        "top": -101,
-        "bottom": -73,
-        "visible": false
-      },
-      {
-        "t": "A\nhas lived",
-        "top": 168,
-        "bottom": 280,
+        "top": 226,
+        "bottom": 254,
         "visible": true
       },
       {
-        "t": "B\nlived",
-        "top": 294,
-        "bottom": 406,
+        "t": "A\nleave",
+        "top": 495,
+        "bottom": 539,
         "visible": true
       },
       {
-        "t": "C\nlives",
-        "top": 420,
-        "bottom": 532,
+        "t": "B\nleaves",
+        "top": 495,
+        "bottom": 539,
         "visible": true
       },
       {
-        "t": "D\nliving",
-        "top": 545,
-        "bottom": 657,
+        "t": "C\nleaving",
+        "top": 549,
+        "bottom": 593,
+        "visible": true
+      },
+      {
+        "t": "D\nto leave",
+        "top": 549,
+        "bottom": 593,
         "visible": true
       },
       {
         "t": "Close",
-        "top": -231,
-        "bottom": -215,
-        "visible": false
+        "top": 96,
+        "bottom": 112,
+        "visible": true
       }
     ],
     "lastOptionVisible": true
