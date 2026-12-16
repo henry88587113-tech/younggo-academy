@@ -512,6 +512,11 @@
   ];
 
   /* ── 상태 ─────────────────────────────── */
+  /* 실시간 상태 JSON(play-robot.json · full-qa.json · snapshot.json)은 언제나 최신본이어야 한다.
+     원본은 bmn-monitor 저장소(https://henry88587113-tech.github.io/bmn-monitor/)이고,
+     이 사본(/younggo-academy/monitor/)은 같은 호스트의 원본 주소에서 데이터를 읽는다.
+     (사본 폴더에 옛 JSON 이 남아 옛 빨간불·옛 초록불이 보이는 일을 막는다) */
+  var STATUS_BASE = 'https://henry88587113-tech.github.io/bmn-monitor/';
   var state = {
     results: {},     // id -> {state, ms, detail}
     running: false,
@@ -1385,7 +1390,7 @@
 
   /* ── 스냅샷 ───────────────────────────── */
   function loadPlayRobot() {
-    return req('./play-robot.json?_cb=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+    return req(STATUS_BASE + 'play-robot.json?_cb=' + Date.now(), { cache: 'no-store' }).then(function (r) {
       if (!r.res || !r.res.ok) return null;
       return r.res.json().catch(function () { return null; });
     }, function () { return null; }).then(function (j) {
@@ -1398,7 +1403,7 @@
 
   /* ── 매일 전 문항 · 1:1·2:2·3:3 자동 검수(full-qa.json) ── */
   function loadFullQa() {
-    return req('./full-qa.json?_cb=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+    return req(STATUS_BASE + 'full-qa.json?_cb=' + Date.now(), { cache: 'no-store' }).then(function (r) {
       if (!r.res || !r.res.ok) return null;
       return r.res.json().catch(function () { return null; });
     }, function () { return null; }).then(function (j) {
@@ -1464,7 +1469,7 @@
   }
 
   function loadSnapshot() {
-    return req('./snapshot.json?_cb=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+    return req(STATUS_BASE + 'snapshot.json?_cb=' + Date.now(), { cache: 'no-store' }).then(function (r) {
       if (!r.res || !r.res.ok) return null;
       return r.res.json().catch(function () { return null; });
     }, function () { return null; }).then(function (j) {
