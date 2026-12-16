@@ -57,7 +57,8 @@ export default function AcademyRouteGuard({ children }) {
   }
 
   if (academy_role === 'TEACHER') {
-    const TEACHER_ALLOWED_ROUTES = ['/academy/assignments', '/academy/attendance'];
+    // 2026-12-16: 선생님도 '문제 업로드'로 학원 문제를 올려 게임·방탈출에 낼 수 있다.
+    const TEACHER_ALLOWED_ROUTES = ['/academy/assignments', '/academy/attendance', '/academy/question-upload'];
     if (!TEACHER_ALLOWED_ROUTES.includes(location.pathname)) {
       return <Navigate to="/academy/assignments" replace />;
     }
