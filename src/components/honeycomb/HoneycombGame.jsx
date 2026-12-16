@@ -221,6 +221,12 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
   };
 
   const retry = () => startRound();
+  // 화면을 떠나도(헤더의 '홈으로' 등) 내가 만든 온라인 방은 지운다 — 빈 방이 코드를 막지 않게.
+  const roomIdRef = useRef('');
+  useEffect(() => { roomIdRef.current = room?.id || ''; }, [room?.id]);
+  useEffect(() => () => {
+    if (roomIdRef.current) removeRoom(roomIdRef.current).catch(() => {});
+  }, []);
   const backToSetup = () => {
     clearPoll();
     // 온라인 1:1 방은 한 명이라도 나가면 끝난 방이다 — 문서를 지워 빈 방이 남지 않게 한다.
