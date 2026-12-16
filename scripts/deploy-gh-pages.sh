@@ -31,11 +31,19 @@ TMP="$(mktemp -d)"
 
 npm run build
 
-# 관제탑은 독립 저장소(bmn-monitor)로 이사했다.
-# 옛 주소(/younggo-academy/monitor/)로 들어오면 새 주소로 안내만 한다.
-rm -rf dist/monitor
-mkdir -p dist/monitor
-cp scripts/templates/monitor-moved.html dist/monitor/index.html
+# 관제탑
+#  · public/monitor/ 에는 bmn-monitor v2 사본이 들어 있다 — 이 사본은 그대로 배포한다.
+#    (예전에는 dist/monitor 를 지우고 '이사 안내' 페이지로 덮어써서, 배포할 때마다
+#     v2 관제탑이 사라졌다. 2026-12-16 수정 — public/monitor/ v2 유지)
+#  · 옛 주소를 찾아온 사람을 위한 '이사 안내'는 별도 폴더(/younggo-academy/monitor-moved/)에만 둔다.
+rm -rf dist/monitor-moved
+mkdir -p dist/monitor-moved
+cp scripts/templates/monitor-moved.html dist/monitor-moved/index.html
+if [ -f dist/monitor/index.html ]; then
+  echo "✅ 관제탑 v2 유지: dist/monitor/index.html ($(grep -o 'bmn-monitor-v[0-9]*' dist/monitor/index.html | head -1))"
+else
+  echo "⚠️  dist/monitor/index.html 이 없습니다 — public/monitor/ 사본을 확인하세요." >&2
+fi
 
 cd "$TMP"
 git init -q -b gh-pages
@@ -43,7 +51,8 @@ git remote add origin "$REMOTE_URL"
 if git fetch -q --depth=1 origin gh-pages 2>/dev/null; then
   git reset -q --hard FETCH_HEAD
 fi
-rm -rf monitor              # 옛 관제탑 파일(앱·SW·아이콘)은 지운다 — 이제 안내 페이지만 남긴다
+# 이전 배포의 옛 안내 페이지(dist/monitor/index.html = 이사 안내)가 남아 있어도
+# 이번 빌드의 dist/monitor(v2 사본)가 그대로 덮어쓰므로 v2 가 유지된다.
 cp -r "$OLDPWD/dist/." .   # 이전 배포 자산은 유지하고 새 빌드만 덮어쓴다
 git add -A
 git -c user.name="henry88587113-tech" -c user.email="henry88587113@gmail.com" commit -qm "deploy: $(date -u +%Y-%m-%dT%H:%M:%SZ)"

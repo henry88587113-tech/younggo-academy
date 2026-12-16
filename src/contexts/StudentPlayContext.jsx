@@ -129,3 +129,11 @@ export function useStudentPlay() {
   }
   return ctx;
 }
+
+/**
+ * 학생 화면 밖(공개 체험 팝업·원장 미리보기)에서도 안전하게 쓰는 버전.
+ * Provider 가 없으면 null 을 돌려준다 — "학생 정보 없음"으로 보고 넘어가면 된다.
+ */
+export function useStudentPlayOptional() {
+  return useContext(StudentPlayContext);
+}

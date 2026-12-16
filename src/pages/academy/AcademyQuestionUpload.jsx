@@ -22,6 +22,7 @@ import {
 import { buildQuizLink } from '@/lib/worksheetQuiz';
 import { qrSvg } from '@/lib/qrEncode';
 import PictureBookWizard from '@/components/academy/PictureBookWizard';
+import UsageGuideButton from '@/components/help/UsageGuide';
 
 /**
  * AcademyQuestionUpload — 📚 문제 업로드 (교사·원장)
@@ -328,7 +329,8 @@ export default function AcademyQuestionUpload() {
             <b className="text-slate-700">QR 복습게임</b>에서 ‘우리 학원 업로드 문제’로 바로 출제됩니다.
           </p>
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <UsageGuideButton guideId="question-upload" testId="question-upload-usage-guide" />
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-[11px] font-bold text-emerald-700 ring-1 ring-inset ring-emerald-100">
             <Sparkles className="h-3.5 w-3.5" /> 저장 즉시 출제
           </span>
@@ -356,6 +358,7 @@ export default function AcademyQuestionUpload() {
         >
           🖼️ 그림책·교재 (그림+문제)
         </button>
+        <UsageGuideButton guideId="picture-book" testId="picture-usage-guide" label="그림책 사용법" />
       </div>
 
       {tab === 'sheet' ? (

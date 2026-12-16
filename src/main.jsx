@@ -2,11 +2,13 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from '@/App.jsx';
 import '@/index.css';
+import '@/game-ui.css';
 import '@/lib/installux.js';
 import { initDataStore } from '@/api/firestoreDb.js';
 import { captureSalesRef } from '@/lib/salesLeads.js';
 import { BugErrorBoundary, installBugButton, installErrorCollector } from '@/lib/errorReporter.js';
 import { installAiHelp } from '@/lib/aiHelpWidget.js';
+import { initGameUiThemeSync } from '@/lib/gameUiTheme.jsx';
 import { AI_HELP_SITE } from '@/lib/aiHelpSite.js';
 
 /**
@@ -68,6 +70,8 @@ try {
 }
 
 async function boot() {
+  // 학습게임 UI 테마(A/B/C) — 저장된 테마를 첫 화면부터 적용하고, 학원 설정 문서를 실시간 구독한다.
+  try { initGameUiThemeSync(); } catch (e) { /* 테마를 못 읽어도 앱은 시작 */ }
   // 영업사원 링크(?ref=kim01)로 들어왔으면 코드를 남겨 둔다 — 가맹 신청이 그 사원 실적으로 잡힌다.
   try { captureSalesRef(); } catch (e) { /* 무시 */ }
   showSplash();

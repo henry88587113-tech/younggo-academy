@@ -13,6 +13,7 @@ import AiTutorPanel from '@/components/tutor/AiTutorPanel';
 import useAiTutorSetting from '@/hooks/useAiTutorSetting';
 import { setAiTutorEnabled } from '@/lib/aiTutor';
 import { useCurrentAcademy } from '@/contexts/CurrentAcademyContext';
+import UsageGuideButton from '@/components/help/UsageGuide';
 import { LEVEL_TAGS, LEVEL_META } from '@/data/questionBank/levels.js';
 
 const CATEGORY_LABELS = {
@@ -123,11 +124,19 @@ export default function AcademyGames() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">게임관리</h1>
-        <p className="text-sm text-slate-500 mt-1">
-          게임 카탈로그, 학원별 사용 설정, 문제 관리, 프리미엄 기능 · 현재 사용 중인 문제 <b className="text-slate-700">{counts.active_total.toLocaleString()}개</b>
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">게임관리</h1>
+          <p className="text-sm text-slate-500 mt-1">
+            게임 카탈로그, 학원별 사용 설정, 문제 관리, 프리미엄 기능 · 현재 사용 중인 문제 <b className="text-slate-700">{counts.active_total.toLocaleString()}개</b>
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <UsageGuideButton guideId="games" testId="games-usage-guide" />
+          <Button variant="outline" size="sm" className="gap-1.5" onClick={() => navigate('/academy/theme')} data-testid="go-game-theme">
+            🎨 게임 UI 테마
+          </Button>
+        </div>
       </div>
 
       {/* 학원이 올린 문제로 게임·방탈출 출제 (2026-12-16) */}

@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, DoorOpen, KeyRound, Radio, Users } from 'lucide-react';
 import EscapeGame from '@/components/escape/EscapeGame';
+import UsageGuideButton from '@/components/help/UsageGuide';
 import { useStudentPlay } from '@/contexts/StudentPlayContext';
 
 /**
@@ -26,6 +27,7 @@ export default function StudentEscape() {
           <h1 className="text-2xl font-bold text-slate-900">미로 방탈출 영어 퀴즈</h1>
           <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">NEW</span>
           <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">추가 과금 0원</span>
+          <UsageGuideButton guideId="escape" testId="escape-usage-guide" />
         </div>
         <p className="mt-1 text-sm text-slate-500">
           미로를 걸어 잠긴 문(🔒)을 열고 탈출하세요. 문마다 플레이온 문제은행에서 영어 문제(⌨️ 타이핑 · 🧩 문장 나열 ·

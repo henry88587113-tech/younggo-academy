@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useCurrentAcademy } from '@/contexts/CurrentAcademyContext';
+import UsageGuideButton from '@/components/help/UsageGuide';
 import { parseWorksheetInput, extractKeywords } from '@/lib/worksheetParse';
 import { buildWorksheet, buildReviewItems, PASSAGE_TYPES, WORD_TYPES } from '@/lib/worksheetGenerate';
 import { generateWithAi, fillMeaningsWithAi } from '@/lib/worksheetLlm';
@@ -341,6 +342,7 @@ export default function AcademyWorksheet() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
+          <UsageGuideButton guideId="worksheet-qr" testId="worksheet-usage-guide" />
           <Link
             to="/academy/question-upload"
             className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800"

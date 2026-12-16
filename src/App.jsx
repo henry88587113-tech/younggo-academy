@@ -28,6 +28,7 @@ import HQQuestions from '@/pages/hq/HQQuestions';
 import HQStudents from '@/pages/hq/HQStudents';
 import HQAnalytics from '@/pages/hq/HQAnalytics';
 import HQGames from '@/pages/hq/HQGames';
+import HQTheme from '@/pages/hq/HQTheme';
 import HQLogs from '@/pages/hq/HQLogs';
 import HQAiTutor from '@/pages/hq/HQAiTutor';
 import HQBillingPlans from '@/pages/hq/HQBillingPlans';
@@ -69,6 +70,9 @@ import AcademyRanking from '@/pages/academy/AcademyRanking';
 import AcademyHomework from '@/pages/academy/AcademyHomework';
 import AcademyGrowth from '@/pages/academy/AcademyGrowth';
 import AcademyWorksheet from '@/pages/academy/AcademyWorksheet';
+import AcademyTheme from '@/pages/academy/AcademyTheme';
+import AcademyWrongNotebook from '@/pages/academy/AcademyWrongNotebook';
+import WrongNotebook from '@/pages/WrongNotebook';
 import HQCsvImport from '@/pages/hq/HQCsvImport';
 import StudentLayout from '@/components/student/StudentLayout';
 import StudentHome from '@/pages/student/StudentHome';
@@ -179,6 +183,8 @@ const AuthenticatedApp = () => {
           <Route path="/hq/students" element={<HQStudents />} />
           <Route path="/hq/analytics" element={<HQAnalytics />} />
           <Route path="/hq/games" element={<HQGames />} />
+          {/* 게임 UI 테마(A/B/C) — 본사가 정하면 모든 학원 학생 화면에 실시간 반영 */}
+          <Route path="/hq/theme" element={<HQTheme />} />
           <Route path="/hq/ai-tutor" element={<HQAiTutor />} />
           <Route path="/hq/logs" element={<HQLogs />} />
           <Route path="/hq/billing/plans" element={<HQBillingPlans />} />
@@ -198,6 +204,10 @@ const AuthenticatedApp = () => {
           <Route path="/academy/worksheet" element={<AcademyWorksheet />} />
           <Route path="/academy/attendance" element={<AcademyAttendance />} />
           <Route path="/academy/games" element={<AcademyGames />} />
+          {/* 게임 UI 테마 선택 (기본 A · 클린 화이트) — 원장·관리자 */}
+          <Route path="/academy/theme" element={<AcademyTheme />} />
+          {/* 학생 오답노트 — 학생이 게임에서 틀린 문제를 학원에서 본다 */}
+          <Route path="/academy/wrong-notebook" element={<AcademyWrongNotebook />} />
           <Route path="/academy/ai-tutor" element={<AcademyAiTutor />} />
           <Route path="/academy/website" element={<AcademyWebsite />} />
           <Route path="/academy/website/preview" element={<AcademyWebsitePreview />} />
@@ -225,6 +235,9 @@ const AuthenticatedApp = () => {
           <Route path="/student/history" element={<StudentHistory />} />
           <Route path="/student/ranking" element={<StudentRanking />} />
         </Route>
+
+        {/* 누적 오답노트 — 학생·선생님이 같은 주소로 연다 (#/wrong-notebook) */}
+        <Route path="/wrong-notebook" element={<WrongNotebook />} />
       </Route>
 
       <Route path="*" element={<PageNotFound />} />
