@@ -1,0 +1,56 @@
+{
+  "base": "https://henry88587113-tech.github.io/younggo-academy",
+  "checks": [
+    {
+      "name": "혼자 연습(초등) 시작",
+      "ok": true,
+      "detail": "{\"x\":0,\"y\":0}"
+    },
+    {
+      "name": "미로 벽이 양쪽에서 맞는다(열린 곳은 실제로 지나갈 수 있음)",
+      "ok": true,
+      "detail": "어긋난 벽 0개"
+    },
+    {
+      "name": "아래로 열린 통로가 있다(내려갈 길이 존재)",
+      "ok": true,
+      "detail": "아래로 열린 칸 45개"
+    },
+    {
+      "name": "문 칸이 막다른 길이 아니다(들어가고 나올 수 있음)",
+      "ok": true,
+      "detail": "막다른 문 0개"
+    },
+    {
+      "name": "실제로 아래 칸으로 걸어 내려간다(충돌 판정 정상)",
+      "ok": true,
+      "detail": "{\"ok\":true,\"before\":{\"x\":0,\"y\":0},\"after\":{\"x\":0,\"y\":1}}"
+    },
+    {
+      "name": "타이핑 창이 열린 직후 입력창에 포커스가 가지 않는다(이동키 잔여 입력 차단)",
+      "ok": true,
+      "detail": "focused=false"
+    },
+    {
+      "name": "타이핑 창이 열린 직후 입력값이 비어 있다",
+      "ok": true,
+      "detail": "value=''"
+    },
+    {
+      "name": "잠시 뒤 입력창에 포커스가 간다(바로 타이핑 가능)",
+      "ok": true,
+      "detail": "focused=true"
+    },
+    {
+      "name": "타이핑 정답이 정상 제출된다",
+      "ok": true,
+      "detail": "doors=0→1"
+    },
+    {
+      "name": "콘솔 오류 없음",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "failures": []
+}
