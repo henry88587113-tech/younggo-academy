@@ -17,9 +17,22 @@
 | 소개서 3D 튜터 체험 | `/intro/tutor` | 로그인 없이 여는 AI 아바타 영어 튜터(guest 모드) |
 | 학부모 1초 응답 | `/p/absence` | **로그인 없이** 링크만 열어 결석 사유를 버튼 하나로 전송 |
 | 학원 공개 홈페이지 | `/a/:academyCode` | 학원별 템플릿 6종 공개 사이트 |
-| 본사(HQ) | `/hq/dashboard` `franchise-inquiries` `academies` `questions` `students` `analytics` `games` `ai-tutor` `logs` `billing/plans` `csv-import` | 전체 학원 운영 관리 · 가맹신청 승인 · **AI 튜터 이용 현황** |
-| 학원(원장/강사) | `/academy/dashboard` `profile` `students` `teachers` `classes` `assignments` `homework` `growth` `attendance` `games` `ai-tutor` `website` `analytics` `ranking` `csv-import` `tuition` `billing` | 학원 운영 · **게임 숙제 미완료 현황 · 학습 효과 상승 그래프** |
-| 학생 | `/student/home` `games` `tutor` `history` `ranking` | 오늘의 학습, 게임 플레이, **AI 아바타 영어 튜터**, 학습 이력, 랭킹 |
+| 본사(HQ) | `/hq/dashboard` `franchise-inquiries` `academies` `questions` `students` `analytics` `games` `theme` `ai-tutor` `logs` `billing/plans` `csv-import` | 전체 학원 운영 관리 · 가맹신청 승인 · **AI 튜터 이용 현황** · **🎨 게임 UI 테마(A/B/C)** |
+| 학원(원장/강사) | `/academy/dashboard` `profile` `students` `teachers` `classes` `assignments` `homework` `growth` `attendance` `games` `theme` `wrong-notebook` `ai-tutor` `website` `analytics` `ranking` `csv-import` `question-upload` `tuition` `billing` | 학원 운영 · **게임 숙제 미완료 현황 · 학습 효과 상승 그래프 · 🎨 게임 UI 테마 · 📝 학생 오답노트** |
+| 학생 | `/student/home` `games` `tutor` `history` `ranking` `#/wrong-notebook` | 오늘의 학습, 게임 플레이, **AI 아바타 영어 튜터**, 학습 이력, 랭킹, **📝 오답노트(틀린 문제만 다시 풀기)** |
+
+## 게임 화면 UI 테마 · 오답노트 · [❓ 사용법] (2026-12-16)
+
+| 기능 | 위치 | 내용 |
+| --- | --- | --- |
+| 🎨 게임 UI 테마 | 원장 `#/academy/theme` · 본사 `#/hq/theme` | **A 클린 화이트(기본)** · B 전자칠판 고가독성 · C 프리미엄 네이비. 저장하면 `localStorage` + Firestore `_meta/game_ui_theme` 에 남고, 학생 게임 화면이 `onSnapshot` 으로 **실시간** 바뀐다. |
+| 공통 게임창 | 18종 학습게임 전체 | `GameStageShell` — 진행률·점수·타이머·보기 2×2(테마 B는 컬러 번호 배지)·피드백 배너. 그림책·교재 문제는 그림+문제(PC 좌우/폰 상하). |
+| 📝 오답노트 | 게임 종료 · `#/wrong-notebook` · `#/academy/wrong-notebook` | 틀린 문항 자동 기록(내 답 빨강 취소선 · 정답 초록 · 해설) → 종료 화면 요약 + **[틀린 문제만 다시 풀기]**. 학생이 로그인해 플레이하면 학원 서버(`WrongNotebookEntry`)에도 남아 선생님이 학생별로 본다. |
+| ❓ 사용법 | 문제 업로드 · 그림책 · 시험지 QR · 방탈출 · 게임 UI 테마 · 학생 오답노트 | 3~5단계 팝업 + **[📋 문구 복사]**(학부모·학생에게 카톡으로 보낼 안내문). |
+
+검증 스크립트: `scripts/verify-gameui-theme.mjs`(테마 A→B→C→A 복구·오답→재풀이·사용법 복사) ·
+`scripts/verify-theme-sync.mjs`(다른 기기 실시간 반영) · `scripts/verify-game-types.mjs`(게임 유형별 입력 UI) ·
+`scripts/shots-phone-game.mjs`(폰 화면 캡처) · `scripts/verify-cleanup.mjs`(테스트 자료 정리 확인)
 
 ## 데모 역할 전환 (로그인 없이)
 

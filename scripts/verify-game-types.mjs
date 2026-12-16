@@ -28,39 +28,51 @@ page.on('pageerror', (e) => console.log('pageerror:', e.message.slice(0, 160)));
 const log = (m) => console.log(m);
 const ok = (name, pass, detail = '') => log(`${pass ? 'PASS' : 'FAIL'} · ${name}${detail ? ` · ${detail}` : ''}`);
 
-async function switchRole(roleLabel) {
-  await page.goto(`${BASE}`, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(7000);
-  const badge = page.locator('button[aria-expanded]').filter({ hasText: /LIVE DEMO|DEMO/ }).first();
-  if (!(await badge.count())) return;
-  await badge.click();
-  await page.waitForTimeout(900);
-  const pin = page.getByTestId('hq-pin-input').last();
-  if (await pin.count()) {
-    await pin.fill(PIN);
-    await page.getByTestId('hq-pin-submit').last().click();
-    await page.waitForTimeout(2200);
+async function switchRole(roleLabel, probe = '') {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    await page.goto(`${BASE}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(6500);
+    const badge = page.locator('button[aria-expanded]').filter({ hasText: /LIVE DEMO|DEMO/ }).first();
+    if (!(await badge.count())) return;
+    await badge.click();
+    await page.waitForTimeout(1000);
+    const pin = page.getByTestId('hq-pin-input').last();
+    if (await pin.count()) {
+      await pin.fill(PIN);
+      await page.getByTestId('hq-pin-submit').last().click();
+      await page.waitForTimeout(2500);
+    }
+    // 역할 버튼은 '이름'이 label 과 정확히 같은 것만 고른다(설명 문구에 섞여 있는 경우 방지)
+    const roleBtn = page.locator('button').filter({ has: page.locator('div, span, p', { hasText: new RegExp(`^${roleLabel}$`) }) }).first();
+    const fallback = page.locator('button', { hasText: roleLabel }).first();
+    if (await roleBtn.count()) await roleBtn.click();
+    else if (await fallback.count()) await fallback.click();
+    await page.waitForTimeout(4500);
+    if (!probe) return;
+    await page.goto(`${BASE}#${probe}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(6000);
+    const bodyText = await page.evaluate(() => document.body.innerText.slice(0, 300));
+    if (!/권한이 아닙니다|잠금/.test(bodyText)) return;
+    log(`↻ 역할 전환 재시도 (${roleLabel})`);
   }
-  const roleBtn = page.locator('button', { hasText: roleLabel }).first();
-  if (await roleBtn.count()) { await roleBtn.click(); await page.waitForTimeout(3000); }
 }
 
 try {
   /* 본사 테마 화면 */
-  await switchRole('본사');
+  await switchRole('본사 슈퍼관리자', '/hq/dashboard');
   await page.goto(`${BASE}#/hq/theme`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(6000);
   ok('본사 화면 [🎨 게임 UI 테마]', (await page.getByTestId('game-ui-theme-admin').count()) > 0);
   await page.screenshot({ path: path.join(OUT, `hq-theme-${TAG}.png`) });
 
   /* 원장 게임관리 → 테마 버튼 */
-  await switchRole('학원 원장');
+  await switchRole('학원 원장', '/academy/dashboard');
   await page.goto(`${BASE}#/academy/games`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(6000);
   ok('게임관리 화면 [🎨 게임 UI 테마] 버튼', (await page.getByTestId('go-game-theme').count()) > 0);
 
   /* 학생 — 게임 유형별 입력 UI */
-  await switchRole('학생');
+  await switchRole('학생', '/student/home');
   const cases = [
     ['GAME-001', '단어 타이핑', '[data-testid="game-input"]'],
     ['GAME-004', '문장 어순', '[data-testid="order-cards"]'],
