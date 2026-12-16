@@ -240,6 +240,7 @@ html[data-game-theme="C"],
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  row-gap: 10px;
   flex-wrap: wrap;
 }
 .gsh-head-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -264,7 +265,7 @@ html[data-game-theme="C"],
 .gsh-title { font-size: 19px; font-weight: 900; line-height: 1.2; margin: 0; letter-spacing: -0.01em; }
 .gsh-sub { font-size: 12.5px; font-weight: 600; color: var(--g-head-sub); margin: 3px 0 0; }
 
-.gsh-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.gsh-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
 .gsh-pill {
   display: inline-flex; align-items: center; gap: 6px;
   height: 40px; padding: 0 14px;
