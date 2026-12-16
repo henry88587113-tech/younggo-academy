@@ -22,7 +22,7 @@ function SentenceWithHighlight({ text, answer }) {
 }
 
 export default function WrongAnswerNotebook({
-  items = [], emptyText, showGameType = true, compact = false, emptyHint,
+  items = [], emptyText, showGameType = true, compact = false, emptyHint, onRemove,
 }) {
   const norm = (items || []).map((it) => normalizeWrongItem(it)).filter((x) => x && x.prompt);
   if (norm.length === 0) {
@@ -45,6 +45,22 @@ export default function WrongAnswerNotebook({
             ) : null}
             {it.wrongCount > 1 ? <span className="gq-chip is-plain">{it.wrongCount}번 틀림</span> : null}
             {it.emoji ? <span aria-hidden="true">{it.emoji}</span> : null}
+            {onRemove ? (
+              <button
+                type="button"
+                onClick={() => onRemove(it.raw || it)}
+                title="이 오답 지우기"
+                aria-label="이 오답 지우기"
+                data-testid="wrong-note-remove"
+                style={{
+                  marginLeft: 'auto', width: 26, height: 26, borderRadius: 8,
+                  border: '1px solid var(--g-border)', background: 'var(--g-panel)',
+                  color: 'var(--g-danger-text)', cursor: 'pointer', fontSize: 13, lineHeight: 1,
+                }}
+              >
+                ✕
+              </button>
+            ) : null}
           </div>
           <p className="wrn-prompt">{it.prompt}</p>
           <div className="wrn-answers">

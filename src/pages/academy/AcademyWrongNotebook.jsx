@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import UsageGuideButton from '@/components/help/UsageGuide';
 import WrongAnswerNotebook from '@/components/games/WrongAnswerNotebook';
 import { useCurrentAcademy } from '@/contexts/CurrentAcademyContext';
-import { listAcademyWrongNotebook, gameTypeLabel } from '@/lib/wrongAnswerNotebook';
+import { listAcademyWrongNotebook, removeRemoteWrongEntry, gameTypeLabel } from '@/lib/wrongAnswerNotebook';
 
 /**
  * AcademyWrongNotebook — 원장·선생님 화면 [📝 학생 오답노트]
@@ -41,6 +41,17 @@ export default function AcademyWrongNotebook() {
   }, [academy_id]);
 
   useEffect(() => { load(); }, [load]);
+
+  /** 선생님이 오답 한 건을 지운다 — 학생이 이미 맞혀서 더 볼 필요가 없을 때. */
+  const removeEntry = useCallback(async (entry) => {
+    const id = entry?.id || entry?.raw?.id;
+    if (!id) return;
+    const ok = await removeRemoteWrongEntry(id);
+    if (ok) setStudents((prev) => prev.map((s) => {
+      const items = s.items.filter((it) => it.id !== id);
+      return { ...s, items, total: items.length };
+    }).filter((s) => s.total > 0));
+  }, []);
 
   const totals = useMemo(() => {
     const total = students.reduce((sum, s) => sum + s.total, 0);
@@ -141,7 +152,9 @@ export default function AcademyWrongNotebook() {
                 {open && (
                   <div className="border-t border-slate-100 p-4">
                     <WrongAnswerNotebook
+                      onRemove={removeEntry}
                       items={s.items.map((it) => ({
+                        id: it.id,
                         gameType: it.game_type || it.game_code,
                         prompt: it.prompt,
                         userAnswer: it.user_answer,

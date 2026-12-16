@@ -207,6 +207,23 @@ try {
     await shot(page, '10-wrong-review-quiz');
   }
 
+  /* ───────── 4-2) 원장·선생님 [학생 오답노트] (학원 서버 기록) ───────── */
+  await switchRole('학원 원장');
+  await page.goto(appUrl('#/academy/wrong-notebook'), { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(6000);
+  const teacherPage = page.getByTestId('academy-wrong-notebook-page');
+  check('원장 화면 [학생 오답노트] 페이지', (await teacherPage.count()) > 0);
+  const studentsRows = page.locator('[data-testid^="wrong-student-"]');
+  const studentCount = await studentsRows.count();
+  report.remoteWrongStudents = studentCount;
+  check('학생 오답노트 — 학생별 기록 표시', studentCount > 0, `${studentCount}명`);
+  if (studentCount > 0) {
+    await studentsRows.first().click();
+    await page.waitForTimeout(900);
+    check('학생별 오답 펼치기', (await page.getByTestId('wrong-note-item').count()) > 0);
+    await shot(page, '10b-academy-wrong-notebook');
+  }
+
   /* ───────── 5) [❓ 사용법] 팝업 ───────── */
   await switchRole('학원 원장');
   const guideChecks = [
@@ -275,6 +292,23 @@ try {
   await page.waitForTimeout(2500);
   check('테마 A 복구', (await themeOf()) === 'A', `data-game-theme=${await themeOf()}`);
   await shot(page, '15-theme-restored-A');
+
+  // 검증하며 학원 서버에 남긴 오답(테스트 데이터) 정리 — 학생 화면에서 하나씩 지운다
+  await page.goto(appUrl('#/academy/wrong-notebook'), { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(5000);
+  let removed = 0;
+  for (let round = 0; round < 30; round += 1) {
+    const rows = page.locator('[data-testid^="wrong-student-"]');
+    if ((await rows.count()) === 0) break;
+    await rows.first().click();
+    await page.waitForTimeout(700);
+    const del = page.getByTestId('wrong-note-remove').first();
+    if (!(await del.count())) { await rows.first().click(); break; }
+    await del.click();
+    await page.waitForTimeout(900);
+    removed += 1;
+  }
+  check('테스트 오답(학원 서버) 정리', (await page.locator('[data-testid^="wrong-student-"]').count()) === 0, `${removed}건 삭제`);
 
   // 테스트로 쌓인 오답노트 정리
   await page.goto(appUrl('#/wrong-notebook'), { waitUntil: 'domcontentloaded' });
