@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="theme-color" content="#0b1220" />
 <meta name="robots" content="noindex, nofollow" />
-<meta name="monitor-version" content="bmn-monitor-v1" />
+<meta name="monitor-version" content="bmn-monitor-v2" />
 <title>배움누리 통합 관제탑 · 🟢/🔴 실시간 점검</title>
 
 <!-- 폰 홈 화면 설치(PWA) — 영업센터 앱과 별개로 설치된다 -->
@@ -22,7 +22,7 @@
   // 서비스워커 등록 — 설치형 앱 요건. 외부 점검 요청은 서비스워커가 건드리지 않는다.
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+      navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(function () {});
     });
   }
 </script>
@@ -329,6 +329,21 @@
       </div>
     </section>
 
+    <!-- 🧪 매일 전 문항 · 1:1·2:2·3:3 자동 검수 -->
+    <section class="card snap" id="fullQaCard">
+      <div class="c-head">
+        <span class="c-ico" aria-hidden="true">🧪</span>
+        <div class="c-name">
+          <b>매일 전 문항 · 1:1·2:2·3:3 자동 검수</b>
+          <small>매일 06:00 · 4개 사이트 전 문항 검수 + 배틀링고 1:1/2:2/3:3 실전 방 + 일반 게임 1회 풀이</small>
+        </div>
+        <span class="pill" data-state="gray" id="fullQaPill">불러오는 중</span>
+      </div>
+      <div class="snap-body" id="fullQaBody">
+        <p class="snap-note">전 문항·모드 검수 기록을 불러오고 있어요…</p>
+      </div>
+    </section>
+
     <!-- 자동 브라우저 점검(정적 스냅샷) -->
     <section class="card snap" id="snapCard">
       <div class="c-head">
@@ -347,7 +362,7 @@
     <footer>
       <b>배움누리 통합 시스템 관제탑</b><br/>
       서버비 0원 · 브라우저에서 직접 확인 · 영고 YoungGoClick / PLAYON<br/>
-      <span id="verNote">v1</span>
+      <span id="verNote">v2</span>
     </footer>
   </main>
 </div>
@@ -447,7 +462,22 @@
         { id: 'robot-younggo', label: '영고 방탈출 실플레이', type: 'robot', site: 'younggo' },
         { id: 'robot-malmun', label: '말문클릭 방탈출 실플레이', type: 'robot', site: 'malmun' },
         { id: 'robot-playon', label: '플레이온 방탈출 실플레이', type: 'robot', site: 'playon' },
-        { id: 'robot-battlelingo', label: '배틀링고 공개 화면 플레이', type: 'robot', site: 'battlelingo' }
+        { id: 'robot-battlelingo', label: '배틀링고 방탈출 실플레이', type: 'robot', site: 'battlelingo' }
+      ]
+    },
+    {
+      id: 'fullqa', icon: '🧪', name: '매일 전 문항 · 1:1·2:2·3:3 자동 검수', sub: '매일 06:00 · 4개 사이트 전 문항 + 실전 모드',
+      checks: [
+        { id: 'fq-battlelingo', label: '배틀링고 전 문항 검수', type: 'fullqa', kind: 'questions', site: 'battlelingo' },
+        { id: 'fq-younggo', label: '영고 전 문항 검수', type: 'fullqa', kind: 'questions', site: 'younggo' },
+        { id: 'fq-malmun', label: '말문클릭 전 문항 검수', type: 'fullqa', kind: 'questions', site: 'malmun' },
+        { id: 'fq-playon', label: '플레이온 전 문항 검수', type: 'fullqa', kind: 'questions', site: 'playon' },
+        { id: 'fq-mode-solo', label: '배틀링고 방탈출 1:1(개인전)', type: 'fullqa', kind: 'mode', item: 'bl-solo' },
+        { id: 'fq-mode-2v2', label: '배틀링고 방탈출 2:2 팀전', type: 'fullqa', kind: 'mode', item: 'bl-2v2' },
+        { id: 'fq-mode-3v3', label: '배틀링고 방탈출 3:3 팀전', type: 'fullqa', kind: 'mode', item: 'bl-3v3' },
+        { id: 'fq-game-yg', label: '영고 일반 학습 게임', type: 'fullqa', kind: 'mode', item: 'yg-game' },
+        { id: 'fq-game-mc', label: '말문클릭 일반 학습 게임', type: 'fullqa', kind: 'mode', item: 'mc-game' },
+        { id: 'fq-game-pa', label: '플레이온 일반 학습 게임', type: 'fullqa', kind: 'mode', item: 'pa-game' }
       ]
     },
     {
@@ -480,8 +510,10 @@
     bundles: {},     // site -> entry js url (실시간 배포 판정용)
     snapshot: null,
     playRobot: null,  // play-robot.json (실전 플레이 로봇 결과)
+    fullQa: null,     // full-qa.json (매일 전 문항 · 1:1·2:2·3:3 자동 검수 결과)
     issues: { loaded: false, runtime: [], reports: [], error: '' },
-    issueAck: 0       // 이 기기에서 '확인'한 시각(ms) — 이후 들어온 오류만 빨간불
+    issueAck: 0,      // 이 기기에서 '전체 확인 처리'한 시각(ms) — 이후 들어온 오류만 빨간불
+    deployAt: {}      // site -> 지금 라이브에 올라가 있는 배포 시각(ms) — 그 이전 오류는 이미 고친 것
   };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -546,6 +578,16 @@
     return req(c.url, { cache: 'no-store', mode: 'cors', credentials: 'omit' }).then(function (r) {
       if (!r.res) return bad(errText(r), r.ms);
       if (!r.res.ok) return bad('HTTP ' + r.res.status + ' — 화면이 열리지 않음', r.ms);
+      /* 이 사이트에 지금 라이브로 올라가 있는 배포 시각.
+         점검할 때마다 자동으로 새로 읽으므로, 앞으로 배포만 하면 옛 오류는 저절로 '이전배포'가 된다. */
+      try {
+        var lm = r.res.headers.get('last-modified');
+        var lmMs = lm ? Date.parse(lm) : NaN;
+        if (lmMs > 0) {
+          var key = c.siteKey || c.id;
+          if (!(state.deployAt[key] > lmMs)) state.deployAt[key] = lmMs;
+        }
+      } catch (e) {}
       return r.res.text().then(function (html) {
         if (c.marker && html.indexOf(c.marker) < 0) {
           return bad('페이지는 응답했지만 예상 화면이 아님(내용 확인 필요)', r.ms);
@@ -685,6 +727,7 @@
       return Promise.resolve(warn(r.detail || '자동 점검에서 확인 필요', r.ms));
     }
     if (c.type === 'robot') return Promise.resolve(robotResult(c.site));
+    if (c.type === 'fullqa') return Promise.resolve(fullQaResult(c));
     if (c.type === 'issues') return Promise.resolve(issueResult(c.kind));
     return Promise.resolve(unknown('알 수 없는 항목', null));
   }
@@ -710,17 +753,91 @@
     return warn(skip ? (skip.name + ' — ' + skip.detail) : '확인 필요한 항목이 있음', s.ms);
   }
 
+  /* ── 매일 전 문항 · 1:1·2:2·3:3 자동 검수(full-qa.json) ─────────── */
+  function fullQaResult(c) {
+    var p = state.fullQa;
+    if (!p) return unknown('전 문항·모드 검수 기록 없음(full-qa.json)', null);
+    if (c.kind === 'questions') {
+      var s = ((p.questions && p.questions.sites) || []).filter(function (x) { return x.id === c.site; })[0];
+      if (!s) return unknown('이 사이트의 전 문항 기록이 아직 없음', null);
+      if (s.state === 'green') return ok((s.questions || 0) + '문항 검수 통과', s.ms);
+      if (s.state === 'red') {
+        var first = (s.problem_samples && s.problem_samples[0]) ? s.problem_samples[0] : ('문항 문제 ' + (s.problems || 0) + '건');
+        return bad('전 문항 문제 ' + (s.problems || 1) + '건 — ' + first, s.ms);
+      }
+      return warn('확인 필요', s.ms);
+    }
+    var it = ((p.modes && p.modes.items) || []).filter(function (x) { return x.id === c.item; })[0];
+    if (!it) return unknown('이 모드의 기록이 아직 없음', null);
+    if (it.state === 'green') return ok('실전 점검 ' + (it.passed || 0) + '/' + (it.total || 0) + '항목 통과', it.ms);
+    if (it.state === 'red') {
+      var f = (it.failures && it.failures[0]) ? (it.failures[0].name + ': ' + it.failures[0].detail) : '실패';
+      return bad('실전 모드 실패 ' + (it.failed || 0) + '건 — ' + f, it.ms);
+    }
+    return warn('확인 필요', it.ms);
+  }
+
   /* ── 사용자 오류 · 버그 제보(Firestore playon-academy) ──── */
+  /*
+   * 고장이 아닌 '환경 미지원' 경고 — 빨간불로 만들지 않는다.
+   *  · 카카오톡·인스타그램 인앱 브라우저, 헤드리스(봇·링크 미리보기), 사생활 보호 모드에서는
+   *    Service Worker·푸시(FCM)를 쓸 수 없다. 그건 그 브라우저의 사양이지 사이트 고장이 아니다.
+   *  · 이미 status 를 resolved/ignored 로 정리한 건도 새 오류로 세지 않는다.
+   */
+  var HARMLESS_MSG = /Messaging:\s*This browser doesn't support the API's required|messaging\/unsupported-browser|messaging\/indexeddb-unsupported|Service workers are not supported|Notification is not defined|push service error/i;
+
+  /*
+   * 어떤 오류까지 빨간불로 볼 것인가 — 3가지를 뺀다.
+   *  1) resolved/ignored/done : 이미 정리한 건
+   *  2) 무해 경고 : 카톡 인앱·헤드리스·사생활 보호 모드의 푸시(SW·FCM) 미지원
+   *  3) 이전 배포에서 이미 해결 : 오류가 난 시각이 그 사이트의 '지금 라이브 배포 시각'보다 이전이면,
+   *     그 오류는 이미 사라진 옛 버전의 것이다. 버그를 고쳐 배포해도 Firestore 의 runtime_errors 는
+   *     status:'new' 로 남아 관제탑이 계속 빨간불을 띄우던 문제를 여기서 끊는다.
+   *     반대로 배포 이후에 새로 난 진짜 오류는 반드시 빨간불로 잡힌다.
+   *
+   * 배포 시각은 각 사이트 index.html 응답의 Last-Modified 를 그대로 쓴다(점검할 때마다 자동 갱신).
+   * 헤더를 못 읽은 경우에만 아래 표를 쓴다. 새로 배포하면 표도 그 시각으로 올려 둔다.
+   */
+  var FIXED_BEFORE = {
+    younggo: '2026-12-16T10:39:00Z',    // 게임 타이머 TDZ 3종 수정 배포 (19:39 KST)
+    malmun: '2026-12-16T10:06:00Z',     // 19:06 KST 배포
+    playon: '2026-12-16T10:12:00Z',     // 19:12 KST 배포
+    battlelingo: '2026-12-16T03:45:00Z' // battlelingo-learn 배포
+  };
+
+  function deployBaseline(site) {
+    var t = state.deployAt[site];
+    if (t > 0) return t;
+    var f = FIXED_BEFORE[site];
+    var p = f ? Date.parse(f) : 0;
+    return p > 0 ? p : 0;
+  }
+
+  /* '' = 아직 살아 있는 오류 / 그 밖의 값 = 빨간불에서 빼는 이유 */
+  function issueSkipReason(x) {
+    if (!x) return 'noise';
+    var st = String(x.status || 'new').toLowerCase();
+    if (st === 'resolved' || st === 'ignored' || st === 'done') return 'resolved';
+    if (HARMLESS_MSG.test(String(x.message || ''))) return 'noise';
+    var b = deployBaseline(x.site);
+    if (b > 0 && x.ts > 0 && x.ts < b) return 'deploy';
+    return '';
+  }
+  function isNoiseIssue(x) { return issueSkipReason(x) !== ''; }
+  var SKIP_LABEL = { noise: '무해', resolved: '해결', deploy: '이전배포' };
+
   function issueResult(kind) {
     var it = state.issues;
     if (!it.loaded) return unknown('오류 수집 기록을 불러오지 못했습니다' + (it.error ? ' — ' + it.error : ''), null);
     var list = kind === 'report' ? it.reports : it.runtime;
-    var fresh = list.filter(function (x) { return x.ts > state.issueAck; });
+    var live = list.filter(function (x) { return !isNoiseIssue(x); });
+    var fresh = live.filter(function (x) { return x.ts > state.issueAck; });
     if (fresh.length) {
       var head = fresh[0];
       return bad('새 ' + fresh.length + '건 — ' + (head.site_label || head.site) + ' · ' + String(head.message || '').slice(0, 40), null);
     }
-    return ok((kind === 'report' ? '신고' : '오류') + ' 신규 없음(전체 ' + list.length + '건)', null);
+    var muted = list.length - live.length;
+    return ok((kind === 'report' ? '신고' : '오류') + ' 신규 없음(전체 ' + list.length + '건' + (muted ? ' · 이전배포·무해·해결 ' + muted + '건 제외' : '') + ')', null);
   }
 
   function allChecks() {
@@ -771,6 +888,10 @@
               if (done === list.length) {
                 state.running = false;
                 state.lastAt = new Date();
+                /* 배포 시각(Last-Modified)을 이번 점검에서 새로 읽었으므로,
+                   그 기준으로 오류 카드를 다시 분류한다(이전 배포 오류 → 초록불). */
+                refreshDerivedChecks();
+                renderIssues();
                 render();
                 resolve();
               } else {
@@ -806,10 +927,10 @@
       b.setAttribute('data-state', 'pending');
       ico.textContent = '⏳';
       title.textContent = '전체 점검 중…';
-      sub.textContent = '5개 영역을 브라우저에서 직접 확인하고 있어요';
+      sub.textContent = GROUPS.length + '개 영역을 브라우저에서 직접 확인하고 있어요';
       return;
     }
-    var reds = [], ambers = [], grays = 0, total = 0;
+    var reds = [], ambers = [], grays = 0, pending = 0, total = 0;
     GROUPS.forEach(function (g) {
       g.checks.forEach(function (c) {
         total++;
@@ -817,6 +938,7 @@
         if (r.state === 'red') reds.push({ g: g, c: c, r: r });
         else if (r.state === 'amber') ambers.push({ g: g, c: c, r: r });
         else if (r.state === 'gray') grays++;
+        else if (r.state === 'pending') pending++;
       });
     });
 
@@ -841,6 +963,14 @@
       sub.textContent = '잠시만 기다려 주세요';
       return;
     }
+    /* 한 항목도 아직 안 끝났는데 초록불을 띄우면 거짓 안심이다 — 점검 전이면 점검 전이라고 말한다 */
+    if (pending) {
+      b.setAttribute('data-state', 'pending');
+      ico.textContent = '⏳';
+      title.textContent = '점검 준비 중…';
+      sub.textContent = total + '개 항목 중 ' + (total - pending) + '개 확인함 — 곧 전체 점검을 시작합니다';
+      return;
+    }
     if (reds.length) {
       b.setAttribute('data-state', 'red');
       ico.textContent = '🔴';
@@ -858,7 +988,7 @@
     b.setAttribute('data-state', 'green');
     ico.textContent = '🟢';
     title.textContent = '전체 시스템 정상 작동 중';
-    sub.textContent = '5개 영역 · ' + (total - grays) + '개 항목 정상' +
+    sub.textContent = GROUPS.length + '개 영역 · ' + (total - grays) + '개 항목 정상' +
       (grays ? ' · 이 기기에서 확인 못한 ' + grays + '건' : '') +
       (state.lastAt ? ' · ' + hhmmss(state.lastAt) + ' 점검' : '');
   }
@@ -1006,6 +1136,53 @@
       (hours > 36 ? '<div class="stale">⏰ ' + Math.round(hours) + '시간 지난 기록 — 오늘 06:00 로봇이 돌지 않았습니다</div>' : '');
   }
 
+  /* ── 🧪 매일 전 문항 · 1:1·2:2·3:3 자동 검수 카드 ────────────────── */
+  function renderFullQa() {
+    var p = state.fullQa, pill = $('fullQaPill'), body = $('fullQaBody');
+    if (!pill || !body) return;
+    if (!p) {
+      pill.setAttribute('data-state', 'gray');
+      pill.textContent = '기록 없음';
+      body.innerHTML = '<p class="snap-note">전 문항·모드 검수 기록(full-qa.json)이 아직 없습니다. 매일 06:00 에 자동으로 돌아 결과가 쌓입니다.</p>';
+      return;
+    }
+    var qSites = (p.questions && p.questions.sites) || [];
+    var mItems = (p.modes && p.modes.items) || [];
+    var redQ = qSites.filter(function (s) { return s.state === 'red'; }).length;
+    var redM = mItems.filter(function (s) { return s.state === 'red'; }).length;
+    var amberN = qSites.filter(function (s) { return s.state === 'amber'; }).length + mItems.filter(function (s) { return s.state === 'amber'; }).length;
+    var red = redQ + redM;
+    pill.setAttribute('data-state', red ? 'red' : (amberN ? 'amber' : 'green'));
+    pill.textContent = red ? ('실패 ' + red + '건') : (amberN ? ('확인 ' + amberN + '건') : '전 문항 정상');
+
+    var qRows = qSites.map(function (s) {
+      var bad = (s.problem_samples || []).slice(0, 2).join(' / ');
+      return '<li><span class="dot" data-state="' + s.state + '"></span><b>' + esc(s.label) + ' 전 문항</b>' +
+        '<span style="margin-left:auto;color:#94a3b8">' + (s.questions || 0) + '문항 · 문제 ' + (s.problems || 0) + '건</span></li>' +
+        (bad ? '<li style="padding-left:17px;color:#be123c">' + esc(bad.slice(0, 160)) + '</li>' : '');
+    }).join('');
+    var mRows = mItems.map(function (s) {
+      var bad = (s.failures || []).map(function (f) { return f.name + ': ' + f.detail; }).join(' / ');
+      return '<li><span class="dot" data-state="' + s.state + '"></span><b>' + esc(s.label) + '</b>' +
+        '<span style="margin-left:auto;color:#94a3b8">' + (s.passed || 0) + '/' + (s.total || 0) + '</span></li>' +
+        (bad ? '<li style="padding-left:17px;color:#be123c">' + esc(bad.slice(0, 160)) + '</li>' : '');
+    }).join('');
+    var hours = p.checked_at ? (Date.now() - new Date(p.checked_at).getTime()) / 3600000 : 0;
+    var blModes = mItems.filter(function (x) { return x.id.indexOf('bl-') === 0; });
+    var games = mItems.filter(function (x) { return x.id.indexOf('-game') > 0; });
+    body.innerHTML =
+      '<div class="snap-sum">' +
+        '<span class="chip">' + esc(mmddhhmm(p.checked_at)) + ' 점검</span>' +
+        '<span class="chip ok">전 문항 ' + (p.questions ? (p.questions.total_questions || 0) : 0) + '문항</span>' +
+        '<span class="chip ok">방탈출 모드 ' + blModes.filter(function (x) { return x.state === 'green'; }).length + '/' + blModes.length + '</span>' +
+        '<span class="chip ok">일반게임 ' + games.filter(function (x) { return x.state === 'green'; }).length + '/' + games.length + '</span>' +
+        (red ? '<span class="chip ng">실패 ' + red + '건</span>' : '') +
+      '</div>' +
+      '<ul class="snap-list">' + qRows + mRows + '</ul>' +
+      '<p class="snap-note" style="margin-top:10px">' + esc(p.note || '') + '</p>' +
+      (hours > 36 ? '<div class="stale">⏰ ' + Math.round(hours) + '시간 지난 기록 — 오늘 06:00 자동 검수가 돌지 않았습니다</div>' : '');
+  }
+
   /* ── 🐛 사용자 오류 · 버그 제보 카드 ─────────── */
   function renderIssues() {
     var it = state.issues, pill = $('issuePill'), body = $('issueBody');
@@ -1019,28 +1196,56 @@
     var all = (it.runtime || []).map(function (x) { x.kind = 'runtime'; return x; })
       .concat((it.reports || []).map(function (x) { x.kind = 'report'; return x; }))
       .sort(function (a, b) { return b.ts - a.ts; });
-    var fresh = all.filter(function (x) { return x.ts > state.issueAck; });
+    var fresh = all.filter(function (x) { return x.ts > state.issueAck && !isNoiseIssue(x); });
     pill.setAttribute('data-state', fresh.length ? 'red' : 'green');
     pill.textContent = fresh.length ? ('새 ' + fresh.length + '건') : '새 건 없음';
 
     var rows = all.slice(0, 10).map(function (x) {
       var icon = x.kind === 'report' ? '📮' : '⚠️';
-      return '<li><span class="dot" data-state="' + (x.ts > state.issueAck ? 'red' : 'gray') + '"></span>' +
+      var skip = issueSkipReason(x);
+      var dot = (!skip && x.ts > state.issueAck) ? 'red' : 'gray';
+      return '<li><span class="dot" data-state="' + dot + '"></span>' +
         '<span style="min-width:0"><b>' + esc(icon + ' ' + (x.site_label || x.site)) + '</b> ' +
         esc(String(x.message || '').slice(0, 70)) +
+        (skip ? ' <span class="chip" style="font-size:10px;padding:1px 6px">' + esc(SKIP_LABEL[skip] || '제외') + '</span>' : '') +
         '<span style="color:#94a3b8"> · ' + esc(mmddhhmm(new Date(x.ts).toISOString())) + '</span></span></li>';
     }).join('');
+
+    var byReason = { noise: 0, resolved: 0, deploy: 0 };
+    all.forEach(function (x) { var r = issueSkipReason(x); if (r) byReason[r]++; });
+
+    /* 지금 빨간불로 볼 수 있는 것(배포 기준 이후 · 미해결 · 무해 아님) */
+    var liveCount = all.filter(function (x) { return !isNoiseIssue(x); }).length;
+
+    var basis = [];
+    ['younggo', 'malmun', 'playon', 'battlelingo'].forEach(function (s) {
+      var t = deployBaseline(s);
+      if (!t) return;
+      var lb = { younggo: '영고', malmun: '말문클릭', playon: '플레이온', battlelingo: '배틀링고' }[s];
+      basis.push(lb + ' ' + hhmmss(new Date(t)));
+    });
 
     body.innerHTML =
       '<div class="snap-sum">' +
         '<span class="chip' + (fresh.length ? ' ng' : ' ok') + '">신규 ' + fresh.length + '건</span>' +
-        '<span class="chip">자동 오류 ' + (it.runtime || []).length + '</span>' +
+        '<span class="chip">자동 오류 ' + (it.runtime || []).length +
+          (byReason.deploy ? ' · 이전배포 ' + byReason.deploy : '') +
+          (byReason.noise ? ' · 무해 ' + byReason.noise : '') +
+          (byReason.resolved ? ' · 해결 ' + byReason.resolved : '') + '</span>' +
         '<span class="chip">사용자 신고 ' + (it.reports || []).length + '</span>' +
         (state.issueAck ? '<span class="chip">확인 시각 ' + esc(mmddhhmm(new Date(state.issueAck).toISOString())) + '</span>' : '') +
       '</div>' +
       (rows ? '<ul class="snap-list">' + rows + '</ul>' : '<p class="snap-note">최근 7일 새 오류·신고가 없습니다.</p>') +
-      '<button type="button" id="issueAckBtn" style="margin-top:10px;border:0;border-radius:10px;background:#0f172a;color:#fff;font-weight:800;font-size:12px;padding:9px 12px;cursor:pointer">✅ 이 기기에서 확인 처리</button>' +
-      '<p class="snap-note" style="margin-top:8px">4개 사이트가 보낸 실행 오류(runtime_errors)와 사용자가 남긴 신고(bug_reports)입니다. 확인 처리하면 그 뒤에 들어온 건만 빨간불이 됩니다.</p>';
+      '<div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">' +
+        '<button type="button" id="issueAckBtn" style="border:0;border-radius:10px;background:#0f172a;color:#fff;font-weight:900;font-size:12.5px;padding:10px 13px;cursor:pointer">🧹 전체 확인 처리</button>' +
+        (state.issueAck ? '<button type="button" id="issueAckUndo" style="border:1.5px solid #dbe3ec;border-radius:10px;background:#fff;color:#5a6b82;font-weight:800;font-size:11.5px;padding:9px 11px;cursor:pointer">확인 취소</button>' : '') +
+        '<span style="font-size:11px;color:#94a3b8;font-weight:700">살아 있는 오류 ' + liveCount + '건</span>' +
+      '</div>' +
+      '<p class="snap-note" style="margin-top:8px">4개 사이트가 보낸 실행 오류(runtime_errors)와 사용자가 남긴 신고(bug_reports)입니다.' +
+        ' <b>지금 라이브 배포 시각보다 먼저 난 오류는 이미 고친 버전의 것으로 보고 자동으로 초록불 처리</b>합니다(이전배포 표시).' +
+        ' 배포 뒤에 새로 난 진짜 오류는 그대로 빨간불로 잡힙니다. 푸시 미지원(카톡 인앱·헤드리스) 같은 무해 경고와 해결 처리한 건도 빨간불로 세지 않습니다.' +
+        (basis.length ? '<br/>배포 기준 — ' + esc(basis.join(' · ')) : '') +
+      '</p>';
 
     var btn = $('issueAckBtn');
     if (btn) btn.addEventListener('click', function () {
@@ -1048,7 +1253,15 @@
       try { localStorage.setItem('bmn-issue-ack', String(state.issueAck)); } catch (e) {}
       renderIssues();
       refreshDerivedChecks();
-      toast('✅ 이 기기에서 확인 처리했습니다.');
+      toast('🧹 지금까지 쌓인 오류를 모두 확인 처리했습니다. 이 뒤에 새로 나는 것만 빨간불입니다.');
+    });
+    var undo = $('issueAckUndo');
+    if (undo) undo.addEventListener('click', function () {
+      state.issueAck = 0;
+      try { localStorage.removeItem('bmn-issue-ack'); } catch (e) {}
+      renderIssues();
+      refreshDerivedChecks();
+      toast('확인 처리를 되돌렸습니다.');
     });
   }
 
@@ -1172,6 +1385,19 @@
     });
   }
 
+  /* ── 매일 전 문항 · 1:1·2:2·3:3 자동 검수(full-qa.json) ── */
+  function loadFullQa() {
+    return req('./full-qa.json?_cb=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+      if (!r.res || !r.res.ok) return null;
+      return r.res.json().catch(function () { return null; });
+    }, function () { return null; }).then(function (j) {
+      if (j && (j.questions || j.modes)) state.fullQa = j;
+      renderFullQa();
+      refreshDerivedChecks();
+      return j;
+    });
+  }
+
   /* 사용자 오류·버그 제보 — Firestore(playon-academy) 공개 읽기 */
   var ISSUE_BASE = 'https://firestore.googleapis.com/v1/projects/playon-academy/databases/(default)/documents';
   function fetchCollection(name) {
@@ -1218,6 +1444,7 @@
   function refreshDerivedChecks() {
     allChecks().forEach(function (c) {
       if (c.type === 'robot') state.results[c.id] = robotResult(c.site);
+      else if (c.type === 'fullqa') state.results[c.id] = fullQaResult(c);
       else if (c.type === 'issues') state.results[c.id] = issueResult(c.kind);
     });
     renderCards();
@@ -1270,7 +1497,7 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { closeInstallHelp(); closeFaultSheet(); }
   });
-  $('verNote').textContent = 'v1 · ' + (document.querySelector('meta[name="monitor-version"]') || {}).content;
+  $('verNote').textContent = 'v2 · ' + (document.querySelector('meta[name="monitor-version"]') || {}).content;
 
   window.addEventListener('online', function () {
     state.offline = false;
@@ -1289,7 +1516,7 @@
     if (ack > 0) state.issueAck = ack;
   } catch (e) {}
   // 로봇 결과·사용자 오류를 먼저 읽어 두고, 스냅샷 → 실시간 점검 순서로 진행한다.
-  Promise.all([loadPlayRobot(), loadIssues()]).then(function () {
+  Promise.all([loadPlayRobot(), loadFullQa(), loadIssues()]).then(function () {
     return loadSnapshot();
   }).then(function () {
     return runAll();
