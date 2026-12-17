@@ -1,6 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, Circle, Gamepad2, RotateCcw, Sparkles, Target, Trophy } from 'lucide-react';
 import { completeDrill, homeworkWithProgress } from '@/lib/koreanHomework.js';
+import { KOREAN_DOMAINS } from '@/data/koreanLevelTest.js';
+import { getKoreanUnit } from '@/data/koreanWebzine.js';
+import { useKLang } from '@/lib/koreanI18n.jsx';
 import { cn } from '@/lib/utils';
 
 /**
@@ -19,6 +22,27 @@ export default function KoreanHomework({
   onChanged,
 }) {
   const { tasks } = useMemo(() => homeworkWithProgress(profile, academyCode), [profile, academyCode]);
+  const { t } = useKLang();
+  /** 숙제 제목·설명·버튼은 화면 언어로 다시 만든다 (원본은 한국어 데이터) */
+  const view = (task) => {
+    if (task.kind === 'drill') {
+      const d = KOREAN_DOMAINS.find((x) => x.id === task.domain);
+      return {
+        title: `${d?.emoji || ''} ${t(d?.label || '')} ${t('3문제')}`.trim(),
+        desc: `${t(d?.desc || '')} — ${t('약점 영역을 짧게 잡습니다.')}`,
+        cta: t('연습 시작'),
+      };
+    }
+    if (task.kind === 'unit') {
+      const unit = getKoreanUnit(task.unitId);
+      return {
+        title: t('📖 웹진 「{title}」 다시 읽기', { title: unit?.title || t('단원') }),
+        desc: t('이해 확인 3문제까지 다시 통과하면 완료됩니다.'),
+        cta: t('웹진 열기'),
+      };
+    }
+    return { title: t('🎮 게임 다시 도전 · 80점'), desc: t('틀린 카드가 나온 단원입니다. 80점을 넘으면 완료.'), cta: t('게임 시작') };
+  };
   const [openTaskId, setOpenTaskId] = useState(null);
   const [picks, setPicks] = useState({});
   const [checked, setChecked] = useState(false);
@@ -49,13 +73,13 @@ export default function KoreanHomework({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-[12px] font-bold text-amber-700">
-            <Target className="h-4 w-4" /> 이번 주 내 맞춤 숙제
+            <Target className="h-4 w-4" /> {t('이번 주 내 맞춤 숙제')}
           </p>
           <h2 className="mt-2 text-xl font-bold text-slate-900">
-            {doneCount === tasks.length ? '이번 주 숙제를 모두 마쳤어요! 🎉' : `숙제 ${doneCount} / ${tasks.length} 완료`}
+            {doneCount === tasks.length ? t('이번 주 숙제를 모두 마쳤어요! 🎉') : t('숙제 {a} / {b} 완료', { a: doneCount, b: tasks.length })}
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-slate-600">
-            진단 점수와 게임 오답에서 <b>가장 약한 곳</b>만 골라 만들었어요. 하루 하나면 충분합니다.
+            {t('진단 점수와 게임 오답에서 가장 약한 곳만 골라 만들었어요. 하루 하나면 충분합니다.')}
           </p>
         </div>
         <span className="rounded-full bg-white px-3 py-1.5 text-[12px] font-bold text-amber-700" data-testid="korean-homework-progress">
@@ -74,12 +98,12 @@ export default function KoreanHomework({
             <div className="flex items-start gap-3">
               <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-600">{i + 1}</span>
               <div className="min-w-0 flex-1">
-                <p className="text-base font-bold text-slate-900">{task.title}</p>
-                <p className="mt-0.5 text-sm text-slate-500">{task.desc}</p>
+                <p className="text-base font-bold text-slate-900">{view(task).title}</p>
+                <p className="mt-0.5 text-sm text-slate-500">{view(task).desc}</p>
               </div>
               {task.done
-                ? <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" /> 완료</span>
-                : <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-500"><Circle className="h-3.5 w-3.5" /> 남음</span>}
+                ? <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" /> {t('완료')}</span>
+                : <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-500"><Circle className="h-3.5 w-3.5" /> {t('남음')}</span>}
             </div>
 
             {!task.done ? (
@@ -92,7 +116,7 @@ export default function KoreanHomework({
                     className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold text-white"
                     style={{ backgroundColor: accent }}
                   >
-                    <Sparkles className="h-4 w-4" /> {task.cta} <ArrowRight className="h-4 w-4" />
+                    <Sparkles className="h-4 w-4" /> {view(task).cta} <ArrowRight className="h-4 w-4" />
                   </button>
                 ) : null}
                 {task.kind === 'unit' ? (
@@ -103,7 +127,7 @@ export default function KoreanHomework({
                     className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold text-white"
                     style={{ backgroundColor: accent }}
                   >
-                    📖 {task.cta} <ArrowRight className="h-4 w-4" />
+                    📖 {view(task).cta} <ArrowRight className="h-4 w-4" />
                   </button>
                 ) : null}
                 {task.kind === 'game' ? (
@@ -114,7 +138,7 @@ export default function KoreanHomework({
                     className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold text-white"
                     style={{ backgroundColor: accent }}
                   >
-                    <Gamepad2 className="h-4 w-4" /> {task.cta} <ArrowRight className="h-4 w-4" />
+                    <Gamepad2 className="h-4 w-4" /> {view(task).cta} <ArrowRight className="h-4 w-4" />
                   </button>
                 ) : null}
               </div>
@@ -160,17 +184,17 @@ export default function KoreanHomework({
                       className="rounded-xl px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40"
                       style={{ backgroundColor: accent }}
                     >
-                      채점하기
+                      {t('채점하기')}
                     </button>
                   ) : (
                     <>
                       <p className={cn('text-sm font-bold', drillCorrect >= 2 ? 'text-emerald-700' : 'text-rose-600')} data-testid="korean-drill-result">
-                        {drillCorrect >= 2 ? <><Trophy className="mr-1 inline h-4 w-4" />{drillCorrect}/{task.questions.length} 통과! 숙제 완료</> : `${drillCorrect}/${task.questions.length} — 설명을 보고 다시 풀어요`}
+                        {drillCorrect >= 2 ? <><Trophy className="mr-1 inline h-4 w-4" />{t('{a}/{b} 통과! 숙제 완료', { a: drillCorrect, b: task.questions.length })}</> : t('{a}/{b} — 설명을 보고 다시 풀어요', { a: drillCorrect, b: task.questions.length })}
                       </p>
                       <button type="button" onClick={() => { setChecked(false); setPicks({}); }} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600">
-                        <RotateCcw className="h-3.5 w-3.5" /> 다시 풀기
+                        <RotateCcw className="h-3.5 w-3.5" /> {t('다시 풀기')}
                       </button>
-                      <button type="button" onClick={() => setOpenTaskId(null)} className="rounded-lg px-3 py-2 text-xs font-bold text-slate-500">닫기</button>
+                      <button type="button" onClick={() => setOpenTaskId(null)} className="rounded-lg px-3 py-2 text-xs font-bold text-slate-500">{t('닫기')}</button>
                     </>
                   )}
                 </div>

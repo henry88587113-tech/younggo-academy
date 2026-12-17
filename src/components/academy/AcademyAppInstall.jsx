@@ -7,6 +7,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
+import { useKLang } from '@/lib/koreanI18n.jsx';
 import {
   Smartphone,
   ShieldCheck,
@@ -45,13 +46,14 @@ export default function AcademyAppInstall({
   const [manualHint, setManualHint] = useState(false);
   const { canPrompt, installed, promptInstall } = useInstallPrompt();
   const { toast } = useToast();
+  const { t, lang } = useKLang();
   const standalone = isStandalone();
 
   // 설치 버튼은 공용 설치 안내(InstallUX)로 바로 연결한다: 설치창이 있으면 그 창을,
   // 없으면(카톡·삼성인터넷·iOS 등) 그 브라우저에 맞는 안내를 즉시 띄우고, 수락 뒤에는
   // "설치 중" → "설치 완료"까지 보여 준다. InstallUX 를 못 불러온 경우에만 예전 모달을 쓴다.
   const openInstall = () => {
-    if (startInstall('ko')) return;
+    if (startInstall(lang === 'ja' ? 'ja' : lang === 'ko' ? 'ko' : 'en')) return;
     setOpen(true);
   };
 
@@ -62,7 +64,7 @@ export default function AcademyAppInstall({
     if (canPrompt) {
       const result = await promptInstall();
       if (result.outcome === 'accepted') {
-        toast({ title: '학원 앱 설치를 시작했습니다.' });
+        toast({ title: t('학원 앱 설치를 시작했습니다.') });
         setOpen(false);
       }
       return;
@@ -93,13 +95,13 @@ export default function AcademyAppInstall({
               <Smartphone className="w-5 h-5 text-white" />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-slate-900">우리 학원 앱 설치하기</p>
+              <p className="text-sm font-semibold text-slate-900">{t('우리 학원 앱 설치하기')}</p>
               <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                {academyName || '학원'} 전용 앱으로 오늘의 학습·보강 미션을 홈 화면에서 바로 엽니다.
+                {t('{name} 전용 앱으로 오늘의 학습·보강 미션을 홈 화면에서 바로 엽니다.', { name: academyName || t('학원') })}
               </p>
               <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium" style={{ color: primaryColor }}>
                 <Download className="w-3 h-3" />
-                설치 안내 보기
+                {t('설치 안내 보기')}
               </span>
             </div>
           </div>
@@ -114,7 +116,7 @@ export default function AcademyAppInstall({
           className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 border border-white/30 text-white text-sm font-semibold hover:bg-white/20 transition-colors ${className}`}
         >
           <Smartphone className="w-4 h-4" />
-          우리 학원 앱 설치하기
+          {t('우리 학원 앱 설치하기')}
         </button>
       );
     }
@@ -134,7 +136,7 @@ export default function AcademyAppInstall({
           }}
         >
           <Smartphone className="w-4 h-4" />
-          우리 학원 앱 설치하기
+          {t('우리 학원 앱 설치하기')}
         </button>
       );
     }
@@ -148,7 +150,7 @@ export default function AcademyAppInstall({
           style={{ color: primaryColor, border: `1px solid ${primaryColor}55`, borderRadius: 999 }}
         >
           <span className="text-[13px] leading-none">📲</span>
-          앱 설치
+          {t('앱 설치')}
         </button>
       );
     }
@@ -160,7 +162,7 @@ export default function AcademyAppInstall({
         style={{ backgroundColor: primaryColor, color: textColor }}
       >
         <Smartphone className="w-4 h-4" />
-        우리 학원 앱 설치하기
+        {t('우리 학원 앱 설치하기')}
       </button>
     );
   })();

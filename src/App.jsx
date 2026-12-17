@@ -8,6 +8,7 @@ import DemoAcademyLinkBridge from '@/components/demo/DemoAcademyLinkBridge';
 import { registerNavigator } from '@/api/localSession';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
+import { KoreanLangProvider } from '@/lib/koreanI18n.jsx';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
 import ScheduledCallWatcher from '@/components/tutor/ScheduledCallWatcher';
@@ -270,14 +271,16 @@ function App() {
   return (
     <AuthProvider>
       <QueryClientProvider client={queryClientInstance}>
-        <Router>
-          <NavigatorBridge />
-          <DemoAcademyLinkBridge />
-          <ScrollToTop />
-          <ScheduledCallWatcher />
-          <AuthenticatedApp />
-          <DemoSwitcherGate />
-        </Router>
+        <KoreanLangProvider>
+          <Router>
+            <NavigatorBridge />
+            <DemoAcademyLinkBridge />
+            <ScrollToTop />
+            <ScheduledCallWatcher />
+            <AuthenticatedApp />
+            <DemoSwitcherGate />
+          </Router>
+        </KoreanLangProvider>
         <Toaster />
       </QueryClientProvider>
     </AuthProvider>

@@ -12,6 +12,7 @@ import {
 } from '@/lib/koreanCourse.js';
 import { playEnglishAudio, stopEnglishAudio, gameAudioSupported } from '@/lib/gameAudio.js';
 import { useToast } from '@/components/ui/use-toast';
+import { useKLang } from '@/lib/koreanI18n.jsx';
 import { cn } from '@/lib/utils';
 
 /**
@@ -35,6 +36,7 @@ export default function KoreanCourse({
   initialPlayStage = null,
 }) {
   const { toast } = useToast();
+  const { t, lang } = useKLang();
   const accent = primaryColor || '#B4232A';
   const soft = secondaryColor || '#FFF5F2';
 
@@ -165,11 +167,11 @@ export default function KoreanCourse({
     const value = String(text || '').trim();
     if (!value) return;
     if (!gameAudioSupported()) {
-      toast({ title: '이 브라우저에서는 소리를 낼 수 없습니다.', description: '글자와 발음을 보고 따라 읽어 주세요.' });
+      toast({ title: t('이 브라우저에서는 소리를 낼 수 없습니다.'), description: t('글자와 발음을 보고 따라 읽어 주세요.') });
       return;
     }
     playEnglishAudio(value, { lang: 'ko-KR', rate: '-10%' });
-  }, [toast]);
+  }, [toast, t]);
 
   /* ---------------- 카드 학습 ---------------- */
   function openStage(stageId) {
@@ -187,7 +189,7 @@ export default function KoreanCourse({
     patchStage(stageId, { known_ids: stage.items.map((i) => i.id), review_ids: [] });
     setCardIndex(0);
     setView('stages');
-    toast({ title: `${stage.title} 단원을 통과했습니다.`, description: '이미 아는 단원은 게임으로 바로 확인하세요.' });
+    toast({ title: t('{title} 단원을 통과했습니다.', { title: stage.title }), description: t('이미 아는 단원은 게임으로 바로 확인하세요.') });
   }
 
   /** 단계 목록에서 바로 게임 시작 — 카드를 다 보지 않아도 게임으로 확인할 수 있다 */
@@ -196,7 +198,7 @@ export default function KoreanCourse({
     if (!stage) return;
     const questions = buildStageQuiz(stage, { count: 10, seed: Date.now() % 100000 });
     if (questions.length < 3) {
-      toast({ title: '이 단원은 게임 문항을 만들 수 없습니다.' });
+      toast({ title: t('이 단원은 게임 문항을 만들 수 없습니다.') });
       return;
     }
     setActiveStageId(stageId);
@@ -216,7 +218,7 @@ export default function KoreanCourse({
     quizStartedAt.current = Date.now();
     const questions = buildStageQuiz(activeStage, { count: 10, seed: Date.now() % 100000 });
     if (questions.length < 3) {
-      toast({ title: '이 단원은 게임 문항을 만들 수 없습니다.', description: '카드가 4장 이상 있어야 게임을 만들 수 있습니다.' });
+      toast({ title: t('이 단원은 게임 문항을 만들 수 없습니다.'), description: t('카드가 4장 이상 있어야 게임을 만들 수 있습니다.') });
       return;
     }
     wrongRef.current = [];
@@ -269,11 +271,11 @@ export default function KoreanCourse({
   }
 
   const saveBadge = (() => {
-    if (saveState === 'saving') return { label: '저장 중…', Icon: Loader2, tone: 'text-slate-500', spin: true };
-    if (saveState === 'saved') return { label: studentId ? '학습 이력 저장됨' : '학원에 이력 저장됨', Icon: Save, tone: 'text-emerald-600' };
-    if (saveState === 'error') return { label: '저장 실패 — 다시 시도', Icon: Save, tone: 'text-rose-600' };
-    if (saveState === 'local') return { label: '이 기기에만 저장', Icon: Save, tone: 'text-amber-600' };
-    return { label: '자동 저장', Icon: Save, tone: 'text-slate-400' };
+    if (saveState === 'saving') return { label: t('저장 중…'), Icon: Loader2, tone: 'text-slate-500', spin: true };
+    if (saveState === 'saved') return { label: studentId ? t('학습 이력 저장됨') : t('학원에 이력 저장됨'), Icon: Save, tone: 'text-emerald-600' };
+    if (saveState === 'error') return { label: t('저장 실패 — 다시 시도'), Icon: Save, tone: 'text-rose-600' };
+    if (saveState === 'local') return { label: t('이 기기에만 저장'), Icon: Save, tone: 'text-amber-600' };
+    return { label: t('자동 저장'), Icon: Save, tone: 'text-slate-400' };
   })();
 
   return (
@@ -283,9 +285,9 @@ export default function KoreanCourse({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[11px] font-bold tracking-[0.2em] text-white/70">KOREAN STARTER · 6 STEPS</p>
-            <h1 className="mt-1 text-xl font-bold sm:text-2xl">{academyName} 왕초보 한국어</h1>
+            <h1 className="mt-1 text-xl font-bold sm:text-2xl">{t('{name} 왕초보 한국어', { name: academyName })}</h1>
             <p className="mt-1 text-xs text-white/80">
-              웹진 교재로 단원을 읽고, 이미 아는 단원은 <b>단원 통과</b>로 넘기세요. 외운 단원은 바로 게임으로 확인합니다.
+              {t('웹진 교재로 단원을 읽고, 이미 아는 단원은 단원 통과로 넘기세요. 외운 단원은 바로 게임으로 확인합니다.')}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -295,9 +297,9 @@ export default function KoreanCourse({
               </span>
             ) : null}
             <div className="text-right">
-              <p className="text-[11px] text-white/70">내 진행률</p>
+              <p className="text-[11px] text-white/70">{t('내 진행률')}</p>
               <p className="text-2xl font-bold leading-none" data-testid="korean-total-percent">{totals.percent}%</p>
-              <p className="mt-0.5 text-[11px] text-white/70">{totals.known} / {totals.total} 카드</p>
+              <p className="mt-0.5 text-[11px] text-white/70">{t('{a} / {b} 카드', { a: totals.known, b: totals.total })}</p>
             </div>
           </div>
         </div>
@@ -309,7 +311,7 @@ export default function KoreanCourse({
             <saveBadge.Icon className={cn('h-3 w-3', saveBadge.spin && 'animate-spin')} /> {saveBadge.label}
           </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 font-semibold text-white/85">
-            <Check className="h-3 w-3" /> 6단계 중 {totals.passedStages}단계 통과
+            <Check className="h-3 w-3" /> {t('6단계 중 {n}단계 통과', { n: totals.passedStages })}
           </span>
           {!studentId && learner.name ? (
             <button
@@ -318,7 +320,7 @@ export default function KoreanCourse({
               data-testid="korean-learner-name"
               className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 font-semibold text-white underline-offset-2 hover:bg-white/25"
             >
-              <UserRound className="h-3 w-3" /> {learner.name} · 이름 변경
+              <UserRound className="h-3 w-3" /> {t('{name} · 이름 변경', { name: learner.name })}
             </button>
           ) : null}
           {!studentId && !learner.name ? (
@@ -328,7 +330,7 @@ export default function KoreanCourse({
               data-testid="korean-name-open"
               className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 font-semibold text-white hover:bg-white/30"
             >
-              <UserRound className="h-3 w-3" /> 이름을 넣으면 학원에 이력이 저장돼요
+              <UserRound className="h-3 w-3" /> {t('이름을 넣으면 학원에 이력이 저장돼요')}
             </button>
           ) : null}
         </div>
@@ -336,15 +338,15 @@ export default function KoreanCourse({
 
       {nameOpen && !studentId ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" data-testid="korean-name-form">
-          <p className="text-sm font-bold text-slate-900">이름을 알려 주세요</p>
+          <p className="text-sm font-bold text-slate-900">{t('이름을 알려 주세요')}</p>
           <p className="mt-0.5 text-[11px] text-slate-500">
-            로그인 없이도 선생님이 학생별 진행을 볼 수 있게 이름만 저장합니다. (비밀번호 없음)
+            {t('로그인 없이도 선생님이 학생별 진행을 볼 수 있게 이름만 저장합니다. (비밀번호 없음)')}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             <input
               value={nameDraft}
               onChange={(e) => setNameDraft(e.target.value)}
-              placeholder="예) Lina"
+              placeholder={t('예) Lina')}
               maxLength={20}
               data-testid="korean-name-input"
               className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
@@ -365,10 +367,10 @@ export default function KoreanCourse({
               className="rounded-lg px-4 py-2 text-sm font-bold text-white"
               style={{ backgroundColor: accent }}
             >
-              저장
+              {t('저장')}
             </button>
             <button type="button" onClick={() => setNameOpen(false)} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600">
-              닫기
+              {t('닫기')}
             </button>
           </div>
         </div>
@@ -440,15 +442,16 @@ export default function KoreanCourse({
 /* ------------------------------------------------------------------ */
 
 function StageList({ totals, map, accent, soft, onOpen, onPassUnit, onPlay }) {
+  const { t, lang } = useKLang();
   return (
     <section className="space-y-3" data-testid="korean-stage-grid">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">왕초보 6단계</h2>
-          <p className="text-xs text-slate-500">1단계부터 순서대로 — 이미 아는 단원은 <b>단원 통과</b>로 한 번에 넘기세요.</p>
+          <h2 className="text-lg font-bold text-slate-900">{t('왕초보 6단계')}</h2>
+          <p className="text-xs text-slate-500">{t('1단계부터 순서대로 — 이미 아는 단원은 단원 통과로 한 번에 넘기세요.')}</p>
         </div>
         <span className="rounded-full px-2.5 py-1 text-[11px] font-bold" style={{ backgroundColor: soft, color: accent }}>
-          {totals.known} / {totals.total} 카드 외움
+          {t('{a} / {b} 카드 외움', { a: totals.known, b: totals.total })}
         </span>
       </div>
 
@@ -475,10 +478,10 @@ function StageList({ totals, map, accent, soft, onOpen, onPassUnit, onPlay }) {
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-1.5 text-[11px] font-bold" style={{ color: accent }}>
                       STEP {stage.no}
-                      {done ? <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700" data-testid={`korean-stage-done-${stage.id}`}>통과</span> : null}
-                      {p.game_plays > 0 ? <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700"><Trophy className="h-2.5 w-2.5" />{p.game_best}점</span> : null}
+                      {done ? <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700" data-testid={`korean-stage-done-${stage.id}`}>{t('통과')}</span> : null}
+                      {p.game_plays > 0 ? <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700"><Trophy className="h-2.5 w-2.5" />{t('{n}점', { n: p.game_best })}</span> : null}
                     </p>
-                    <h3 className="mt-0.5 truncate text-base font-bold text-slate-900">{stage.title}</h3>
+                    <h3 className="mt-0.5 truncate text-base font-bold text-slate-900">{lang === 'ko' ? stage.title : (stage.title_en || stage.title)}</h3>
                     <p className="truncate text-[11px] text-slate-500">{stage.subtitle}</p>
                   </div>
                   <ArrowRight className="h-4 w-4 shrink-0 text-slate-300 group-hover:text-slate-500" />
@@ -500,7 +503,7 @@ function StageList({ totals, map, accent, soft, onOpen, onPassUnit, onPlay }) {
                   disabled={done}
                   className="inline-flex items-center justify-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-2 text-[10.5px] font-bold text-emerald-700 disabled:opacity-50"
                 >
-                  <Check className="h-3.5 w-3.5" /> {done ? '단원 통과 완료' : '이미 알아요 · 단원 통과'}
+                  <Check className="h-3.5 w-3.5" /> {done ? t('단원 통과 완료') : t('이미 알아요 · 단원 통과')}
                 </button>
                 <button
                   type="button"
@@ -509,7 +512,7 @@ function StageList({ totals, map, accent, soft, onOpen, onPassUnit, onPlay }) {
                   className="inline-flex items-center justify-center gap-1 rounded-lg px-2 py-2 text-[10.5px] font-bold text-white"
                   style={{ backgroundColor: accent }}
                 >
-                  <Play className="h-3.5 w-3.5" /> 게임하기
+                  <Play className="h-3.5 w-3.5" /> {t('게임하기')}
                 </button>
               </div>
             </div>
@@ -518,15 +521,14 @@ function StageList({ totals, map, accent, soft, onOpen, onPassUnit, onPlay }) {
       </div>
 
       <div className="rounded-2xl border border-dashed border-slate-200 bg-white/60 p-4 text-xs leading-relaxed text-slate-500">
-        <b className="text-slate-700">수업에서 이렇게 씁니다.</b> 학생은 이 6단계와 웹진 교재만 따라 하면 되고,
-        선생님은 통합관리 화면에서 <b>많이 틀린 단계</b>만 확인해 3분만 짚어 주면 됩니다.
-        단계를 끝내면 그 카드로 바로 게임(10문항)이 열리고 점수·횟수가 이력·랭킹에 합산됩니다.
+        <b className="text-slate-700">{t('수업에서 이렇게 씁니다.')}</b> {t('학생은 이 6단계와 웹진 교재만 따라 하면 되고, 선생님은 통합관리 화면에서 많이 틀린 단계만 확인해 3분만 짚어 주면 됩니다. 단계를 끝내면 그 카드로 바로 게임(10문항)이 열리고 점수·횟수가 이력·랭킹에 합산됩니다.')}
       </div>
     </section>
   );
 }
 
 function CardDeck({ stage, progress, index, accent, soft, onSpeak, onPassUnit, onBack, onPrev, onNext }) {
+  const { t, lang } = useKLang();
   const card = stage.items[index];
   const total = stage.items.length;
   const known = new Set(progress.known_ids);
@@ -537,10 +539,10 @@ function CardDeck({ stage, progress, index, accent, soft, onSpeak, onPassUnit, o
     <section className="space-y-4" data-testid="korean-deck">
       <div className="flex items-center justify-between gap-3">
         <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">
-          <ArrowLeft className="h-3.5 w-3.5" /> 단계 목록
+          <ArrowLeft className="h-3.5 w-3.5" /> {t('단계 목록')}
         </button>
         <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
-          <span>STEP {stage.no} · {stage.title}</span>
+          <span>STEP {stage.no} · {lang === 'ko' ? stage.title : (stage.title_en || stage.title)}</span>
           <span className="rounded-full px-2 py-0.5 text-[11px]" style={{ backgroundColor: soft, color: accent }} data-testid="korean-deck-counter">
             {index + 1} / {total}
           </span>
@@ -550,7 +552,7 @@ function CardDeck({ stage, progress, index, accent, soft, onSpeak, onPassUnit, o
       <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8" data-testid="korean-card">
         <div className="flex items-start justify-between gap-3">
           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500">
-            {state === 'known' ? '통과한 카드' : state === 'review' ? '더 외우는 중' : '새 카드'}
+            {state === 'known' ? t('통과한 카드') : state === 'review' ? t('더 외우는 중') : t('새 카드')}
           </span>
           <button
             type="button"
@@ -559,7 +561,7 @@ function CardDeck({ stage, progress, index, accent, soft, onSpeak, onPassUnit, o
             className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:opacity-90"
             style={{ backgroundColor: accent }}
           >
-            <Volume2 className="h-3.5 w-3.5" /> 듣기
+            <Volume2 className="h-3.5 w-3.5" /> {t('듣기')}
           </button>
         </div>
 
@@ -570,7 +572,7 @@ function CardDeck({ stage, progress, index, accent, soft, onSpeak, onPassUnit, o
           {card.note ? <p className="mt-2 text-xs text-slate-400">{card.note}</p> : null}
           {card.tense ? (
             <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">
-              <Flame className="h-3 w-3" /> {card.tense} · 기본형 {card.base}
+              <Flame className="h-3 w-3" /> {t('{tense} · 기본형 {base}', { tense: card.tense, base: card.base })}
             </span>
           ) : null}
         </div>
@@ -582,7 +584,7 @@ function CardDeck({ stage, progress, index, accent, soft, onSpeak, onPassUnit, o
             data-testid="korean-unit-pass-btn"
             className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700"
           >
-            <Check className="h-4 w-4" /> 이 단원은 이미 알아요 (단원 통과)
+            <Check className="h-4 w-4" /> {t('이 단원은 이미 알아요 (단원 통과)')}
           </button>
           <button
             type="button"
@@ -590,18 +592,17 @@ function CardDeck({ stage, progress, index, accent, soft, onSpeak, onPassUnit, o
             data-testid="korean-review-btn"
             className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50"
           >
-            <RotateCcw className="h-4 w-4" /> 더 외우기 (웹진·카드 다시)
+            <RotateCcw className="h-4 w-4" /> {t('더 외우기 (웹진·카드 다시)')}
           </button>
         </div>
         <p className="mt-2 text-center text-[11px] text-slate-400">
-          낱개 글자를 하나씩 &lsquo;알아요&rsquo; 하지 않습니다. 이 단원 전체가 이미 아는 수준이면 <b>단원 통과</b>로 한 번에 넘기고,
-          아직이면 웹진 교재를 읽고 게임으로 확인하세요.
+          {t('낱개 글자를 하나씩 ‘알아요’ 하지 않습니다. 이 단원 전체가 이미 아는 수준이면 단원 통과로 한 번에 넘기고, 아직이면 웹진 교재를 읽고 게임으로 확인하세요.')}
         </p>
       </div>
 
       <div className="flex items-center justify-between gap-2">
         <button type="button" onClick={onPrev} disabled={index === 0} className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 disabled:opacity-40">
-          <ArrowLeft className="h-3.5 w-3.5" /> 이전 카드
+          <ArrowLeft className="h-3.5 w-3.5" /> {t('이전 카드')}
         </button>
         <div className="flex flex-wrap justify-center gap-1">
           {stage.items.map((item, i) => (
@@ -615,7 +616,7 @@ function CardDeck({ stage, progress, index, accent, soft, onSpeak, onPassUnit, o
           ))}
         </div>
         <button type="button" onClick={onNext} disabled={index + 1 >= total} className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 disabled:opacity-40">
-          다음 카드 <ArrowRight className="h-3.5 w-3.5" />
+          {t('다음 카드')} <ArrowRight className="h-3.5 w-3.5" />
         </button>
       </div>
     </section>
@@ -627,6 +628,7 @@ function CardDeck({ stage, progress, index, accent, soft, onSpeak, onPassUnit, o
 /* ------------------------------------------------------------------ */
 
 function StageSummary({ stage, progress, accent, soft, onQuiz, onReview, onBack }) {
+  const { t, lang } = useKLang();
   const known = knownCount(progress);
   const percent = masteryPercent(progress, stage);
   const review = progress.review_ids.length;
@@ -634,18 +636,18 @@ function StageSummary({ stage, progress, accent, soft, onQuiz, onReview, onBack 
     <section className="space-y-4" data-testid="korean-summary">
       <div className="rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-8">
         <p className="text-[11px] font-bold tracking-[0.2em]" style={{ color: accent }}>STEP {stage.no} · {stage.title_en}</p>
-        <h2 className="mt-2 text-2xl font-bold text-slate-900">이 단원 카드를 다 봤어요!</h2>
+        <h2 className="mt-2 text-2xl font-bold text-slate-900">{t('이 단원 카드를 다 봤어요!')}</h2>
         <div className="mt-5 grid grid-cols-3 gap-3">
           <div className="rounded-2xl p-3" style={{ backgroundColor: soft }}>
-            <p className="text-[11px] font-semibold text-slate-500">통과</p>
+            <p className="text-[11px] font-semibold text-slate-500">{t('통과')}</p>
             <p className="text-xl font-bold" style={{ color: accent }} data-testid="korean-summary-known">{known}</p>
           </div>
           <div className="rounded-2xl bg-amber-50 p-3">
-            <p className="text-[11px] font-semibold text-slate-500">더 외우기</p>
+            <p className="text-[11px] font-semibold text-slate-500">{t('더 외우기')}</p>
             <p className="text-xl font-bold text-amber-600" data-testid="korean-summary-review">{review}</p>
           </div>
           <div className="rounded-2xl bg-slate-100 p-3">
-            <p className="text-[11px] font-semibold text-slate-500">외운 비율</p>
+            <p className="text-[11px] font-semibold text-slate-500">{t('외운 비율')}</p>
             <p className="text-xl font-bold text-slate-700">{percent}%</p>
           </div>
         </div>
@@ -657,23 +659,23 @@ function StageSummary({ stage, progress, accent, soft, onQuiz, onReview, onBack 
             className="inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:opacity-90"
             style={{ backgroundColor: accent }}
           >
-            <Gamepad2 className="h-4 w-4" /> 이 단원으로 게임하기 (10문항)
+            <Gamepad2 className="h-4 w-4" /> {t('이 단원으로 게임하기 (10문항)')}
           </button>
           <button
             type="button"
             onClick={onReview}
             className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-sm transition hover:bg-slate-50"
           >
-            <RotateCcw className="h-4 w-4" /> 카드 한 번 더 보기
+            <RotateCcw className="h-4 w-4" /> {t('카드 한 번 더 보기')}
           </button>
         </div>
         <button type="button" onClick={onBack} className="mt-3 text-xs font-semibold text-slate-500 underline-offset-2 hover:underline">
-          단계 목록으로
+          {t('단계 목록으로')}
         </button>
       </div>
       {review > 0 ? (
         <p className="rounded-2xl bg-amber-50/70 p-3 text-center text-xs text-amber-800">
-          &lsquo;더 외우기&rsquo; 카드 {review}장은 게임에서 틀리면 바로 오답으로 다시 나옵니다.
+          {t('‘더 외우기’ 카드 {n}장은 게임에서 틀리면 바로 오답으로 다시 나옵니다.', { n: review })}
         </p>
       ) : null}
     </section>
@@ -685,6 +687,7 @@ function StageSummary({ stage, progress, accent, soft, onQuiz, onReview, onBack 
 /* ------------------------------------------------------------------ */
 
 function QuizView({ question, index, total, picked, correct, accent, soft, onSpeak, onPick, onNext, onBack }) {
+  const { t } = useKLang();
   const isRight = picked === question.answer;
 
   // 듣기 문제는 글자를 화면에 쓰지 않는다(보이면 듣기 문제가 아니게 된다) — 대신 소리를 바로 들려준다.
@@ -696,7 +699,7 @@ function QuizView({ question, index, total, picked, correct, accent, soft, onSpe
     <section className="space-y-4" data-testid="korean-quiz">
       <div className="flex items-center justify-between gap-3">
         <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">
-          <ArrowLeft className="h-3.5 w-3.5" /> 그만두기
+          <ArrowLeft className="h-3.5 w-3.5" /> {t('그만두기')}
         </button>
         <div className="flex items-center gap-3 text-xs font-semibold text-slate-500">
           <span className="rounded-full px-2 py-0.5 text-[11px]" style={{ backgroundColor: soft, color: accent }} data-testid="korean-quiz-counter">{index + 1} / {total}</span>
@@ -713,7 +716,7 @@ function QuizView({ question, index, total, picked, correct, accent, soft, onSpe
             className={cn('font-bold leading-tight text-slate-900', question.kind === 'korean' ? 'text-2xl' : 'text-4xl')}
             data-testid="korean-quiz-prompt"
           >
-            {isListen ? '🔊 소리를 듣고 뜻을 고르세요' : question.prompt}
+            {isListen ? t('🔊 소리를 듣고 뜻을 고르세요') : question.prompt}
           </p>
           {question.kind !== 'korean' ? (
             <button
@@ -723,12 +726,12 @@ function QuizView({ question, index, total, picked, correct, accent, soft, onSpe
               className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold text-white"
               style={{ backgroundColor: accent }}
             >
-              <Volume2 className="h-3.5 w-3.5" /> 듣기
+              <Volume2 className="h-3.5 w-3.5" /> {t('듣기')}
             </button>
           ) : null}
         </div>
         {question.kind === 'korean' ? (
-          <p className="mt-2 text-xs text-slate-500">영어 뜻에 맞는 한국어를 고르세요.</p>
+          <p className="mt-2 text-xs text-slate-500">{t('영어 뜻에 맞는 한국어를 고르세요.')}</p>
         ) : null}
 
         <div className="mt-5 grid gap-2">
@@ -759,7 +762,7 @@ function QuizView({ question, index, total, picked, correct, accent, soft, onSpe
         {picked ? (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
             <p className={cn('text-sm font-bold', isRight ? 'text-emerald-600' : 'text-rose-600')} data-testid="korean-quiz-feedback">
-              {isRight ? '정답!' : `정답은 ${question.answer}`}
+              {isRight ? t('정답!') : t('정답은 {ans}', { ans: question.answer })}
             </p>
             <button
               type="button"
@@ -768,7 +771,7 @@ function QuizView({ question, index, total, picked, correct, accent, soft, onSpe
               className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold text-white"
               style={{ backgroundColor: accent }}
             >
-              {index + 1 >= total ? '결과 보기' : '다음 문제'} <ArrowRight className="h-4 w-4" />
+              {index + 1 >= total ? t('결과 보기') : t('다음 문제')} <ArrowRight className="h-4 w-4" />
             </button>
           </div>
         ) : null}
@@ -782,23 +785,24 @@ function QuizView({ question, index, total, picked, correct, accent, soft, onSpe
 /* ------------------------------------------------------------------ */
 
 function ResultView({ stage, progress, result, accent, onQuiz, onStages }) {
+  const { t, lang } = useKLang();
   return (
     <section className="space-y-4" data-testid="korean-result">
       <div className="rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-8">
-        <p className="text-[11px] font-bold tracking-[0.2em]" style={{ color: accent }}>STEP {stage.no} · {stage.title}</p>
-        <h2 className="mt-2 text-2xl font-bold text-slate-900">게임 결과</h2>
-        <p className="mt-4 text-5xl font-bold" style={{ color: accent }} data-testid="korean-result-score">{result.score}<span className="text-lg">점</span></p>
-        <p className="mt-1 text-xs text-slate-500">맞힌 문항 {result.correct} / {result.total} · 최고 {result.best}점 · {progress.game_plays}회 도전</p>
+        <p className="text-[11px] font-bold tracking-[0.2em]" style={{ color: accent }}>STEP {stage.no} · {lang === 'ko' ? stage.title : (stage.title_en || stage.title)}</p>
+        <h2 className="mt-2 text-2xl font-bold text-slate-900">{t('게임 결과')}</h2>
+        <p className="mt-4 text-5xl font-bold" style={{ color: accent }} data-testid="korean-result-score">{result.score}<span className="text-lg">{t('점')}</span></p>
+        <p className="mt-1 text-xs text-slate-500">{t('맞힌 문항 {a} / {b} · 최고 {best}점 · {plays}회 도전', { a: result.correct, b: result.total, best: result.best, plays: progress.game_plays })}</p>
         <div className="mt-6 grid gap-2 sm:grid-cols-2">
           <button type="button" onClick={onQuiz} data-testid="korean-result-retry" className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50">
-            <Play className="h-4 w-4" /> 한 번 더
+            <Play className="h-4 w-4" /> {t('한 번 더')}
           </button>
           <button type="button" onClick={onStages} data-testid="korean-result-stages" className="inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-sm font-bold text-white" style={{ backgroundColor: accent }}>
-            <BookOpen className="h-4 w-4" /> 다음 단계 고르기
+            <BookOpen className="h-4 w-4" /> {t('다음 단계 고르기')}
           </button>
         </div>
         <p className="mt-4 inline-flex items-center gap-1 text-[11px] text-slate-400">
-          <Sparkles className="h-3 w-3" /> 점수와 도전 횟수는 저장되어 학생 마이페이지 · 원장 대시보드에 남습니다.
+          <Sparkles className="h-3 w-3" /> {t('점수와 도전 횟수는 저장되어 학생 마이페이지 · 원장 대시보드에 남습니다.')}
         </p>
       </div>
     </section>

@@ -3,6 +3,7 @@ import { Link, useParams, useLocation } from 'react-router-dom';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { academySite_getPublic } from '@/lib/academySite';
 import KoreanRecruit from '@/components/korean/KoreanRecruit.jsx';
+import { useKLang, KoreanLangPicker } from '@/lib/koreanI18n.jsx';
 
 /**
  * KoreanRecruitPage — 새 수업 방식 원페이지 모집공고 (단독 링크)
@@ -13,6 +14,7 @@ import KoreanRecruit from '@/components/korean/KoreanRecruit.jsx';
  */
 export default function KoreanRecruitPage() {
   const { academyCode } = useParams();
+  const { t } = useKLang();
   const location = useLocation();
   const startWithTest = new URLSearchParams(location.search).get('test') === '1';
   const [loading, setLoading] = useState(true);
@@ -42,9 +44,12 @@ export default function KoreanRecruitPage() {
     <div className="min-h-screen bg-white">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-5 py-4 sm:px-8">
         <Link to={`/a/${academyCode}`} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50">
-          <ArrowLeft className="h-3.5 w-3.5" /> 학원 홈
+          <ArrowLeft className="h-3.5 w-3.5" /> {t('학원 홈')}
         </Link>
-        <span className="text-[11px] font-semibold text-slate-400">새 수업 방식 · 모집공고</span>
+        <div className="flex items-center gap-2">
+          <KoreanLangPicker compact />
+          <span className="text-[11px] font-semibold text-slate-400">{t('새 수업 방식 · 모집공고')}</span>
+        </div>
       </div>
       <KoreanRecruit
         academyCode={academy?.academy_code || academyCode}

@@ -6,6 +6,7 @@ import { KOREAN_STAGES } from '@/data/koreanCourse.js';
 import { KOREAN_LEVELS, unitsForLevel, unitCheckQuestions } from '@/data/koreanWebzine.js';
 import { recordUnitComplete, unitProgress, syncLearnerRemote } from '@/lib/koreanStudy.js';
 import { playEnglishAudio, gameAudioSupported } from '@/lib/gameAudio.js';
+import { useKLang } from '@/lib/koreanI18n.jsx';
 import { cn } from '@/lib/utils';
 
 /**
@@ -40,6 +41,7 @@ export default function KoreanWebzine({
 }) {
   const level = profile?.enrollment?.level || 'beginner';
   const levelInfo = KOREAN_LEVELS[level] || KOREAN_LEVELS.beginner;
+  const { t } = useKLang();
   const units = useMemo(() => unitsForLevel(level), [level]);
   const [openUnitId, setOpenUnitId] = useState(null);
   const [view, setView] = useState('list'); // list | read | check
@@ -112,15 +114,15 @@ export default function KoreanWebzine({
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold" style={{ backgroundColor: soft, color: accent }}>
-              <BookOpen className="h-3 w-3" /> WEBZINE TEXTBOOK · {levelInfo.label}
+              <BookOpen className="h-3 w-3" /> WEBZINE TEXTBOOK · {t(levelInfo.label)}
             </span>
-            <h2 className="mt-2 text-lg font-bold text-slate-900">이번 주 웹진 교재</h2>
+            <h2 className="mt-2 text-lg font-bold text-slate-900">{t('이번 주 웹진 교재')}</h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              글을 읽고 → 이해 확인 3문제를 모두 맞히면 <b>✅ 예습 완료</b>가 찍힙니다. (스크롤만 내리면 통과되지 않습니다)
+              {t('글을 읽고 → 이해 확인 3문제를 모두 맞히면 ✅ 예습 완료가 찍힙니다. (스크롤만 내리면 통과되지 않습니다)')}
             </p>
           </div>
           <span className="rounded-full border border-slate-200 px-3 py-1 text-[11px] font-bold text-slate-500">
-            {units.filter((u) => unitProgress(profile?.study, u.id).done).length} / {units.length}단원 완료
+            {t('{a} / {b}단원 완료', { a: units.filter((u) => unitProgress(profile?.study, u.id).done).length, b: units.length })}
           </span>
         </div>
 
@@ -139,13 +141,13 @@ export default function KoreanWebzine({
                     {u.emoji}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[10px] font-bold tracking-[0.16em] text-slate-400">UNIT {u.no} · {u.minutes}분</p>
+                    <p className="text-[10px] font-bold tracking-[0.16em] text-slate-400">UNIT {u.no} · {t('{n}분', { n: u.minutes })}</p>
                     <h3 className="mt-0.5 text-sm font-bold leading-snug text-slate-900">{u.title}</h3>
                     <p className="mt-0.5 text-[11px] text-slate-500">{u.title_en}</p>
                   </div>
                   {p.done
-                    ? <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700" data-testid={`korean-unit-done-${u.id}`}><CheckCircle2 className="h-3 w-3" /> 예습 완료</span>
-                    : <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-700"><Circle className="h-3 w-3" /> 미완료</span>}
+                    ? <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700" data-testid={`korean-unit-done-${u.id}`}><CheckCircle2 className="h-3 w-3" /> {t('예습 완료')}</span>
+                    : <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-700"><Circle className="h-3 w-3" /> {t('미완료')}</span>}
                 </div>
                 <p className="mt-2 flex-1 text-[13px] leading-relaxed text-slate-600">{u.summary}</p>
                 <div className="mt-3 flex items-center justify-between gap-2">
@@ -156,9 +158,9 @@ export default function KoreanWebzine({
                     className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold text-white"
                     style={{ backgroundColor: accent }}
                   >
-                    {p.done ? '복습하기' : '읽고 예습하기'} <ArrowRight className="h-3.5 w-3.5" />
+                    {p.done ? t('복습하기') : t('읽고 예습하기')} <ArrowRight className="h-3.5 w-3.5" />
                   </button>
-                  {p.done ? <span className="text-[10px] font-semibold text-slate-400">이해 확인 {p.checkScore}점 · {p.minutes}분</span> : null}
+                  {p.done ? <span className="text-[10px] font-semibold text-slate-400">{t('이해 확인 {a}점 · {b}분', { a: p.checkScore, b: p.minutes })}</span> : null}
                 </div>
               </div>
             );
@@ -166,7 +168,7 @@ export default function KoreanWebzine({
         </div>
 
         <p className="rounded-xl bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-500">
-          예습을 하지 않은 학생은 원장·강사 화면에 <b className="text-rose-600">⚠️ 미완료 · 🔴 미달성</b>으로 바로 표시됩니다. 그래서 수업 전에 단원 하나만 읽어도 큰 차이가 납니다.
+          {t('예습을 하지 않은 학생은 원장·강사 화면에 ⚠️ 미완료 · 🔴 미달성으로 바로 표시됩니다. 그래서 수업 전에 단원 하나만 읽어도 큰 차이가 납니다.')}
         </p>
       </section>
     );
@@ -178,9 +180,9 @@ export default function KoreanWebzine({
       <article className="space-y-4" data-testid="korean-unit-read">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button type="button" onClick={() => setView('list')} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
-            <ArrowLeft className="h-3.5 w-3.5" /> 단원 목록
+            <ArrowLeft className="h-3.5 w-3.5" /> {t('단원 목록')}
           </button>
-          <span className="text-[11px] font-bold text-slate-400">UNIT {unit.no} · {levelInfo.label} · 약 {unit.minutes}분</span>
+          <span className="text-[11px] font-bold text-slate-400">UNIT {unit.no} · {t(levelInfo.label)} · {t('약 {n}분', { n: unit.minutes })}</span>
         </div>
 
         <header className="rounded-3xl p-6 text-white shadow-sm sm:p-8" style={{ background: `linear-gradient(135deg, ${accent} 0%, #1F2937 100%)` }}>
@@ -215,7 +217,7 @@ export default function KoreanWebzine({
             if (block.type === 'example') {
               return (
                 <div key={key} className="flex items-start gap-2 rounded-xl bg-slate-50 px-3 py-2.5">
-                  <button type="button" onClick={() => speak(block.ko)} className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white" style={{ backgroundColor: accent }} aria-label="듣기">
+                  <button type="button" onClick={() => speak(block.ko)} className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white" style={{ backgroundColor: accent }} aria-label={t('듣기')}>
                     <Volume2 className="h-3.5 w-3.5" />
                   </button>
                   <div>
@@ -229,7 +231,7 @@ export default function KoreanWebzine({
             if (block.type === 'phrase') {
               return (
                 <div key={key} className="rounded-xl border px-3 py-2.5" style={{ borderColor: `${accent}55`, backgroundColor: soft }}>
-                  <p className="text-[10px] font-bold tracking-[0.14em]" style={{ color: accent }}>핵심 표현 · KEY EXPRESSION</p>
+                  <p className="text-[10px] font-bold tracking-[0.14em]" style={{ color: accent }}>{t('핵심 표현 · KEY EXPRESSION')}</p>
                   <p className="mt-1 text-base font-bold text-slate-900">{block.ko}</p>
                   <p className="text-[11px] text-slate-500">{block.rom} · {block.en}</p>
                   {block.note ? <p className="mt-0.5 text-[11px] text-slate-400">{block.note}</p> : null}
@@ -245,8 +247,8 @@ export default function KoreanWebzine({
 
           {/* 이 단원의 교재 카드 — 소리로 듣고 넘어간다 */}
           <div>
-            <h2 className="text-sm font-bold text-slate-900">이 단원 카드 {unit.cards.length}장</h2>
-            <p className="text-[11px] text-slate-500">소리를 듣고 따라 읽어 보세요. 외운 카드는 수업 게임에서 바로 나옵니다.</p>
+            <h2 className="text-sm font-bold text-slate-900">{t('이 단원 카드 {n}장', { n: unit.cards.length })}</h2>
+            <p className="text-[11px] text-slate-500">{t('소리를 듣고 따라 읽어 보세요. 외운 카드는 수업 게임에서 바로 나옵니다.')}</p>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               {unit.cards.map((id) => {
                 const item = ITEM_MAP[id];
@@ -257,7 +259,7 @@ export default function KoreanWebzine({
                       <p className="truncate text-sm font-bold text-slate-900">{item.ko} <span className="ml-1 text-[11px] font-semibold" style={{ color: accent }}>{item.rom}</span></p>
                       <p className="truncate text-[11px] text-slate-500">{item.en}</p>
                     </div>
-                    <button type="button" onClick={() => speak(item.tts || item.ko)} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600" aria-label={`${item.ko} 듣기`}>
+                    <button type="button" onClick={() => speak(item.tts || item.ko)} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600" aria-label={t('{w} 듣기', { w: item.ko })}>
                       <Volume2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
@@ -268,7 +270,7 @@ export default function KoreanWebzine({
         </div>
 
         <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur">
-          <p className="text-[11px] font-semibold text-slate-500">다 읽었으면 3문제로 확인하세요. <b>3문제를 모두 맞혀야 예습 완료</b>입니다.</p>
+          <p className="text-[11px] font-semibold text-slate-500">{t('다 읽었으면 3문제로 확인하세요. 3문제를 모두 맞혀야 예습 완료입니다.')}</p>
           <button
             type="button"
             onClick={beginCheck}
@@ -276,7 +278,7 @@ export default function KoreanWebzine({
             className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold text-white"
             style={{ backgroundColor: accent }}
           >
-            <CheckCircle2 className="h-4 w-4" /> 이해 확인 3문제
+            <CheckCircle2 className="h-4 w-4" /> {t('이해 확인 3문제')}
           </button>
         </div>
       </article>
@@ -288,9 +290,9 @@ export default function KoreanWebzine({
     <section className="space-y-4" data-testid="korean-unit-check">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button type="button" onClick={() => setView('read')} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
-          <ArrowLeft className="h-3.5 w-3.5" /> 본문 다시 읽기
+          <ArrowLeft className="h-3.5 w-3.5" /> {t('본문 다시 읽기')}
         </button>
-        <span className="text-[11px] font-bold text-slate-400">UNIT {unit.no} · 이해 확인 {questions.length}문제</span>
+        <span className="text-[11px] font-bold text-slate-400">UNIT {unit.no} · {t('이해 확인 {n}문제', { n: questions.length })}</span>
       </div>
 
       {questions.map((q, qi) => {
@@ -325,7 +327,7 @@ export default function KoreanWebzine({
               })}
             </div>
             {checked && picks[q.id] !== q.answer ? (
-              <p className="mt-2 text-[11px] leading-relaxed text-rose-600">정답은 <b>{q.answer}</b> — {q.why}</p>
+              <p className="mt-2 text-[11px] leading-relaxed text-rose-600">{t('정답은 {ans} — {why}', { ans: q.answer, why: q.why })}</p>
             ) : null}
           </div>
         );
@@ -333,7 +335,7 @@ export default function KoreanWebzine({
 
       <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur" data-testid="korean-check-result" data-passed={passed ? 'true' : 'false'}>
         <p className={cn('text-xs font-bold', passed ? 'text-emerald-700' : checked ? 'text-rose-600' : 'text-slate-500')}>
-          {passed ? `✅ 예습 완료! 3문제를 모두 맞혔습니다. (이해 확인 ${correctCount}/3)` : checked ? `아쉬워요 — ${correctCount}/3. 설명을 보고 다시 풀어 보세요.` : '3문제를 모두 풀고 채점을 눌러 주세요.'}
+          {passed ? t('✅ 예습 완료! 3문제를 모두 맞혔습니다. (이해 확인 {a}/3)', { a: correctCount }) : checked ? t('아쉬워요 — {a}/3. 설명을 보고 다시 풀어 보세요.', { a: correctCount }) : t('3문제를 모두 풀고 채점을 눌러 주세요.')}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           {checked && !passed ? (
@@ -343,7 +345,7 @@ export default function KoreanWebzine({
               data-testid="korean-check-retry"
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600"
             >
-              <RotateCcw className="h-3.5 w-3.5" /> 다시 풀기
+              <RotateCcw className="h-3.5 w-3.5" /> {t('다시 풀기')}
             </button>
           ) : null}
           {!checked ? (
@@ -355,7 +357,7 @@ export default function KoreanWebzine({
               className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40"
               style={{ backgroundColor: accent }}
             >
-              채점하기
+              {t('채점하기')}
             </button>
           ) : null}
           {passed ? (
@@ -366,7 +368,7 @@ export default function KoreanWebzine({
                 data-testid="korean-check-back"
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600"
               >
-                단원 목록
+                {t('단원 목록')}
               </button>
               {onGame ? (
                 <button
@@ -376,7 +378,7 @@ export default function KoreanWebzine({
                   className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold text-white"
                   style={{ backgroundColor: accent }}
                 >
-                  <Gamepad2 className="h-4 w-4" /> 게임으로 확인
+                  <Gamepad2 className="h-4 w-4" /> {t('게임으로 확인')}
                 </button>
               ) : null}
             </>

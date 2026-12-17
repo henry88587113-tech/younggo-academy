@@ -6,9 +6,11 @@ import { Loader2, AlertCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAcademyManifest } from '@/lib/pwaInstall';
 import KoreanRecruit from '@/components/korean/KoreanRecruit.jsx';
+import { useKLang, KoreanLangPicker } from '@/lib/koreanI18n.jsx';
 
 export default function AcademySitePage() {
   const { academyCode } = useParams();
+  const { t } = useKLang();
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -53,8 +55,9 @@ export default function AcademySitePage() {
     if (String(academyCode || '').toLowerCase() === 'koreanclick') {
       return (
         <div className="min-h-screen bg-white">
-          <div className="bg-amber-50 px-4 py-2 text-center text-[11px] font-semibold text-amber-800">
-            학원 정보를 불러오지 못해 기본 모집공고로 열었습니다. (수업·레벨테스트·예습은 그대로 동작합니다)
+          <div className="flex flex-wrap items-center justify-center gap-2 bg-amber-50 px-4 py-2 text-center text-[11px] font-semibold text-amber-800">
+            <span>{t('학원 정보를 불러오지 못해 기본 모집공고로 열었습니다. (수업·레벨테스트·예습은 그대로 동작합니다)')}</span>
+            <KoreanLangPicker compact />
           </div>
           <KoreanRecruit academyCode="koreanclick" />
         </div>
@@ -65,10 +68,10 @@ export default function AcademySitePage() {
         <div className="max-w-md text-center">
           <AlertCircle className="w-12 h-12 mx-auto mb-4 text-slate-300" />
           <h1 className="text-lg font-semibold text-slate-700 mb-2">
-            {error || '사이트를 찾을 수 없습니다.'}
+            {error || t('사이트를 찾을 수 없습니다.')}
           </h1>
           <p className="text-sm text-slate-400 mb-6">
-            학원 코드를 확인해 주세요.
+            {t('학원 코드를 확인해 주세요.')}
           </p>
           <Link
             to="/"

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Loader2, AlertCircle } from 'lucide-react';
 import { academySite_getPublic } from '@/lib/academySite';
 import KoreanStudyHub from '@/components/korean/KoreanStudyHub.jsx';
+import { useKLang, KoreanLangPicker } from '@/lib/koreanI18n.jsx';
 
 /**
  * KoreanCoursePage — 코리언클릭 국제교육원 학생 학습 홈 (로그인 없이 바로)
@@ -14,6 +15,7 @@ import KoreanStudyHub from '@/components/korean/KoreanStudyHub.jsx';
  */
 export default function KoreanCoursePage() {
   const { academyCode } = useParams();
+  const { t } = useKLang();
   const [loading, setLoading] = useState(true);
   const [academy, setAcademy] = useState(null);
   const [error, setError] = useState(null);
@@ -52,9 +54,12 @@ export default function KoreanCoursePage() {
           to={`/a/${academyCode}`}
           className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100"
         >
-          <ArrowLeft className="h-3.5 w-3.5" /> 학원 홈
+          <ArrowLeft className="h-3.5 w-3.5" /> {t('학원 홈')}
         </Link>
-        <span className="text-[11px] font-semibold text-slate-400">Korean Starter · 6 Steps</span>
+        <div className="flex items-center gap-2">
+          <KoreanLangPicker compact />
+          <span className="text-[11px] font-semibold text-slate-400">Korean Starter · 6 Steps</span>
+        </div>
       </div>
 
       {error ? (

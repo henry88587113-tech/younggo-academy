@@ -7,6 +7,7 @@ import { KOREAN_LEVEL_TEST, KOREAN_DOMAINS, levelTestQuestions, scoreDiagnostic 
 import { KOREAN_LEVELS } from '@/data/koreanWebzine.js';
 import { loadLearner, saveLearner } from '@/lib/koreanCourse.js';
 import { recordLevelTest, saveEnrollment, syncLearnerRemote } from '@/lib/koreanStudy.js';
+import { useKLang } from '@/lib/koreanI18n.jsx';
 import { cn } from '@/lib/utils';
 
 /**
@@ -28,6 +29,7 @@ export default function KoreanLevelTest({
   embedded = false,
 }) {
   const allQuestions = useMemo(() => levelTestQuestions(), []);
+  const { t } = useKLang();
   const aQuestions = useMemo(() => allQuestions.filter((q) => q.part === 'A'), [allQuestions]);
   const bQuestions = useMemo(() => allQuestions.filter((q) => q.part === 'B'), [allQuestions]);
 
@@ -143,33 +145,33 @@ export default function KoreanLevelTest({
         <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
           <div className="p-6 text-white sm:p-9" style={{ background: `linear-gradient(135deg, ${accent} 0%, #1F2937 100%)` }}>
             <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-[12px] font-bold tracking-[0.14em]">
-              <Sparkles className="h-4 w-4" /> 입학진단 · 약 3분
+              <Sparkles className="h-4 w-4" /> {t('입학진단 · 약 3분')}
             </span>
-            <h1 className="mt-4 text-3xl font-bold leading-tight sm:text-4xl">{KOREAN_LEVEL_TEST.title}</h1>
+            <h1 className="mt-4 text-3xl font-bold leading-tight sm:text-4xl">{t(KOREAN_LEVEL_TEST.title)}</h1>
             <p className="mt-3 max-w-xl text-lg leading-relaxed text-white/90">
-              초급 6문제를 먼저 풀고, 잘하면 <b>중급 6문제가 이어서</b> 나옵니다.
+              {t('초급 6문제를 먼저 풀고, 잘하면 중급 6문제가 이어서 나옵니다.')}
             </p>
             <p className="mt-2 text-sm text-white/70">{KOREAN_LEVEL_TEST.intro_en}</p>
           </div>
           <div className="space-y-5 p-6 sm:p-9">
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block">
-                <span className="inline-flex items-center gap-1.5 text-base font-bold text-slate-700"><UserRound className="h-4 w-4" /> 이름 (Name) *</span>
+                <span className="inline-flex items-center gap-1.5 text-base font-bold text-slate-700"><UserRound className="h-4 w-4" /> {t('이름 (Name) *')}</span>
                 <input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="예) Lina"
+                  placeholder={t('예) Lina')}
                   maxLength={20}
                   data-testid="korean-lt-name"
                   className="mt-1.5 w-full rounded-xl border-2 border-slate-300 px-4 py-3.5 text-lg outline-none focus:border-slate-600"
                 />
               </label>
               <label className="block">
-                <span className="inline-flex items-center gap-1.5 text-base font-bold text-slate-700"><Globe2 className="h-4 w-4" /> 국적 (Nationality) *</span>
+                <span className="inline-flex items-center gap-1.5 text-base font-bold text-slate-700"><Globe2 className="h-4 w-4" /> {t('국적 (Nationality) *')}</span>
                 <input
                   value={nationality}
                   onChange={(e) => setNationality(e.target.value)}
-                  placeholder="예) Vietnam"
+                  placeholder={t('예) Vietnam')}
                   maxLength={40}
                   list="korean-nationality-list"
                   data-testid="korean-lt-nationality"
@@ -181,7 +183,7 @@ export default function KoreanLevelTest({
               </label>
             </div>
             <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-600">
-              ① 이름·국적 → ② 초급 6문제 → ③ 중급 6문제(자동) → ④ 반 배정
+              {t('① 이름·국적 → ② 초급 6문제 → ③ 중급 6문제(자동) → ④ 반 배정')}
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <button
@@ -192,10 +194,10 @@ export default function KoreanLevelTest({
                 className="inline-flex items-center gap-2 rounded-xl px-7 py-4 text-lg font-bold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-40"
                 style={{ backgroundColor: accent }}
               >
-                <Clock className="h-5 w-5" /> 진단 시작하기 <ArrowRight className="h-5 w-5" />
+                <Clock className="h-5 w-5" /> {t('진단 시작하기')} <ArrowRight className="h-5 w-5" />
               </button>
               {!onDone ? (
-                <Link to={`/a/${academyCode}/recruit`} className="text-sm font-semibold text-slate-500 underline-offset-2 hover:underline">모집공고로 돌아가기</Link>
+                <Link to={`/a/${academyCode}/recruit`} className="text-sm font-semibold text-slate-500 underline-offset-2 hover:underline">{t('모집공고로 돌아가기')}</Link>
               ) : null}
             </div>
           </div>
@@ -213,11 +215,11 @@ export default function KoreanLevelTest({
         <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <button type="button" onClick={() => setStep('intro')} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-600">
-              <ArrowLeft className="h-4 w-4" /> 처음으로
+              <ArrowLeft className="h-4 w-4" /> {t('처음으로')}
             </button>
             <div className="flex items-center gap-2 text-sm font-bold">
               <span className="rounded-full bg-slate-100 px-3 py-1.5 text-[12px]" style={{ color: accent }} data-testid="korean-lt-part">
-                {step === 'partB' ? '중급 6문제' : '초급 6문제'} · {index + 1}/{questions.length}
+                {step === 'partB' ? t('중급 6문제') : t('초급 6문제')} · {index + 1}/{questions.length}
               </span>
               <span className={cn('inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[12px]', secondsLeft <= 30 ? 'bg-rose-50 text-rose-600' : 'bg-slate-100 text-slate-600')} data-testid="korean-lt-timer">
                 <Clock className="h-3.5 w-3.5" /> {String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:{String(secondsLeft % 60).padStart(2, '0')}
@@ -227,7 +229,7 @@ export default function KoreanLevelTest({
 
           {step === 'partB' && index === 0 ? (
             <div className="mt-4 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800" data-testid="korean-lt-advanced">
-              🎉 초급 {partANote?.correct}/{partANote?.total} 통과! 이제 중급 문제가 이어집니다.
+              🎉 {t('초급 {a}/{b} 통과! 이제 중급 문제가 이어집니다.', { a: partANote?.correct, b: partANote?.total })}
             </div>
           ) : null}
 
@@ -236,7 +238,7 @@ export default function KoreanLevelTest({
           </div>
 
           <p className="mt-6 text-sm font-bold tracking-[0.1em]" style={{ color: accent }}>
-            {domain?.emoji} {domain?.label} · {domain?.desc}
+            {domain?.emoji} {t(domain?.label)} · {t(domain?.desc)}
           </p>
           <h2 className="mt-2 text-2xl font-bold leading-snug text-slate-900 sm:text-[28px]" data-testid="korean-lt-question">{q.q}</h2>
           <p className="mt-1.5 text-sm text-slate-500">{q.q_en}</p>
@@ -264,7 +266,7 @@ export default function KoreanLevelTest({
           </div>
 
           <div className="mt-6 flex items-center justify-between gap-2">
-            <p className="text-sm text-slate-400">답한 문제 {Object.keys(answers).filter((k) => questions.some((x) => x.id === k)).length} / {questions.length}</p>
+            <p className="text-sm text-slate-400">{t('답한 문제 {a} / {b}', { a: Object.keys(answers).filter((k) => questions.some((x) => x.id === k)).length, b: questions.length })}</p>
             <button
               type="button"
               onClick={next}
@@ -273,7 +275,7 @@ export default function KoreanLevelTest({
               className="inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-base font-bold text-white disabled:opacity-40"
               style={{ backgroundColor: accent }}
             >
-              {index + 1 >= questions.length ? (step === 'partA' ? '초급 채점' : '채점하고 반 배정') : '다음 문제'} <ArrowRight className="h-4 w-4" />
+              {index + 1 >= questions.length ? (step === 'partA' ? t('초급 채점') : t('채점하고 반 배정')) : t('다음 문제')} <ArrowRight className="h-4 w-4" />
             </button>
           </div>
         </div>
@@ -287,23 +289,23 @@ export default function KoreanLevelTest({
     <div className={wrapper} data-testid="korean-level-test">
       <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
         <div className="p-6 text-center text-white sm:p-9" style={{ background: `linear-gradient(135deg, ${level.color} 0%, #1F2937 100%)` }}>
-          <p className="text-[12px] font-bold tracking-[0.18em] text-white/70">배정 결과 · PLACEMENT</p>
+          <p className="text-[12px] font-bold tracking-[0.18em] text-white/70">{t('배정 결과 · PLACEMENT')}</p>
           <div className="mt-3 inline-flex items-center gap-2 rounded-2xl bg-white/15 px-5 py-3" data-testid="korean-lt-level" data-level={result.level}>
             <GraduationCap className="h-6 w-6" />
-            <span className="text-2xl font-bold">{level.emoji} {level.label}</span>
-            <span className="text-sm text-white/85">{level.slot}</span>
+            <span className="text-2xl font-bold">{level.emoji} {t(level.label)}</span>
+            <span className="text-sm text-white/85">{t(level.slot)}</span>
           </div>
           <p className="mt-3 text-lg font-semibold" data-testid="korean-lt-score">
-            {result.partA.correct}/{result.partA.total} (초급)
-            {result.partB.taken ? ` · ${result.partB.correct}/${result.partB.total} (중급)` : ' · 중급 문제는 다음에'}
+            {t('초급 {a}/{b}', { a: result.partA.correct, b: result.partA.total })}
+            {result.partB.taken ? ` · ${t('중급 {a}/{b}', { a: result.partB.correct, b: result.partB.total })}` : ` · ${t('중급 문제는 다음에')}`}
           </p>
-          <p className="mt-1 text-sm text-white/75">{level.desc}</p>
+          <p className="mt-1 text-sm text-white/75">{t(level.desc)}</p>
         </div>
 
         <div className="space-y-5 p-5 sm:p-8">
           <div>
-            <p className="flex items-center gap-1.5 text-base font-bold text-slate-900"><Target className="h-4 w-4" style={{ color: accent }} /> 한국인처럼 말하기 5영역</p>
-            <p className="text-sm text-slate-500">영역별 점수가 이번 주 맞춤 숙제의 기준이 됩니다.</p>
+            <p className="flex items-center gap-1.5 text-base font-bold text-slate-900"><Target className="h-4 w-4" style={{ color: accent }} /> {t('한국인처럼 말하기 5영역')}</p>
+            <p className="text-sm text-slate-500">{t('영역별 점수가 이번 주 맞춤 숙제의 기준이 됩니다.')}</p>
             <div className="mt-3 space-y-2" data-testid="korean-lt-domains">
               {KOREAN_DOMAINS.map((d) => {
                 const row = result.domains[d.id] || { correct: 0, total: 0, score: 0 };
@@ -311,9 +313,9 @@ export default function KoreanLevelTest({
                 return (
                   <div key={d.id} className={cn('rounded-xl border px-3 py-2.5', weak ? 'border-rose-200 bg-rose-50/60' : 'border-slate-200')} data-domain={d.id} data-score={row.score}>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-bold text-slate-800">{d.emoji} {d.label}</span>
+                      <span className="text-sm font-bold text-slate-800">{d.emoji} {t(d.label)}</span>
                       <span className={cn('text-sm font-bold', weak ? 'text-rose-600' : 'text-emerald-600')}>
-                        {row.score}점 <span className="text-[11px] font-normal text-slate-400">{row.correct}/{row.total}</span>
+                        {t('{n}점', { n: row.score })} <span className="text-[11px] font-normal text-slate-400">{row.correct}/{row.total}</span>
                       </span>
                     </div>
                     <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100">
@@ -327,7 +329,7 @@ export default function KoreanLevelTest({
 
           {result.weak.length ? (
             <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-800">
-              <b>약점 영역:</b> {result.weak.map((id) => KOREAN_DOMAINS.find((d) => d.id === id)?.label).join(' · ')} — 이 영역으로 <b>이번 주 맞춤 숙제</b>를 자동으로 만들어 드립니다.
+              <b>{t('약점 영역:')}</b> {result.weak.map((id) => t(KOREAN_DOMAINS.find((d) => d.id === id)?.label)).join(' · ')} — {t('이 영역으로 이번 주 맞춤 숙제를 자동으로 만들어 드립니다.')}
             </p>
           ) : null}
 
@@ -339,7 +341,7 @@ export default function KoreanLevelTest({
               className="inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-base font-bold text-white shadow-sm"
               style={{ backgroundColor: accent }}
             >
-              {level.label} 예습 시작하기 <ArrowRight className="h-5 w-5" />
+              {t('{label} 예습 시작하기', { label: t(level.label) })} <ArrowRight className="h-5 w-5" />
             </button>
             <button
               type="button"
@@ -347,11 +349,11 @@ export default function KoreanLevelTest({
               data-testid="korean-lt-retry"
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold text-slate-600"
             >
-              <RotateCcw className="h-4 w-4" /> 다시 진단
+              <RotateCcw className="h-4 w-4" /> {t('다시 진단')}
             </button>
-            {saving ? <span className="inline-flex items-center gap-1 text-xs text-slate-400"><Loader2 className="h-3.5 w-3.5 animate-spin" /> 학원에 저장 중…</span> : null}
+            {saving ? <span className="inline-flex items-center gap-1 text-xs text-slate-400"><Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('학원에 저장 중…')}</span> : null}
           </div>
-          <p className="flex items-center gap-1 text-xs text-slate-400"><Zap className="h-3.5 w-3.5" /> 다음: 이번 주 맞춤 숙제 → 웹진 예습 → 목요일 40분 게임 수업</p>
+          <p className="flex items-center gap-1 text-xs text-slate-400"><Zap className="h-3.5 w-3.5" /> {t('다음: 이번 주 맞춤 숙제 → 웹진 예습 → 목요일 40분 게임 수업')}</p>
         </div>
       </div>
     </div>

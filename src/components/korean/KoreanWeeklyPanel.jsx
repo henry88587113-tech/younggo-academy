@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, CheckCircle2, Clock, Flame, CalendarCheck, ArrowRight } from 'lucide-react';
+import { useKLang } from '@/lib/koreanI18n.jsx';
 import { cn } from '@/lib/utils';
 
 /**
@@ -18,16 +19,18 @@ export default function KoreanWeeklyPanel({
   title = '이번 주 예습·복습',
   className = '',
 }) {
+  const { t, lang } = useKLang();
   if (!weekly) return null;
   const { days, achievedDays, totalMinutes, goalDays, goalMinutes, metDays, metMinutes, red, maxMinutes } = weekly;
+  const dayLabel = (d) => (lang === 'ko' ? d.label : (d.label_en || d.label));
 
   return (
     <section className={cn('rounded-2xl border bg-white p-4 shadow-sm sm:p-5', red ? 'border-rose-200' : 'border-emerald-200', className)} data-testid="korean-week-panel">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-[11px] font-bold tracking-[0.16em] text-slate-400">WEEKLY ROUTINE · MON–SUN</p>
-          <h3 className="mt-0.5 text-base font-bold text-slate-900">{title}</h3>
-          <p className="mt-0.5 text-[12px] text-slate-500">주 3회 예습·복습 · 주간 60분 — 하루 10분부터 그날 달성으로 칩니다.</p>
+          <h3 className="mt-0.5 text-base font-bold text-slate-900">{t(title)}</h3>
+          <p className="mt-0.5 text-[12px] text-slate-500">{t('주 3회 예습·복습 · 주간 60분 — 하루 10분부터 그날 달성으로 칩니다.')}</p>
         </div>
         <div className="flex items-center gap-2">
           <span
@@ -35,14 +38,14 @@ export default function KoreanWeeklyPanel({
               metDays ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700')}
             data-testid="korean-week-days"
           >
-            <CalendarCheck className="h-3 w-3" /> 주 3회 {achievedDays}/{goalDays}
+            <CalendarCheck className="h-3 w-3" /> {t('주 3회 {a}/{b}', { a: achievedDays, b: goalDays })}
           </span>
           <span
             className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-bold',
               metMinutes ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700')}
             data-testid="korean-week-minutes"
           >
-            <Clock className="h-3 w-3" /> {totalMinutes}/{goalMinutes}분
+            <Clock className="h-3 w-3" /> {t('{a}/{b}분', { a: totalMinutes, b: goalMinutes })}
           </span>
           <span
             className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-bold',
@@ -50,7 +53,7 @@ export default function KoreanWeeklyPanel({
             data-testid="korean-week-status"
             data-red={red ? 'true' : 'false'}
           >
-            {red ? <><AlertTriangle className="h-3 w-3" /> 🔴 미달성</> : <><CheckCircle2 className="h-3 w-3" /> 🟢 달성</>}
+            {red ? <><AlertTriangle className="h-3 w-3" /> {t('🔴 미달성')}</> : <><CheckCircle2 className="h-3 w-3" /> {t('🟢 달성')}</>}
           </span>
         </div>
       </div>
@@ -70,11 +73,11 @@ export default function KoreanWeeklyPanel({
             )}
             style={d.isToday ? { borderColor: accent, boxShadow: `0 0 0 2px ${accent}22` } : undefined}
           >
-            <p className="text-[11px] font-bold text-slate-500">{d.label}</p>
+            <p className="text-[11px] font-bold text-slate-500">{dayLabel(d)}</p>
             <p className={cn('mt-0.5 text-sm font-bold', d.achieved ? 'text-emerald-700' : d.minutes > 0 ? 'text-amber-600' : 'text-slate-300')}>
-              {d.minutes > 0 ? `${d.minutes}분` : '·'}
+              {d.minutes > 0 ? t('{n}분', { n: d.minutes }) : '·'}
             </p>
-            <p className="mt-0.5 text-[10px]">{d.achieved ? '✔' : d.isToday ? '오늘' : ''}</p>
+            <p className="mt-0.5 text-[10px]">{d.achieved ? '✔' : d.isToday ? t('오늘') : ''}</p>
           </div>
         ))}
       </div>
@@ -96,7 +99,7 @@ export default function KoreanWeeklyPanel({
                       className={cn('w-full rounded-t-md transition-all', d.achieved ? 'bg-emerald-500' : d.minutes > 0 ? 'bg-amber-400' : 'bg-slate-200')}
                       style={{ height: `${h}px` }}
                     />
-                    <span className={cn('text-[10px] font-semibold', d.isToday ? 'text-slate-900' : 'text-slate-400')}>{d.label}</span>
+                    <span className={cn('text-[10px] font-semibold', d.isToday ? 'text-slate-900' : 'text-slate-400')}>{dayLabel(d)}</span>
                   </div>
                 );
               })}
@@ -106,7 +109,7 @@ export default function KoreanWeeklyPanel({
               data-testid="korean-week-goal-line"
               style={{ bottom: `${18 + (goalMinutes / maxMinutes) * 76}px` }}
             >
-              목표 {goalMinutes}분
+              {t('목표 {n}분', { n: goalMinutes })}
             </div>
             <div
               className="pointer-events-none absolute inset-x-2 border-t border-dashed border-rose-400/70"
@@ -119,8 +122,8 @@ export default function KoreanWeeklyPanel({
       {red ? (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-rose-50 px-3 py-2.5" data-testid="korean-red-banner">
           <p className="text-[14px] font-semibold leading-relaxed text-rose-700">
-            🔴 이번 주가 아직 부족해요 — {metDays ? '' : `주 3회 중 ${achievedDays}회`}{!metDays && !metMinutes ? ' · ' : ''}{metMinutes ? '' : `${goalMinutes}분 중 ${totalMinutes}분`}.
-            오늘 단원 하나만 읽어도 빨간불이 풀립니다.
+            🔴 {t('이번 주가 아직 부족해요')} — {metDays ? '' : t('주 3회 중 {a}회', { a: achievedDays })}{!metDays && !metMinutes ? ' · ' : ''}{metMinutes ? '' : t('{b}분 중 {a}분', { a: totalMinutes, b: goalMinutes })}.
+            {' '}{t('오늘 단원 하나만 읽어도 빨간불이 풀립니다.')}
           </p>
           {onStart ? (
             <button
@@ -130,7 +133,7 @@ export default function KoreanWeeklyPanel({
               className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold text-white"
               style={{ backgroundColor: accent }}
             >
-              <Flame className="h-3.5 w-3.5" /> 오늘 예습 시작 <ArrowRight className="h-3 w-3" />
+              <Flame className="h-3.5 w-3.5" /> {t('오늘 예습 시작')} <ArrowRight className="h-3 w-3" />
             </button>
           ) : null}
         </div>
