@@ -23,6 +23,7 @@ import {
   AlertCircle,
   Globe,
   Store,
+  Swords,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -65,6 +66,8 @@ const QUICK_ACTIONS = [
   { to: '/hq/academies', label: '학원 관리', icon: Building2 },
   { to: '/hq/students', label: '학생 관리', icon: Users },
   { to: '/hq/games', label: '게임 관리', icon: Gamepad2 },
+  // 수업 대결방·16:9 중계화면 바로가기 (2026-12-17) — 방 코드만 넣으면 중계가 열린다
+  { to: '/battle', label: '⚔️ 수업 대결방·중계', icon: Swords },
   { to: '/hq/analytics', label: '통계 보기', icon: BarChart3 },
   { to: '/hq/csv-import', label: 'CSV 업로드', icon: Upload },
   { to: '/hq/logs', label: '로그 보기', icon: ScrollText },

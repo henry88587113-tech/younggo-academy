@@ -878,6 +878,103 @@ const RESPONDERS = {
   free: respondFree,
 };
 
+/**
+ * 순수 한국어 입력에 대한 코치 응답 — 2026-12-17 수정
+ *
+ * 예전에는 한국어만 넣으면 늘 같은 문장("Let's try it in English! ... I like playing games.")을
+ * 돌려줘서, 두 번째 턴부터 '직전 답변을 그대로 반복'하는 것처럼 보였다(테스크 ②-1).
+ *  · 이제 학생이 실제로 말한 한국어를 되짚어 주고(짧게 잘라서),
+ *    그 내용에 맞는 영어 문장을 골라 제안한다(게임·운동·음악·영화·음식·학교·친구·날씨·취미).
+ *  · 턴마다 틀(문장 구조)을 바꿔 같은 말이 연달아 나오지 않게 한다.
+ */
+const KOREAN_TOPIC_HINTS = [
+  { re: /(안녕|반가|처음 뵙|이름)/, en: 'Nice to meet you!', ask_en: 'What is your name?', ask_ko: '이름이 뭐야?', chips: ['Nice to meet you!', 'My name is Jueun.', 'I am happy to meet you.'] },
+  { re: /(게임|겜)/, en: 'I like playing games.', ask_en: 'What games do you like?', ask_ko: '무슨 게임을 좋아해?', chips: ['I like playing games.', 'I play games after school.', 'My favorite game is Minecraft.'] },
+  { re: /(축구|농구|야구|수영|운동|달리기|배드민턴)/, en: 'I like playing sports.', ask_en: 'Which sport do you like?', ask_ko: '어떤 운동을 좋아해?', chips: ['I like playing soccer.', 'I play basketball with my friends.', 'I swim every weekend.'] },
+  { re: /(음악|노래|피아노|기타|춤|댄스|아이돌|케이팝|k-pop)/i, en: 'I like listening to music.', ask_en: 'What kind of music do you like?', ask_ko: '어떤 음악을 좋아해?', chips: ['I like listening to music.', 'I like K-pop.', 'I play the piano.'] },
+  { re: /(영화|드라마|유튜브|넷플릭스|애니)/, en: 'I like watching movies.', ask_en: 'What movie do you like?', ask_ko: '무슨 영화를 좋아해?', chips: ['I like watching movies.', 'I watch YouTube every day.', 'My favorite movie is Frozen.'] },
+  { re: /(먹|밥|음식|치킨|피자|떡볶이|김치|라면|빵|과자)/, en: 'I like eating Korean food.', ask_en: 'What is your favorite food?', ask_ko: '가장 좋아하는 음식은 뭐야?', chips: ['I like eating tteokbokki.', 'My favorite food is pizza.', 'I eat kimchi every day.'] },
+  { re: /(학교|공부|숙제|시험|학원|수업|선생님)/, en: 'I study English at school.', ask_en: 'What is your favorite subject?', ask_ko: '가장 좋아하는 과목은 뭐야?', chips: ['I study English at school.', 'My favorite subject is math.', 'I have homework today.'] },
+  { re: /(친구|가족|엄마|아빠|동생|언니|오빠|누나|형|할머니|할아버지)/, en: 'I spend time with my family.', ask_en: 'Who do you live with?', ask_ko: '누구와 함께 살아?', chips: ['I live with my family.', 'I play with my friends.', 'I have one brother.'] },
+  { re: /(날씨|춥|덥|비|눈|맑|흐림)/, en: 'It is cold today.', ask_en: 'What is the weather like today?', ask_ko: '오늘 날씨는 어때?', chips: ['It is cold today.', 'It is sunny here.', 'It is raining now.'] },
+  { re: /(취미|좋아하|즐기|재밌|재미)/, en: 'My hobby is reading books.', ask_en: 'What is your hobby?', ask_ko: '네 취미는 뭐야?', chips: ['My hobby is reading books.', 'I like drawing pictures.', 'I enjoy playing games.'] },
+];
+
+const KOREAN_TURN_FRAMES = [
+  (ko, hint, bare) => ({
+    english: `Nice try! Let's say it in English: "${bare}." Can you repeat it after me?`,
+    korean: `"${ko}"라고 했구나! 영어로는 "${bare}."라고 해. 한 번 따라 말해 볼까?`,
+  }),
+  (ko, hint, bare) => ({
+    english: `Good job telling me! In English you can say: "${bare}." Now, ${hint.ask_en.toLowerCase()}`,
+    korean: `"${ko}"라고 말해 줬네. 영어로는 "${bare}."라고 하면 돼. 그럼 ${hint.ask_ko}`,
+  }),
+  (ko, hint, bare) => ({
+    english: `You are doing well. Try this sentence: "${bare}." Tell me more — ${hint.ask_en.toLowerCase()}`,
+    korean: `잘하고 있어! 이 문장으로 말해 봐: "${bare}." 그리고 ${hint.ask_ko}`,
+  }),
+  (ko, hint, bare) => ({
+    english: `Thanks for sharing! Say it like this next time: "${bare}." What else can you tell me?`,
+    korean: `"${ko}" 이야기 고마워! 다음엔 이렇게 말해 봐: "${bare}." 또 어떤 걸 말해 주고 싶어?`,
+  }),
+  (ko, hint, bare) => ({
+    english: `Let's keep going. English version: "${bare}." Your turn — ${hint.ask_en.toLowerCase()}`,
+    korean: `계속 가 보자. 영어로는 "${bare}." 이제 네 차례야 — ${hint.ask_ko}`,
+  }),
+];
+
+function shortKoreanQuote(text) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= 24) return clean;
+  return `${clean.slice(0, 24)}…`;
+}
+
+function respondKoreanCoach(text, turn) {
+  const quote = shortKoreanQuote(text) || '그 말';
+  const hint = KOREAN_TOPIC_HINTS.find((h) => h.re.test(quote)) || null;
+  if (!hint) {
+    // 무슨 이야기인지 알아내지 못했을 때 — 같은 문장을 되풀이하지 않고 'I …'로 시작해 보게 한다.
+    const generic = [
+      {
+        english: 'Thanks for telling me! How would you say that in English? Try starting with "I ..."',
+        korean: `"${quote}"라고 했구나. 영어로는 "I ..."로 시작해서 말해 볼까? 예를 들면 "I like it." 처럼.`,
+        chips: ['I like it.', 'I do it every day.', 'It is fun for me.'],
+      },
+      {
+        english: 'I see! Let\'s try it in English. Can you start your sentence with "I"?',
+        korean: `그렇구나! 그 말을 영어로 하려면 "I"로 시작하면 돼. "I want to tell you about it."처럼 말해 볼까?`,
+        chips: ['I want to tell you about it.', 'I think so too.', 'I am happy today.'],
+      },
+      {
+        english: 'Good try! Say it in English with a short sentence, like "It is fun."',
+        korean: `좋아! 짧은 영어 문장으로 말해 봐. "It is fun."이나 "I like it."처럼.`,
+        chips: ['It is fun.', 'I like it.', 'I do not know the word.'],
+      },
+      {
+        english: 'Great effort! Try saying it in English with two short sentences.',
+        korean: `시도가 좋아! 영어로 짧은 두 문장으로 말해 볼까? "I like it. It is fun."처럼.`,
+        chips: ['I like it. It is fun.', 'I do it every weekend.', 'It makes me happy.'],
+      },
+      {
+        english: 'Almost there! Tell me in English using the words you know.',
+        korean: `거의 다 왔어! 아는 단어만 써서 영어로 말해 봐. 모르는 단어는 한국어로 물어봐도 돼.`,
+        chips: ['I have a question.', 'How do I say this in English?', 'I know this word.'],
+      },
+    ];
+    const frame = pick(generic, turn) || generic[0];
+    return { ...frame, praise: '영어로 한 번 더 말해 볼까요?', coachTip: '영어로 말하면 튜터가 문법과 발음을 바로 고쳐 줄 수 있어요.' };
+  }
+
+  const bare = hint.en.replace(/[.!?]$/, '');
+  const frame = KOREAN_TURN_FRAMES[turn % KOREAN_TURN_FRAMES.length](quote, hint, bare);
+  return {
+    ...frame,
+    chips: hint.chips,
+    praise: '영어로 한 번 더 말해 볼까요?',
+    coachTip: '한국어로 말한 내용을 영어 한 문장으로 바꿔 보면 말하기가 훨씬 빨리 늘어요.',
+  };
+}
+
 function praiseFor(issues) {
   if (!issues.length) return 'Perfect sentence!';
   if (issues.length === 1) return 'Good try! I fixed one small thing for you.';
@@ -895,13 +992,7 @@ export function buildTutorTurn({ scenarioId = 'intro', turnIndex = 0, studentTex
   const tips = correction?.tips || [];
 
   if (correction?.isKorean) {
-    return {
-      english: "Let's try it in English! You can say: \"I like playing games.\" Now, what do you like to do?",
-      korean: '영어로 말해 볼까? "I like playing games." 처럼 말할 수 있어. 그럼 넌 뭐 하는 걸 좋아해?',
-      chips: ['I like playing games.', 'I like watching movies.', 'I like listening to music.'],
-      praise: '영어로 한 번 더 말해 볼까요?',
-      coachTip: '영어로 말하면 튜터가 문법과 발음을 바로 고쳐 줄 수 있어요.',
-    };
+    return respondKoreanCoach(studentText, turnIndex);
   }
 
   const responder = RESPONDERS[scenario.id] || respondIntro;

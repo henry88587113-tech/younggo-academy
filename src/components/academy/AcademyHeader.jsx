@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useCurrentAcademy } from '@/contexts/CurrentAcademyContext';
-import { LogOut, ChevronRight, Building2 } from 'lucide-react';
+import { LogOut, ChevronRight, Building2, Swords } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { isHqAdminEmail } from '@/lib/hqEmails';
@@ -62,6 +62,13 @@ export default function AcademyHeader() {
           className="shrink-0 !px-2 !py-1.5 !text-[11px] sm:!px-3 sm:!text-xs"
         />
         <AcademyAiAssistant />
+        {/* 수업 대결방·중계화면 바로가기 — 원장·강사가 두 번 클릭 안에 중계를 띄우게 */}
+        <Button asChild variant="outline" size="sm" className="shrink-0 border-amber-300/70 bg-amber-50 text-amber-800 hover:bg-amber-100 hover:text-amber-900" data-testid="academy-header-battle">
+          <Link to="/academy/battle">
+            <Swords className="w-4 h-4" />
+            <span className="hidden sm:inline ml-1.5">수업 대결방</span>
+          </Link>
+        </Button>
         <div className="text-right leading-tight hidden sm:block">
           <div className="text-sm font-medium text-slate-900">
             {user?.full_name || user?.email || '사용자'}

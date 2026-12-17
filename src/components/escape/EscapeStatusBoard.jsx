@@ -40,11 +40,11 @@ export default function EscapeStatusBoard({
   const openIds = Array.isArray(watched?.open) ? watched.open : [];
 
   return (
-    <div data-testid="escape-status-board" className="rounded-2xl border border-white/10 bg-[#0b1226] p-3 text-white sm:p-4">
+    <div data-testid="escape-status-board" className="po-gold relative p-3 text-white sm:p-4">
       {!hideTitle && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <p className="flex items-center gap-1.5 text-[12px] font-bold text-indigo-200">
-            <Radio className="h-3.5 w-3.5" /> 실시간 중계 · {room?.course || level?.course} 미로
+          <p className="flex items-center gap-1.5 text-[12px] font-black tracking-[0.14em] text-amber-100">
+            <Radio className="h-3.5 w-3.5 text-amber-300" /> LIVE 중계 · {room?.course || level?.course} 미로
           </p>
           <p className="flex items-center gap-2 text-[11px] font-semibold">
             <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-emerald-300">탈출 {escaped.length}명</span>
@@ -57,7 +57,7 @@ export default function EscapeStatusBoard({
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_300px]">
         {/* 왼쪽: 생중계 미로 */}
         <div className="order-2 lg:order-1">
-          <div ref={wrapRef} className="flex flex-col items-center rounded-xl bg-black/30 p-2">
+          <div ref={wrapRef} className="po-gold-soft flex flex-col items-center p-2">
             {level && watched ? (
               <EscapeMazeCanvas
                 level={level}
@@ -74,7 +74,7 @@ export default function EscapeStatusBoard({
             )}
             {watched && (
               <p className="mt-2 flex items-center gap-1.5 text-[11.5px] font-bold text-white/80">
-                <UserRound className="h-3.5 w-3.5 text-indigo-300" />
+                <UserRound className="h-3.5 w-3.5 text-amber-300" />
                 {watched.name} {watched.pid === selfPid ? <span className="text-white/40">(나)</span> : null}
                 <span className="ml-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-white/70">
                   {Number.isFinite(watched.escaped_ms) && watched.escaped_ms > 0
@@ -88,7 +88,7 @@ export default function EscapeStatusBoard({
 
         {/* 오른쪽: 전체 현황판 */}
         <div className="order-1 lg:order-2">
-          <div className="max-h-[340px] overflow-y-auto rounded-xl bg-black/25 p-1.5">
+          <div className="max-h-[340px] overflow-y-auto rounded-xl border border-amber-200/15 bg-black/35 p-1.5">
             {players.length === 0 ? (
               <p className="px-2 py-6 text-center text-[12px] text-white/45">아직 입장한 학생이 없어요</p>
             ) : (
@@ -103,11 +103,11 @@ export default function EscapeStatusBoard({
                         onClick={() => onWatch && onWatch(p.pid)}
                         data-testid={`escape-board-player-${p.name}`}
                         className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition ${
-                          active ? 'bg-indigo-500/25 ring-1 ring-inset ring-indigo-400/60' : 'hover:bg-white/5'
+                          active ? 'bg-amber-400/15 ring-1 ring-inset ring-amber-300/60' : 'hover:bg-amber-200/5'
                         }`}
                       >
                         <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[10px] font-black ${
-                          i === 0 ? 'bg-amber-400 text-slate-900' : 'bg-white/10 text-white/70'
+                          i === 0 ? 'po-podium-gold text-[#231803]' : i === 1 ? 'po-podium-silver text-slate-900' : i === 2 ? 'po-podium-bronze text-[#2b1607]' : 'bg-white/10 text-white/70'
                         }`}>
                           {i + 1}
                         </span>
@@ -151,7 +151,7 @@ export default function EscapeStatusBoard({
 
 export function StatusBoardLoading() {
   return (
-    <div className="flex h-40 items-center justify-center rounded-2xl bg-[#0b1226] text-white/50">
+    <div className="po-gold flex h-40 items-center justify-center text-white/60">
       <Loader2 className="mr-2 h-4 w-4 animate-spin" /> 현황판 불러오는 중…
     </div>
   );

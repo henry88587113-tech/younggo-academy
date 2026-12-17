@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Loader2, RefreshCw, School, ExternalLink, CheckCircle2, AlertCircle, Trophy, Users, BookOpen, Wrench, AlertTriangle,
+  Loader2, RefreshCw, School, ExternalLink, CheckCircle2, AlertCircle, Trophy, Users, BookOpen, Wrench, AlertTriangle, Swords,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -97,6 +97,11 @@ export default function HQKorean() {
           <Button asChild size="sm" className="bg-[#B4232A] text-white hover:bg-[#9c1e24]" data-testid="hq-korean-open-academy">
             <Link to="/academy/korean">
               <School className="mr-1.5 h-3.5 w-3.5" /> 코리언클릭 원장 화면으로 열기
+            </Link>
+          </Button>
+          <Button size="sm" variant="outline" asChild data-testid="hq-korean-battle">
+            <Link to="/battle">
+              <Swords className="mr-1.5 h-3.5 w-3.5" /> 수업 대결방·중계화면
             </Link>
           </Button>
           <Button size="sm" variant="outline" onClick={load} disabled={loading}>

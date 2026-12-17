@@ -3,7 +3,7 @@ import { KeyRound, Loader2, ShieldCheck, ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { HQ_PIN_LENGTH, normalizeHqPin, unlockHqWithPin } from '@/lib/hqPin';
+import { HQ_PIN_LENGTH, normalizeHqPin, unlockHqWithPin, verifyHqPin } from '@/lib/hqPin';
 
 /**
  * HqPinAccess — 본사 관리자 접속 번호 입력 (8자리)
@@ -11,7 +11,7 @@ import { HQ_PIN_LENGTH, normalizeHqPin, unlockHqWithPin } from '@/lib/hqPin';
  * 권한이 없는 상태(로그아웃·일반 계정)에서 번호만 넣으면
  * 본사 슈퍼관리자(hq · u_hq_admin) 세션으로 열린다. (해시 비교)
  */
-export default function HqPinAccess({ onSuccess, compact = false, autoFocus = false, helperText = '' }) {
+export default function HqPinAccess({ onSuccess, compact = false, autoFocus = false, helperText = '', switchSession = true }) {
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -22,7 +22,16 @@ export default function HqPinAccess({ onSuccess, compact = false, autoFocus = fa
     if (busy) return;
     setError('');
     setBusy(true);
-    const res = await unlockHqWithPin(pin);
+    // switchSession=false — 번호가 맞는지만 확인하고 세션은 그대로 둔다(데모 역할 전환 잠금 해제용).
+    let res;
+    if (switchSession) {
+      res = await unlockHqWithPin(pin);
+    } else {
+      const ok = await verifyHqPin(pin);
+      res = ok
+        ? { ok: true, message: '본사 관리자 접속 번호를 확인했습니다.' }
+        : { ok: false, message: '관리자 접속 번호가 올바르지 않습니다.' };
+    }
     setBusy(false);
     if (!res.ok) {
       setError(res.message);
@@ -39,7 +48,7 @@ export default function HqPinAccess({ onSuccess, compact = false, autoFocus = fa
   if (done) {
     return (
       <div className="flex items-center gap-2 text-emerald-700 text-sm" data-testid="hq-pin-done">
-        <ShieldCheck className="w-4 h-4" /> 본사 관리자로 접속했습니다. 화면을 여는 중...
+        <ShieldCheck className="w-4 h-4" /> {switchSession ? '본사 관리자로 접속했습니다. 화면을 여는 중...' : '접속 번호를 확인했습니다.'}
       </div>
     );
   }

@@ -96,6 +96,7 @@ import StudentKoreanGames from '@/pages/student/StudentKoreanGames';
 import AcademyBattle from '@/pages/academy/AcademyBattle';
 import ClassBattleJoin from '@/pages/battle/ClassBattleJoin';
 import ClassBattleStage from '@/pages/battle/ClassBattleStage';
+import BattleStageOpen from '@/pages/battle/BattleStageOpen';
 // Add page imports here
 
 /** 로컬 세션(로그아웃/로그인 이동)에서 react-router navigate 를 쓸 수 있게 연결 */
@@ -116,6 +117,8 @@ function DemoSwitcherGate() {
   if (location.pathname.startsWith('/p/')) return null;
   // 학원 관계자에게 그대로 보내는 소개서·튜터 체험 화면에는 데모 배지를 띄우지 않는다.
   if (location.pathname === '/intro' || location.pathname.startsWith('/intro/')) return null;
+  // 학생 입장·16:9 중계화면은 그 자체가 공유 화면이라 데모 배지를 띄우지 않는다.
+  if (location.pathname.startsWith('/battle/')) return null;
   return <DemoRoleSwitcher />;
 }
 
@@ -185,7 +188,8 @@ const AuthenticatedApp = () => {
       {/* PARENT ABSENCE REPLY - 인증 불필요, 학부모 1초 결석 사유 응답 */}
       <Route path="/p/absence" element={<ParentAbsenceReply />} />
 
-      {/* 수업 대결방 — 학생 입장(로그인 없이 이름만) · 16:9 실시간 중계화면(줌 화면 공유) */}
+      {/* 수업 대결방 — 방 코드로 입구 / 학생 입장(로그인 없이 이름만) / 16:9 실시간 중계화면(줌 화면 공유) */}
+      <Route path="/battle" element={<BattleStageOpen />} />
       <Route path="/battle/j/:code" element={<ClassBattleJoin />} />
       <Route path="/battle/s/:code" element={<ClassBattleStage />} />
 

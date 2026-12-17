@@ -17,6 +17,7 @@ import {
   Palette,
   Languages,
   School,
+  Swords,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import PlayonLogo from '@/components/brand/PlayonLogo';
@@ -30,6 +31,8 @@ const ACTIVE_MENU = [
   { to: '/hq/students', label: '학생관리', icon: Users },
   { to: '/hq/questions', label: '문제관리', icon: BookOpen },
   { to: '/hq/games', label: '게임관리', icon: Gamepad2 },
+  // 수업 대결방·16:9 중계화면 — 방 코드만 넣으면 바로 열린다 (2026-12-17)
+  { to: '/battle', label: '수업 대결방·중계', icon: Swords },
   { to: '/hq/theme', label: '게임 UI 테마', icon: Palette },
   { to: '/hq/ai-tutor', label: 'AI 튜터', icon: Sparkles },
   { to: '/hq/korean', label: '한국어 직영', icon: Languages },

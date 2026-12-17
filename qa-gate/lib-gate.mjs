@@ -155,6 +155,20 @@ export function gateMazeCells(r, { courses, buildLevel, verifyReachability, cour
       if (courseOf && level.doors && level.doors.length !== courseOf(course.id).doors) {
         r.fail(`${course.id}#${seed}`, `문 개수 ${level.doors.length} ≠ ${courseOf(course.id).doors}`);
       }
+      // 문이 미로 한 구석에 뭉치지 않는지 — Farthest-Point Sampling 배치(2026-12-17, #37547)
+      //  · 문끼리 맨해튼 최소 3칸 이상 떨어져 있어야 한다.
+      //  · 가로·세로로 퍼진 범위가 둘 다 미로의 40% 미만이면 '한 골목에 몰림'으로 본다.
+      const spread = level.doorSpread || null;
+      if (spread && spread.count > 1) {
+        if (spread.minGap < 3) {
+          r.fail(`${course.id}#${seed}`, `문이 너무 가깝습니다(최소 간격 ${spread.minGap}칸 < 3칸)`);
+        }
+        if (spread.width && spread.height
+          && spread.spanX < (spread.width - 1) * 0.4
+          && spread.spanY < (spread.height - 1) * 0.4) {
+          r.fail(`${course.id}#${seed}`, `문이 미로 한쪽에 몰렸습니다(가로 ${spread.spanX} · 세로 ${spread.spanY}칸)`);
+        }
+      }
       if (level.repaired) repaired += 1;
     }
   }
