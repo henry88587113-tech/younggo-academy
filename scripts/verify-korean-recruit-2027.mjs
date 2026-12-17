@@ -152,6 +152,15 @@ async function unlockAndPickOwner(page) {
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1400, height: 1000 }, locale: 'ko-KR', timezoneId: 'Asia/Seoul', acceptDownloads: true });
 const page = await ctx.newPage();
+page.setDefaultTimeout(45000);
+/** 스크린샷 실패가 검증 전체를 멈추지 않게 */
+async function shot(name, fullPage = false) {
+  try {
+    await page.screenshot({ path: `${OUT}/${name}.png`, fullPage, timeout: 60000 });
+  } catch (e) {
+    log(`스크린샷 ${name}`, false, String(e).slice(0, 100));
+  }
+}
 const errors = [];
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 220)); });
 page.on('pageerror', (e) => errors.push(`pageerror ${String(e).slice(0, 220)}`));
@@ -194,7 +203,7 @@ try {
   log('모집공고 — 바코드·QR 학생증·수료증', ko.includes('바코드·QR 학생증') && ko.includes('1년 과정 수료증'), '');
   log('모집공고 — 참여자 전원 앱 설치 필수 안내', (await page.getByTestId('korean-install-required').count()) === 1 && ko.includes('참여자 전원 앱 설치 필수'), '');
   log('모집공고 — 원클릭 앱 설치 버튼', (await page.getByTestId('korean-install-required-btn').count()) === 1, '');
-  await page.screenshot({ path: `${OUT}/01-recruit-ko.png`, fullPage: false });
+  await shot('01-recruit-ko', false);
 
   /* 6개국어 */
   const langResult = {};
@@ -212,7 +221,7 @@ try {
   await page.waitForTimeout(500);
   const enText = await page.evaluate(() => document.body.innerText);
   log('모집공고 — English 문구(기간·정원·수업 방식)', enText.includes('Enrollment') && enText.includes('20 seats per class') && enText.includes('Here is how the class has changed'), '');
-  await page.screenshot({ path: `${OUT}/02-recruit-en.png` });
+  await shot('02-recruit-en');
   await page.getByTestId('korean-lang-button').first().click();
   await page.getByTestId('korean-lang-option-ko').first().click();
   await page.waitForTimeout(400);
@@ -236,7 +245,7 @@ try {
   log('만점 → 중급반 자동 배정', level === 'intermediate', String(level));
   log('5영역 점수표', (await page.locator('[data-testid="korean-lt-domains"] [data-domain]').count()) === 5, '');
   log('결과 화면 다음 버튼(수강 신청서)', (await page.getByTestId('korean-lt-continue').innerText()).includes('2027 수강 신청서'), '');
-  await page.screenshot({ path: `${OUT}/03-level-result.png` });
+  await shot('03-level-result');
 
   /* ③ 수강 신청서 — 배정 반 자동 선택 */
   await page.getByTestId('korean-lt-continue').click();
@@ -267,7 +276,7 @@ try {
   await page.getByTestId('korean-apply-email').fill(EMAIL);
   await page.getByTestId('korean-apply-gender-female').click();
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${OUT}/04-apply-form.png`, fullPage: true });
+  await shot('04-apply-form', true);
 
   // 빈 제출 방지 확인 (성별 지우고 제출 → 오류)
   await page.getByTestId('korean-apply-gender-other').click();
@@ -284,7 +293,7 @@ try {
   log('완료 화면 — ① 앱 설치 버튼', (await page.getByTestId('korean-apply-install').count()) === 1 && (await page.getByTestId('korean-apply-hub').count()) === 1, '');
   log('완료 화면 — ② 30초 자기소개(Before) 영상 버튼', (await page.getByTestId('korean-apply-video').count()) === 1 && doneText.includes('30초 자기소개'), '');
   await page.waitForTimeout(500);
-  await page.screenshot({ path: `${OUT}/05-apply-done.png`, fullPage: true });
+  await shot('05-apply-done', true);
 
   /* ② 버튼 → 앱의 30초 자기소개(Before) 화면 */
   await page.getByTestId('korean-apply-video').click();
@@ -292,7 +301,7 @@ try {
   const videoOpened = (await page.getByTestId('korean-speaking-video').count()) === 1;
   log('30초 자기소개 영상 화면 연결(?tab=speak)', videoOpened, page.url().replace(BASE, ''));
   log('영상 — Before/After 선택 UI', (await page.getByTestId('korean-video-mode-before').count()) === 1, '');
-  await page.screenshot({ path: `${OUT}/05b-speaking-video.png` });
+  await shot('05b-speaking-video');
 
   /* Firestore 저장 확인 */
   const beforeList = await listApplications(token);
@@ -333,7 +342,7 @@ try {
   log('원장 패널 — 왓츠앱 채팅/복사 버튼', (await myRow.getByTestId('korean-apps-whatsapp').count()) >= 1 || (await myRow.getByTestId('korean-apps-whatsapp-copy').count()) >= 1, '');
   log('원장 패널 — 레벨점수·성별·이메일', rowText.includes('여성') && rowText.includes(EMAIL) && rowText.includes('100'), '');
   // 원장 패널 확인 — 방금 신청서가 표와 요약 카드에 보이는 화면
-  await page.screenshot({ path: `${OUT}/06-academy-panel.png`, fullPage: false });
+  await shot('06-academy-panel', false);
 
   // 반별 필터
   await page.getByTestId('korean-apps-filter-beginner').click();
@@ -383,7 +392,7 @@ try {
   const hqText = hqPanel ? await page.getByTestId('korean-apps-panel').innerText() : '';
   log('본사 #/hq/korean — 📋 2027 모집 신청자 패널', hqPanel === 1, '');
   log('본사 패널 — 같은 신청서 표시', hqText.includes(NAME), hqText.includes(NAME) ? '' : hqText.slice(0, 120).replace(/\n/g, ' | '));
-  await page.screenshot({ path: `${OUT}/07-hq-panel.png`, fullPage: false });
+  await shot('07-hq-panel', false);
 
   /* ⑥ 검증용 신청서 삭제 */
   const hqRow = page.locator('[data-testid="korean-apps-row"]', { hasText: NAME }).first();
@@ -400,7 +409,7 @@ try {
   await page.waitForTimeout(9000);
   const finalPanel = await page.getByTestId('korean-apps-panel').innerText().catch(() => '');
   log('원장 화면에서도 사라짐', !finalPanel.includes(NAME), '');
-  await page.screenshot({ path: `${OUT}/08-academy-after-cleanup.png`, fullPage: false });
+  await shot('08-academy-after-cleanup', false);
 
   /* 콘솔 오류 */
   const fatal = errors.filter((e) => !/favicon|manifest|service worker|Failed to load resource.*(404|403)|FirebaseError|auth\/|identitytoolkit|ResizeObserver/i.test(e));
