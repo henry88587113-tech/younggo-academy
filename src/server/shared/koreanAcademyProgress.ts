@@ -346,6 +346,11 @@ export async function buildAcademyProgress(svc, academy_id) {
     }))
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
 
+  const totalCards = list.length ? list[0].total : koreanCourseStats().total;
+  const knownSum = list.reduce((sum, s) => sum + s.known, 0);
+  const tracked = list.filter((s) => s.tracked);
+  const redCount = tracked.filter((s) => s.status === 'red').length;
+  const homeworkDone = list.filter((s: any) => s.homework?.prep?.done && s.homework?.tasks?.done >= s.homework?.tasks?.total && !s.week?.red).length;
   /* 40명 1년 실증 성과 리포트 — 원장·본사 화면이 그대로 인쇄/PDF 로 쓰는 숫자 (2026-12-18) */
   const curriculum = koreanCurriculum();
   const stepRows = curriculum.map((step) => {
@@ -376,11 +381,6 @@ export async function buildAcademyProgress(svc, academy_id) {
     generated_at: new Date().toISOString(),
   };
 
-  const totalCards = list.length ? list[0].total : koreanCourseStats().total;
-  const knownSum = list.reduce((sum, s) => sum + s.known, 0);
-  const tracked = list.filter((s) => s.tracked);
-  const redCount = tracked.filter((s) => s.status === 'red').length;
-  const homeworkDone = list.filter((s: any) => s.homework?.prep?.done && s.homework?.tasks?.done >= s.homework?.tasks?.total && !s.week?.red).length;
   return {
     course_id: 'korean-beginner-6',
     stage_ids: KOREAN_STAGE_IDS,
