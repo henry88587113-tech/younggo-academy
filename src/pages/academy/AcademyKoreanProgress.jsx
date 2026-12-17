@@ -8,6 +8,7 @@ import { korean_listAcademyProgress } from '@/lib/koreanCourse';
 import KoreanRedAlertPanel from '@/components/korean/KoreanRedAlertPanel.jsx';
 import KoreanVideoPanel from '@/components/korean/KoreanVideoPanel.jsx';
 import KoreanVideoSettings from '@/components/korean/KoreanVideoSettings.jsx';
+import KoreanApplicationsPanel from '@/components/korean/KoreanApplicationsPanel.jsx';
 
 /**
  * AcademyKoreanProgress — 원장·관리자용 '왕초보 한국어 6단계' 통합관리
@@ -73,6 +74,9 @@ export default function AcademyKoreanProgress() {
           </Button>
         </div>
       </div>
+
+      {/* 📋 2027 모집 신청자 — 모집 기간에 쌓인 수강 신청서를 여기서 바로 본다 */}
+      <KoreanApplicationsPanel scope="academy" academyCode={academy_code || 'koreanclick'} accent={accent} />
 
       {loading ? (
         <div className="flex justify-center py-16"><Loader2 className="h-6 w-6 animate-spin text-slate-400" /></div>

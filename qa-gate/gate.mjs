@@ -754,6 +754,56 @@ console.log('== 11) 코리언클릭 새 수업 방식 (모집공고 · 레벨테
   if (!csv.startsWith('이름,') || !csv.includes('After')) r.fail('말하기 영상', 'CSV 형식 오류');
   if (!APPS_SCRIPT_SNIPPET.includes('function doPost')) r.fail('말하기 영상', 'Apps Script 코드 없음');
   console.log(`   숙제 ${hw.length}개(영역 연습·웹진·게임) · 영상 CSV ${csv.split('\n').length}줄`);
+
+  // ⑧ 2027년 1년 과정 모집 — 기간·정원·신청서 검사·CSV
+  const {
+    KOREAN_RECRUIT, KOREAN_RECRUIT_CLASS_IDS, recruitStatus, recruitCountdown,
+    validateApplication, whatsappLink, cleanDomains, cleanPhone,
+  } = await import('../src/data/koreanRecruit2027.js');
+  const { applicationsToCsv } = await import('../src/lib/koreanApplicationsCsv.js');
+  if (KOREAN_RECRUIT.capacity_per_class !== 20) r.fail('2027 모집', '반별 정원이 20명이 아님');
+  if (KOREAN_RECRUIT.minutes !== 60) r.fail('2027 모집', '수업 시간이 1시간(60분)이 아님');
+  if (KOREAN_RECRUIT.day !== '매주 목요일') r.fail('2027 모집', '수업 요일이 목요일이 아님');
+  if (KOREAN_RECRUIT.classes.beginner.time_label !== '20:00 ~ 21:00') r.fail('2027 모집', '초급반 시간 오류');
+  if (KOREAN_RECRUIT.classes.intermediate.time_label !== '21:00 ~ 22:00') r.fail('2027 모집', '중급반 시간 오류');
+  if (KOREAN_RECRUIT_CLASS_IDS.join(',') !== 'beginner,intermediate') r.fail('2027 모집', '반 목록 오류');
+  const openAt = new Date('2026-12-17T10:00:00+09:00');
+  const closedAt = new Date('2027-01-03T00:00:01+09:00');
+  const beforeAt = new Date('2026-12-16T23:59:00+09:00');
+  if (recruitStatus(openAt) !== 'open') r.fail('2027 모집', '12/17 인데 모집 중이 아님');
+  if (recruitStatus(closedAt) !== 'closed') r.fail('2027 모집', '1/3 인데 마감이 아님');
+  if (recruitStatus(beforeAt) !== 'before') r.fail('2027 모집', '12/16 인데 시작 전이 아님');
+  const cd = recruitCountdown(new Date('2027-01-01T12:00:00+09:00'));
+  if (!cd.open || !cd.urgent) r.fail('2027 모집', '마지막 48시간인데 마감 임박 표시가 아님');
+  if (recruitCountdown(openAt).urgent) r.fail('2027 모집', '12/17 인데 마감 임박으로 표시됨');
+  const good = {
+    name: 'Lina', nationality: 'Vietnam', phone: '+84 90 123 4567', whatsapp: 'lina.nguyen',
+    email: 'lina@example.com', gender: 'female', class_id: 'intermediate',
+  };
+  if (!validateApplication(good).ok) r.fail('2027 신청서', '정상 신청서가 거부됨');
+  for (const broken of [
+    { ...good, name: '' },
+    { ...good, email: 'lina@' },
+    { ...good, phone: '123' },
+    { ...good, gender: 'x' },
+    { ...good, class_id: 'advanced' },
+    { ...good, whatsapp: '' },
+  ]) {
+    if (validateApplication(broken).ok) r.fail('2027 신청서', `잘못된 값이 통과됨: ${JSON.stringify(broken).slice(0, 60)}`);
+  }
+  if (whatsappLink('+84 90 123 4567') !== 'https://wa.me/84901234567') r.fail('2027 신청서', '국제번호 왓츠앱 링크 오류');
+  if (whatsappLink('010-1234-5678') !== 'https://wa.me/821012345678') r.fail('2027 신청서', '한국 휴대폰 +82 변환 오류');
+  if (whatsappLink('lina.nguyen') !== null) r.fail('2027 신청서', '닉네임인데 링크가 만들어짐');
+  if (cleanPhone('+84 90-1234; drop') !== '+84 90-1234') r.fail('2027 신청서', '전화번호 정리 오류');
+  const domains = cleanDomains({ tense: { score: 120 }, order: -5, phrase: 70 });
+  if (domains.tense !== 100 || domains.order !== 0 || domains.phrase !== 70) r.fail('2027 신청서', '5영역 점수 범위 정리 오류');
+  const csvOut = applicationsToCsv([
+    { application_no: 'KC27-AB12CD', name: 'Lina, "Lee"', class_label: '중급반', class_time: '매주 목요일 21:00 ~ 22:00', nationality: 'Vietnam', gender: 'female', phone: '+84 90 123 4567', whatsapp: 'lina', email: 'lina@example.com', level_score: 88, status: 'received', applied_at: '2026-12-17T09:40:00.000Z', source: 'test' },
+  ]);
+  if (!csvOut.startsWith('\ufeff신청번호,이름,')) r.fail('2027 신청서', 'CSV 머리글/BOM 오류');
+  if (!csvOut.includes('"Lina, ""Lee"""')) r.fail('2027 신청서', 'CSV 쉼표·따옴표 이스케이프 오류');
+  if (!csvOut.includes('여성') || !csvOut.includes('접수')) r.fail('2027 신청서', 'CSV 성별·상태 한글 라벨 오류');
+  console.log(`   모집 ${KOREAN_RECRUIT.starts_label}~${KOREAN_RECRUIT.ends_label} · 반별 ${KOREAN_RECRUIT.capacity_per_class}명 · 신청서 검사·CSV 통과`);
 }
 
 console.log('== 12) 한국어 트랙 문제은행 + 트랙(언어) 분리 가드');

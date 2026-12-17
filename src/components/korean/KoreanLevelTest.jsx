@@ -27,6 +27,8 @@ export default function KoreanLevelTest({
   accent = '#B4232A',
   onDone,
   embedded = false,
+  nextLabel = '',
+  nextHint = '',
 }) {
   const allQuestions = useMemo(() => levelTestQuestions(), []);
   const { t } = useKLang();
@@ -341,7 +343,7 @@ export default function KoreanLevelTest({
               className="inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-base font-bold text-white shadow-sm"
               style={{ backgroundColor: accent }}
             >
-              {t('{label} 예습 시작하기', { label: t(level.label) })} <ArrowRight className="h-5 w-5" />
+              {nextLabel ? t(nextLabel) : t('{label} 예습 시작하기', { label: t(level.label) })} <ArrowRight className="h-5 w-5" />
             </button>
             <button
               type="button"
@@ -353,7 +355,7 @@ export default function KoreanLevelTest({
             </button>
             {saving ? <span className="inline-flex items-center gap-1 text-xs text-slate-400"><Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('학원에 저장 중…')}</span> : null}
           </div>
-          <p className="flex items-center gap-1 text-xs text-slate-400"><Zap className="h-3.5 w-3.5" /> {t('다음: 이번 주 맞춤 숙제 → 웹진 예습 → 목요일 40분 게임 수업')}</p>
+          <p className="flex items-center gap-1 text-xs text-slate-400"><Zap className="h-3.5 w-3.5" /> {nextHint ? t(nextHint) : t('다음: 이번 주 맞춤 숙제 → 웹진 예습 → 목요일 1시간 게임 수업')}</p>
         </div>
       </div>
     </div>

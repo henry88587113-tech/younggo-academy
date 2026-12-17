@@ -17,6 +17,7 @@ export default function KoreanRecruitPage() {
   const { t } = useKLang();
   const location = useLocation();
   const startWithTest = new URLSearchParams(location.search).get('test') === '1';
+  const startWithApply = new URLSearchParams(location.search).get('apply') === '1';
   const [loading, setLoading] = useState(true);
   const [academy, setAcademy] = useState(null);
   const [config, setConfig] = useState(null);
@@ -59,6 +60,7 @@ export default function KoreanRecruitPage() {
         logoUrl={academy?.logo_url || ''}
         phone={config?.consultation_phone || config?.phone || ''}
         startWithTest={startWithTest}
+        startWithApply={startWithApply}
       />
     </div>
   );

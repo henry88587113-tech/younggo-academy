@@ -10,6 +10,7 @@ import { korean_setupDirectAcademy, korean_hqProgress } from '@/lib/koreanCourse
 import KoreanRedAlertPanel from '@/components/korean/KoreanRedAlertPanel.jsx';
 import KoreanVideoPanel from '@/components/korean/KoreanVideoPanel.jsx';
 import KoreanVideoSettings from '@/components/korean/KoreanVideoSettings.jsx';
+import KoreanApplicationsPanel from '@/components/korean/KoreanApplicationsPanel.jsx';
 import { KOREAN_ACADEMY_CODE, KOREAN_ACADEMY_NAME } from '@/data/koreanCourse.js';
 
 /**
@@ -159,6 +160,9 @@ export default function HQKorean() {
         </CardContent></Card>
       ) : (
         <>
+          {/* 📋 2027 모집 신청자 — 본사도 같은 신청서를 본다 */}
+          <KoreanApplicationsPanel scope="hq" academyCode={academy?.academy_code || KOREAN_ACADEMY_CODE} accent={accent} />
+
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Card><CardContent className="p-5">
               <div className="flex items-center gap-2 text-slate-400"><Users className="h-4 w-4" /><p className="text-xs">학생</p></div>
