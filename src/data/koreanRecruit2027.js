@@ -22,8 +22,8 @@ export const KOREAN_RECRUIT = {
   starts_at: '2026-12-17T00:00:00+09:00',
   /** 모집 마감 — 2027년 1월 2일 23:59 (KST) */
   ends_at: '2027-01-02T23:59:59+09:00',
-  starts_label: '2026. 12. 17. (목)',
-  ends_label: '2027. 1. 2. (토)',
+  starts_label: '2026. 12. 17.',
+  ends_label: '2027. 1. 2.',
   /** 반별 정원 */
   capacity: 20,
   /** 한 반 정원 (brief: 초급 20명 / 중급 20명) */
