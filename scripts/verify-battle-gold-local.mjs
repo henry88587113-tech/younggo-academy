@@ -140,9 +140,9 @@ for (const item of shots) {
   check(`${item.name} 세로 넘침 없음`, overflow === 0, `넘친 요소 ${overflow}개`);
 
   if (item.name === 'playing') {
-    check('진행 화면 문제·보기', /지금 푸는 문제/.test(stageText) && /(Vowel|받침|안녕하세요|학교|모음|물|감사|자음|친구|사랑)/.test(stageText));
+    check('진행 화면 문제·보기', /문제 \d+ \/ \d+/.test(stageText) && /(Vowel|받침|안녕하세요|학교|모음|물|감사|자음|친구|사랑)/.test(stageText));
     check('진행 화면 리더보드', /리더보드/.test(stageText) && /김민서/.test(stageText) && /Lina/.test(stageText));
-    check('진행 화면 레이스 트랙', /RACE TRACK/.test(stageText));
+    check('진행 화면 미니 핸드폰 4대', /실시간 선수별 미니 핸드폰/.test(stageText) && /P1/.test(stageText));
     check('진행 화면 LIVE 배지', /LIVE/.test(stageText));
   }
   if (item.name === 'waiting') {

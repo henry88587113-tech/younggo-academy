@@ -186,7 +186,7 @@ try {
     if (item.name === 'playing') {
       check('진행 화면 문제 문장', /Vowel|받침|안녕하세요|학교|모음|물|감사|자음|친구|사랑/.test(text));
       check('진행 화면 실시간 리더보드', /리더보드/.test(text) && /김민서/.test(text) && /Lina/.test(text));
-      check('진행 화면 레이스 트랙', /RACE TRACK/.test(text));
+      check('진행 화면 미니 핸드폰 4대', /실시간 선수별 미니 핸드폰/.test(text) && /P1/.test(text));
     }
     if (item.name === 'waiting') {
       check('대기 화면 QR·입장 링크', /학생을 기다리는 중/.test(text) && /#\/battle\/j\/GOLDWAIT/.test(text));
