@@ -7,6 +7,7 @@ import '@/lib/installux.js';
 import { initDataStore } from '@/api/firestoreDb.js';
 import { captureSalesRef } from '@/lib/salesLeads.js';
 import { BugErrorBoundary, installBugButton, installErrorCollector } from '@/lib/errorReporter.js';
+import { installAppInstallCounter } from '@/lib/appInstallCounter.js';
 import { installAiHelp } from '@/lib/aiHelpWidget.js';
 import { initGameUiThemeSync } from '@/lib/gameUiTheme.jsx';
 import { AI_HELP_SITE } from '@/lib/aiHelpSite.js';
@@ -25,6 +26,9 @@ if (typeof document !== 'undefined') {
   if (document.body) installBugButton({ site: 'playon' });
   else document.addEventListener('DOMContentLoaded', () => installBugButton({ site: 'playon' }));
 }
+
+// 📲 앱 설치(다운로드) 카운터 — 홈 화면 앱으로 열렸거나 방금 설치했을 때 1기기 1회 기록(관제탑 숫자)
+installAppInstallCounter({ site: 'playon' });
 
 // 💬 AI 안내 도우미 — 내장 FAQ(즉시) + 무료 LLM(0원) 폴백 (우하단 🐛 버튼 위에 뜬다)
 if (typeof document !== 'undefined') {
