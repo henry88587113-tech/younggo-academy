@@ -731,7 +731,7 @@ console.log('== 11) 코리언클릭 새 수업 방식 (모집공고 · 레벨테
   if (!issued.ok) r.fail('학생증', '발급 실패');
   if (!verifySignature(issued.row)) r.fail('학생증', '발급 서명 검증 실패');
   if (issued.row.issuer !== KOREAN_ISSUER) r.fail('학생증', '발급처가 코리언클릭 국제교육원이 아님');
-  if (!/^KCC-\d{4}-\d{4}$/.test(issued.row.number)) r.fail('학생증', `발급번호 형식 오류(${issued.row.number})`);
+  if (!/^KCC-\d{4}-[A-Z0-9]{5,10}$/.test(issued.row.number)) r.fail('학생증', `발급번호 형식 오류(${issued.row.number})`);
   if (verifySignature({ ...issued.row, name: 'Mallory' })) r.fail('학생증', '이름을 바꿨는데 서명이 통과함');
   const preview = issueDocument('certificate', goodProfile, { quiet: true, preview: true });
   if (!preview.ok || !preview.row.number.endsWith('-P')) r.fail('수료증', '미리보기 발급번호 규칙 오류');

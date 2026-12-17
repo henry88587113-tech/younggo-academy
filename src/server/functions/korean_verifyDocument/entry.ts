@@ -8,7 +8,7 @@ import { getJsonBody, fail } from '../../shared/academyPeople.ts';
  * 다시 계산해 변조 여부를 확인한 뒤 '정상 발급'을 보여 준다.
  * 미리보기(-P) 문서는 발급 기록에 없다 — 그래서 스캔하면 '확인 불가'가 정상이다.
  */
-const DOC_NUMBER = /^KCC(-C)?-\d{4}-\d{4}(-P)?$/;
+const DOC_NUMBER = /^KCC(-C)?-\d{4}-[A-Z0-9]{5,10}(-P)?$/;
 
 export default async function (req) {
   try {

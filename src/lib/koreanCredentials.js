@@ -158,18 +158,20 @@ function writeJson(key, value) {
   }
 }
 
-function nextSequence(year) {
-  const all = readJson(SEQ_KEY);
-  const next = Math.max(0, Number(all[year]) || 0) + 1;
-  all[year] = next;
-  writeJson(SEQ_KEY, all);
-  return next;
-}
-
+/**
+ * 발급번호 — 기기마다 번호가 겹치면 서버 기록이 덮어써지므로,
+ * 순번 대신 '발급 시각(base36) + 무작위 2자'로 만든다. (예: KCC-2026-M3K9Q1A7)
+ * 사람이 읽고 종이에 적을 수 있는 길이로 유지한다.
+ */
 function buildNumber(kind, preview, year) {
-  const seq = String(nextSequence(year)).padStart(4, '0');
+  const stamp = Date.now().toString(36).slice(-5).toUpperCase();
+  const rand = Math.floor(Math.random() * 1296).toString(36).padStart(2, '0').toUpperCase();
+  const seq = Math.max(0, Number(readJson(SEQ_KEY)[year]) || 0) + 1;
+  const all = readJson(SEQ_KEY);
+  all[year] = seq;
+  writeJson(SEQ_KEY, all);
   const prefix = kind === 'certificate' ? 'KCC-C' : 'KCC';
-  return `${prefix}-${year}-${seq}${preview ? '-P' : ''}`;
+  return `${prefix}-${year}-${stamp}${rand}${preview ? '-P' : ''}`;
 }
 
 export function loadDocuments() {

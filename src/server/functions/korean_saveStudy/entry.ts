@@ -22,7 +22,7 @@ import { KOREAN_STAGES } from '../../../data/koreanCourse.js';
  *  · 미리보기(-P) 문서는 서버에 올리지 않는다(공개 진위 확인에 뜨면 안 됨).
  */
 const LEARNER_ID = /^[a-z0-9]{12,32}$/;
-const DOC_NUMBER = /^KCC(-C)?-\d{4}-\d{4}(-P)?$/;
+const DOC_NUMBER = /^KCC(-C)?-\d{4}-[A-Z0-9]{5,10}(-P)?$/;
 const LEVELS = new Set(['beginner', 'intermediate']);
 const UNIT_IDS = new Set(KOREAN_UNITS.map((u) => u.id));
 const STAGE_IDS = new Set(KOREAN_STAGES.map((s) => s.id));

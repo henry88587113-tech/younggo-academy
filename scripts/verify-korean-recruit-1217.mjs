@@ -271,7 +271,7 @@ try {
   const cardNumber = await page.getByTestId('korean-card-number').innerText();
   const qrValue = await page.getByTestId('korean-qr').first().getAttribute('data-qr-value');
   const barcodeValue = await page.getByTestId('korean-barcode').first().getAttribute('data-barcode-value');
-  log('학생증 자동 발급', /^KCC-\d{4}-\d{4}$/.test(cardNumber.trim()), cardNumber.trim());
+  log('학생증 자동 발급', /^KCC-\d{4}-[A-Z0-9]{5,10}$/.test(cardNumber.trim()), cardNumber.trim());
   log('학생증 이름·국적', (await page.getByTestId('korean-card-name').innerText()).includes(NAME), '');
   log('학생증 점수 표시', (await page.getByTestId('korean-card-score').innerText()).length > 0, '');
   log('공식 직인(SVG)', (await page.getByTestId('korean-seal').count()) > 0, '');
