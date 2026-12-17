@@ -149,9 +149,10 @@ export default function HQKorean() {
               <p className="text-[11px] text-slate-400">학습 시작 {summary?.active_students || 0}명</p>
             </CardContent></Card>
             <Card><CardContent className="p-5">
-              <div className="flex items-center gap-2 text-slate-400"><BookOpen className="h-4 w-4" /><p className="text-xs">전체 카드 진행</p></div>
-              <p className="mt-1 text-2xl font-bold" style={{ color: accent }}>{summary?.percent || 0}<span className="ml-1 text-sm font-medium text-slate-400">%</span></p>
-              <Bar percent={summary?.percent || 0} color={accent} />
+              <div className="flex items-center gap-2 text-slate-400"><BookOpen className="h-4 w-4" /><p className="text-xs">이번 주 평균 학습</p></div>
+              <p className="mt-1 text-2xl font-bold" style={{ color: accent }}>{summary?.avg_minutes || 0}<span className="ml-1 text-sm font-medium text-slate-400">분</span></p>
+              <Bar percent={Math.min(100, Math.round(((summary?.avg_minutes || 0) / 60) * 100))} color={accent} />
+              <p className="text-[11px] text-slate-400">목표 60분 · 추적 {summary?.tracked || 0}명</p>
             </CardContent></Card>
             <Card><CardContent className="p-5">
               <div className="flex items-center gap-2 text-slate-400"><Trophy className="h-4 w-4" /><p className="text-xs">게임 도전</p></div>
