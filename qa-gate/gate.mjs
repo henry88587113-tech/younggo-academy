@@ -605,4 +605,155 @@ console.log('== 10) 왕초보 한국어 6단계 (코리언클릭 국제교육원
   console.log(`   ${stats.stages}단계 · 카드 ${stats.total}장 · 게임 문항 ${quizTotal}개 검사`);
 }
 
+
+console.log('== 11) 코리언클릭 새 수업 방식 (모집공고 · 레벨테스트 · 웹진 · 주간 달성 · 학생증)');
+{
+  const { KOREAN_UNITS, KOREAN_LEVELS, unitCheckQuestions, unitsForLevel, koreanWebzineStats } = await import('../src/data/koreanWebzine.js');
+  const { KOREAN_LEVEL_TEST, KOREAN_DOMAINS, levelTestQuestions, scoreDiagnostic } = await import('../src/data/koreanLevelTest.js');
+  const { weeklyStats, weekDays, rankingScore } = await import('../src/lib/koreanStudy.js');
+  const { barcodeSelfCheck, barcodeSvg } = await import('../src/lib/barcode128.js');
+  const {
+    cardCriteria, certificateCriteria, issueDocument, verifySignature, KOREAN_ISSUER,
+  } = await import('../src/lib/koreanCredentials.js');
+  const { KOREAN_STAGES } = await import('../src/data/koreanCourse.js');
+
+  // ① 웹진 교재
+  const stats = koreanWebzineStats();
+  if (KOREAN_UNITS.length !== 8) r.fail('한국어 웹진', `단원 ${KOREAN_UNITS.length}개 (8개 기대)`);
+  if (!KOREAN_LEVELS.beginner || !KOREAN_LEVELS.intermediate) r.fail('한국어 웹진', '초급·중급 정의 없음');
+  if (unitsForLevel('beginner').length !== 4 || unitsForLevel('intermediate').length !== 4) r.fail('한국어 웹진', '반별 단원 수가 4개가 아님');
+  const cardIds = new Set(KOREAN_STAGES.flatMap((s) => s.items.map((i) => i.id)));
+  const seenUnits = new Set();
+  for (const unit of KOREAN_UNITS) {
+    const where = `웹진 ${unit.id}`;
+    if (seenUnits.has(unit.id)) r.fail(where, '단원 id 중복');
+    seenUnits.add(unit.id);
+    if (!KOREAN_LEVELS[unit.level]) r.fail(where, `반(${unit.level})이 초급/중급이 아님`);
+    if (!unit.title || !unit.summary) r.fail(where, '제목/요약 없음');
+    if ((unit.blocks || []).length < 3) r.fail(where, '읽기 글이 3조각 미만');
+    if ((unit.cards || []).length < 6) r.fail(where, '카드가 6장 미만');
+    for (const id of unit.cards) if (!cardIds.has(id)) r.fail(where, `없는 카드 id: ${id}`);
+    const checks = unitCheckQuestions(unit);
+    if (checks.length !== 3) r.fail(where, `이해 확인이 ${checks.length}문제 (3문제 기대)`);
+    for (const q of checks) {
+      if (!q.q) r.fail(where, '문항 없음');
+      if (q.options.length !== 4) r.fail(where, `보기 ${q.options.length}개`);
+      if (new Set(q.options).size !== q.options.length) r.fail(where, `보기 중복: ${q.options.join(' / ')}`);
+      if (q.answerIndex < 0) r.fail(where, '정답이 보기에 없음');
+      if (!q.why) r.fail(where, '해설 없음');
+    }
+    const again = unitCheckQuestions(unit);
+    if (JSON.stringify(again.map((q) => q.options)) !== JSON.stringify(checks.map((q) => q.options))) r.fail(where, '같은 단원인데 보기 순서가 달라짐');
+  }
+  console.log(`   단원 ${stats.total}개 · 초급 ${stats.perLevel.beginner.units} · 중급 ${stats.perLevel.intermediate.units} · 이해 확인 3문제씩`);
+
+  // ② 통합 입학진단 → 반 배정 (초급 6 → 기준 통과 시 중급 6)
+  const questions = levelTestQuestions();
+  const partA = questions.filter((q) => q.part === 'A');
+  const partB = questions.filter((q) => q.part === 'B');
+  if (questions.length !== 12) r.fail('입학진단', `문항 ${questions.length}개 (12개 기대)`);
+  if (partA.length !== 6 || partB.length !== 6) r.fail('입학진단', `초급 ${partA.length} · 중급 ${partB.length} (6·6 기대)`);
+  if (KOREAN_LEVEL_TEST.minutes !== 3) r.fail('입학진단', '3분이 아님');
+  if (KOREAN_LEVEL_TEST.partA_pass !== 4) r.fail('입학진단', '초급 통과 기준이 4문항이 아님');
+  for (const domain of KOREAN_DOMAINS) {
+    if (!questions.some((q) => q.domain === domain.id)) r.fail('입학진단', `${domain.label} 문항 없음`);
+  }
+  for (const q of questions) {
+    if (q.options.length !== 4) r.fail('입학진단', `${q.id} 보기 4개 아님`);
+    if (new Set(q.options).size !== q.options.length) r.fail('입학진단', `${q.id} 보기 중복`);
+    if (q.answerIndex < 0) r.fail('입학진단', `${q.id} 정답 위치 없음`);
+  }
+  const none = scoreDiagnostic({});
+  if (none.level !== 'beginner' || none.advanced) r.fail('입학진단', '0점인데 중급 문제가 출제됨');
+  const perfect = scoreDiagnostic(Object.fromEntries(questions.map((q) => [q.id, q.answer])));
+  if (perfect.level !== 'intermediate' || !perfect.advanced || perfect.score !== 100) r.fail('입학진단', '만점이 중급으로 배정되지 않음');
+  if (perfect.domains && Object.keys(perfect.domains).length !== 5) r.fail('입학진단', '5영역 점수표가 아님');
+  const aOnlyHigh = Object.fromEntries(partA.map((q) => [q.id, q.answer]));
+  const advancedOnly = scoreDiagnostic(aOnlyHigh);
+  if (!advancedOnly.advanced || advancedOnly.level !== 'beginner') r.fail('입학진단', '초급 만점인데 중급 문제가 이어지지 않거나 배정이 틀림');
+  const aOnlyLow = Object.fromEntries(partA.slice(0, 2).map((q) => [q.id, q.answer]));
+  const lowScore = scoreDiagnostic(aOnlyLow);
+  if (lowScore.advanced || lowScore.level !== 'beginner') r.fail('입학진단', '초급 저점인데 중급 문제가 출제됨');
+  if (!Array.isArray(perfect.weak)) r.fail('입학진단', '약점 영역 목록이 없음');
+  console.log(`   ${questions.length}문항(초급 6·중급 6) · 5영역 · 0점=${none.level} · 만점=${perfect.level}`);
+
+  // ③ 주 3회 · 60분 계산
+  const now = new Date('2026-12-17T12:00:00+09:00');
+  const days = weekDays(now);
+  if (days.length !== 7 || days[0].label !== '월') r.fail('주간 달성', '주가 월요일에서 시작하지 않음');
+  const empty = weeklyStats({ events: [] }, now);
+  if (!empty.red) r.fail('주간 달성', '기록이 없는데 빨간불이 아님');
+  const threeDays = weeklyStats({
+    events: days.slice(0, 3).map((d) => ({ date: d.key, minutes: 20, kind: 'prep' })),
+  }, now);
+  if (threeDays.red) r.fail('주간 달성', '주 3회·60분을 채웠는데 빨간불');
+  if (threeDays.achievedDays !== 3 || threeDays.totalMinutes !== 60) r.fail('주간 달성', `달성 계산 틀림(${threeDays.achievedDays}일/${threeDays.totalMinutes}분)`);
+  const shortDays = weeklyStats({ events: days.slice(0, 2).map((d) => ({ date: d.key, minutes: 30, kind: 'prep' })) }, now);
+  if (!shortDays.red) r.fail('주간 달성', '2회만 했는데 빨간불이 아님');
+  const shortMinutes = weeklyStats({ events: [...days.slice(0, 3).map((d) => ({ date: d.key, minutes: 5, kind: 'prep' }))] }, now);
+  if (!shortMinutes.red) r.fail('주간 달성', '3일이지만 60분 미만인데 빨간불이 아님');
+
+  // ④ 랭킹 점수 (0~100)
+  const study = {
+    events: days.slice(0, 3).map((d) => ({ date: d.key, minutes: 20, kind: 'prep', unit_id: 'b1' })),
+    units: { b1: { prep_at: 'x', check_score: 100, minutes: 20 } },
+    games: { hangul: { best: 90, plays: 2 } },
+  };
+  const score = rankingScore(study, { level: 'beginner' });
+  if (!(score > 0 && score <= 100)) r.fail('랭킹', `점수 범위 밖(${score})`);
+
+  // ⑤ 바코드 (Code 128B)
+  const barcode = barcodeSelfCheck('KCC-2026-0001');
+  if (!barcode.ok) r.fail('바코드', `모듈 수 불일치(${barcode.modules} ≠ ${barcode.expected})`);
+  const svg = barcodeSvg('KCC-2026-0001', { height: 30 });
+  if (!svg.includes('<svg') || !svg.includes('<rect')) r.fail('바코드', 'SVG 생성 실패');
+  console.log(`   바코드 모듈 ${barcode.modules}개 · 체크섬 포함 ${barcode.values.length}심볼`);
+
+  // ⑥ 학생증 · 수료증 기준과 서명
+  const baseProfile = {
+    enrollment: { name: 'Lina', nationality: 'Vietnam', level: 'beginner', levelScore: 58 },
+    completion: { done: 0, total: 4 },
+    study: { events: [], units: {}, games: {} },
+  };
+  if (cardCriteria(baseProfile).every((c) => c.met)) r.fail('학생증', '아무 기록 없이 기준 통과');
+  const goodProfile = {
+    enrollment: { name: 'Lina', nationality: 'Vietnam', level: 'beginner', levelScore: 58, joinedAt: '2026-12-01T00:00:00.000Z' },
+    completion: { done: 4, total: 4 },
+    study: {
+      events: [{ date: '2026-12-15', minutes: 300, kind: 'prep', unit_id: 'b1' }],
+      units: { b1: { prep_at: 'x', check_score: 100 } },
+      games: { hangul: { best: 80, plays: 1 } },
+    },
+  };
+  if (!cardCriteria(goodProfile).every((c) => c.met)) r.fail('학생증', '기준을 채웠는데 통과하지 못함');
+  if (!certificateCriteria(goodProfile).filter((c) => !c.optional).every((c) => c.met)) r.fail('수료증', '수료 기준을 채웠는데 통과하지 못함');
+  const issued = issueDocument('card', goodProfile, { quiet: true });
+  if (!issued.ok) r.fail('학생증', '발급 실패');
+  if (!verifySignature(issued.row)) r.fail('학생증', '발급 서명 검증 실패');
+  if (issued.row.issuer !== KOREAN_ISSUER) r.fail('학생증', '발급처가 코리언클릭 국제교육원이 아님');
+  if (!/^KCC-\d{4}-\d{4}$/.test(issued.row.number)) r.fail('학생증', `발급번호 형식 오류(${issued.row.number})`);
+  if (verifySignature({ ...issued.row, name: 'Mallory' })) r.fail('학생증', '이름을 바꿨는데 서명이 통과함');
+  const preview = issueDocument('certificate', goodProfile, { quiet: true, preview: true });
+  if (!preview.ok || !preview.row.number.endsWith('-P')) r.fail('수료증', '미리보기 발급번호 규칙 오류');
+  console.log(`   학생증 기준 4개 · 발급번호 ${issued.row.number} · 서명·변조 검사 통과`);
+
+  // ⑦ 약점 맞춤 숙제 · 영상 목록 CSV
+  const { recommendHomework } = await import('../src/lib/koreanHomework.js');
+  const hw = recommendHomework({
+    enrollment: { level: 'beginner', weak: ['tense'], domains: { tense: { score: 33, total: 3 }, question: { score: 100, total: 1 } } },
+    study: { games: { hangul: { best: 40, plays: 1 } }, mistakes: { hangul: ['hg-01'] }, units: {} },
+  });
+  if (hw.length !== 3) r.fail('맞춤 숙제', `숙제 ${hw.length}개 (3개 기대)`);
+  if (!hw.some((t) => t.kind === 'drill' && t.domain === 'tense')) r.fail('맞춤 숙제', '가장 약한 영역(시제) 연습이 없음');
+  for (const task of hw) {
+    if (!task.title || !task.cta) r.fail('맞춤 숙제', '제목/버튼 이름 없음');
+    if (task.kind === 'drill' && (task.questions || []).length !== 3) r.fail('맞춤 숙제', '영역 연습이 3문제가 아님');
+  }
+  const { videosToCsv, APPS_SCRIPT_SNIPPET } = await import('../src/lib/koreanVideo.js');
+  const csv = videosToCsv([{ name: 'Lina', nationality: 'Vietnam', level: 'beginner', mode: 'after', consent: true, created_at: '2026-12-17', duration_sec: 30, storage: 'drive', drive_status: 'sent' }]);
+  if (!csv.startsWith('이름,') || !csv.includes('After')) r.fail('말하기 영상', 'CSV 형식 오류');
+  if (!APPS_SCRIPT_SNIPPET.includes('function doPost')) r.fail('말하기 영상', 'Apps Script 코드 없음');
+  console.log(`   숙제 ${hw.length}개(영역 연습·웹진·게임) · 영상 CSV ${csv.split('\n').length}줄`);
+}
+
 reportAndExit(r, { title: '플레이온(younggo-academy) 배포 전 차단기' });

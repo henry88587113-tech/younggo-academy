@@ -2,14 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Loader2, AlertCircle } from 'lucide-react';
 import { academySite_getPublic } from '@/lib/academySite';
-import KoreanCourse from '@/components/korean/KoreanCourse';
+import KoreanStudyHub from '@/components/korean/KoreanStudyHub.jsx';
 
 /**
- * KoreanCoursePage — 왕초보 한국어 6단계 (로그인 없이 바로)
+ * KoreanCoursePage — 코리언클릭 국제교육원 학생 학습 홈 (로그인 없이 바로)
  *   #/a/koreanclick/korean
  *
- * 외국인 학습자가 링크만 받아 바로 시작할 수 있게 로그인을 요구하지 않는다.
- * 진행은 이 브라우저에 저장되고, 학생 계정으로 로그인하면 학원에도 남는다.
+ * 웹진 예습 → 게임 → 주간 그래프(🔴 빨간불) → 학생증·수료증을 한 화면에서 이어 준다.
+ * 반 배정 전이면 3분 레벨테스트가 먼저 열린다. 진행은 이 브라우저에 저장되고,
+ * 이름을 넣으면 학원(Firestore)에도 함께 남는다.
  */
 export default function KoreanCoursePage() {
   const { academyCode } = useParams();
@@ -62,7 +63,7 @@ export default function KoreanCoursePage() {
           <p className="text-sm text-slate-600">{error}</p>
         </div>
       ) : (
-        <KoreanCourse
+        <KoreanStudyHub
           academyCode={academy?.academy_code || academyCode}
           academyName={academy?.academy_name || '코리언클릭 국제교육원'}
           primaryColor={academy?.primary_color || '#B4232A'}

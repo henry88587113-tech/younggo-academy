@@ -1,0 +1,184 @@
+import React, { useMemo, useState } from 'react';
+import { ArrowRight, CheckCircle2, Circle, Gamepad2, RotateCcw, Sparkles, Target, Trophy } from 'lucide-react';
+import { completeDrill, homeworkWithProgress } from '@/lib/koreanHomework.js';
+import { cn } from '@/lib/utils';
+
+/**
+ * KoreanHomework — 이번 주 내 맞춤 숙제 (약점 자동 배정)
+ *
+ * 입학진단 5영역 + 게임 오답노트로 가장 약한 곳을 골라 3개 숙제를 준다.
+ *   ① 약점 영역 연습 3문제  ② 웹진 단원 다시 읽기  ③ 게임 80점 재도전
+ * 학생 화면 맨 위에 두고, 완료하면 초록 체크가 된다. (한 화면에 한 가지 행동)
+ */
+export default function KoreanHomework({
+  profile,
+  academyCode = 'koreanclick',
+  accent = '#B4232A',
+  onGoGame,
+  onGoPrep,
+  onChanged,
+}) {
+  const { tasks } = useMemo(() => homeworkWithProgress(profile, academyCode), [profile, academyCode]);
+  const [openTaskId, setOpenTaskId] = useState(null);
+  const [picks, setPicks] = useState({});
+  const [checked, setChecked] = useState(false);
+
+  const doneCount = tasks.filter((t) => t.done).length;
+  const openTask = tasks.find((t) => t.id === openTaskId) || null;
+
+  function openDrill(task) {
+    setOpenTaskId(task.id);
+    setPicks({});
+    setChecked(false);
+  }
+
+  function submitDrill(task) {
+    const correct = task.questions.filter((q) => picks[q.id] === q.options[q.answer]).length;
+    const score = Math.round((correct / task.questions.length) * 100);
+    setChecked(true);
+    if (score >= 67) {
+      completeDrill(academyCode, task.id, score);
+      onChanged?.();
+    }
+  }
+
+  const drillCorrect = openTask ? openTask.questions.filter((q) => picks[q.id] === q.options[q.answer]).length : 0;
+
+  return (
+    <section className="rounded-3xl border-2 border-amber-200 bg-amber-50/50 p-5 shadow-sm sm:p-6" data-testid="korean-homework">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-[12px] font-bold text-amber-700">
+            <Target className="h-4 w-4" /> 이번 주 내 맞춤 숙제
+          </p>
+          <h2 className="mt-2 text-xl font-bold text-slate-900">
+            {doneCount === tasks.length ? '이번 주 숙제를 모두 마쳤어요! 🎉' : `숙제 ${doneCount} / ${tasks.length} 완료`}
+          </h2>
+          <p className="mt-1 text-sm leading-relaxed text-slate-600">
+            진단 점수와 게임 오답에서 <b>가장 약한 곳</b>만 골라 만들었어요. 하루 하나면 충분합니다.
+          </p>
+        </div>
+        <span className="rounded-full bg-white px-3 py-1.5 text-[12px] font-bold text-amber-700" data-testid="korean-homework-progress">
+          {doneCount}/{tasks.length}
+        </span>
+      </div>
+
+      <ol className="mt-4 space-y-2.5">
+        {tasks.map((task, i) => (
+          <li
+            key={task.id}
+            data-testid={`korean-homework-task-${task.id}`}
+            data-done={task.done ? 'true' : 'false'}
+            className={cn('rounded-2xl border-2 bg-white p-4', task.done ? 'border-emerald-200' : 'border-slate-200')}
+          >
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-600">{i + 1}</span>
+              <div className="min-w-0 flex-1">
+                <p className="text-base font-bold text-slate-900">{task.title}</p>
+                <p className="mt-0.5 text-sm text-slate-500">{task.desc}</p>
+              </div>
+              {task.done
+                ? <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" /> 완료</span>
+                : <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-500"><Circle className="h-3.5 w-3.5" /> 남음</span>}
+            </div>
+
+            {!task.done ? (
+              <div className="mt-3">
+                {task.kind === 'drill' ? (
+                  <button
+                    type="button"
+                    onClick={() => openDrill(task)}
+                    data-testid={`korean-homework-start-${task.id}`}
+                    className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold text-white"
+                    style={{ backgroundColor: accent }}
+                  >
+                    <Sparkles className="h-4 w-4" /> {task.cta} <ArrowRight className="h-4 w-4" />
+                  </button>
+                ) : null}
+                {task.kind === 'unit' ? (
+                  <button
+                    type="button"
+                    onClick={() => onGoPrep?.(task.unitId)}
+                    data-testid={`korean-homework-start-${task.id}`}
+                    className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold text-white"
+                    style={{ backgroundColor: accent }}
+                  >
+                    📖 {task.cta} <ArrowRight className="h-4 w-4" />
+                  </button>
+                ) : null}
+                {task.kind === 'game' ? (
+                  <button
+                    type="button"
+                    onClick={() => onGoGame?.(task.stageId)}
+                    data-testid={`korean-homework-start-${task.id}`}
+                    className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold text-white"
+                    style={{ backgroundColor: accent }}
+                  >
+                    <Gamepad2 className="h-4 w-4" /> {task.cta} <ArrowRight className="h-4 w-4" />
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+
+            {/* 영역 연습 3문제 — 그 자리에서 바로 */}
+            {openTaskId === task.id && task.kind === 'drill' ? (
+              <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50 p-4" data-testid="korean-drill">
+                {task.questions.map((q, qi) => (
+                  <div key={q.id} className="mb-3 last:mb-0">
+                    <p className="text-sm font-bold text-slate-900">{qi + 1}. {q.q}</p>
+                    <div className="mt-1.5 grid gap-1.5">
+                      {q.options.map((option) => {
+                        const chosen = picks[q.id] === option;
+                        const isAnswer = option === q.options[q.answer];
+                        const tone = checked
+                          ? isAnswer ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                            : chosen ? 'border-rose-300 bg-rose-50 text-rose-700' : 'border-slate-200 bg-white text-slate-500'
+                          : chosen ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700';
+                        return (
+                          <button
+                            key={option}
+                            type="button"
+                            onClick={() => { if (!checked) setPicks((p) => ({ ...p, [q.id]: option })); }}
+                            data-testid="korean-drill-option"
+                            data-answer={isAnswer ? 'true' : 'false'}
+                            className={cn('rounded-lg border px-3 py-2 text-left text-sm font-semibold', tone)}
+                          >
+                            {option}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {!checked ? (
+                    <button
+                      type="button"
+                      onClick={() => submitDrill(task)}
+                      disabled={task.questions.some((q) => !picks[q.id])}
+                      data-testid="korean-drill-submit"
+                      className="rounded-xl px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40"
+                      style={{ backgroundColor: accent }}
+                    >
+                      채점하기
+                    </button>
+                  ) : (
+                    <>
+                      <p className={cn('text-sm font-bold', drillCorrect >= 2 ? 'text-emerald-700' : 'text-rose-600')} data-testid="korean-drill-result">
+                        {drillCorrect >= 2 ? <><Trophy className="mr-1 inline h-4 w-4" />{drillCorrect}/{task.questions.length} 통과! 숙제 완료</> : `${drillCorrect}/${task.questions.length} — 설명을 보고 다시 풀어요`}
+                      </p>
+                      <button type="button" onClick={() => { setChecked(false); setPicks({}); }} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600">
+                        <RotateCcw className="h-3.5 w-3.5" /> 다시 풀기
+                      </button>
+                      <button type="button" onClick={() => setOpenTaskId(null)} className="rounded-lg px-3 py-2 text-xs font-bold text-slate-500">닫기</button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}

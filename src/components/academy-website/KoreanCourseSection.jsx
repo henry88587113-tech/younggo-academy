@@ -126,11 +126,18 @@ export function KoreanHero({ th, academy, config }) {
             <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/80 sm:text-base">{subtitle}</p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
-                to={`/a/${academy?.academy_code}/korean`}
+                to={`/a/${academy?.academy_code}/recruit`}
+                data-testid="korean-hero-recruit"
                 className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold shadow-lg transition hover:-translate-y-0.5"
                 style={{ color: accent }}
               >
-                <Volume2 className="h-4 w-4" /> 왕초보 6단계 시작하기
+                <Sparkles className="h-4 w-4" /> 모집공고 · 3분 레벨테스트
+              </Link>
+              <Link
+                to={`/a/${academy?.academy_code}/korean`}
+                className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-white/10 px-5 py-3 text-sm font-semibold text-white/90"
+              >
+                <Volume2 className="h-4 w-4" /> 학습 화면 열기
               </Link>
               <AcademyAppInstall
                 academyName={name}

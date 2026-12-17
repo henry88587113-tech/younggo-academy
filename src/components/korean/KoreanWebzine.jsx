@@ -1,0 +1,388 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowLeft, ArrowRight, BookOpen, CheckCircle2, Circle, Gamepad2, Lightbulb, RotateCcw, Volume2, XCircle,
+} from 'lucide-react';
+import { KOREAN_STAGES } from '@/data/koreanCourse.js';
+import { KOREAN_LEVELS, unitsForLevel, unitCheckQuestions } from '@/data/koreanWebzine.js';
+import { recordUnitComplete, unitProgress, syncLearnerRemote } from '@/lib/koreanStudy.js';
+import { playEnglishAudio, gameAudioSupported } from '@/lib/gameAudio.js';
+import { cn } from '@/lib/utils';
+
+/**
+ * KoreanWebzine — 초급/중급 웹진 교재 + 꼼수 방지 예습 추적
+ *
+ * 성헌님 지시(2026-12-17)
+ *  · 교재를 한글 낱자 하나씩 보는 카드가 아니라, 수준에 맞는 **웹진 기사**로 읽는다.
+ *  · 스크롤만 내리고 넘기는 꼼수를 막기 위해, 단원 끝 **이해 확인 3문제를 모두 맞혀야**
+ *    `✅ 예습 완료`가 찍힌다. 통과 기록은 이력·주간 그래프·학생증 발급 기준에 쓰인다.
+ */
+
+const ITEM_MAP = (() => {
+  const map = {};
+  for (const stage of KOREAN_STAGES) for (const item of stage.items) map[item.id] = item;
+  return map;
+})();
+
+function speak(text) {
+  const value = String(text || '').trim();
+  if (!value || !gameAudioSupported()) return;
+  playEnglishAudio(value, { lang: 'ko-KR', rate: '-10%' });
+}
+
+export default function KoreanWebzine({
+  academyCode = 'koreanclick',
+  profile,
+  accent = '#B4232A',
+  soft = '#FFF5F2',
+  onChanged,
+  onGame,
+  initialUnitId = null,
+}) {
+  const level = profile?.enrollment?.level || 'beginner';
+  const levelInfo = KOREAN_LEVELS[level] || KOREAN_LEVELS.beginner;
+  const units = useMemo(() => unitsForLevel(level), [level]);
+  const [openUnitId, setOpenUnitId] = useState(null);
+  const [view, setView] = useState('list'); // list | read | check
+  const [picks, setPicks] = useState({});
+  const [checked, setChecked] = useState(false);
+  const [passed, setPassed] = useState(false);
+  const startedAt = useRef(null);
+
+  const unit = units.find((u) => u.id === openUnitId) || null;
+  const questions = useMemo(() => (unit ? unitCheckQuestions(unit) : []), [unit]);
+
+  // 숙제에서 특정 단원으로 바로 들어올 때
+  useEffect(() => {
+    if (!initialUnitId) return;
+    if (!units.some((u) => u.id === initialUnitId)) return;
+    setOpenUnitId(initialUnitId);
+    setView('read');
+    setPicks({});
+    setChecked(false);
+    setPassed(false);
+    startedAt.current = Date.now();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialUnitId]);
+
+  function openUnit(unitId) {
+    setOpenUnitId(unitId);
+    setView('read');
+    setPicks({});
+    setChecked(false);
+    setPassed(false);
+    startedAt.current = Date.now();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function beginCheck() {
+    setView('check');
+    setPicks({});
+    setChecked(false);
+    setPassed(false);
+  }
+
+  function submitCheck() {
+    const allRight = questions.every((q) => picks[q.id] === q.answer);
+    setChecked(true);
+    setPassed(allRight);
+    if (!allRight) return;
+    const minutes = Math.max(1, Math.min(30, Math.ceil((Date.now() - (startedAt.current || Date.now())) / 60000)));
+    const score = 100;
+    recordUnitComplete(academyCode, { unitId: unit.id, minutes, checkScore: score });
+    syncLearnerRemote({
+      action: 'study',
+      academy_code: academyCode,
+      learner_id: profile?.enrollment?.learnerId || '',
+      learner_name: profile?.enrollment?.name || '',
+      level,
+      unit_id: unit.id,
+      kind: 'prep',
+      minutes,
+      check_score: score,
+    });
+    onChanged?.();
+  }
+
+  const correctCount = questions.filter((q) => picks[q.id] === q.answer).length;
+
+  /* ---------------- 단원 목록 ---------------- */
+  if (view === 'list' || !unit) {
+    return (
+      <section className="space-y-4" data-testid="korean-webzine">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold" style={{ backgroundColor: soft, color: accent }}>
+              <BookOpen className="h-3 w-3" /> WEBZINE TEXTBOOK · {levelInfo.label}
+            </span>
+            <h2 className="mt-2 text-lg font-bold text-slate-900">이번 주 웹진 교재</h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              글을 읽고 → 이해 확인 3문제를 모두 맞히면 <b>✅ 예습 완료</b>가 찍힙니다. (스크롤만 내리면 통과되지 않습니다)
+            </p>
+          </div>
+          <span className="rounded-full border border-slate-200 px-3 py-1 text-[11px] font-bold text-slate-500">
+            {units.filter((u) => unitProgress(profile?.study, u.id).done).length} / {units.length}단원 완료
+          </span>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          {units.map((u) => {
+            const p = unitProgress(profile?.study, u.id);
+            return (
+              <div
+                key={u.id}
+                data-testid={`korean-unit-card-${u.id}`}
+                data-done={p.done ? 'true' : 'false'}
+                className={cn('flex flex-col rounded-2xl border bg-white p-4 shadow-sm', p.done ? 'border-emerald-200' : 'border-slate-200')}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white" style={{ backgroundColor: accent }}>
+                    {u.emoji}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-bold tracking-[0.16em] text-slate-400">UNIT {u.no} · {u.minutes}분</p>
+                    <h3 className="mt-0.5 text-sm font-bold leading-snug text-slate-900">{u.title}</h3>
+                    <p className="mt-0.5 text-[11px] text-slate-500">{u.title_en}</p>
+                  </div>
+                  {p.done
+                    ? <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700" data-testid={`korean-unit-done-${u.id}`}><CheckCircle2 className="h-3 w-3" /> 예습 완료</span>
+                    : <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-700"><Circle className="h-3 w-3" /> 미완료</span>}
+                </div>
+                <p className="mt-2 flex-1 text-[11px] leading-relaxed text-slate-500">{u.summary}</p>
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openUnit(u.id)}
+                    data-testid={`korean-unit-open-${u.id}`}
+                    className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold text-white"
+                    style={{ backgroundColor: accent }}
+                  >
+                    {p.done ? '복습하기' : '읽고 예습하기'} <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                  {p.done ? <span className="text-[10px] font-semibold text-slate-400">이해 확인 {p.checkScore}점 · {p.minutes}분</span> : null}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <p className="rounded-xl bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-500">
+          예습을 하지 않은 학생은 원장·강사 화면에 <b className="text-rose-600">⚠️ 미완료 · 🔴 미달성</b>으로 바로 표시됩니다. 그래서 수업 전에 단원 하나만 읽어도 큰 차이가 납니다.
+        </p>
+      </section>
+    );
+  }
+
+  /* ---------------- 읽기 ---------------- */
+  if (view === 'read') {
+    return (
+      <article className="space-y-4" data-testid="korean-unit-read">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" onClick={() => setView('list')} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
+            <ArrowLeft className="h-3.5 w-3.5" /> 단원 목록
+          </button>
+          <span className="text-[11px] font-bold text-slate-400">UNIT {unit.no} · {levelInfo.label} · 약 {unit.minutes}분</span>
+        </div>
+
+        <header className="rounded-3xl p-6 text-white shadow-sm sm:p-8" style={{ background: `linear-gradient(135deg, ${accent} 0%, #1F2937 100%)` }}>
+          <p className="text-[11px] font-bold tracking-[0.2em] text-white/70">KOREANCLICK WEBZINE · {levelInfo.label_en.toUpperCase()}</p>
+          <h1 className="mt-2 text-2xl font-bold leading-tight sm:text-3xl">{unit.title}</h1>
+          <p className="mt-1 text-sm text-white/80">{unit.summary}</p>
+          <ul className="mt-4 flex flex-wrap gap-2 text-[11px]">
+            {unit.goals.map((g) => <li key={g} className="rounded-full bg-white/15 px-2.5 py-1">{g}</li>)}
+          </ul>
+        </header>
+
+        <div className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
+          {unit.blocks.map((block, i) => {
+            const key = `b-${i}`;
+            if (block.type === 'lead') {
+              return (
+                <p key={key} className="border-l-4 pl-3 text-[15px] font-semibold leading-relaxed text-slate-800" style={{ borderColor: accent }}>
+                  {block.text}
+                  {block.text_en ? <span className="mt-1 block text-xs font-normal text-slate-400">{block.text_en}</span> : null}
+                </p>
+              );
+            }
+            if (block.type === 'section') {
+              return (
+                <section key={key} className="space-y-1">
+                  <h2 className="text-base font-bold text-slate-900">{block.h}</h2>
+                  <p className="text-sm leading-relaxed text-slate-600">{block.p}</p>
+                  {block.p_en ? <p className="text-[11px] leading-relaxed text-slate-400">{block.p_en}</p> : null}
+                </section>
+              );
+            }
+            if (block.type === 'example') {
+              return (
+                <div key={key} className="flex items-start gap-2 rounded-xl bg-slate-50 px-3 py-2.5">
+                  <button type="button" onClick={() => speak(block.ko)} className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white" style={{ backgroundColor: accent }} aria-label="듣기">
+                    <Volume2 className="h-3.5 w-3.5" />
+                  </button>
+                  <div>
+                    <p className="text-sm font-bold text-slate-900">{block.ko}</p>
+                    <p className="text-[11px] text-slate-500">{block.rom}</p>
+                    <p className="text-[11px] text-slate-500">{block.en}</p>
+                  </div>
+                </div>
+              );
+            }
+            if (block.type === 'phrase') {
+              return (
+                <div key={key} className="rounded-xl border px-3 py-2.5" style={{ borderColor: `${accent}55`, backgroundColor: soft }}>
+                  <p className="text-[10px] font-bold tracking-[0.14em]" style={{ color: accent }}>핵심 표현 · KEY EXPRESSION</p>
+                  <p className="mt-1 text-sm font-bold text-slate-900">{block.ko}</p>
+                  <p className="text-[11px] text-slate-500">{block.rom} · {block.en}</p>
+                  {block.note ? <p className="mt-0.5 text-[11px] text-slate-400">{block.note}</p> : null}
+                </div>
+              );
+            }
+            return (
+              <p key={key} className="flex items-start gap-1.5 rounded-xl bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-800">
+                <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {block.text}
+              </p>
+            );
+          })}
+
+          {/* 이 단원의 교재 카드 — 소리로 듣고 넘어간다 */}
+          <div>
+            <h2 className="text-sm font-bold text-slate-900">이 단원 카드 {unit.cards.length}장</h2>
+            <p className="text-[11px] text-slate-500">소리를 듣고 따라 읽어 보세요. 외운 카드는 수업 게임에서 바로 나옵니다.</p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              {unit.cards.map((id) => {
+                const item = ITEM_MAP[id];
+                if (!item) return null;
+                return (
+                  <div key={id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2" data-testid={`korean-webzine-card-${id}`}>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-slate-900">{item.ko} <span className="ml-1 text-[11px] font-semibold" style={{ color: accent }}>{item.rom}</span></p>
+                      <p className="truncate text-[11px] text-slate-500">{item.en}</p>
+                    </div>
+                    <button type="button" onClick={() => speak(item.tts || item.ko)} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600" aria-label={`${item.ko} 듣기`}>
+                      <Volume2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur">
+          <p className="text-[11px] font-semibold text-slate-500">다 읽었으면 3문제로 확인하세요. <b>3문제를 모두 맞혀야 예습 완료</b>입니다.</p>
+          <button
+            type="button"
+            onClick={beginCheck}
+            data-testid="korean-unit-check-start"
+            className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold text-white"
+            style={{ backgroundColor: accent }}
+          >
+            <CheckCircle2 className="h-4 w-4" /> 이해 확인 3문제
+          </button>
+        </div>
+      </article>
+    );
+  }
+
+  /* ---------------- 이해 확인 ---------------- */
+  return (
+    <section className="space-y-4" data-testid="korean-unit-check">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onClick={() => setView('read')} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
+          <ArrowLeft className="h-3.5 w-3.5" /> 본문 다시 읽기
+        </button>
+        <span className="text-[11px] font-bold text-slate-400">UNIT {unit.no} · 이해 확인 {questions.length}문제</span>
+      </div>
+
+      {questions.map((q, qi) => {
+        const picked = picks[q.id];
+        return (
+          <div key={q.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" data-testid={`korean-check-q-${qi + 1}`}>
+            <p className="text-[11px] font-bold tracking-[0.14em]" style={{ color: accent }}>Q{qi + 1}</p>
+            <h3 className="mt-1 text-base font-bold text-slate-900">{q.q}</h3>
+            <p className="text-[11px] text-slate-500">{q.q_en}</p>
+            <div className="mt-2 grid gap-1.5">
+              {q.options.map((option) => {
+                const chosen = picked === option;
+                const isAnswer = option === q.answer;
+                const tone = checked
+                  ? isAnswer ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                    : chosen ? 'border-rose-300 bg-rose-50 text-rose-700' : 'border-slate-200 bg-white text-slate-500'
+                  : chosen ? 'border-slate-800 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50';
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() => { if (!checked) setPicks((p) => ({ ...p, [q.id]: option })); }}
+                    data-testid="korean-check-option"
+                    data-answer={isAnswer ? 'true' : 'false'}
+                    className={cn('flex items-center justify-between rounded-lg border px-3 py-2 text-left text-sm font-semibold transition', tone)}
+                  >
+                    <span>{option}</span>
+                    {checked && isAnswer ? <CheckCircle2 className="h-4 w-4" /> : null}
+                    {checked && chosen && !isAnswer ? <XCircle className="h-4 w-4" /> : null}
+                  </button>
+                );
+              })}
+            </div>
+            {checked && picks[q.id] !== q.answer ? (
+              <p className="mt-2 text-[11px] leading-relaxed text-rose-600">정답은 <b>{q.answer}</b> — {q.why}</p>
+            ) : null}
+          </div>
+        );
+      })}
+
+      <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur" data-testid="korean-check-result" data-passed={passed ? 'true' : 'false'}>
+        <p className={cn('text-xs font-bold', passed ? 'text-emerald-700' : checked ? 'text-rose-600' : 'text-slate-500')}>
+          {passed ? `✅ 예습 완료! 3문제를 모두 맞혔습니다. (이해 확인 ${correctCount}/3)` : checked ? `아쉬워요 — ${correctCount}/3. 설명을 보고 다시 풀어 보세요.` : '3문제를 모두 풀고 채점을 눌러 주세요.'}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          {checked && !passed ? (
+            <button
+              type="button"
+              onClick={() => { setChecked(false); setPicks({}); }}
+              data-testid="korean-check-retry"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> 다시 풀기
+            </button>
+          ) : null}
+          {!checked ? (
+            <button
+              type="button"
+              onClick={submitCheck}
+              disabled={questions.some((q) => !picks[q.id])}
+              data-testid="korean-check-submit"
+              className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40"
+              style={{ backgroundColor: accent }}
+            >
+              채점하기
+            </button>
+          ) : null}
+          {passed ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setView('list')}
+                data-testid="korean-check-back"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600"
+              >
+                단원 목록
+              </button>
+              {onGame ? (
+                <button
+                  type="button"
+                  onClick={onGame}
+                  data-testid="korean-check-game"
+                  className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold text-white"
+                  style={{ backgroundColor: accent }}
+                >
+                  <Gamepad2 className="h-4 w-4" /> 게임으로 확인
+                </button>
+              ) : null}
+            </>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}

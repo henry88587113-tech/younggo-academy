@@ -27,6 +27,7 @@ import { LEVEL_TAGS } from '@/data/questionBank/levels.js';
 import AcademyGrowthSection from './AcademyGrowthSection';
 import AcademyTutorSection from './AcademyTutorSection';
 import KoreanCourseSection, { KoreanHero } from './KoreanCourseSection';
+import { KoreanRecruitBanner } from '@/components/korean/KoreanRecruit.jsx';
 import useAiTutorSetting from '@/hooks/useAiTutorSetting';
 import AcademyAppInstall from '@/components/academy/AcademyAppInstall';
 import PreviewBanner from './shared/PreviewBanner';
@@ -1004,6 +1005,7 @@ export default function AcademyLuxeSite({ academy, config, enabled_games, is_pre
               </a>
             ) : null}
             <a href="#about" className="hover:opacity-70">학원소개</a>
+            {config.korean_course ? <Link to={`/a/${academy.academy_code}/recruit`} className="hover:opacity-70" data-testid="academy-nav-recruit">모집공고</Link> : null}
             {config.korean_course ? <a href="#korean" className="hover:opacity-70" data-testid="academy-nav-korean">한국어 6단계</a> : null}
             {config.programs?.length && !config.korean_course ? <a href="#programs" className="hover:opacity-70">프로그램</a> : null}
             {config.show_games ? <a href="#games" className="hover:opacity-70">게임학습</a> : null}
@@ -1034,6 +1036,9 @@ export default function AcademyLuxeSite({ academy, config, enabled_games, is_pre
 
       {/* 한국어 트랙(코리언클릭 국제교육원)은 영어 학원용 문구 대신 한국어 히어로를 쓴다 */}
       {koreanTrack ? <KoreanHero th={th} academy={academy} config={siteConfig} /> : <Hero th={th} academy={academy} config={siteConfig} />}
+
+      {/* 새 수업 방식 모집공고 요약 — 원페이지는 #/a/{code}/recruit (한국어 트랙 전용) */}
+      {koreanTrack ? <KoreanRecruitBanner academyCode={academy.academy_code} accent={accent} /> : null}
 
       {/* 👩‍🏫 원어민 AI 선생님 실시간 영어 프리토킹 — 메인 상단 핵심 배너 (원장님 OFF 시 숨김) */}
       {koreanTrack ? null : <AcademyTutorSection th={th} academy={academy} config={siteConfig} />}

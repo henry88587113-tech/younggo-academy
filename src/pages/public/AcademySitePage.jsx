@@ -5,6 +5,7 @@ import AcademyTemplateRenderer from '@/components/academy-website/AcademyTemplat
 import { Loader2, AlertCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAcademyManifest } from '@/lib/pwaInstall';
+import KoreanRecruit from '@/components/korean/KoreanRecruit.jsx';
 
 export default function AcademySitePage() {
   const { academyCode } = useParams();
@@ -47,6 +48,18 @@ export default function AcademySitePage() {
   }
 
   if (error || !data) {
+    // 직영(코리언클릭)은 학원 정보를 못 불러와도 모집공고가 비면 안 된다 — 기본값으로 바로 연다.
+    // (원장님 시연·해외 네트워크에서 Firestore 가 잠깐 막혀도 첫 화면이 살아 있게)
+    if (String(academyCode || '').toLowerCase() === 'koreanclick') {
+      return (
+        <div className="min-h-screen bg-white">
+          <div className="bg-amber-50 px-4 py-2 text-center text-[11px] font-semibold text-amber-800">
+            학원 정보를 불러오지 못해 기본 모집공고로 열었습니다. (수업·레벨테스트·예습은 그대로 동작합니다)
+          </div>
+          <KoreanRecruit academyCode="koreanclick" />
+        </div>
+      );
+    }
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 p-6">
         <div className="max-w-md text-center">

@@ -1,12 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Loader2, RefreshCw, School, ExternalLink, CheckCircle2, AlertCircle, Trophy, Users, BookOpen, Wrench,
+  Loader2, RefreshCw, School, ExternalLink, CheckCircle2, AlertCircle, Trophy, Users, BookOpen, Wrench, AlertTriangle,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { korean_setupDirectAcademy, korean_hqProgress } from '@/lib/koreanCourse';
+import KoreanRedAlertPanel from '@/components/korean/KoreanRedAlertPanel.jsx';
+import KoreanVideoPanel from '@/components/korean/KoreanVideoPanel.jsx';
+import KoreanVideoSettings from '@/components/korean/KoreanVideoSettings.jsx';
 import { KOREAN_ACADEMY_CODE, KOREAN_ACADEMY_NAME } from '@/data/koreanCourse.js';
 
 /**
@@ -31,6 +34,7 @@ export default function HQKorean() {
   const [setupSteps, setSetupSteps] = useState(null);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  const [showRedOnly, setShowRedOnly] = useState(false);
   const accent = '#B4232A';
 
   const load = useCallback(async () => {
@@ -138,7 +142,7 @@ export default function HQKorean() {
         </CardContent></Card>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Card><CardContent className="p-5">
               <div className="flex items-center gap-2 text-slate-400"><Users className="h-4 w-4" /><p className="text-xs">학생</p></div>
               <p className="mt-1 text-2xl font-bold text-slate-900" data-testid="hq-korean-students">{summary?.students || 0}<span className="ml-1 text-sm font-medium text-slate-400">명</span></p>
@@ -154,7 +158,24 @@ export default function HQKorean() {
               <p className="mt-1 text-2xl font-bold text-slate-900">{(data?.students || []).reduce((s, x) => s + (x.game_plays || 0), 0)}<span className="ml-1 text-sm font-medium text-slate-400">회</span></p>
               <p className="text-[11px] text-slate-400">최고 {(data?.students || []).reduce((m, x) => Math.max(m, x.game_best || 0), 0)}점</p>
             </CardContent></Card>
+            <Card className={(summary?.red_students || 0) > 0 ? 'border-rose-200' : ''}><CardContent className="p-5">
+              <div className="flex items-center gap-2 text-slate-400"><AlertTriangle className="h-4 w-4" /><p className="text-xs">이번 주 미달성</p></div>
+              <p className={`mt-1 text-2xl font-bold ${(summary?.red_students || 0) > 0 ? 'text-rose-600' : 'text-emerald-600'}`} data-testid="hq-korean-red">
+                {summary?.red_students || 0}<span className="ml-1 text-sm font-medium text-slate-400">명</span>
+              </p>
+              <p className="text-[11px] text-slate-400">추적 {summary?.tracked || 0}명 · 평균 {summary?.avg_minutes || 0}분</p>
+            </CardContent></Card>
           </div>
+
+          <KoreanRedAlertPanel
+            students={data?.students || []}
+            academyName={academy?.academy_name || KOREAN_ACADEMY_NAME}
+            accent={accent}
+            onFilterRed={() => setShowRedOnly((v) => !v)}
+          />
+
+          <KoreanVideoSettings accent={accent} />
+          <KoreanVideoPanel videos={data?.videos || []} accent={accent} />
 
           <Card><CardContent className="p-0">
             <div className="overflow-x-auto">
@@ -162,6 +183,9 @@ export default function HQKorean() {
                 <thead>
                   <tr className="border-b border-slate-100 text-left text-[11px] font-semibold text-slate-500">
                     <th className="px-4 py-3">학생</th>
+                    <th className="px-2 py-3 text-center">반</th>
+                    <th className="px-2 py-3 text-center">이번 주</th>
+                    <th className="px-2 py-3 text-center">상태</th>
                     {(data?.stages || []).map((s) => <th key={s.id} className="px-2 py-3 text-center">{s.emoji} {s.title}</th>)}
                     <th className="px-3 py-3 text-center">전체</th>
                     <th className="px-3 py-3 text-center">게임</th>
@@ -170,12 +194,28 @@ export default function HQKorean() {
                 </thead>
                 <tbody>
                   {(data?.students || []).length === 0 ? (
-                    <tr><td colSpan={(data?.stages || []).length + 4} className="px-4 py-10 text-center text-sm text-slate-400">아직 학생이 없습니다.</td></tr>
-                  ) : (data?.students || []).map((s) => (
+                    <tr><td colSpan={(data?.stages || []).length + 7} className="px-4 py-10 text-center text-sm text-slate-400">아직 학생이 없습니다.</td></tr>
+                  ) : (data?.students || []).filter((s) => !showRedOnly || s.status === 'red').map((s) => (
                     <tr key={s.student_id} className="border-b border-slate-50 last:border-0">
                       <td className="px-4 py-3">
                         <p className="font-semibold text-slate-900">{s.student_name}</p>
                         <p className="text-[11px] text-slate-400">{[s.student_number, s.class_name].filter(Boolean).join(' · ')}</p>
+                      </td>
+                      <td className="px-2 py-3 text-center">
+                        {s.level_label
+                          ? <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-600" data-testid={`hq-korean-level-${s.student_id}`}>{s.level_label}</span>
+                          : <span className="text-[10px] text-slate-300">-</span>}
+                      </td>
+                      <td className="px-2 py-3 text-center">
+                        <p className="text-[11px] font-bold text-slate-700" data-testid={`hq-korean-week-${s.student_id}`}>주 {s.week?.achievedDays || 0}/3</p>
+                        <p className="text-[10px] text-slate-400">{s.week?.totalMinutes || 0}/60분</p>
+                      </td>
+                      <td className="px-2 py-3 text-center">
+                        {s.status === 'red'
+                          ? <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-1 text-[10px] font-bold text-rose-700">🔴 미달성</span>
+                          : s.status === 'ok'
+                            ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">🟢 달성</span>
+                            : <span className="text-[10px] text-slate-300">-</span>}
                       </td>
                       {(data?.stages || []).map((stage) => {
                         const known = s.by_stage?.[stage.id] || 0;

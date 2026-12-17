@@ -1,17 +1,59 @@
 /**
- * koreanAcademyProgress (shared) — 학원 하나의 왕초보 한국어 6단계 진행을 학생별로 모아 준다.
+ * koreanAcademyProgress (shared) — 학원 하나의 코리언클릭 국제교육원 운영 현황
  *
  * 원장 통합관리(korean_listAcademyProgress)와 본사 직영 운영 화면(korean_hqProgress)이
  * 같은 계산을 쓰도록 한 곳에 둔다.
+ *
+ * 2026-12-17 확장 — 새 수업 방식(주 1회 40분 수업 · 주 3회 예습·복습)에 맞춰
+ *  · 반(초급/중급) 배정·국적      ← KoreanLearner
+ *  · 이번 주 3회/60분 달성·🔴 미달성 ← KoreanStudyLog
+ *  · 학생증·수료증 발급번호        ← KoreanDocument
+ * 를 학생 줄에 함께 붙인다. (기존 카드 진행·게임 점수는 그대로)
  */
 import { KOREAN_STAGES, koreanCourseStats } from '../../data/koreanCourse.js';
 import { summarizeStudent, KOREAN_STAGE_IDS } from '../../lib/koreanProgressStore.js';
+import { weeklyStats } from '../../lib/koreanStudy.js';
+
+function latestOf(rows) {
+  return rows.reduce((latest, r) => {
+    const at = r.last_at || r.updated_date || null;
+    if (!at) return latest;
+    return !latest || String(at) > String(latest) ? at : latest;
+  }, null);
+}
+
+function buildStudyFor(logs) {
+  const events = [];
+  const units = {};
+  for (const log of logs || []) {
+    events.push({
+      date: log.date,
+      minutes: Number(log.minutes) || 0,
+      kind: log.kind,
+      unit_id: log.unit_id || '',
+      stage_id: log.stage_id || '',
+    });
+    if (log.kind !== 'game' && log.unit_id) {
+      const prev = units[log.unit_id] || { prep_at: null, check_score: 0, minutes: 0 };
+      units[log.unit_id] = {
+        prep_at: prev.prep_at || log.last_at || log.created_date || null,
+        check_score: Math.max(prev.check_score, Number(log.check_score) || 0),
+        minutes: prev.minutes + (Number(log.minutes) || 0),
+      };
+    }
+  }
+  return { events, units, games: {} };
+}
 
 export async function buildAcademyProgress(svc, academy_id) {
-  const [students, rows, classes] = await Promise.all([
+  const [students, rows, classes, learners, logs, documents, videoRows] = await Promise.all([
     svc.entities.StudentProfile.filter({ academy_id }),
     svc.entities.KoreanProgress.filter({ academy_id }),
     svc.entities.AcademyClass.filter({ academy_id }),
+    svc.entities.KoreanLearner.filter({ academy_id }),
+    svc.entities.KoreanStudyLog.filter({ academy_id }),
+    svc.entities.KoreanDocument.filter({ academy_id }),
+    svc.entities.KoreanVideo.filter({ academy_id }),
   ]);
 
   const classById = {};
@@ -23,8 +65,55 @@ export async function buildAcademyProgress(svc, academy_id) {
     byStudent[row.student_id].push(row);
   }
 
+  const learnerById = {};
+  for (const row of learners || []) learnerById[row.student_id] = row;
+
+  const logsByStudent = {};
+  for (const row of logs || []) {
+    if (!logsByStudent[row.student_id]) logsByStudent[row.student_id] = [];
+    logsByStudent[row.student_id].push(row);
+  }
+
+  const docByStudent = {};
+  for (const row of documents || []) {
+    if (!docByStudent[row.student_id]) docByStudent[row.student_id] = {};
+    if (row.kind === 'card') docByStudent[row.student_id].card = row.number;
+    if (row.kind === 'certificate') docByStudent[row.student_id].certificate = row.number;
+  }
+
   const profileById = {};
   for (const s of students || []) profileById[s.id] = s;
+
+  function extrasFor(student_id, known) {
+    const learner = learnerById[student_id] || null;
+    const ownLogs = logsByStudent[student_id] || [];
+    const study = buildStudyFor(ownLogs);
+    const week = weeklyStats(study, new Date());
+    const docs = docByStudent[student_id] || {};
+    const tracked = !!learner || ownLogs.length > 0 || known > 0;
+    return {
+      level: learner?.level || '',
+      level_label: learner?.level === 'intermediate' ? '중급반' : learner?.level === 'beginner' ? '초급반' : '',
+      level_score: Number(learner?.level_score) || 0,
+      nationality: learner?.nationality || '',
+      joined_at: learner?.joined_at || null,
+      study_minutes: week.totalMinutes,
+      week: {
+        achievedDays: week.achievedDays,
+        goalDays: week.goalDays,
+        totalMinutes: week.totalMinutes,
+        goalMinutes: week.goalMinutes,
+        metDays: week.metDays,
+        metMinutes: week.metMinutes,
+        red: week.red,
+        days: week.days.map((d) => ({ key: d.key, label: d.label, minutes: d.minutes, achieved: d.achieved })),
+      },
+      tracked,
+      status: tracked ? (week.red ? 'red' : 'ok') : 'untracked',
+      card_no: docs.card || '',
+      cert_no: docs.certificate || '',
+    };
+  }
 
   const list = (students || [])
     .filter((s) => (s.status || 'ACTIVE') !== 'INACTIVE')
@@ -33,11 +122,6 @@ export async function buildAcademyProgress(svc, academy_id) {
       const sum = summarizeStudent(own);
       const gameBest = own.reduce((max, r) => Math.max(max, Number(r.game_best) || 0), 0);
       const gamePlays = own.reduce((sum2, r) => sum2 + (Number(r.game_plays) || 0), 0);
-      const lastAt = own.reduce((latest, r) => {
-        const at = r.last_at || r.updated_date || null;
-        if (!at) return latest;
-        return !latest || String(at) > String(latest) ? at : latest;
-      }, null);
       return {
         kind: 'student',
         student_id: s.id,
@@ -50,54 +134,76 @@ export async function buildAcademyProgress(svc, academy_id) {
         by_stage: sum.by_stage,
         game_best: gameBest,
         game_plays: gamePlays,
-        last_at: lastAt,
+        last_at: latestOf(own) || latestOf(logsByStudent[s.id] || []),
+        ...extrasFor(s.id, sum.known),
       };
     })
-    .sort((a, b) => b.percent - a.percent || String(a.student_name).localeCompare(String(b.student_name)));
+    .sort((a, b) => (b.status === 'red' ? 1 : 0) - (a.status === 'red' ? 1 : 0) || b.percent - a.percent)
+    ;
 
   // 로그인 없이 이름만 넣고 배운 학습자(게스트) — 학생 명단에 없지만 이력은 그대로 보여 준다
-  const guestRows = Object.keys(byStudent)
+  const guestRows = Object.keys({ ...byStudent, ...logsByStudent, ...learnerById })
     .filter((sid) => !profileById[sid])
     .map((sid) => {
-      const own = byStudent[sid];
+      const own = byStudent[sid] || [];
       const sum = summarizeStudent(own);
       const named = own.find((r) => r.learner_name);
-      const lastAt = own.reduce((latest, r) => {
-        const at = r.last_at || r.updated_date || null;
-        if (!at) return latest;
-        return !latest || String(at) > String(latest) ? at : latest;
-      }, null);
+      const learner = learnerById[sid];
       return {
         kind: 'learner',
         student_id: sid,
-        student_name: named?.learner_name || '게스트 학습자',
+        student_name: named?.learner_name || learner?.learner_name || '게스트 학습자',
         student_number: '',
-        class_name: '게스트',
+        class_name: learner?.level === 'intermediate' ? '중급반' : learner?.level === 'beginner' ? '초급반' : '게스트',
         known: sum.known,
         total: sum.total,
         percent: sum.percent,
         by_stage: sum.by_stage,
         game_best: own.reduce((max, r) => Math.max(max, Number(r.game_best) || 0), 0),
         game_plays: own.reduce((sum2, r) => sum2 + (Number(r.game_plays) || 0), 0),
-        last_at: lastAt,
+        last_at: latestOf(own) || latestOf(logsByStudent[sid] || []),
+        ...extrasFor(sid, sum.known),
       };
     })
-    .sort((a, b) => b.percent - a.percent);
+    .sort((a, b) => (b.status === 'red' ? 1 : 0) - (a.status === 'red' ? 1 : 0) || b.percent - a.percent);
+
   list.push(...guestRows);
+
+  const videos = (videoRows || [])
+    .map((row) => ({
+      name: row.learner_name || '',
+      level: row.level || '',
+      mode: row.mode === 'after' ? 'after' : 'before',
+      consent: !!row.consent,
+      consent_at: row.consent_at || null,
+      duration_sec: Number(row.duration_sec) || 0,
+      storage: row.storage || 'local',
+      drive_status: row.drive_status || '',
+      created_at: row.created_at || row.created_date || null,
+    }))
+    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
 
   const totalCards = list.length ? list[0].total : koreanCourseStats().total;
   const knownSum = list.reduce((sum, s) => sum + s.known, 0);
+  const tracked = list.filter((s) => s.tracked);
+  const redCount = tracked.filter((s) => s.status === 'red').length;
   return {
     course_id: 'korean-beginner-6',
     stage_ids: KOREAN_STAGE_IDS,
     stages: KOREAN_STAGES.map((s) => ({ id: s.id, no: s.no, emoji: s.emoji, title: s.title, subtitle: s.subtitle, cards: s.items.length })),
     students: list,
+    videos,
     summary: {
       students: list.length,
-      active_students: list.filter((s) => s.known > 0).length,
+      active_students: list.filter((s) => s.known > 0 || s.study_minutes > 0).length,
       known: knownSum,
       total: totalCards * Math.max(1, list.length),
       percent: list.length && totalCards ? Math.round((knownSum / (totalCards * list.length)) * 100) : 0,
+      tracked: tracked.length,
+      red_students: redCount,
+      met_students: tracked.length - redCount,
+      avg_minutes: tracked.length ? Math.round(tracked.reduce((sum, s) => sum + s.study_minutes, 0) / tracked.length) : 0,
+      cards_issued: tracked.filter((s) => s.card_no).length,
     },
   };
 }
