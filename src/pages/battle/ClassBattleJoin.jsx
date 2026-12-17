@@ -122,6 +122,8 @@ export default function ClassBattleJoin() {
         qIndex: currentIndex,
         correct: nextCorrect,
         score: nextScore,
+        choice: optionText,
+        lastCorrect: correct,
       });
       if (nextIndex >= total) {
         await finishClassBattlePlayer(code, me.pid);

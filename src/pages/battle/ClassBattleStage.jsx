@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
-  Crown, Loader2, MonitorPlay, QrCode, Radio, Swords, Timer, Trophy, Users, Volume2, VolumeX,
+  CheckCircle2, Crown, Eye, Loader2, MonitorPlay, QrCode, Radio, Swords, Timer, Trophy, Users, Volume2, VolumeX, XCircle,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import {
@@ -13,16 +13,18 @@ import { qrSvg } from '@/lib/qrEncode.js';
  * ClassBattleStage — Zoom 화면 공유용 16:9 실시간 중계화면 (#/battle/s/:code)
  *
  * 2026-12-17 성헌님 요청([#37400]) — 플레이온 모든 중계화면을 배틀링고 챔피언십 골드 16:9 로 통일.
- *  · 딥 네이비 무대 + 골드 챔피언십 프레임·배지 + 상단 라이브 티커 + 좌(문제·레이스 트랙)/우(리더보드).
- *  · 종료되면 1·2·3위 시상대 + Web Audio 팡파레 + 색종이.
+ * 2026-12-17 성헌님 확정([#37828]) — 시안(downloads/playon-stage-multiphone-mockup-16x9.png) 구도 그대로,
+ *   "가독성있게 고급스럽게". 왼쪽 위 = 고른 선수의 큰 문제 + 보기 4칸 + 정답/해설,
+ *   왼쪽 아래 = 상위 4명 미니 핸드폰 4대(터치한 보기·정답 여부 실시간), 오른쪽 = 클릭해서 고르는 실시간 순위표.
  *
  * 동작은 예전 그대로다(바뀐 것은 화면뿐):
  *  · 방 문서 1건을 1.2초마다 읽어 순위표·학생별 진행도·지금 푸는 문제를 그린다(읽기 1건/1.2초).
- *  · 학생이 문제를 풀면 그 자리에서 점수·순위가 움직인다.
+ *  · 학생이 문제를 풀면 그 자리에서 점수·순위가 움직이고, 미니 폰이 그 학생의 보기를 그대로 비춘다.
  *  · 방장이 [게임 끝내기]를 누르면(또는 전원 완주) 우승 화면이 뜬다.
  *  · 학원 격리: 이 브라우저가 다른 학원 원장 화면을 쓰고 있으면 이 방을 열지 않는다.
  */
 const OWNER_CACHE_KEY = 'playon_battle_owner_v1';
+const OPTION_LABELS = ['①', '②', '③', '④'];
 
 function readOwnerCache() {
   try {
@@ -103,6 +105,143 @@ function buildTickerText({ room, ranked, total, currentIndex, finished }) {
   return parts.join('     •     ');
 }
 
+/**
+ * 선수 1명이 화면에 보여 줄 문제.
+ *  · 방금 그 학생이 제출한 문제(q_index + last_choice)가 있으면 → 그 문제 + 터치한 보기 + 정답 여부(that is what중계에 보여 준다).
+ *  · 아직 아무것도 안 풀었거나 예전 방(필드 없음) → 지금 풀 문제(index) + '풀이 중'.
+ */
+function playerView(player, room, total) {
+  const list = room?.questions || [];
+  const totalQ = Number(total) || list.length || 0;
+  if (!player) {
+    return {
+      question: null, qIndex: 0, answered: false, choice: '', lastCorrect: null, finished: false, index: 0, totalQ,
+    };
+  }
+  const index = Math.min(Math.max(0, Number(player.index) || 0), Math.max(0, totalQ - 1));
+  const answeredQ = Number(player.q_index);
+  const choice = typeof player.last_choice === 'string' ? player.last_choice : '';
+  const answered = !!choice
+    && Number.isFinite(answeredQ) && answeredQ >= 0 && answeredQ < totalQ;
+  const qIndex = answered ? answeredQ : index;
+  return {
+    question: list[qIndex] || null,
+    qIndex,
+    answered,
+    choice: answered ? choice : '',
+    lastCorrect: answered ? player.last_correct === true : null,
+    finished: !!player.finished_ms,
+    index,
+    totalQ,
+  };
+}
+
+/** 미니 핸드폰 1대 — 학생이 지금 터치한 보기와 결과를 그대로 비춘다 */
+function MiniPhone({ player, room, total, playing, active }) {
+  const view = playerView(player, room, total);
+  const q = view.question;
+  const options = q?.options || [];
+  const scorePer = Number(room?.score_per_answer) || 100;
+  const qNo = (view.answered ? view.qIndex : view.index) + 1;
+  const statusTone = view.finished
+    ? 'border-amber-300/50 bg-amber-400/15 text-amber-100'
+    : view.answered
+      ? (view.lastCorrect
+        ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200'
+        : 'border-rose-400/60 bg-rose-500/15 text-rose-200')
+      : 'border-sky-400/40 bg-sky-500/10 text-sky-200';
+
+  return (
+    <div
+      className={`po-phone relative flex min-h-0 flex-col overflow-hidden px-[0.4vw] pb-[0.32vw] pt-[0.18vw] ${active ? 'po-phone--active' : ''}`}
+      data-testid={`battle-stage-mini-phone-${player.rank}`}
+      data-active={active ? 'true' : 'false'}
+    >
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[38%] bg-[radial-gradient(ellipse_at_50%_-30%,rgba(246,222,148,0.16),transparent_70%)]" />
+      {/* 노치 */}
+      <div className="relative mx-auto mb-[0.14vw] h-[clamp(3px,0.3vw,6px)] w-[34%] shrink-0 rounded-full bg-white/15" />
+
+      {/* P1 · 이름 · 점수 */}
+      <div className="relative flex shrink-0 items-center justify-between gap-[0.25vw]">
+        <span className="inline-flex min-w-0 items-center gap-[0.22vw]">
+          <span className="shrink-0 rounded-[4px] border border-amber-200/55 bg-amber-200/15 px-[0.24vw] py-[0.03vw] text-[clamp(7px,0.66vw,12px)] font-black leading-tight text-amber-100">
+            P{player.rank}
+          </span>
+          <span className="truncate text-[clamp(9px,0.86vw,15px)] font-black leading-tight text-white" data-no-i18n>
+            {player.name}
+          </span>
+        </span>
+        <span className="shrink-0 text-[clamp(9px,0.86vw,15px)] font-black tabular-nums leading-tight text-amber-200">
+          {player.score}
+          <span className="text-[clamp(6px,0.58vw,10px)] font-bold text-amber-200/70">점</span>
+        </span>
+      </div>
+
+      {/* LIVE · Q9/10 */}
+      <div className="relative mt-[0.16vw] flex shrink-0 items-center justify-between text-[clamp(7px,0.64vw,11px)] font-black tracking-[0.08em]">
+        <span className="inline-flex items-center gap-[0.18vw] text-rose-300">
+          <span className={`h-[clamp(3px,0.24vw,5px)] w-[clamp(3px,0.24vw,5px)] rounded-full ${playing && !view.finished ? 'animate-pulse bg-rose-400' : 'bg-rose-400/50'}`} />
+          LIVE
+        </span>
+        <span className="tabular-nums text-amber-100/75">Q{qNo}/{Math.max(1, view.totalQ)}</span>
+      </div>
+
+      {/* 현재 문제 */}
+      <p className="relative mt-[0.2vw] line-clamp-2 shrink-0 text-[clamp(9px,0.86vw,14.5px)] font-bold leading-snug text-amber-50" data-no-i18n>
+        {q ? q.q : (view.finished ? '모든 문제를 마쳤습니다' : '준비 중…')}
+      </p>
+
+      {/* 보기 4칸 — 터치한 보기 초록/빨강 */}
+      <div className="relative mt-[0.22vw] flex min-h-0 flex-1 flex-col gap-[0.14vw] overflow-hidden">
+        {options.map((opt, i) => {
+          const isPick = view.answered && opt === view.choice;
+          const isAnswer = view.answered && opt === q.answer;
+          const tone = isAnswer
+            ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-50'
+            : isPick
+              ? 'border-rose-400/70 bg-rose-500/20 text-rose-50'
+              : 'border-white/10 bg-black/35 text-slate-300';
+          return (
+            <div
+              key={`mp-${player.pid}-${i}`}
+              className={`flex min-h-0 items-center gap-[0.22vw] overflow-hidden rounded-[4px] border px-[0.24vw] py-[0.06vw] ${tone}`}
+            >
+              <span className={`shrink-0 text-[clamp(6px,0.58vw,10px)] font-black ${isAnswer ? 'text-emerald-300' : isPick ? 'text-rose-300' : 'text-slate-500'}`}>
+                {i + 1}
+              </span>
+              <span className="truncate text-[clamp(8.5px,0.82vw,13.5px)] font-semibold leading-tight" data-no-i18n>
+                {opt}
+              </span>
+              {(isAnswer || isPick) && (
+                <span className="ml-auto shrink-0">
+                  {isAnswer
+                    ? <CheckCircle2 className="h-[clamp(7px,0.66vw,12px)] w-[clamp(7px,0.66vw,12px)] text-emerald-300" />
+                    : <XCircle className="h-[clamp(7px,0.66vw,12px)] w-[clamp(7px,0.66vw,12px)] text-rose-300" />}
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* 하단 상태 */}
+      <div className={`relative mt-[0.22vw] flex shrink-0 items-center justify-center gap-[0.24vw] rounded-[5px] border px-[0.3vw] py-[0.12vw] text-[clamp(8px,0.72vw,12px)] font-black ${statusTone}`}>
+        {view.finished ? (
+          <>🏁 완주!</>
+        ) : view.answered ? (
+          view.lastCorrect ? (
+            <><CheckCircle2 className="h-[clamp(8px,0.72vw,13px)] w-[clamp(8px,0.72vw,13px)]" /> 정답! +{scorePer}P</>
+          ) : (
+            <><XCircle className="h-[clamp(8px,0.72vw,13px)] w-[clamp(8px,0.72vw,13px)]" /> 오답 · 정답 {String((q?.answer || '')).slice(0, 8)}</>
+          )
+        ) : (
+          <><span className="h-[clamp(4px,0.3vw,6px)] w-[clamp(4px,0.3vw,6px)] animate-pulse rounded-full bg-sky-300" /> {playing ? '풀이 중…' : '대기 중'}</>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function ClassBattleStage() {
   const { code: rawCode } = useParams();
   const code = normalizeBattleCode(rawCode);
@@ -110,6 +249,7 @@ export default function ClassBattleStage() {
   const [loading, setLoading] = useState(true);
   const [soundOn, setSoundOn] = useState(true);
   const [blocked, setBlocked] = useState(false);
+  const [selectedPid, setSelectedPid] = useState('');
   const [now, setNow] = useState(() => Date.now());
   const owner = useRef(readOwnerCache());
   const celebratedRef = useRef(false);
@@ -144,10 +284,31 @@ export default function ClassBattleStage() {
   const ranked = useMemo(() => rankBattlePlayers(room?.players), [room]);
   const total = room?.questions?.length || room?.question_count || 0;
   const currentIndex = room ? battleCurrentIndex(room) : 0;
-  const question = room?.questions?.[currentIndex] || null;
-  const accent = room?.accent || '#4F46E5';
-  const isFinished = room?.status === 'finished';
   const playing = room?.status === 'playing';
+  const isFinished = room?.status === 'finished';
+
+  /* 클릭해서 고른 선수 — 없으면(처음·퇴장) 1위를 비춘다 */
+  const selectedPlayer = useMemo(() => {
+    if (!ranked.length) return null;
+    const picked = selectedPid ? ranked.find((p) => p.pid === selectedPid) : null;
+    return picked || ranked[0];
+  }, [ranked, selectedPid]);
+
+  /* 미니 폰 4대 — 상위 4명, 클릭한 선수가 5위 이하면 4번째 자리에 그 선수를 넣는다 */
+  const phonePlayers = useMemo(() => {
+    const top = ranked.slice(0, 4);
+    if (selectedPlayer && selectedPlayer.rank > 4) {
+      if (top.length >= 4) top[3] = selectedPlayer;
+      else top.push(selectedPlayer);
+    }
+    return top;
+  }, [ranked, selectedPlayer]);
+
+  const selectedView = playerView(selectedPlayer, room, total);
+  const bigQuestion = selectedView.question;
+  const bigOptions = bigQuestion?.options || [];
+  const answerIndex = bigQuestion ? bigOptions.findIndex((o) => o === bigQuestion.answer) : -1;
+  const bigQNo = Math.min((selectedView.answered ? selectedView.qIndex : selectedView.index) + 1, Math.max(1, total));
 
   /* 경과 시간 — 시작(없으면 방 개설)부터 지금까지, 끝난 방은 종료 시각에서 멈춘다 */
   useEffect(() => {
@@ -223,6 +384,7 @@ export default function ClassBattleStage() {
   const tickerText = buildTickerText({ room, ranked, total, currentIndex, finished: isFinished });
   const tickerSeconds = Math.max(18, Math.min(60, Math.round(tickerText.length * 0.16)));
   const done = ranked.filter((p) => p.finished_ms).length;
+  const accent = room.accent || '#4F46E5';
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#03060d] p-0 sm:p-4">
@@ -333,204 +495,257 @@ export default function ClassBattleStage() {
           </span>
         </div>
 
-        {/* ── 본문 — 좌: 문제·레이스 트랙 / 우: 실시간 리더보드 ── */}
+        {/* ── 본문 — 좌: 큰 문제 풀이 + 미니 핸드폰 4대 / 우: 실시간 리더보드 ── */}
         <main className="grid min-h-0 flex-1 grid-cols-[1.62fr_1fr] gap-[1.1%] px-[1.5%] py-[0.9%]">
-          <div className="flex min-h-0 flex-col gap-[0.8%]">
-            <section className="po-gold relative flex min-h-0 flex-1 flex-col overflow-hidden p-[1.1%]">
+          <div className="flex min-h-0 flex-col gap-[0.7%]">
+            {/* ─ 왼쪽 위: 큰 문제 풀이 ─ */}
+            <section className="po-gold relative flex min-h-0 flex-1 flex-col overflow-hidden p-[1.1%]" data-testid="battle-stage-question-card">
               <div className="pointer-events-none absolute inset-0 po-stage-glow" />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[42%] po-arena-floor opacity-40" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[42%] po-arena-floor opacity-30" />
 
-              {/* 문제 카드 머리 */}
-              <div className="relative flex shrink-0 items-center justify-between gap-[0.8vw]">
-                <div className="flex min-w-0 items-center gap-[0.6vw]">
-                  <span className="shrink-0 rounded-md border border-amber-200/45 bg-amber-200/10 px-[0.55vw] py-[0.2vw] text-[clamp(9px,0.82vw,15px)] font-black tracking-[0.04em] text-amber-100">
-                    {isFinished ? 'FINAL' : playing ? `문제 ${Math.min(currentIndex + 1, total || 1)}` : 'STANDBY'}
-                  </span>
-                  <span className="min-w-0 truncate text-[clamp(9px,0.82vw,15px)] font-semibold tracking-[0.08em] text-slate-300/80" data-no-i18n>
-                    {room.track === 'korean' ? '한국어 수업 대결' : '영어 수업 대결'} · {room.unit_title}
-                  </span>
+              {isFinished ? (
+                <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-[0.6vw]" data-testid="battle-stage-winner">
+                  <p className="inline-flex items-center gap-[0.4vw] rounded-full border border-amber-300/50 bg-amber-400/12 px-[1vw] py-[0.3vw] text-[clamp(10px,0.95vw,17px)] font-black tracking-[0.18em] text-amber-200">
+                    <Crown className="h-[clamp(11px,1vw,17px)] w-[clamp(11px,1vw,17px)]" /> CHAMPION · 우승 발표
+                  </p>
+                  <p className="max-w-[92%] truncate text-center text-[clamp(18px,2.6vw,46px)] font-black leading-none po-gold-text">
+                    {ranked[0]?.name || '우승자'}
+                  </p>
+                  <p className="text-[clamp(11px,1.05vw,19px)] font-bold text-slate-300">
+                    {ranked[0] ? `${ranked[0].score}점 · 정답 ${ranked[0].correct || 0}개` : '참가자 없음'}
+                  </p>
+
+                  <div className="mt-[0.4vw] flex w-full items-end justify-center gap-[1.4vw] px-[4%]">
+                    {[1, 0, 2].map((slot) => {
+                      const p = ranked[slot];
+                      const heights = slot === 0
+                        ? 'h-[clamp(64px,9.2vw,160px)]'
+                        : slot === 1
+                          ? 'h-[clamp(44px,6.6vw,115px)]'
+                          : 'h-[clamp(34px,5.2vw,90px)]';
+                      const face = slot === 0 ? 'po-podium-gold' : slot === 1 ? 'po-podium-silver' : 'po-podium-bronze';
+                      const label = slot === 0 ? '1위 · GOLD' : slot === 1 ? '2위 · SILVER' : '3위 · BRONZE';
+                      return (
+                        <div key={`podium-${slot}`} className="flex w-[24%] flex-col items-center">
+                          <span className="text-[clamp(14px,1.6vw,28px)] leading-none">{MEDALS[slot]}</span>
+                          <p className="mt-[0.2vw] w-full truncate text-center text-[clamp(10px,1.05vw,19px)] font-black text-white" data-no-i18n>
+                            {p?.name || '—'}
+                          </p>
+                          <p className="text-[clamp(9px,0.82vw,15px)] font-bold text-amber-100/80">
+                            {p ? `${p.score}점` : ''}
+                          </p>
+                          <div className={`mt-[0.3vw] flex w-full items-center justify-center rounded-t-lg ${heights} ${face}`}>
+                            <span className="text-[clamp(9px,0.92vw,17px)] font-black tracking-[0.14em] text-[#231803]">
+                              {label}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[clamp(8.5px,0.78vw,14px)] text-slate-400">
+                    참가 {ranked.length}명 · 문제 {total}개 · 소요 {formatClock(elapsed)}
+                  </p>
                 </div>
-                <div className="flex shrink-0 items-center gap-[0.4vw]">
-                  <span className="rounded-md border border-white/10 bg-black/40 px-[0.5vw] py-[0.2vw] text-[clamp(8.5px,0.76vw,13px)] font-semibold text-slate-300">
-                    완주 <b className="text-white">{done}</b> / {ranked.length}
-                  </span>
-                  <span className="rounded-md border border-amber-200/30 bg-amber-200/10 px-[0.5vw] py-[0.2vw] text-[clamp(8.5px,0.76vw,13px)] font-black tracking-[0.08em] text-amber-100/90">
-                    {room.score_per_answer || 100} P
-                  </span>
+              ) : ranked.length === 0 ? (
+                <div className="relative flex min-h-0 flex-1 items-center justify-center gap-[2vw]">
+                  <div className="flex shrink-0 flex-col items-center gap-[0.5vw]">
+                    <div
+                      className="overflow-hidden rounded-xl bg-white p-[0.3vw] shadow-[0_20px_50px_-24px_rgba(246,222,148,0.7)] [&>svg]:block [&>svg]:h-full [&>svg]:w-full"
+                      style={{ width: 'clamp(96px,12.5vw,210px)', height: 'clamp(96px,12.5vw,210px)' }}
+                      dangerouslySetInnerHTML={{ __html: qrSvg(joinUrl) }}
+                    />
+                    <p className="inline-flex items-center gap-[0.3vw] text-[clamp(8px,0.76vw,13px)] text-slate-400">
+                      <QrCode className="h-[clamp(9px,0.8vw,14px)] w-[clamp(9px,0.8vw,14px)]" /> 휴대폰으로 스캔하면 바로 입장
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[clamp(14px,2vw,36px)] font-black leading-tight text-white">학생을 기다리는 중…</p>
+                    <p className="mt-[0.4vw] text-[clamp(9px,0.92vw,17px)] font-semibold text-amber-100/70">
+                      학생이 들어오면 이 무대에 순위와 실시간 풀이가 뜹니다.
+                    </p>
+                    <p className="mt-[0.6vw] max-w-[26vw] break-all text-[clamp(8px,0.72vw,13px)] leading-snug text-slate-500">
+                      {joinUrl}
+                    </p>
+                    <p className="mt-[0.5vw] inline-flex items-center gap-[0.3vw] rounded-full border border-amber-200/25 bg-black/40 px-[0.6vw] py-[0.2vw] text-[clamp(8px,0.74vw,13px)] font-bold text-amber-200">
+                      <MonitorPlay className="h-[clamp(9px,0.8vw,14px)] w-[clamp(9px,0.8vw,14px)]" /> 선생님이 [대결 시작]을 누르면 문제가 흐릅니다
+                    </p>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="relative flex min-h-0 flex-1 flex-col justify-center">
+                  {/* 문제 카드 머리 */}
+                  <div className="flex shrink-0 items-center justify-between gap-[0.8vw]">
+                    <div className="flex min-w-0 items-center gap-[0.6vw]">
+                      <span className="shrink-0 rounded-md border border-amber-200/45 bg-amber-200/12 px-[0.6vw] py-[0.18vw] text-[clamp(9px,0.86vw,16px)] font-black tracking-[0.04em] text-amber-100">
+                        {playing ? `문제 ${bigQNo} / ${Math.max(1, total)}` : 'STANDBY'}
+                      </span>
+                      <span className="inline-flex min-w-0 items-center gap-[0.35vw] rounded-md border border-amber-200/25 bg-black/35 px-[0.5vw] py-[0.16vw] text-[clamp(8.5px,0.8vw,15px)] font-bold text-amber-100/90">
+                        <Eye className="h-[clamp(9px,0.8vw,14px)] w-[clamp(9px,0.8vw,14px)] text-amber-300" />
+                        <span className="truncate" data-no-i18n>{selectedPlayer?.name || '선두'}</span>
+                        <span className="shrink-0 text-amber-200/60">화면 보는 중</span>
+                      </span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-[0.4vw]">
+                      <span className="rounded-md border border-white/10 bg-black/40 px-[0.5vw] py-[0.16vw] text-[clamp(8px,0.76vw,14px)] font-semibold text-slate-300">
+                        완주 <b className="text-white">{done}</b> / {ranked.length}
+                      </span>
+                      {selectedView.answered ? (
+                        <span className={`inline-flex items-center gap-[0.25vw] rounded-md border px-[0.5vw] py-[0.16vw] text-[clamp(8px,0.76vw,14px)] font-black ${
+                          selectedView.lastCorrect
+                            ? 'border-emerald-400/55 bg-emerald-500/15 text-emerald-200'
+                            : 'border-rose-400/55 bg-rose-500/15 text-rose-200'
+                        }`}>
+                          {selectedView.lastCorrect
+                            ? <CheckCircle2 className="h-[clamp(9px,0.8vw,14px)] w-[clamp(9px,0.8vw,14px)]" />
+                            : <XCircle className="h-[clamp(9px,0.8vw,14px)] w-[clamp(9px,0.8vw,14px)]" />}
+                          {selectedView.lastCorrect ? '정답' : '오답'}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
 
-              {/* 문제 번호 진행 바 */}
-              <div className="relative mt-[0.6vw] h-[0.32vw] min-h-[3px] w-full overflow-hidden rounded-full bg-white/10">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-amber-300/80 to-amber-500 transition-all duration-500"
-                  style={{
-                    width: `${total
-                      ? Math.round(((isFinished ? total : playing ? Math.min(currentIndex + 1, total) : 0) / total) * 100)
-                      : 0}%`,
-                  }}
-                />
-              </div>
+                  {/* 문제 번호 진행 바 */}
+                  <div className="mt-[0.5vw] h-[0.3vw] min-h-[3px] w-full shrink-0 overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-amber-300/80 to-amber-500 transition-all duration-500"
+                      style={{
+                        width: `${total
+                          ? Math.round(((isFinished ? total : playing ? Math.min(currentIndex + 1, total) : 0) / total) * 100)
+                          : 0}%`,
+                      }}
+                    />
+                  </div>
 
-              {/* 무대 내용 */}
-              <div className="relative flex min-h-0 flex-1 flex-col justify-center pt-[0.8vw]">
-                {isFinished ? (
-                  <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-[0.6vw]" data-testid="battle-stage-winner">
-                    <p className="inline-flex items-center gap-[0.4vw] rounded-full border border-amber-300/50 bg-amber-400/12 px-[1vw] py-[0.3vw] text-[clamp(10px,0.95vw,17px)] font-black tracking-[0.18em] text-amber-200">
-                      <Crown className="h-[clamp(11px,1vw,17px)] w-[clamp(11px,1vw,17px)]" /> CHAMPION · 우승 발표
-                    </p>
-                    <p className="max-w-[92%] truncate text-center text-[clamp(18px,2.6vw,46px)] font-black leading-none po-gold-text">
-                      {ranked[0]?.name || '우승자'}
-                    </p>
-                    <p className="text-[clamp(11px,1.05vw,19px)] font-bold text-slate-300">
-                      {ranked[0] ? `${ranked[0].score}점 · 정답 ${ranked[0].correct || 0}개` : '참가자 없음'}
+                  {/* 큰 문제 본문 — 문제·보기·정답 배지를 카드 가운데에 고르게 */}
+                  <div className="flex min-h-0 flex-1 flex-col justify-center gap-[0.5vw] py-[0.3vw]">
+                    <p
+                      className="line-clamp-2 shrink-0 text-[clamp(16px,2.15vw,40px)] font-black leading-[1.22] text-white [text-shadow:0_0_26px_rgba(246,222,148,0.25)]"
+                      data-testid="battle-stage-question"
+                      data-no-i18n
+                    >
+                      {bigQuestion ? bigQuestion.q : playing ? '문제를 준비하고 있습니다.' : '선생님이 [대결 시작]을 누르면 문제가 흐릅니다.'}
                     </p>
 
-                    <div className="mt-[0.4vw] flex w-full items-end justify-center gap-[1.4vw] px-[4%]">
-                      {[1, 0, 2].map((slot) => {
-                        const p = ranked[slot];
-                        const heights = slot === 0
-                          ? 'h-[clamp(64px,9.2vw,160px)]'
-                          : slot === 1
-                            ? 'h-[clamp(44px,6.6vw,115px)]'
-                            : 'h-[clamp(34px,5.2vw,90px)]';
-                        const face = slot === 0 ? 'po-podium-gold' : slot === 1 ? 'po-podium-silver' : 'po-podium-bronze';
-                        const label = slot === 0 ? '1위 · GOLD' : slot === 1 ? '2위 · SILVER' : '3위 · BRONZE';
+                  {/* 보기 4칸 */}
+                  {bigQuestion ? (
+                    <div className="grid shrink-0 auto-rows-[clamp(46px,4.9vw,96px)] grid-cols-2 gap-[0.6vw]" data-testid="battle-stage-options">
+                      {bigOptions.map((opt, i) => {
+                        const isAnswer = selectedView.answered && opt === bigQuestion.answer;
+                        const isPick = selectedView.answered && opt === selectedView.choice;
+                        const tone = isAnswer
+                          ? 'border-emerald-400/80 bg-[linear-gradient(105deg,rgba(16,185,129,0.28),rgba(6,32,24,0.9))] shadow-[0_0_32px_-14px_rgba(110,231,183,0.85)]'
+                          : isPick
+                            ? 'border-rose-400/80 bg-[linear-gradient(105deg,rgba(244,63,94,0.24),rgba(38,10,18,0.9))]'
+                            : 'border-amber-200/20 bg-[linear-gradient(105deg,rgba(16,25,48,0.96),rgba(7,12,26,0.94))] shadow-[inset_0_1px_0_rgba(255,241,196,0.07)]';
                         return (
-                          <div key={`podium-${slot}`} className="flex w-[24%] flex-col items-center">
-                            <span className="text-[clamp(14px,1.6vw,28px)] leading-none">{MEDALS[slot]}</span>
-                            <p className="mt-[0.2vw] w-full truncate text-center text-[clamp(10px,1.05vw,19px)] font-black text-white" data-no-i18n>
-                              {p?.name || '—'}
-                            </p>
-                            <p className="text-[clamp(9px,0.82vw,15px)] font-bold text-amber-100/80">
-                              {p ? `${p.score}점` : ''}
-                            </p>
-                            <div className={`mt-[0.3vw] flex w-full items-center justify-center rounded-t-lg ${heights} ${face}`}>
-                              <span className="text-[clamp(9px,0.92vw,17px)] font-black tracking-[0.14em] text-[#231803]">
-                                {label}
-                              </span>
-                            </div>
+                          <div
+                            key={`${bigQuestion.id || 'q'}-${i}`}
+                            className={`flex h-full min-h-[clamp(40px,4.2vw,80px)] items-center gap-[0.7vw] overflow-hidden rounded-xl border px-[0.8vw] ${tone}`}
+                            data-testid={`battle-stage-option-${i}`}
+                          >
+                            <span className={`grid h-[clamp(20px,1.9vw,34px)] w-[clamp(20px,1.9vw,34px)] shrink-0 place-items-center rounded-lg border text-[clamp(11px,1.1vw,18px)] font-black ${
+                              isAnswer
+                                ? 'border-emerald-300/70 bg-emerald-400/20 text-emerald-100'
+                                : isPick
+                                  ? 'border-rose-300/70 bg-rose-400/20 text-rose-100'
+                                  : 'border-amber-200/40 bg-amber-200/10 text-amber-100'
+                            }`}>
+                              {i + 1}
+                            </span>
+                            <span className={`line-clamp-2 text-[clamp(13px,1.5vw,28px)] font-bold leading-tight ${isAnswer ? 'text-emerald-50' : isPick ? 'text-rose-50' : 'text-slate-100'}`} data-no-i18n>
+                              {opt}
+                            </span>
                           </div>
                         );
                       })}
                     </div>
-                    <p className="text-[clamp(8.5px,0.78vw,14px)] text-slate-400">
-                      참가 {ranked.length}명 · 문제 {total}개 · 소요 {formatClock(elapsed)}
-                    </p>
-                  </div>
-                ) : ranked.length === 0 ? (
-                  <div className="flex min-h-0 flex-1 items-center justify-center gap-[2vw]">
-                    <div className="flex shrink-0 flex-col items-center gap-[0.5vw]">
-                      <div
-                        className="overflow-hidden rounded-xl bg-white p-[0.3vw] shadow-[0_20px_50px_-24px_rgba(246,222,148,0.7)] [&>svg]:block [&>svg]:h-full [&>svg]:w-full"
-                        style={{ width: 'clamp(96px,12.5vw,210px)', height: 'clamp(96px,12.5vw,210px)' }}
-                        dangerouslySetInnerHTML={{ __html: qrSvg(joinUrl) }}
-                      />
-                      <p className="inline-flex items-center gap-[0.3vw] text-[clamp(8px,0.76vw,13px)] text-slate-400">
-                        <QrCode className="h-[clamp(9px,0.8vw,14px)] w-[clamp(9px,0.8vw,14px)]" /> 휴대폰으로 스캔하면 바로 입장
-                      </p>
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[clamp(14px,2vw,36px)] font-black leading-tight text-white">학생을 기다리는 중…</p>
-                      <p className="mt-[0.4vw] text-[clamp(9px,0.92vw,17px)] font-semibold text-amber-100/70">
-                        학생이 들어오면 이 무대에 순위가 뜹니다.
-                      </p>
-                      <p className="mt-[0.6vw] max-w-[26vw] break-all text-[clamp(8px,0.72vw,13px)] leading-snug text-slate-500">
-                        {joinUrl}
-                      </p>
-                      <p className="mt-[0.5vw] inline-flex items-center gap-[0.3vw] rounded-full border border-amber-200/25 bg-black/40 px-[0.6vw] py-[0.2vw] text-[clamp(8px,0.74vw,13px)] font-bold text-amber-200">
-                        <MonitorPlay className="h-[clamp(9px,0.8vw,14px)] w-[clamp(9px,0.8vw,14px)]" /> 선생님이 [대결 시작]을 누르면 문제가 흐릅니다
-                      </p>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex min-h-0 flex-1 flex-col justify-center">
-                    <p className="text-[clamp(8.5px,0.76vw,14px)] font-bold uppercase tracking-[0.28em] text-amber-200/60">
-                      지금 푸는 문제 {currentIndex + 1} / {total || 1}
-                    </p>
-                    <p
-                      className="mt-[0.4vw] line-clamp-2 text-[clamp(15px,1.92vw,34px)] font-black leading-snug text-white [text-shadow:0_0_26px_rgba(246,222,148,0.25)]"
-                      data-testid="battle-stage-question"
-                      data-no-i18n
-                    >
-                      {question ? question.q : playing ? '준비 중…' : '곧 시작합니다'}
-                    </p>
-
-                    {question ? (
-                      <div className="mt-[0.7vw] grid max-h-[clamp(150px,15vw,290px)] min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-[0.55vw]">
-                        {(question.options || []).map((opt, i) => (
-                          <div
-                            key={`${question.id || 'q'}-${i}`}
-                            className="flex h-full min-h-[clamp(34px,3.6vw,66px)] items-center gap-[0.6vw] rounded-lg border border-amber-200/20 bg-[linear-gradient(105deg,rgba(16,25,48,0.96),rgba(7,12,26,0.94))] px-[0.7vw] shadow-[inset_0_1px_0_rgba(255,241,196,0.07)]"
-                          >
-                            <span className="grid h-[clamp(18px,1.7vw,30px)] w-[clamp(18px,1.7vw,30px)] shrink-0 place-items-center rounded-md border border-amber-200/40 bg-amber-200/10 text-[clamp(10px,0.92vw,16px)] font-black text-amber-100">
-                              {i + 1}
-                            </span>
-                            <span className="line-clamp-1 text-[clamp(12px,1.32vw,24px)] font-semibold text-slate-100" data-no-i18n>
-                              {opt}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="mt-[1vw] text-[clamp(10px,1vw,18px)] font-semibold text-slate-400">
+                  ) : (
+                    <div className="flex shrink-0 items-center">
+                      <p className="text-[clamp(10px,1vw,18px)] font-semibold text-slate-400">
                         {playing ? '문제를 준비하고 있습니다.' : '선생님이 [대결 시작]을 누르면 문제가 흐릅니다.'}
                       </p>
-                    )}
+                    </div>
+                  )}
 
-                    <p className="mt-auto pt-[0.6vw] text-[clamp(8px,0.72vw,13px)] text-slate-500">
-                      진행 바는 문제를 푼 비율입니다. 점수는 정답 1개당 {room.score_per_answer || 100}점.
-                    </p>
+                  {/* 정답·해설 배지 — 고른 학생이 이 문제를 풀었을 때만 공개(수업 공정성) */}
+                  <div className="mt-[0.45vw] flex shrink-0 items-center gap-[0.5vw]" data-testid="battle-stage-answer">
+                    {bigQuestion && selectedView.answered ? (
+                      <div className="flex min-w-0 flex-1 items-center gap-[0.5vw] rounded-lg border border-emerald-300/35 bg-emerald-500/10 px-[0.7vw] py-[0.22vw]">
+                        <span className="shrink-0 rounded border border-emerald-300/55 bg-emerald-400/15 px-[0.4vw] py-[0.04vw] text-[clamp(9px,0.82vw,15px)] font-black tracking-[0.06em] text-emerald-200">
+                          정답 {OPTION_LABELS[answerIndex] || answerIndex + 1}
+                        </span>
+                        <span className="min-w-0 truncate text-[clamp(11px,1.08vw,20px)] font-black text-emerald-50" data-no-i18n>
+                          {bigQuestion.answer}
+                        </span>
+                        {bigQuestion.why ? (
+                          <span className="min-w-0 truncate text-[clamp(9px,0.86vw,16px)] font-semibold text-emerald-200/75" data-no-i18n>
+                            · {bigQuestion.why}
+                          </span>
+                        ) : null}
+                        <span className="ml-auto shrink-0 text-[clamp(8px,0.76vw,14px)] font-bold text-emerald-200/60">
+                          정답 1개 +{room.score_per_answer || 100}P
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="flex min-w-0 flex-1 items-center gap-[0.5vw] rounded-lg border border-amber-200/20 bg-black/30 px-[0.7vw] py-[0.22vw]">
+                        <Timer className="h-[clamp(10px,0.86vw,15px)] w-[clamp(10px,0.86vw,15px)] shrink-0 text-amber-200/70" />
+                        <span className="min-w-0 truncate text-[clamp(9px,0.88vw,16px)] font-bold text-amber-100/70">
+                          학생이 답을 고르면 이 자리에 정답과 해설이 뜹니다 · 정답 1개 {room.score_per_answer || 100}P
+                        </span>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
+                  </div>
+                </div>
+              )}
             </section>
 
-            {/* 실시간 참여자 레이스 트랙 */}
-            <section className="po-gold-soft shrink-0 px-[0.9%] py-[0.6%]" data-testid="battle-stage-race">
-              <div className="flex items-center justify-between">
-                <p className="text-[clamp(8.5px,0.72vw,13px)] font-black uppercase tracking-[0.28em] text-amber-200/70">
-                  RACE TRACK · 실시간 레이스
+            {/* ─ 왼쪽 아래: 상위 4명 실시간 미니 핸드폰 ─ */}
+            <section
+              className="relative flex min-h-0 shrink-0 flex-col"
+              style={{ flexBasis: '37%' }}
+              data-testid="battle-stage-mini-phones"
+            >
+              <div className="flex shrink-0 items-center justify-between px-[0.2vw] pb-[0.28vw]">
+                <p className="inline-flex items-center gap-[0.35vw] text-[clamp(8.5px,0.76vw,14px)] font-black uppercase tracking-[0.24em] text-amber-200/80">
+                  📱 실시간 선수별 미니 핸드폰
+                  <span className="tracking-[0.1em] text-amber-200/45">상위 4명</span>
                 </p>
-                <p className="text-[clamp(8px,0.68vw,12px)] text-slate-500">동점이면 먼저 끝낸 학생이 위</p>
+                <p className="text-[clamp(7.5px,0.68vw,12px)] text-slate-500">순위표를 누르면 그 선수 폰이 강조됩니다</p>
               </div>
-              <div className="mt-[0.35vw] space-y-[0.25vw]">
-                {ranked.length === 0 ? (
-                  <p className="py-[0.5vw] text-center text-[clamp(8.5px,0.76vw,14px)] text-slate-500">
-                    학생이 들어오면 이 트랙에서 아바타가 달립니다
-                  </p>
-                ) : ranked.slice(0, 4).map((p) => {
-                  const pct = total ? Math.min(100, Math.round(((Number(p.index) || 0) / total) * 100)) : 0;
-                  return (
-                    <div key={`race-${p.pid}`} className="flex items-center gap-[0.6vw]">
-                      <span className="w-[2.6vw] shrink-0 text-center text-[clamp(8.5px,0.76vw,14px)] font-black text-amber-200/80">
-                        {MEDALS[p.rank - 1] || `${p.rank}`}
-                      </span>
-                      <span className="w-[13%] shrink-0 truncate text-[clamp(9px,0.82vw,15px)] font-bold text-white" data-no-i18n>
-                        {p.name}
-                      </span>
-                      <div className="relative h-[clamp(8px,0.72vw,13px)] min-w-0 flex-1 overflow-hidden rounded-full border border-white/10 bg-black/45">
-                        <div
-                          className="h-full rounded-full bg-gradient-to-r from-amber-500/70 to-amber-200 transition-all duration-500"
-                          style={{ width: `${Math.max(pct, 2)}%` }}
-                        />
-                        <span
-                          className="absolute top-1/2 h-[clamp(7px,0.62vw,11px)] w-[clamp(7px,0.62vw,11px)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#0a0f1e] bg-amber-100 shadow-[0_0_10px_rgba(246,222,148,0.9)]"
-                          style={{ left: `${Math.min(99, Math.max(pct, 2))}%` }}
-                        />
+              <div className="grid min-h-0 flex-1 grid-cols-4 gap-[0.55vw]">
+                {[0, 1, 2, 3].map((slot) => {
+                  const p = phonePlayers[slot];
+                  if (!p) {
+                    return (
+                      <div
+                        key={`empty-${slot}`}
+                        className="flex min-h-0 flex-col items-center justify-center gap-[0.2vw] rounded-[16px] border border-dashed border-amber-200/20 bg-black/25"
+                        data-testid={`battle-stage-mini-phone-empty-${slot + 1}`}
+                      >
+                        <Users className="h-[clamp(10px,1vw,18px)] w-[clamp(10px,1vw,18px)] text-slate-600" />
+                        <span className="text-[clamp(8px,0.74vw,13px)] font-bold text-slate-500">학생 대기</span>
                       </div>
-                      <span className="w-[2.4vw] shrink-0 text-right text-[clamp(8px,0.72vw,13px)] font-bold tabular-nums text-amber-100/80">
-                        {p.finished_ms ? '완주' : `${pct}%`}
-                      </span>
-                    </div>
+                    );
+                  }
+                  return (
+                    <MiniPhone
+                      key={`phone-${p.pid}`}
+                      player={p}
+                      room={room}
+                      total={total}
+                      playing={playing}
+                      active={selectedPlayer?.pid === p.pid}
+                    />
                   );
                 })}
               </div>
             </section>
           </div>
 
-          {/* 우측 — 실시간 리더보드 */}
-          <aside className="po-gold relative flex min-h-0 flex-col overflow-hidden p-[1%]">
+          {/* 우측 — 실시간 리더보드(클릭하면 왼쪽 큰 문제·미니 폰이 그 선수로 바뀐다) */}
+          <aside className="po-gold relative flex min-h-0 flex-col overflow-hidden p-[1%]" data-testid="battle-stage-leaderboard">
             <span className="pointer-events-none absolute inset-x-[8%] top-0 h-px bg-gradient-to-r from-transparent via-amber-100/60 to-transparent" />
             <div className="flex shrink-0 items-center justify-between">
               <p className="inline-flex items-center gap-[0.35vw] text-[clamp(9px,0.9vw,16px)] font-black uppercase tracking-[0.24em] text-amber-100">
@@ -552,6 +767,7 @@ export default function ClassBattleStage() {
               {ranked.slice(0, 8).map((p) => {
                 const pct = total ? Math.min(100, Math.round(((Number(p.index) || 0) / total) * 100)) : 0;
                 const top3 = p.rank <= 3;
+                const selected = selectedPlayer?.pid === p.pid;
                 const rowTone = p.rank === 1
                   ? 'border-amber-300/55 bg-[linear-gradient(100deg,rgba(246,222,148,0.2),rgba(10,16,32,0.9))]'
                   : p.rank === 2
@@ -560,36 +776,49 @@ export default function ClassBattleStage() {
                       ? 'border-orange-400/30 bg-[linear-gradient(100deg,rgba(217,119,6,0.14),rgba(10,16,32,0.9))]'
                       : 'border-white/10 bg-black/35';
                 return (
-                  <li
-                    key={p.pid}
-                    className={`flex min-h-0 max-h-[clamp(56px,5.8vw,104px)] flex-1 flex-col justify-center rounded-lg border px-[0.55vw] py-[0.35vw] ${rowTone}`}
-                    data-testid={`battle-stage-player-${p.rank}`}
-                  >
-                    <div className="flex items-center gap-[0.45vw]">
-                      <span className="w-[1.5vw] shrink-0 text-center text-[clamp(9px,0.9vw,16px)] font-black text-amber-200/90">
-                        {MEDALS[p.rank - 1] || p.rank}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate text-[clamp(10px,1vw,18px)] font-bold text-white" data-no-i18n>
-                        {p.name}
-                      </span>
-                      <span className={`text-[clamp(11px,1.05vw,19px)] font-black tabular-nums ${top3 ? 'text-amber-200' : 'text-slate-200'}`}>
-                        {p.score}
-                      </span>
-                    </div>
-                    <div className="mt-[0.22vw] flex items-center gap-[0.4vw]">
-                      <div className="h-[0.3vw] min-h-[3px] min-w-0 flex-1 overflow-hidden rounded-full bg-white/10">
-                        <div
-                          className="h-full rounded-full transition-all duration-500"
-                          style={{
-                            width: `${Math.max(pct, 2)}%`,
-                            background: p.finished_ms ? 'linear-gradient(90deg,#34d399,#a7f3d0)' : 'linear-gradient(90deg,#b45309,#f6de94)',
-                          }}
-                        />
+                  <li key={p.pid} className="flex min-h-0 max-h-[clamp(56px,5.8vw,104px)] flex-1">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPid(p.pid)}
+                      aria-pressed={selected}
+                      title={`${p.name} 화면을 왼쪽에 크게 봅니다`}
+                      data-testid={`battle-stage-player-${p.rank}`}
+                      data-selected={selected ? 'true' : 'false'}
+                      className={`flex min-h-0 w-full flex-1 flex-col justify-center rounded-lg border px-[0.55vw] py-[0.35vw] text-left transition-colors ${rowTone} ${
+                        selected ? 'ring-1 ring-amber-300/70 shadow-[0_0_28px_-14px_rgba(246,222,148,0.95)]' : 'hover:border-amber-200/40'
+                      }`}
+                    >
+                      <div className="flex items-center gap-[0.45vw]">
+                        <span className="w-[1.5vw] shrink-0 text-center text-[clamp(9px,0.9vw,16px)] font-black text-amber-200/90">
+                          {MEDALS[p.rank - 1] || p.rank}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-[clamp(10px,1vw,18px)] font-bold text-white" data-no-i18n>
+                          {p.name}
+                        </span>
+                        {selected ? (
+                          <span className="shrink-0 rounded-full border border-amber-300/60 bg-amber-400/20 px-[0.32vw] py-[0.02vw] text-[clamp(6.5px,0.58vw,10px)] font-black tracking-[0.06em] text-amber-100">
+                            보는 중
+                          </span>
+                        ) : null}
+                        <span className={`shrink-0 text-[clamp(11px,1.05vw,19px)] font-black tabular-nums ${top3 ? 'text-amber-200' : 'text-slate-200'}`}>
+                          {p.score}
+                        </span>
                       </div>
-                      <span className="w-[2.2vw] shrink-0 text-right text-[clamp(7.5px,0.66vw,12px)] font-semibold tabular-nums text-slate-400">
-                        {p.finished_ms ? '완주' : `${pct}%`}
-                      </span>
-                    </div>
+                      <div className="mt-[0.22vw] flex items-center gap-[0.4vw]">
+                        <div className="h-[0.3vw] min-h-[3px] min-w-0 flex-1 overflow-hidden rounded-full bg-white/10">
+                          <div
+                            className="h-full rounded-full transition-all duration-500"
+                            style={{
+                              width: `${Math.max(pct, 2)}%`,
+                              background: p.finished_ms ? 'linear-gradient(90deg,#34d399,#a7f3d0)' : 'linear-gradient(90deg,#b45309,#f6de94)',
+                            }}
+                          />
+                        </div>
+                        <span className="w-[2.2vw] shrink-0 text-right text-[clamp(7.5px,0.66vw,12px)] font-semibold tabular-nums text-slate-400">
+                          {p.finished_ms ? '완주' : `${pct}%`}
+                        </span>
+                      </div>
+                    </button>
                   </li>
                 );
               })}

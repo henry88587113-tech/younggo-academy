@@ -261,6 +261,9 @@ export async function joinClassBattleRoom(code, { name, learnerId = '' } = {}) {
       correct: 0,
       wrong: 0,
       index: 0,
+      q_index: -1,
+      last_choice: '',
+      last_correct: null,
       finished_ms: null,
       left: false,
       joined_ms: Date.now(),
@@ -289,13 +292,24 @@ export async function startClassBattle(code) {
 /**
  * 문제 하나 제출 — 맞았는지·지금 몇 번째인지·점수를 한 번의 쓰기로 남긴다.
  *  index 는 "다음에 풀 문제 번호"다(진행도 바 = index / question_count).
+ *
+ * 2026-12-17 성헌님 요청([#37828]) — 중계화면 미니 핸드폰이 **학생이 지금 푸는 문제·터치한 보기·정답 여부**를
+ * 그대로 보여 줄 수 있게 q_index · last_choice · last_correct 를 같은 쓰기에 함께 남긴다.
+ *  · 필드가 없는 예전 방·예전 학생 앱도 그대로 동작한다(중계화면이 없으면 '풀이 중…'으로 표시).
+ *  · choice/lastCorrect 를 안 보내는 옛 호출은 빈 값으로 남겨 '아직 안 풀었음'으로 읽힌다.
  */
-export async function submitClassBattleAnswer(code, pid, { qIndex, correct, score }) {
+export async function submitClassBattleAnswer(code, pid, {
+  qIndex, correct, score, choice = '', lastCorrect = null,
+}) {
   const clean = normalizeBattleCode(code);
+  const picked = String(choice || '').slice(0, 60);
   const patch = {
     index: Math.max(0, Number(qIndex) + 1),
     correct: Math.max(0, Number(correct) || 0),
     score: Math.max(0, Number(score) || 0),
+    q_index: Math.max(0, Number(qIndex) || 0),
+    last_choice: picked,
+    last_correct: picked ? lastCorrect === true : null,
     last_ms: Date.now(),
   };
   if (!canUseRemote()) return localPatchPlayer(clean, pid, patch);
@@ -466,7 +480,7 @@ function localJoin(code, name, pid, learnerId) {
   if (players.filter((p) => !p.left).length >= CLASS_BATTLE_MAX_PLAYERS) return { error: 'full' };
   const next = [
     ...players,
-    { pid, name, learner_id: String(learnerId || ''), score: 0, correct: 0, wrong: 0, index: 0, finished_ms: null, left: false, joined_ms: Date.now() },
+    { pid, name, learner_id: String(learnerId || ''), score: 0, correct: 0, wrong: 0, index: 0, q_index: -1, last_choice: '', last_correct: null, finished_ms: null, left: false, joined_ms: Date.now() },
   ];
   return { room: localWrite(code, { players: next }), rejoined: false };
 }
