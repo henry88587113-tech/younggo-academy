@@ -664,6 +664,7 @@ export default function GameRunner({
 
   /* ── 플레이 화면 ───────────────────────────────────────────────────── */
   const type = current.question_type;
+  const isKoreanGame = String(gameCode || '').startsWith('KG-');
   const isTyping = ['WORD_TYPING', 'SPELLING', 'SENTENCE_BUILD'].includes(type);
   const isChoice = CHOICE_TYPES.includes(type);
   const isOrder = type === 'SENTENCE_ORDER';
@@ -967,7 +968,9 @@ export default function GameRunner({
                   }
                 }}
                 disabled={submitting}
-                placeholder={type === 'SENTENCE_BUILD' ? '영어 문장을 입력하세요' : '영어 단어를 입력하세요'}
+                placeholder={isKoreanGame
+                  ? (type === 'SENTENCE_BUILD' ? '한국어 문장을 입력하세요' : '한국어 단어를 입력하세요')
+                  : (type === 'SENTENCE_BUILD' ? '영어 문장을 입력하세요' : '영어 단어를 입력하세요')}
                 autoComplete="off"
                 autoCorrect="off"
                 autoCapitalize="off"

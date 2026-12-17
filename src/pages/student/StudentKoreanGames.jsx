@@ -157,7 +157,7 @@ export default function StudentKoreanGames({ embed = false, academyCode = '', ac
           <ArrowLeft className="h-3.5 w-3.5" /> {embed ? '한국어 수업' : '홈'}
         </Link>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-500">
-          <Languages className="h-3.5 w-3.5" /> {academy_name || '한국어 학원'} · {student_name || '학생'}
+          <Languages className="h-3.5 w-3.5" /> {(academy_name || '한국어 학원')}{student_name ? ` · ${student_name}` : ''}
         </span>
       </div>
 
