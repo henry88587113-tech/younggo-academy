@@ -28,6 +28,7 @@ import EscapeMazeCanvas from '@/components/escape/EscapeMazeCanvas';
 import EscapeStatusBoard from '@/components/escape/EscapeStatusBoard';
 import PictureCard from '@/components/game/PictureCard';
 import { useTypingFocusGate } from '@/lib/typingFocus';
+import { fireEscapeConfetti } from '@/lib/confetti';
 
 const SCORE_CORRECT = 100;
 const SCORE_WRONG = -25;
@@ -761,6 +762,8 @@ export default function EscapeGame({
     setQuiz(null);
     quizRef.current = null;
     setScreen('result');
+    // 🎉 탈출 성공 — 금색 폭죽 팡파레(폭죽이 없어도 결과 화면은 그대로)
+    fireEscapeConfetti();
     const code = roomRef.current?.code;
     if (code) {
       finishEscapePlayer(code, myPid, {

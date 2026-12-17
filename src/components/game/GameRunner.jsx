@@ -12,6 +12,8 @@ import PictureCard from '@/components/game/PictureCard';
 import { playEnglishAudio, stopEnglishAudio, unlockGameAudio, gameAudioSupported } from '@/lib/gameAudio';
 import { gameNumberLabel } from '@/lib/gameMeta';
 import { clearRunnerState, readRunnerState, writeRunnerState } from '@/lib/demoSession';
+import { fireWinConfetti, fireComboConfetti } from '@/lib/confetti';
+import { recordGameBest } from '@/lib/gameBestRecord';
 import { vocabPairsFor } from '@/data/questionBank';
 import {
   recordWrongAnswers, pushWrongAnswersRemote, loadWrongNotebook, gameTypeLabel,
@@ -182,6 +184,10 @@ export default function GameRunner({
   const [speak, setSpeak] = useState({ listening: false, transcript: '', similarity: 0, error: '' });
   const [secondsLeft, setSecondsLeft] = useState(null);
   const [retryRound, setRetryRound] = useState(0);
+  // 🎉 기기 최고 기록 비교 결과(결과 화면 배지)
+  const [bestInfo, setBestInfo] = useState(null);
+  // 연속 정답 콤보(5문제마다 작은 폭죽)
+  const streakRef = useRef(0);
   const timeoutSentRef = useRef(-1);
   const flipTimerRef = useRef(null);
   const startRef = useRef(Number(resumed?.startedAt) || Date.now());
@@ -461,6 +467,13 @@ export default function GameRunner({
       };
       setFeedback(record);
       setResults((prev) => [...prev, record]);
+      // 연속 정답 콤보 — 5문제마다 화면 위쪽에 작은 폭죽(게임을 가리지 않게).
+      if (record.is_correct) {
+        streakRef.current += 1;
+        if (streakRef.current > 0 && streakRef.current % 5 === 0) fireComboConfetti();
+      } else {
+        streakRef.current = 0;
+      }
       // 틀린 문제는 그 자리에서 오답노트에 남긴다(게임이 중간에 꺼져도 남는다).
       if (!record.is_correct) {
         try {
@@ -509,6 +522,11 @@ export default function GameRunner({
   async function handleNext() {
     if (idx + 1 >= total) {
       const summary = buildSummary();
+      // 🎉 고득점(정답률 90%+) 또는 이전 기기 기록을 깨면 폭죽 팡파레
+      //    (첫 판은 '첫 기록' 배지만 — 18종 게임을 처음 열 때마다 터지지 않게)
+      const best = recordGameBest(gameCode, level, summary);
+      setBestInfo(best);
+      if (summary.accuracy >= 90 || (best.isNew && best.prev !== null)) fireWinConfetti();
       setFinished(true);
       // 학원 학생이면 선생님 화면에도 오답을 남긴다(실패해도 조용히).
       if (summary.wrong.length > 0 && studentPlay?.student_id && studentPlay?.academy_id && !recordedRef.current) {
@@ -548,6 +566,8 @@ export default function GameRunner({
     setMatchedPairs([]);
     setError(null);
     recordedRef.current = false;
+    streakRef.current = 0;
+    setBestInfo(null);
     startRef.current = Date.now();
     timeoutSentRef.current = -1;
     setRetryRound((n) => n + 1);
@@ -604,6 +624,13 @@ export default function GameRunner({
                   {GAME_EMOJI[gameCode] || '🎮'} {gameTypeLabel(gameCode)} · {level || ''}
                 </p>
                 <h2>게임 끝! {summary.accuracy >= 80 ? '아주 잘했어요 🎉' : '한 번 더 하면 더 늘어요'}</h2>
+                {bestInfo?.isNew ? (
+                  <p style={{ margin: '6px 0 0' }}>
+                    <span className="gq-chip" data-testid="game-best-badge">
+                      🏆 {bestInfo.isFirst ? '이 기기 첫 기록!' : `기기 신기록! ${bestInfo.prev}% → ${bestInfo.best}%`}
+                    </span>
+                  </p>
+                ) : null}
                 <p>{gameName} · {summary.total}문제 · {summary.duration}초</p>
               </div>
               <div className="gcomp-score">

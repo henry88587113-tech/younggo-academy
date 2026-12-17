@@ -677,6 +677,53 @@ html[data-game-theme="C"] .gopt.is-correct .gopt-badge { background: var(--g-acc
   font-size: 14px; font-weight: 600; color: var(--g-sub); line-height: 1.5;
 }
 
+/* ── FSRS 망각곡선 자동 복습 (2026-12-17) ────────────────────────────── */
+.fsrs-panel {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 14px; flex-wrap: wrap;
+  padding: 16px 18px; margin-bottom: 16px;
+  border-radius: var(--g-radius-sm);
+  background: var(--g-panel);
+  border: var(--g-border-w) solid var(--g-border);
+  box-shadow: var(--g-shadow);
+}
+.fsrs-panel-text { min-width: 0; }
+.fsrs-panel-title {
+  font-size: 17px; font-weight: 900; color: var(--g-text);
+  letter-spacing: -0.01em; word-break: keep-all;
+}
+.fsrs-panel-title b { color: var(--g-accent-text); font-size: 20px; margin: 0 2px; }
+.fsrs-panel-sub { margin-top: 3px; font-size: 13px; font-weight: 700; color: var(--g-sub); }
+.fsrs-panel .gbtn { flex: 0 0 auto; min-height: 48px; padding: 0 18px; font-size: 15px; border-radius: 14px; }
+.fsrs-grade-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.fsrs-grade {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 64px; padding: 8px 6px; cursor: pointer;
+  border-radius: 14px; border: var(--g-border-w) solid var(--g-border);
+  background: var(--g-panel); color: var(--g-text);
+  font-family: var(--g-font); transition: transform 0.12s ease, border-color 0.12s ease;
+}
+.fsrs-grade:hover { transform: translateY(-1px); border-color: var(--g-accent); }
+.fsrs-grade .g { font-size: 15px; font-weight: 900; }
+.fsrs-grade .i { font-size: 11.5px; font-weight: 700; color: var(--g-sub); }
+.fsrs-grade.is-again { border-color: var(--g-danger-border); background: var(--g-danger-soft); color: var(--g-danger-text); }
+.fsrs-grade.is-hard { border-color: var(--g-warn-border); background: var(--g-warn-soft); color: var(--g-warn-text); }
+.fsrs-grade.is-good { border-color: var(--g-success-border); background: var(--g-success-soft); color: var(--g-success-text); }
+.fsrs-grade.is-easy { border-color: var(--g-accent); background: var(--g-accent-soft); color: var(--g-accent-text); }
+.fsrs-next-line {
+  margin: 10px 0 0; padding: 10px 12px;
+  border-radius: 12px; background: var(--g-panel-2);
+  border: 1px dashed var(--g-border);
+  font-size: 14px; font-weight: 700; color: var(--g-sub);
+}
+.fsrs-next-line b { color: var(--g-accent-text); }
+
+@media (max-width: 520px) {
+  .fsrs-panel { padding: 14px; }
+  .fsrs-panel .gbtn { width: 100%; flex: 1 1 100%; }
+  .fsrs-grade-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* ── 게임 종료 화면 ─────────────────────────────────────────────────── */
 .gcomp-wrap { min-height: 100vh; background: var(--g-bg); padding: 24px 16px 56px; font-family: var(--g-font); }
 .gcomp-frame { max-width: 880px; margin: 0 auto; }

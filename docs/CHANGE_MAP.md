@@ -329,3 +329,20 @@
 ### 대회 / 배틀링고 (COMPETITION)
 → 현재 미구현. 추가 시 `base44/shared/competition*.ts` + `base44/functions/tournament_*` + `base44/actors/` (실시간 매치) 구조 예정
 → 주의: 일반 Ranking 로직(`base44/shared/ranking.ts`)에 BattleLingo 로직을 섞지 않는다
+---
+
+## 13. 오답노트 자동 복습(FSRS) · 축하 폭죽 (2026-12-17)
+
+### 오답노트 복습 일정이 이상할 때
+→ `src/lib/fsrsReview.js` — ts-fsrs 스케줄러(목표 기억률 95% · 단기 스텝 끔 · 최대 365일)
+→ 저장: 이 기기 `localStorage` `playon_fsrs_cards_v1` (오답 항목 key 별 카드 1장)
+→ 규칙: 새 오답 = 오늘 복습 · 다시 틀림 = 오늘로 당김 · 3회 이상 맞히고 간격 14일↑ = 오답노트 졸업
+→ 화면: `src/pages/WrongNotebook.jsx` (📅 배지 · 4버튼 다시/어려움/좋음/쉬움 · 다음 복습일)
+→ 주의: 오답노트 자체는 `src/lib/wrongAnswerNotebook.js` — FSRS 카드는 여기서 만들지 않는다(화면에서 sync)
+
+### 폭죽이 안 터지거나 너무 자주 터질 때
+→ `src/lib/confetti.js` — `fireWinConfetti`(고득점·신기록) · `fireEscapeConfetti`(탈출) · `fireComboConfetti`(5연속)
+→ `prefers-reduced-motion: reduce` 이면 아무것도 그리지 않는다(의도된 동작)
+→ 기기 최고 기록: `src/lib/gameBestRecord.js` (`playon_game_best_v1`, 게임+레벨 단위, 3문항 이상만)
+→ 호출 지점: `src/components/game/GameRunner.jsx`(판 종료) · `src/components/escape/EscapeGame.jsx`(탈출 성공)
+→ 주의: `ClassBattleStage` 는 자체 색종이를 쓴다 — GameRunner 를 쓰지 않으므로 중복되지 않는다

@@ -22,7 +22,7 @@ function SentenceWithHighlight({ text, answer }) {
 }
 
 export default function WrongAnswerNotebook({
-  items = [], emptyText, showGameType = true, compact = false, emptyHint, onRemove,
+  items = [], emptyText, showGameType = true, compact = false, emptyHint, onRemove, dueLabels,
 }) {
   const norm = (items || []).map((it) => normalizeWrongItem(it)).filter((x) => x && x.prompt);
   if (norm.length === 0) {
@@ -44,6 +44,9 @@ export default function WrongAnswerNotebook({
               <span className="gq-chip is-plain">{gameTypeLabel(it.gameType)}</span>
             ) : null}
             {it.wrongCount > 1 ? <span className="gq-chip is-plain">{it.wrongCount}번 틀림</span> : null}
+            {dueLabels && dueLabels[it.key] ? (
+              <span className="gq-chip is-plain" data-testid="wrong-note-due">🗓 {dueLabels[it.key]}</span>
+            ) : null}
             {it.emoji ? <span aria-hidden="true">{it.emoji}</span> : null}
             {onRemove ? (
               <button

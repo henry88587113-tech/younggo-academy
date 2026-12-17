@@ -79,6 +79,7 @@ export function normalizeWrongItem(raw, gameType = '') {
     : (Array.isArray(raw.options) ? Array.from(new Set(raw.options.map(clean).filter(Boolean))) : []);
   return {
     raw,
+    key: clean(raw.key || ''),
     gameType: raw.gameType || gameType || '',
     prompt: prompt || '(문제 없음)',
     userAnswer,
