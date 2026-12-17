@@ -147,7 +147,7 @@ export default function KoreanWebzine({
                     ? <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700" data-testid={`korean-unit-done-${u.id}`}><CheckCircle2 className="h-3 w-3" /> 예습 완료</span>
                     : <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-700"><Circle className="h-3 w-3" /> 미완료</span>}
                 </div>
-                <p className="mt-2 flex-1 text-[11px] leading-relaxed text-slate-500">{u.summary}</p>
+                <p className="mt-2 flex-1 text-[13px] leading-relaxed text-slate-600">{u.summary}</p>
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <button
                     type="button"
@@ -207,7 +207,7 @@ export default function KoreanWebzine({
               return (
                 <section key={key} className="space-y-1">
                   <h2 className="text-base font-bold text-slate-900">{block.h}</h2>
-                  <p className="text-sm leading-relaxed text-slate-600">{block.p}</p>
+                  <p className="text-base leading-relaxed text-slate-700">{block.p}</p>
                   {block.p_en ? <p className="text-[11px] leading-relaxed text-slate-400">{block.p_en}</p> : null}
                 </section>
               );
@@ -219,7 +219,7 @@ export default function KoreanWebzine({
                     <Volume2 className="h-3.5 w-3.5" />
                   </button>
                   <div>
-                    <p className="text-sm font-bold text-slate-900">{block.ko}</p>
+                    <p className="text-base font-bold text-slate-900">{block.ko}</p>
                     <p className="text-[11px] text-slate-500">{block.rom}</p>
                     <p className="text-[11px] text-slate-500">{block.en}</p>
                   </div>
@@ -230,7 +230,7 @@ export default function KoreanWebzine({
               return (
                 <div key={key} className="rounded-xl border px-3 py-2.5" style={{ borderColor: `${accent}55`, backgroundColor: soft }}>
                   <p className="text-[10px] font-bold tracking-[0.14em]" style={{ color: accent }}>핵심 표현 · KEY EXPRESSION</p>
-                  <p className="mt-1 text-sm font-bold text-slate-900">{block.ko}</p>
+                  <p className="mt-1 text-base font-bold text-slate-900">{block.ko}</p>
                   <p className="text-[11px] text-slate-500">{block.rom} · {block.en}</p>
                   {block.note ? <p className="mt-0.5 text-[11px] text-slate-400">{block.note}</p> : null}
                 </div>

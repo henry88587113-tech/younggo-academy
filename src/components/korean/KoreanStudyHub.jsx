@@ -11,7 +11,7 @@ import KoreanHomework from './KoreanHomework.jsx';
 import KoreanSpeakingVideo from './KoreanSpeakingVideo.jsx';
 import KoreanCourse from './KoreanCourse.jsx';
 import { KOREAN_LEVELS } from '@/data/koreanWebzine.js';
-import { loadKoreanProfile, recentActivity } from '@/lib/koreanStudy.js';
+import { loadKoreanProfile, recentActivity, syncLearnerRemote } from '@/lib/koreanStudy.js';
 import { loadRanking } from '@/lib/koreanRanking.js';
 import { cn } from '@/lib/utils';
 
@@ -229,6 +229,20 @@ export default function KoreanStudyHub({
               onGameDone={(stageId, score, minutes, wrongIds) => {
                 import('@/lib/koreanStudy.js').then(({ recordGameResult }) => {
                   recordGameResult(academyCode, { stageId, score, minutes, wrongIds });
+                  // 게임 점수·시간도 학원(서버)에 남겨 원장 화면의 주간 달성에 함께 잡히게 한다
+                  if (enrollment?.learnerId) {
+                    syncLearnerRemote({
+                      action: 'study',
+                      academy_code: academyCode,
+                      learner_id: enrollment.learnerId,
+                      learner_name: enrollment.name,
+                      level: enrollment.level,
+                      kind: 'game',
+                      stage_id: stageId,
+                      minutes,
+                      check_score: score,
+                    });
+                  }
                   refresh();
                 });
               }}

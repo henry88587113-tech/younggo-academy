@@ -23,7 +23,7 @@ const USE_LOCAL_SERVER = !process.env.BASE;
 const OUT = process.env.SHOT_DIR || path.join(process.cwd(), 'captures-korean-1217');
 fs.mkdirSync(OUT, { recursive: true });
 
-const NAME = 'Lina QA';
+const NAME = process.env.QA_NAME || 'Lina QA';
 const NATIONALITY = 'Vietnam';
 const PIN = '88587113';
 const PROJECT = 'playon-academy';

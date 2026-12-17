@@ -169,7 +169,7 @@ export default function KoreanRecruit({
                 </div>
                 <h3 className="mt-2 text-lg font-bold text-slate-900">{level.label} <span className="text-xs font-semibold text-slate-400">{level.label_en}</span></h3>
                 <p className="mt-1 text-xs leading-relaxed text-slate-600">{level.desc}</p>
-                <ul className="mt-3 space-y-1 text-[11px] text-slate-500">
+                <ul className="mt-3 space-y-1.5 text-[13px] text-slate-600">
                   <li className="flex items-center gap-1.5"><Clock className="h-3 w-3" /> 매주 {level.slot} · 40분</li>
                   <li className="flex items-center gap-1.5"><MonitorPlay className="h-3 w-3" /> Zoom 라이브 · 게임 위주 수업</li>
                   <li className="flex items-center gap-1.5"><BookOpen className="h-3 w-3" /> 웹진 교재 {stats.perLevel[key].units}단원 예습</li>
@@ -201,7 +201,7 @@ export default function KoreanRecruit({
               <div key={title} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl" style={{ backgroundColor: soft, color: accent }}>{icon}</span>
                 <h3 className="mt-2 text-base font-bold text-slate-900">{title}</h3>
-                <p className="mt-1 text-xs leading-relaxed text-slate-500">{desc}</p>
+                <p className="mt-1 text-sm leading-relaxed text-slate-600">{desc}</p>
               </div>
             ))}
           </div>
@@ -284,7 +284,7 @@ export default function KoreanRecruit({
           ].map(([q, a]) => (
             <details key={q} className="rounded-xl border border-slate-200 bg-white px-4 py-3">
               <summary className="cursor-pointer text-sm font-bold text-slate-800">{q}</summary>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-500">{a}</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{a}</p>
             </details>
           ))}
         </div>

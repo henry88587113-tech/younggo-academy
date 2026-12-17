@@ -27,25 +27,25 @@ export default function KoreanWeeklyPanel({
         <div>
           <p className="text-[11px] font-bold tracking-[0.16em] text-slate-400">WEEKLY ROUTINE · MON–SUN</p>
           <h3 className="mt-0.5 text-base font-bold text-slate-900">{title}</h3>
-          <p className="mt-0.5 text-[11px] text-slate-500">주 3회 예습·복습 · 주간 60분 — 하루 10분부터 그날 달성으로 칩니다.</p>
+          <p className="mt-0.5 text-[12px] text-slate-500">주 3회 예습·복습 · 주간 60분 — 하루 10분부터 그날 달성으로 칩니다.</p>
         </div>
         <div className="flex items-center gap-2">
           <span
-            className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold',
+            className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-bold',
               metDays ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700')}
             data-testid="korean-week-days"
           >
             <CalendarCheck className="h-3 w-3" /> 주 3회 {achievedDays}/{goalDays}
           </span>
           <span
-            className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold',
+            className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-bold',
               metMinutes ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700')}
             data-testid="korean-week-minutes"
           >
             <Clock className="h-3 w-3" /> {totalMinutes}/{goalMinutes}분
           </span>
           <span
-            className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold',
+            className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-bold',
               red ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white')}
             data-testid="korean-week-status"
             data-red={red ? 'true' : 'false'}
@@ -70,8 +70,8 @@ export default function KoreanWeeklyPanel({
             )}
             style={d.isToday ? { borderColor: accent, boxShadow: `0 0 0 2px ${accent}22` } : undefined}
           >
-            <p className="text-[10px] font-bold text-slate-500">{d.label}</p>
-            <p className={cn('mt-0.5 text-xs font-bold', d.achieved ? 'text-emerald-700' : d.minutes > 0 ? 'text-amber-600' : 'text-slate-300')}>
+            <p className="text-[11px] font-bold text-slate-500">{d.label}</p>
+            <p className={cn('mt-0.5 text-sm font-bold', d.achieved ? 'text-emerald-700' : d.minutes > 0 ? 'text-amber-600' : 'text-slate-300')}>
               {d.minutes > 0 ? `${d.minutes}분` : '·'}
             </p>
             <p className="mt-0.5 text-[10px]">{d.achieved ? '✔' : d.isToday ? '오늘' : ''}</p>
@@ -118,7 +118,7 @@ export default function KoreanWeeklyPanel({
 
       {red ? (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-rose-50 px-3 py-2.5" data-testid="korean-red-banner">
-          <p className="text-[12px] font-semibold leading-relaxed text-rose-700">
+          <p className="text-[14px] font-semibold leading-relaxed text-rose-700">
             🔴 이번 주가 아직 부족해요 — {metDays ? '' : `주 3회 중 ${achievedDays}회`}{!metDays && !metMinutes ? ' · ' : ''}{metMinutes ? '' : `${goalMinutes}분 중 ${totalMinutes}분`}.
             오늘 단원 하나만 읽어도 빨간불이 풀립니다.
           </p>
