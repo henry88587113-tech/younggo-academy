@@ -1,6 +1,11 @@
 /**
  * setup-korean-academy.mjs — '코리언클릭 국제교육원' 직영 가맹점 세팅 (플레이온 · Firestore)
  *
+ * ⚠️ 지금은 화면의 [본사 > 한국어 직영 > 직영 가맹점 세팅] 버튼(korean_setupDirectAcademy)이 정식 경로다.
+ *    이 스크립트는 Firestore REST + 익명 로그인으로 직접 쓰기 때문에, 작업 환경 네트워크가
+ *    Google identitytoolkit 을 막는 곳(사내·클라우드 샌드박스)에서는 'Permission denied on the service' 로 실패한다.
+ *    (2026-12-17 실제로 그랬다 — 화면 버튼으로 대체)
+ *
  *   node scripts/setup-korean-academy.mjs            # 학원·홈페이지 설정만 (계정 없이)
  *   node scripts/setup-korean-academy.mjs --accounts # 원장·학생 로그인 계정까지 (Firebase Auth)
  *
