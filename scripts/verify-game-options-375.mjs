@@ -118,12 +118,60 @@ try {
         return { rows, cols: getComputedStyle(grid).gridTemplateColumns, gridW: Math.round(gridRect.width) };
       });
 
-      const words = measure.rows.filter((r) => r.word);
+      // 한 판 5문항을 끝까지 넘기며 모든 보기를 측정 (knowledge·necessary·relationship 같은 긴 단어 포함)
+      const extra = [];
+      for (let round = 0; round < 4; round += 1) {
+        // 보기 하나를 골라야 [다음 문제]가 열린다
+        const anyOpt = await work.$('.gopt');
+        if (!anyOpt) break;
+        await anyOpt.click({ force: true }).catch(() => {});
+        await work.waitForTimeout(500);
+        const next = await work.$('[data-testid="game-next"]');
+        if (!next) break;
+        await next.click().catch(() => {});
+        await work.waitForTimeout(500);
+        const again = await work.evaluate(() => [...document.querySelectorAll('.gopt-text')].map((text) => {
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          const lines = new Set([...range.getClientRects()].filter((r) => r.height > 0).map((r) => Math.round(r.top))).size;
+          const tr = text.getBoundingClientRect();
+          const er = text.closest('.gopt').getBoundingClientRect();
+          return { label: (text.textContent || '').trim(), lines, overflowX: Math.round(tr.right - er.right), scroll: Math.round(text.scrollWidth), w: Math.round(tr.width) };
+        }));
+        extra.push(...again.map((r) => ({ ...r, word: /^[A-Za-z][A-Za-z'-]*$/.test(r.label) })));
+      }
+      const allRows = [...measure.rows, ...extra];
+      const words = allRows.filter((r) => r.word);
       const split = words.filter((r) => r.lines > 1);
-      const overflow = measure.rows.filter((r) => r.textScrollW > Math.ceil(r.textW) + 1 || r.overflowX > 1 || r.outsideGrid > 1);
+      const overflow = allRows.filter((r) => (r.textScrollW ?? r.scroll) > Math.ceil(r.textW ?? r.w) + 1 || r.overflowX > 1 || r.outsideGrid > 1);
       const ok = split.length === 0 && overflow.length === 0;
+      const longest = words.slice().sort((a, b) => b.label.length - a.label.length)[0];
+      // 성헌님이 지적한 단어가 실제로 보기 칸 폭에 한 줄로 들어가는지 직접 재 본다
+      const capacity = await work.evaluate(() => {
+        const text = document.querySelector('.gopt-text');
+        if (!text) return null;
+        const avail = text.getBoundingClientRect().width;
+        const out = {};
+        for (const word of ['knowledge', 'necessary', 'relationship', 'understand']) {
+          const probe = document.createElement('span');
+          probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;';
+          probe.style.font = getComputedStyle(text).font;
+          probe.style.fontWeight = getComputedStyle(text).fontWeight;
+          probe.textContent = word;
+          document.body.appendChild(probe);
+          out[word] = Math.round(probe.getBoundingClientRect().width);
+          probe.remove();
+        }
+        return { avail: Math.round(avail), widths: out };
+      });
+      if (code === GAMES[0] && capacity) {
+        const badWords = Object.entries(capacity.widths).filter(([, w]) => w > capacity.avail);
+        log('지적 단어 한 줄 용량(knowledge·necessary·relationship)', badWords.length === 0,
+          `칸 폭 ${capacity.avail}px · ${Object.entries(capacity.widths).map(([w, px]) => `${w} ${px}px`).join(' · ')}`);
+      }
       log(`${code} 보기 한 줄 · 넘침 없음(375px)`, ok,
         `cols=${measure.cols} grid=${measure.gridW}px | ${measure.rows.map((r) => `${r.label.slice(0, 22)}${r.word ? `(${r.lines}줄,${r.fontSize}px)` : ''}`).join(' · ').slice(0, 240)}`
+        + (longest ? ` | 가장 긴 단어 ${longest.label}(${longest.lines}줄)` : '')
         + (split.length ? ` | 단어 끊김: ${split.map((s) => s.label).join(',')}` : '')
         + (overflow.length ? ` | 넘침: ${overflow.map((s) => s.label).join(',')}` : ''));
       await work.screenshot({ path: path.join(OUT, `${code}-375.png`) });
