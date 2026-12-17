@@ -149,7 +149,7 @@ export default function KoreanApplicationForm({
               </div>
               <div className="rounded-2xl border border-slate-200 px-4 py-3">
                 <p className="text-[11px] font-bold text-slate-400">{t('수업 시간')}</p>
-                <p className="mt-1 text-base font-bold text-slate-900">{KOREAN_RECRUIT.day} {done.class_time || classInfo.time_label}</p>
+                <p className="mt-1 text-base font-bold text-slate-900">{done.class_time || `${KOREAN_RECRUIT.day} ${classInfo.time_label}`}</p>
               </div>
             </div>
 

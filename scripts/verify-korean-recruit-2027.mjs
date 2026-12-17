@@ -102,6 +102,25 @@ async function listApplications(token) {
   return { ok: true, rows };
 }
 
+/**
+ * 지난 검증 실행이 남긴 QA 신청서 정리 — 이름이 'QA2027 ' 로 시작하고 이메일이 'qa2027.' 인 것만 지운다.
+ * (실제 신청자의 신청서는 건드리지 않는다)
+ */
+async function cleanupQaLeftovers(token) {
+  if (!token) return { deleted: 0 };
+  const list = await listApplications(token);
+  let deleted = 0;
+  for (const row of list.rows || []) {
+    const isQa = String(row.name || '').startsWith('QA2027 ') && String(row.email || '').startsWith('qa2027.');
+    if (!isQa) continue;
+    const res = await fetch(`${FS}/KoreanApplication/${encodeURIComponent(row.id)}?key=${KEY}`, {
+      method: 'DELETE', headers: { authorization: `Bearer ${token}` },
+    });
+    if (res.ok) deleted += 1;
+  }
+  return { deleted };
+}
+
 /* ---------- 화면 도우미 ---------- */
 async function pickCorrect(scope) {
   const options = scope.locator('[data-answer="true"]');
@@ -152,6 +171,17 @@ try {
   await page.waitForTimeout(3500);
   const ko = await page.evaluate(() => document.body.innerText);
   log('모집공고 — 2027년 1년 과정', ko.includes('2027년 1년 과정'), '');
+  // Firestore 익명 세션 토큰을 먼저 확보하고, 지난 검증이 남긴 QA 신청서만 정리한다.
+  token = await readToken(page);
+  const leftovers = await cleanupQaLeftovers(token);
+  if (leftovers.deleted) {
+    log('지난 검증 잔여 QA 신청서 정리', true, `${leftovers.deleted}건`);
+    // 화면이 들고 있던 신청자 목록(메모리)을 버리고 서버에서 다시 읽는다
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.getByTestId('korean-recruit').waitFor({ timeout: 40000 });
+    await page.waitForTimeout(2500);
+    token = await readToken(page);
+  }
   log('모집공고 — 모집 기간 배지', ko.includes('2026. 12. 17.') && ko.includes('2027. 1. 2.'), '');
   log('모집공고 — 마감 카운트다운', /마감까지|마감 임박/.test(await page.getByTestId('korean-recruit-countdown').innerText()), await page.getByTestId('korean-recruit-countdown').innerText());
   log('모집공고 — 초급반 20:00~21:00', ko.includes('20:00 ~ 21:00'), '');
@@ -236,6 +266,7 @@ try {
   await page.getByTestId('korean-apply-whatsapp').fill(WHATSAPP);
   await page.getByTestId('korean-apply-email').fill(EMAIL);
   await page.getByTestId('korean-apply-gender-female').click();
+  await page.waitForTimeout(500);
   await page.screenshot({ path: `${OUT}/04-apply-form.png`, fullPage: true });
 
   // 빈 제출 방지 확인 (성별 지우고 제출 → 오류)
@@ -252,6 +283,7 @@ try {
   log('완료 화면 — ① 앱 설치(전원 필수) 안내', (await page.getByTestId('korean-apply-install-required').count()) === 1 && doneText.includes('참여자 전원 앱 설치 필수'), '');
   log('완료 화면 — ① 앱 설치 버튼', (await page.getByTestId('korean-apply-install').count()) === 1 && (await page.getByTestId('korean-apply-hub').count()) === 1, '');
   log('완료 화면 — ② 30초 자기소개(Before) 영상 버튼', (await page.getByTestId('korean-apply-video').count()) === 1 && doneText.includes('30초 자기소개'), '');
+  await page.waitForTimeout(500);
   await page.screenshot({ path: `${OUT}/05-apply-done.png`, fullPage: true });
 
   /* ② 버튼 → 앱의 30초 자기소개(Before) 화면 */
@@ -263,7 +295,6 @@ try {
   await page.screenshot({ path: `${OUT}/05b-speaking-video.png` });
 
   /* Firestore 저장 확인 */
-  token = await readToken(page);
   const beforeList = await listApplications(token);
   const mine = (beforeList.rows || []).filter((r) => r.application_no === applicationNo);
   rowId = mine[0]?.id || '';
@@ -286,18 +317,22 @@ try {
   await page.waitForTimeout(5000);
   const picked = await unlockAndPickOwner(page);
   log('원장 역할 선택(데모 역할 배지 · 접속 번호)', picked, picked ? '' : '원장 역할 버튼 없음');
+  // 역할을 고르면 앱이 원장 대시보드로 이동한다 — 그 이동이 끝난 뒤에 한국어 화면을 연다.
+  await page.waitForURL(/#\/academy\/dashboard/, { timeout: 30000 }).catch(() => {});
+  await page.waitForTimeout(4000);
   await page.goto(`${BASE}#/academy/korean`, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(9000);
+  await page.getByTestId('korean-apps-panel').waitFor({ timeout: 40000 }).catch(() => {});
   log('원장 화면 #/academy/korean 진입', (await page.getByTestId('korean-apps-panel').count()) === 1, page.url().replace(BASE, ''));
   const panelText = await page.getByTestId('korean-apps-panel').innerText().catch(() => '');
   log('원장 패널 — 📋 2027 모집 신청자', panelText.includes('2027 모집 신청자'), '');
   log('원장 패널 — 반별 N / 20명 요약', /\/ 20명/.test(panelText) && (await page.getByTestId('korean-apps-count-beginner').count()) === 1 && (await page.getByTestId('korean-apps-count-intermediate').count()) === 1, '');
-  const rows = page.locator('[data-testid="korean-apps-row"]');
-  const rowCount = await rows.count();
-  const rowText = rowCount ? await rows.first().innerText() : '';
-  log('원장 패널 — 방금 신청한 신청자 표시', rowText.includes(NAME) && rowText.includes('중급반'), rowText.replace(/\n/g, ' | ').slice(0, 120));
-  log('원장 패널 — 왓츠앱 채팅/복사 버튼', (await page.getByTestId('korean-apps-whatsapp').count()) >= 1 || (await page.getByTestId('korean-apps-whatsapp-copy').count()) >= 1, '');
-  log('원장 패널 — 레벨점수·성별·이메일', rowText.includes('여성') && rowText.includes(EMAIL.replace(`.${STAMP}`, '')), '');
+  const myRow = page.locator('[data-testid="korean-apps-row"]', { hasText: NAME }).first();
+  await myRow.waitFor({ timeout: 20000 }).catch(() => {});
+  const rowText = (await myRow.count()) ? await myRow.innerText() : '';
+  log('원장 패널 — 방금 신청한 신청자 표시', rowText.includes(NAME) && rowText.includes('중급반'), rowText.replace(/\n/g, ' | ').slice(0, 140));
+  log('원장 패널 — 왓츠앱 채팅/복사 버튼', (await myRow.getByTestId('korean-apps-whatsapp').count()) >= 1 || (await myRow.getByTestId('korean-apps-whatsapp-copy').count()) >= 1, '');
+  log('원장 패널 — 레벨점수·성별·이메일', rowText.includes('여성') && rowText.includes(EMAIL) && rowText.includes('100'), '');
+  // 원장 패널 확인 — 방금 신청서가 표와 요약 카드에 보이는 화면
   await page.screenshot({ path: `${OUT}/06-academy-panel.png`, fullPage: false });
 
   // 반별 필터
@@ -328,7 +363,6 @@ try {
   }
 
   // 상태 변경 (접수 → 승인)
-  const myRow = page.locator('[data-testid="korean-apps-row"]', { hasText: NAME }).first();
   await myRow.getByTestId('korean-apps-status').selectOption('approved');
   await page.waitForTimeout(2500);
   const afterStatus = await listApplications(token);

@@ -187,7 +187,7 @@ export default function KoreanApplicationsPanel({
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1080px] text-sm" data-testid="korean-apps-table">
+            <table className="w-full min-w-[960px] text-sm" data-testid="korean-apps-table">
               <thead>
                 <tr className="border-b border-slate-100 text-left text-[11px] font-semibold text-slate-500">
                   <th className="px-2 py-2.5">이름</th>
@@ -260,7 +260,7 @@ export default function KoreanApplicationsPanel({
                           disabled={busy}
                           onChange={(e) => changeStatus(row, e.target.value)}
                           data-testid="korean-apps-status"
-                          className="rounded-lg border px-2 py-1 text-[11px] font-bold"
+                          className="w-[68px] rounded-lg border px-1.5 py-1 text-[11px] font-bold"
                           style={{ color: meta.color, backgroundColor: meta.soft, borderColor: `${meta.color}33` }}
                         >
                           {KOREAN_RECRUIT.statuses.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
