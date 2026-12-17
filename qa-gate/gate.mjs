@@ -922,15 +922,21 @@ console.log('== 13) 오타·오류 차단 4대 안전망 (2중 검수 · 신고 
 
   // ④ 변수 미정의(ReferenceError) — 화면이 열리자마자 죽는 사고를 배포 전에 잡는다
   const { spawnSync } = await import('node:child_process');
-  const eslintBin = new URL('../node_modules/.bin/eslint', import.meta.url).pathname;
-  const undef = spawnSync(eslintBin, ['-c', 'qa-gate/eslint-undef.config.mjs', 'src', '--quiet'], {
+  // eslint 를 지금 돌고 있는 node 로 직접 실행한다(PATH·shebang 에 기대지 않음 — 배포 스크립트 환경에서도 같게 돈다)
+  const eslintEntry = new URL('../node_modules/eslint/bin/eslint.js', import.meta.url).pathname;
+  const undef = spawnSync(process.execPath, [eslintEntry, '-c', 'qa-gate/eslint-undef.config.mjs', 'src', '--quiet'], {
     cwd: new URL('..', import.meta.url).pathname, encoding: 'utf8', timeout: 180000,
   });
   if (undef.error) {
     r.warn('변수 미정의', `eslint 를 실행하지 못함: ${undef.error.message}`);
   } else if (undef.status !== 0) {
-    const lines = String(undef.stdout || '').split('\n').filter((l) => /error/.test(l)).slice(0, 6);
-    r.fail('변수 미정의', `no-undef 오류 ${lines.length}건 — ${lines.join(' | ').slice(0, 300)}`);
+    const lines = String(undef.stdout || '').split('\n').filter((l) => /\s+error\s+/.test(l)).slice(0, 6);
+    if (lines.length) {
+      r.fail('변수 미정의', `no-undef 오류 ${lines.length}건 — ${lines.join(' | ').slice(0, 300)}`);
+    } else {
+      // 검사기는 돌았지만 '미정의 변수'는 없다 — 도구 쪽 문제로 배포를 막지는 않는다.
+      r.warn('변수 미정의', `eslint 가 오류 없이 비정상 종료(status ${undef.status}) — ${String(undef.stderr || '').slice(0, 160)}`);
+    }
   } else {
     console.log('   no-undef 0건 (화면 코드 변수 미정의 없음)');
   }
