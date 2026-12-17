@@ -40,6 +40,12 @@ page.on('requestfailed', (r) => {
 const bodyText = () => page.evaluate(() => (document.body.innerText || '').replace(/\n+/g, ' | '));
 
 async function step() {
+  // ⓪ 다음 문제 / 결과 보기 — 바둑판이 남아 있어도(카드 완성 화면) 먼저 넘긴다
+  if (await page.evaluate(() => !!document.querySelector('[data-testid="game-next"]'))) {
+    await page.evaluate(() => document.querySelector('[data-testid="game-next"]')?.click());
+    await page.waitForTimeout(450);
+    return true;
+  }
   // ① 카드 뒤집기 — 4쌍 모두 맞추기
   if (await page.evaluate(() => !!document.querySelector('[data-testid="flip-cards"]'))) {
     for (let g = 0; g < 6; g += 1) {
@@ -87,12 +93,7 @@ async function step() {
     await page.waitForTimeout(450);
     return true;
   }
-  // ⑥ 다음 문제 / 결과 보기
-  if (await page.evaluate(() => !!document.querySelector('[data-testid="game-next"]'))) {
-    await page.evaluate(() => document.querySelector('[data-testid="game-next"]')?.click());
-    await page.waitForTimeout(450);
-    return true;
-  }
+  // ⑥ 그 밖 — 다음 문제 버튼이 없는 경우의 보기(이미 위에서 처리)
   return false;
 }
 
