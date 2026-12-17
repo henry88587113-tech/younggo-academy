@@ -132,7 +132,7 @@ export default function ClassBattleLauncher({ track: initialTrack = 'korean', al
     }
     setCreating(true);
     try {
-      await purgeStaleBattleRooms();
+      await purgeStaleBattleRooms(academy_id);
       const seed = Date.now() % 2147483647;
       const questions = track === 'korean'
         ? buildKoreanBattleQuestions(selectedUnit?.id, { count: 10, seed })

@@ -355,9 +355,11 @@ export async function closeClassBattle(code) {
   return true;
 }
 
-/** 3시간 지난 방 정리 — 새 방을 만들 때 최대 5건만 확인 (읽기 5건) */
-export async function purgeStaleBattleRooms() {
+/** 3시간 지난 방 정리 — **내 학원 방만** 지운다. 새 방을 만들 때 최대 5건만 확인 (읽기 5건) */
+export async function purgeStaleBattleRooms(academyId = '') {
   if (!canUseRemote()) return 0;
+  const mine = String(academyId || '');
+  if (!mine) return 0; // 학원을 모르면 다른 학원 방을 건드리지 않는다
   try {
     const db = getFbDb();
     const q = query(
@@ -368,6 +370,8 @@ export async function purgeStaleBattleRooms() {
     const snap = await getDocs(q);
     let removed = 0;
     for (const d of snap.docs) {
+      // 목록에 다른 학원 방이 섞여 있으면 그냥 둔다(학원별 격리).
+      if (String((d.data() || {}).academy_id || '') !== mine) continue;
       await deleteDoc(d.ref);
       removed += 1;
     }
