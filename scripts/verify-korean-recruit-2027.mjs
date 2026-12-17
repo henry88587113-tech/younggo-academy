@@ -162,6 +162,8 @@ try {
   log('모집공고 — AI 자동 수업·AI 아바타', ko.includes('AI 자동 수업') && ko.includes('AI 아바타'), '');
   log('모집공고 — 목요일 1시간 게임 수업', ko.includes('목요일 1시간'), '');
   log('모집공고 — 바코드·QR 학생증·수료증', ko.includes('바코드·QR 학생증') && ko.includes('1년 과정 수료증'), '');
+  log('모집공고 — 참여자 전원 앱 설치 필수 안내', (await page.getByTestId('korean-install-required').count()) === 1 && ko.includes('참여자 전원 앱 설치 필수'), '');
+  log('모집공고 — 원클릭 앱 설치 버튼', (await page.getByTestId('korean-install-required-btn').count()) === 1, '');
   await page.screenshot({ path: `${OUT}/01-recruit-ko.png`, fullPage: false });
 
   /* 6개국어 */
@@ -247,8 +249,18 @@ try {
   log('신청서 제출 — 접수 완료 화면', doneText.includes('2027 수강 신청이 접수되었습니다'), '');
   log('신청서 제출 — 신청번호 발급', /^KC27-[A-Z0-9]{6}$/.test(applicationNo), applicationNo);
   log('신청서 제출 — 배정 반·수업 시간 안내', doneClass.includes('중급반') && doneText.includes('21:00 ~ 22:00'), `${doneClass}`);
-  log('완료 화면 — 학습 홈·앱 설치 연결', (await page.getByTestId('korean-apply-hub').count()) === 1 && (await page.getByTestId('korean-apply-install').count()) === 1, '');
-  await page.screenshot({ path: `${OUT}/05-apply-done.png`, fullPage: false });
+  log('완료 화면 — ① 앱 설치(전원 필수) 안내', (await page.getByTestId('korean-apply-install-required').count()) === 1 && doneText.includes('참여자 전원 앱 설치 필수'), '');
+  log('완료 화면 — ① 앱 설치 버튼', (await page.getByTestId('korean-apply-install').count()) === 1 && (await page.getByTestId('korean-apply-hub').count()) === 1, '');
+  log('완료 화면 — ② 30초 자기소개(Before) 영상 버튼', (await page.getByTestId('korean-apply-video').count()) === 1 && doneText.includes('30초 자기소개'), '');
+  await page.screenshot({ path: `${OUT}/05-apply-done.png`, fullPage: true });
+
+  /* ② 버튼 → 앱의 30초 자기소개(Before) 화면 */
+  await page.getByTestId('korean-apply-video').click();
+  await page.waitForTimeout(6000);
+  const videoOpened = (await page.getByTestId('korean-speaking-video').count()) === 1;
+  log('30초 자기소개 영상 화면 연결(?tab=speak)', videoOpened, page.url().replace(BASE, ''));
+  log('영상 — Before/After 선택 UI', (await page.getByTestId('korean-video-mode-before').count()) === 1, '');
+  await page.screenshot({ path: `${OUT}/05b-speaking-video.png` });
 
   /* Firestore 저장 확인 */
   token = await readToken(page);

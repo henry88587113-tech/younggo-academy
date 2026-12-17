@@ -153,27 +153,49 @@ export default function KoreanApplicationForm({
               </div>
             </div>
 
-            <div className="rounded-2xl p-4 text-sm leading-relaxed" style={{ backgroundColor: soft, color: '#3F3F46' }}>
-              <p className="font-bold">{t('다음 순서')}</p>
-              <ol className="mt-1.5 list-decimal space-y-1 pl-5">
-                <li>{t('앱을 설치하고 내 학습 화면을 열어 주세요.')}</li>
-                <li>{t('개강 전에 웹진 교재 1단원을 읽고 이해 확인 3문제를 풀어 주세요. (예습)')}</li>
-                <li>{t('수업 전에 왓츠앱 안내를 확인해 주세요.')}</li>
-              </ol>
-            </div>
+            {/* 신청 직후 할 일 — ① 앱 설치(전원 필수) ② 30초 자기소개(Before) 영상 */}
+            <div className="rounded-2xl border-2 p-4 sm:p-5" style={{ borderColor: `${accent}33`, backgroundColor: soft }}>
+              <p className="text-base font-bold text-slate-900">{t('신청은 끝났습니다. 이제 두 가지만 해 주세요.')}</p>
+              <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white" data-testid="korean-apply-install-required">
+                <AlertCircle className="h-3.5 w-3.5" /> {t('참여자 전원 앱 설치 필수')}
+              </p>
 
-            <div className="flex flex-wrap items-center gap-2">
+              <div className="mt-3 space-y-2.5">
+                <div className="rounded-xl border border-slate-200 bg-white p-4">
+                  <p className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-bold text-white" style={{ backgroundColor: accent }}>1</span>
+                    {t('앱 설치하기')}
+                  </p>
+                  <p className="mt-1 text-[12px] leading-relaxed text-slate-600">{t('수업·예습·게임·학생증이 모두 앱에서 열립니다. 설치하지 않으면 수업에 참여할 수 없습니다.')}</p>
+                  <div className="mt-2" data-testid="korean-apply-install">
+                    <AcademyAppInstall academyName={academyName} academyCode={academyCode} logoUrl={logoUrl} primaryColor={accent} variant="button" />
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 bg-white p-4">
+                  <p className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-bold text-white" style={{ backgroundColor: accent }}>2</span>
+                    {t('첫 수업 전 30초 자기소개(Before) 영상 올리기')}
+                  </p>
+                  <p className="mt-1 text-[12px] leading-relaxed text-slate-600">{t('신청서 제출과는 별개입니다. 앱에서 30초 자기소개를 찍어 올려 주세요. 1년 뒤 성장을 비교하는 자료가 됩니다.')}</p>
+                  <Link
+                    to={`/a/${academyCode}/korean?tab=speak`}
+                    data-testid="korean-apply-video"
+                    className="mt-2 inline-flex items-center gap-1.5 rounded-xl px-5 py-3 text-sm font-bold text-white"
+                    style={{ backgroundColor: accent }}
+                  >
+                    {t('30초 자기소개 영상 올리기')} <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              </div>
+
               <Link
                 to={`/a/${academyCode}/korean`}
                 data-testid="korean-apply-hub"
-                className="inline-flex items-center gap-1.5 rounded-xl px-5 py-3 text-sm font-bold text-white"
-                style={{ backgroundColor: accent }}
+                className="mt-3 inline-flex items-center gap-1.5 text-[12px] font-semibold text-slate-600 underline underline-offset-2"
               >
-                {t('내 학습 화면 열기')} <ArrowRight className="h-4 w-4" />
+                {t('내 학습 화면 열기')} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
-              <span data-testid="korean-apply-install">
-                <AcademyAppInstall academyName={academyName} academyCode={academyCode} logoUrl={logoUrl} primaryColor={accent} variant="button" />
-              </span>
             </div>
             <p className="text-[11px] leading-relaxed text-slate-400">
               {t('신청번호를 저장해 두시면 문의할 때 빠릅니다. 접수 확인은 원장님 화면의 신청자 목록에서도 볼 수 있습니다.')}
@@ -395,6 +417,7 @@ export default function KoreanApplicationForm({
           </div>
           <p className="text-[11px] leading-relaxed text-slate-400">
             {t('입력한 정보는 2027년 수업 안내·반 편성 목적으로만 쓰고, 원장님과 본사만 확인합니다.')}
+            {' '}{t('30초 자기소개 영상은 신청서에서 받지 않고, 제출 후 앱에서 올립니다.')}
           </p>
         </div>
       </div>

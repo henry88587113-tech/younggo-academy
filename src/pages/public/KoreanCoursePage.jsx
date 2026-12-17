@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useLocation } from 'react-router-dom';
 import { ArrowLeft, Loader2, AlertCircle } from 'lucide-react';
 import { academySite_getPublic } from '@/lib/academySite';
 import KoreanStudyHub from '@/components/korean/KoreanStudyHub.jsx';
@@ -15,7 +15,13 @@ import { useKLang, KoreanLangPicker } from '@/lib/koreanI18n.jsx';
  */
 export default function KoreanCoursePage() {
   const { academyCode } = useParams();
+  const location = useLocation();
   const { t } = useKLang();
+  /**
+   * 탭 바로 열기 — #/a/koreanclick/korean?tab=speak
+   * 2027 신청 완료 화면의 [2] 30초 자기소개(Before) 영상 버튼이 이 주소로 들어온다.
+   */
+  const initialTab = new URLSearchParams(location.search).get('tab') || 'prep';
   const [loading, setLoading] = useState(true);
   const [academy, setAcademy] = useState(null);
   const [error, setError] = useState(null);
@@ -80,6 +86,7 @@ export default function KoreanCoursePage() {
           academyName={academy?.academy_name || '코리언클릭 국제교육원'}
           primaryColor={academy?.primary_color || '#B4232A'}
           secondaryColor={academy?.secondary_color || '#FFF5F2'}
+          initialTab={initialTab}
         />
       )}
     </div>

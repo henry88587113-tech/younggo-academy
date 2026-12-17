@@ -29,12 +29,13 @@ export default function KoreanStudyHub({
   primaryColor = '#B4232A',
   secondaryColor = '#FFF5F2',
   student = null,
+  initialTab = 'prep',
 }) {
   const accent = primaryColor || '#B4232A';
   const soft = secondaryColor || '#FFF5F2';
   const { t } = useKLang();
   const [profile, setProfile] = useState(null);
-  const [tab, setTab] = useState('prep'); // prep | game | speak | history | card
+  const [tab, setTab] = useState(['prep', 'game', 'speak', 'history', 'card'].includes(initialTab) ? initialTab : 'prep'); // prep | game | speak | history | card
   const [testing, setTesting] = useState(false);
   const [ranking, setRanking] = useState(null);
   const [prepUnit, setPrepUnit] = useState(null);

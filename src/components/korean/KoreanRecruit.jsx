@@ -198,6 +198,7 @@ export default function KoreanRecruit({
               </button>
 
               <div className="mt-5 flex flex-wrap gap-2 text-[11px] font-semibold text-white/80">
+                <span className="rounded-full bg-rose-600 px-2.5 py-1 text-white">{t('📱 참여자 전원 앱 설치 필수')}</span>
                 <span className="rounded-full bg-white/12 px-2.5 py-1">{t('🗓️ 매주 목요일 · 주 1회 1시간')}</span>
                 <span className="rounded-full bg-white/12 px-2.5 py-1">{t('🕗 초급반 20:00~21:00')}</span>
                 <span className="rounded-full bg-white/12 px-2.5 py-1">{t('🕘 중급반 21:00~22:00')}</span>
@@ -239,6 +240,24 @@ export default function KoreanRecruit({
                 {t('레벨테스트 결과로 반이 정해지고, 신청서에서 한 번 더 확인합니다. 정원이 차면 조기 마감됩니다.')}
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ①-2 앱 설치 필수 — 참여자 전원 (신청 전에 미리 알린다) */}
+      <section className="border-b border-rose-100 bg-rose-50" data-testid="korean-install-required">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
+          <div className="min-w-0">
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white">
+              <AlertTriangle className="h-3.5 w-3.5" /> {t('참여자 전원 앱 설치 필수')}
+            </p>
+            <p className="mt-1.5 text-sm font-bold text-slate-900">{t('앱을 설치해야 수업에 참여할 수 있습니다')}</p>
+            <p className="text-[12px] leading-relaxed text-slate-600">
+              {t('예습·게임 수업·학생증이 모두 앱에서 열립니다. 아이폰은 홈 화면에 추가, 안드로이드는 앱 설치 — 한 번만 누르면 됩니다.')}
+            </p>
+          </div>
+          <div className="shrink-0" data-testid="korean-install-required-btn">
+            <AcademyAppInstall academyName={academyName} academyCode={academyCode} logoUrl={logoUrl} primaryColor={accent} variant="button" />
           </div>
         </div>
       </section>
@@ -412,8 +431,8 @@ export default function KoreanRecruit({
       <section id="install" className="mx-auto w-full max-w-6xl px-5 py-14 sm:px-8">
         <div className="grid gap-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold" style={{ backgroundColor: soft, color: accent }}>
-              <Smartphone className="h-3 w-3" /> {t('참여자 필수 · 앱(PWA) 설치')}
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white">
+              <Smartphone className="h-3 w-3" /> {t('참여자 전원 앱 설치 필수')}
             </span>
             <h2 className="mt-2 text-2xl font-bold text-slate-900">{t('앱을 설치해야 수업에 참여할 수 있습니다')}</h2>
             <ul className="mt-3 space-y-1.5 text-sm text-slate-600">
@@ -540,6 +559,8 @@ export function KoreanRecruitBanner({ academyCode = 'koreanclick', accent = '#B4
             <span>{t('🕘 중급반 21:00~22:00')}</span>
             <span className="text-slate-300">·</span>
             <span>{t('👥 반별 정원 20명')}</span>
+            <span className="text-slate-300">·</span>
+            <span className="font-bold text-rose-600">{t('📱 참여자 전원 앱 설치 필수')}</span>
           </p>
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-500">
             <span>{t('모집 기간 {start} ~ {end}', { start: KOREAN_RECRUIT.starts_label, end: KOREAN_RECRUIT.ends_label })}</span>
