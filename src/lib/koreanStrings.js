@@ -551,6 +551,7 @@ export const KOREAN_STRINGS = {
   'KOREAN STARTER · 한글부터': { en: 'KOREAN STARTER · from Hangul', ja: 'KOREAN STARTER・ハングルから', vi: 'KOREAN STARTER · từ Hangul', id: 'KOREAN STARTER · dari Hangul', zh: 'KOREAN STARTER · 从韩文字母开始' },
 
   /* ════════════════════ ⑫ 2027년 모집공고 · 수강 신청서 (2026-12-17) ════════════════════ */
+  '신청서': { en: 'Application form', ja: '申込書', vi: 'Đơn đăng ký', id: 'Formulir', zh: '申请书' },
   '오늘 한 단원만 읽어도 좋아요. 목요일 1시간 게임 수업에서 만납니다.': { en: 'One unit a day is plenty. See you in the one-hour game class on Thursday.', ja: '今日は1単元読むだけで十分です。木曜日の1時間ゲーム授業で会いましょう。', vi: 'Mỗi ngày đọc một bài là đủ. Hẹn gặp ở lớp game 1 giờ thứ Năm.', id: 'Satu unit sehari sudah cukup. Sampai jumpa di kelas game 1 jam hari Kamis.', zh: '今天读一个单元就够了。周四1小时游戏课上见。' },
   '이름': { en: 'Name', ja: '名前', vi: 'Tên', id: 'Nama', zh: '姓名' },
   '국적': { en: 'Nationality', ja: '国籍', vi: 'Quốc tịch', id: 'Kewarganegaraan', zh: '国籍' },

@@ -115,7 +115,7 @@ export default function KoreanRecruit({
         <div className="mx-auto w-full max-w-3xl px-4">
           <div className="flex items-center justify-between gap-2 pt-2">
             <span className="text-[11px] font-semibold text-slate-400">{academyName} · {t('2027년 1년 과정')}</span>
-            <KoreanLangPicker compact />
+            <span className="text-[11px] font-semibold text-slate-400">{t('신청서')}</span>
           </div>
         </div>
         <KoreanApplicationForm

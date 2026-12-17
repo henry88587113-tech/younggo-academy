@@ -218,7 +218,9 @@ try {
   const formKo = await page.evaluate(() => document.body.innerText);
   log('신청서 — 필수 항목(전화·왓츠앱·이메일·성별)', formKo.includes('전화번호') && formKo.includes('왓츠앱 닉네임 / 번호') && formKo.includes('이메일 주소') && formKo.includes('성별'), '');
 
-  /* 영어 전환 확인 (신청서 문구) */
+  /* 영어 전환 확인 (신청서 문구) — 페이지 맨 위로 올린 뒤 언어 선택기 (스크롤하면 메뉴가 닫힌다) */
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(400);
   await page.getByTestId('korean-lang-button').first().click();
   await page.getByTestId('korean-lang-option-en').first().click();
   await page.waitForTimeout(500);
