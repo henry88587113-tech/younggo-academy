@@ -27,6 +27,7 @@ import { LEVEL_TAGS } from '@/data/questionBank/levels.js';
 import AcademyGrowthSection from './AcademyGrowthSection';
 import AcademyTutorSection from './AcademyTutorSection';
 import KoreanCourseSection, { KoreanHero } from './KoreanCourseSection';
+import { useKLang } from '@/lib/koreanI18n.jsx';
 import { KoreanRecruitBanner } from '@/components/korean/KoreanRecruit.jsx';
 import useAiTutorSetting from '@/hooks/useAiTutorSetting';
 import AcademyAppInstall from '@/components/academy/AcademyAppInstall';
@@ -937,7 +938,7 @@ function SiteFooter({ th, academy, config }) {
             {config.show_games ? <a href="#games" className="hover:underline">게임 학습</a> : null}
             {config.show_ranking ? <a href="#ranking" className="hover:underline">랭킹</a> : null}
             {config.show_contact ? <a href="#contact" className="hover:underline">상담</a> : null}
-            {config.show_student_login ? <Link to="/login" className="hover:underline">학생 로그인</Link> : null}
+            {config.show_student_login ? <Link to="/login" className="hover:underline">{koreanTrack ? t('학생 로그인') : '학생 로그인'}</Link> : null}
           </div>
         </div>
         {config.business_info_visible ? (
@@ -966,6 +967,7 @@ export default function AcademyLuxeSite({ academy, config, enabled_games, is_pre
   const accent = config?.primary_color || theme.palette.primary;
   const th = useThemeStyle(theme, accent);
   const aiTutorOn = useAiTutorSetting(academy?.id);
+  const { t } = useKLang();
 
   if (!academy || !config) return null;
 
@@ -1004,13 +1006,13 @@ export default function AcademyLuxeSite({ academy, config, enabled_games, is_pre
                 AI 튜터
               </a>
             ) : null}
-            <a href="#about" className="hover:opacity-70">학원소개</a>
-            {config.korean_course ? <Link to={`/a/${academy.academy_code}/recruit`} className="hover:opacity-70" data-testid="academy-nav-recruit">모집공고</Link> : null}
-            {config.korean_course ? <a href="#korean" className="hover:opacity-70" data-testid="academy-nav-korean">한국어 6단계</a> : null}
+            <a href="#about" className="hover:opacity-70">{koreanTrack ? t('학원소개') : '학원소개'}</a>
+            {config.korean_course ? <Link to={`/a/${academy.academy_code}/recruit`} className="hover:opacity-70" data-testid="academy-nav-recruit">{t('모집공고')}</Link> : null}
+            {config.korean_course ? <a href="#korean" className="hover:opacity-70" data-testid="academy-nav-korean">{t('한국어 6단계')}</a> : null}
             {config.programs?.length && !config.korean_course ? <a href="#programs" className="hover:opacity-70">프로그램</a> : null}
             {config.show_games ? <a href="#games" className="hover:opacity-70">게임학습</a> : null}
             {config.show_ranking ? <a href="#ranking" className="hover:opacity-70">랭킹</a> : null}
-            {config.show_contact ? <a href="#contact" className="hover:opacity-70">상담</a> : null}
+            {config.show_contact ? <a href="#contact" className="hover:opacity-70">{koreanTrack ? t('상담') : '상담'}</a> : null}
           </nav>
           <div className="flex shrink-0 items-center gap-2">
             <AcademyAppInstall
@@ -1027,7 +1029,7 @@ export default function AcademyLuxeSite({ academy, config, enabled_games, is_pre
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold"
                 style={{ ...th.accentBg, borderRadius: Math.min(theme.radius + 4, 999) }}
               >
-                학생 로그인 <ArrowRight className="h-3.5 w-3.5" />
+                {koreanTrack ? t('학생 로그인') : '학생 로그인'} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             ) : null}
           </div>
