@@ -691,4 +691,28 @@ export const KOREAN_STRINGS = {
   '성별을 선택해 주세요.': { en: 'Please select your gender.', ja: '性別を選んでください。', vi: 'Vui lòng chọn giới tính.', id: 'Pilih gender Anda.', zh: '请选择性别。' },
   '반을 선택해 주세요.': { en: 'Please select a class.', ja: 'クラスを選んでください。', vi: 'Vui lòng chọn lớp.', id: 'Pilih kelas.', zh: '请选择班级。' },
 
+  /* ════════════════════ 10단계 로드맵 · 카드형 웹진 (2026-12-18) ════════════════════ */
+  '초보 1': { en: 'Starter 1', ja: '初級1', vi: 'Sơ cấp 1', id: 'Pemula 1', zh: '初级1' },
+  '초보 2': { en: 'Starter 2', ja: '初級2', vi: 'Sơ cấp 2', id: 'Pemula 2', zh: '初级2' },
+  '초보 3': { en: 'Starter 3', ja: '初級3', vi: 'Sơ cấp 3', id: 'Pemula 3', zh: '初级3' },
+  '초보 4': { en: 'Starter 4', ja: '初級4', vi: 'Sơ cấp 4', id: 'Pemula 4', zh: '初级4' },
+  '초보 5': { en: 'Starter 5', ja: '初級5', vi: 'Sơ cấp 5', id: 'Pemula 5', zh: '初级5' },
+  '중급 1': { en: 'Intermediate 1', ja: '中級1', vi: 'Trung cấp 1', id: 'Menengah 1', zh: '中级1' },
+  '중급 2': { en: 'Intermediate 2', ja: '中級2', vi: 'Trung cấp 2', id: 'Menengah 2', zh: '中级2' },
+  '중급 3': { en: 'Intermediate 3', ja: '中級3', vi: 'Trung cấp 3', id: 'Menengah 3', zh: '中级3' },
+  '중급 4': { en: 'Intermediate 4', ja: '中級4', vi: 'Trung cấp 4', id: 'Menengah 4', zh: '中级4' },
+  '중급 5': { en: 'Intermediate 5', ja: '中級5', vi: 'Trung cấp 5', id: 'Menengah 5', zh: '中级5' },
+  '10단계를 모두 마쳤습니다 — 복습으로 이어 가세요!': { en: 'You finished all ten steps — keep going with review!', ja: '10段階をすべて終えました。復習に進みましょう！', vi: 'Bạn đã hoàn thành cả 10 bước — hãy ôn tập tiếp nhé!', id: 'Anda menyelesaikan sepuluh langkah — lanjutkan dengan ulangan!', zh: '已完成全部10个阶段，继续复习吧！' },
+  '내 단계 진도': { en: 'My step progress', ja: '私の段階進度', vi: 'Tiến độ bước của tôi', id: 'Progres langkah saya', zh: '我的阶段进度' },
+  '배정된 반의 단계부터 차례로 열립니다. 잠금은 없어서 다음 단계를 미리 봐도 됩니다.': { en: 'Steps open in order from your class. Nothing is locked, so you can look ahead.', ja: '配属されたクラスの段階から順に開きます。ロックはないので次の段階を先に見ても大丈夫です。', vi: 'Các bước mở theo thứ tự từ lớp của bạn. Không có khóa, bạn có thể xem trước bước tiếp theo.', id: 'Langkah terbuka berurutan dari kelas Anda. Tidak ada kunci, jadi Anda boleh melihat langkah berikutnya.', zh: '按分配班级的顺序开放。没有锁定，可以提前看下一阶段。' },
+  '내 단계 5개': { en: 'My five steps', ja: '私の5段階', vi: 'Năm bước của tôi', id: 'Lima langkah saya', zh: '我的5个阶段' },
+  '초급반 · 초보 1~5 (이어서 볼 수 있어요)': { en: 'Beginner · Starter 1–5 (you can peek ahead)', ja: '初級クラス · 初級1~5（先に見ることもできます）', vi: 'Lớp sơ cấp · Sơ cấp 1~5 (có thể xem trước)', id: 'Kelas pemula · Pemula 1~5 (boleh dilihat lebih dulu)', zh: '初级班 · 初级1~5（可以提前看）' },
+  '중급반 · 중급 1~5 (이어서 볼 수 있어요)': { en: 'Intermediate · Intermediate 1–5 (you can peek ahead)', ja: '中級クラス · 中級1~5（先に見ることもできます）', vi: 'Lớp trung cấp · Trung cấp 1~5 (có thể xem trước)', id: 'Kelas menengah · Menengah 1~5 (boleh dilihat lebih dulu)', zh: '中级班 · 中级1~5（可以提前看）' },
+  '{a} / {b}단계 완료': { en: '{a} of {b} steps done', ja: '{b}段階中{a}完了', vi: 'Hoàn thành {a}/{b} bước', id: '{a} dari {b} langkah selesai', zh: '已完成 {a}/{b} 阶段' },
+  '카드를 눌러 소리를 듣고 → 이해 확인 3문제를 모두 맞히면 ✅ 예습 완료가 찍힙니다. (스크롤만 내리면 통과되지 않습니다)': { en: 'Tap a card to hear it, then answer all three check questions to mark the unit done. (Scrolling alone does not count.)', ja: 'カードを押して音を聞き、確認3問をすべて正解すると✅予習完了になります。（スクロールだけでは通りません）', vi: 'Chạm thẻ để nghe, rồi trả lời đúng cả 3 câu hỏi để được đánh dấu hoàn thành. (Chỉ cuộn không tính.)', id: 'Ketuk kartu untuk mendengar, lalu jawab benar ketiga soal untuk menandai selesai. (Hanya menggulir tidak dihitung.)', zh: '点卡片听发音，答对3道检查题才会标记✅预习完成。（只滚动不算）' },
+  '단원 목록': { en: 'Unit list', ja: '単元一覧', vi: 'Danh sách bài', id: 'Daftar unit', zh: '单元列表' },
+  '본문 다시 읽기': { en: 'Read again', ja: '本文を読み直す', vi: 'Đọc lại bài', id: 'Baca lagi', zh: '再读正文' },
+  '이해 확인 3문제': { en: 'Check: 3 questions', ja: '確認3問', vi: 'Kiểm tra 3 câu', id: 'Cek 3 soal', zh: '检查3题' },
+  '정답은 {ans} — {why}': { en: 'Answer: {ans} — {why}', ja: '正解は{ans} — {why}', vi: 'Đáp án: {ans} — {why}', id: 'Jawaban: {ans} — {why}', zh: '正确答案：{ans} — {why}' },
+
 };

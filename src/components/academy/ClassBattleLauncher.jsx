@@ -15,7 +15,7 @@ import {
 import {
   battleKoreanUnits, buildEnglishBattleQuestions, buildKoreanBattleQuestions, BATTLE_LEVELS,
 } from '@/lib/classBattleQuestions.js';
-import { unitsForLevel } from '@/data/koreanWebzine.js';
+import { playerFlag } from '@/lib/battleFlags.js';
 
 /**
  * ClassBattleLauncher — 오늘 배운 단원으로 1클릭 수업 대결방 열기
@@ -146,7 +146,7 @@ export default function ClassBattleLauncher({ track: initialTrack = 'korean', al
         track: track === 'english' ? 'english' : 'korean',
         unitId: track === 'korean' ? selectedUnit?.id : `level:${englishLevel}`,
         unitTitle: track === 'korean'
-          ? `${selectedUnit?.emoji || ''} ${selectedUnit?.no || ''}단원 · ${selectedUnit?.title || '오늘 수업'}`.trim()
+          ? `${selectedUnit?.step || `${selectedUnit?.no || ''}단원`} · ${selectedUnit?.title || '오늘 수업'}`.trim()
           : `${englishLevel} 문제 대결`,
         level: track === 'korean' ? level : englishLevel,
         questions,
@@ -273,7 +273,7 @@ export default function ClassBattleLauncher({ track: initialTrack = 'korean', al
         {track === 'korean' ? (
           <div className="space-y-2">
             <div className="flex gap-1.5">
-              {[{ id: 'beginner', label: '🌱 초급반' }, { id: 'intermediate', label: '🚀 중급반' }].map((lv) => (
+              {[{ id: 'beginner', label: '🌱 초급반 · 초보 1~5' }, { id: 'intermediate', label: '🚀 중급반 · 중급 1~5' }].map((lv) => (
                 <button
                   key={lv.id}
                   type="button"
@@ -294,7 +294,7 @@ export default function ClassBattleLauncher({ track: initialTrack = 'korean', al
             >
               {units.map((u) => (
                 <option key={u.id} value={u.id}>
-                  {u.no}단원 · {u.title}
+                  {u.step} · {u.title}
                 </option>
               ))}
             </select>
@@ -396,7 +396,7 @@ export default function ClassBattleLauncher({ track: initialTrack = 'korean', al
                   {players.slice(0, 8).map((p) => (
                     <li key={p.pid} className="flex items-center gap-2 px-3 py-1.5 text-[12px]">
                       <span className="w-5 text-center font-bold text-slate-400">{p.rank}</span>
-                      <span className="flex-1 truncate font-semibold text-slate-700">{p.name}</span>
+                      <span className="flex-1 truncate font-semibold text-slate-700">{playerFlag(p) ? `${playerFlag(p)} ` : ''}{p.name}</span>
                       <span className="text-slate-400">{p.index}/{room.question_count}</span>
                       <span className="w-12 text-right font-bold" style={{ color: accent }}>{p.score}점</span>
                       <span className="w-10 text-right text-[10px] text-slate-400">{p.finished_ms ? '완주' : '진행'}</span>

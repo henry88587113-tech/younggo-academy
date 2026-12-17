@@ -51,9 +51,10 @@ export const DOMAIN_DRILLS = {
 /* ------------------------------------------------------------------ */
 
 function unitForDomain(domain, level) {
+  // 초보 1~5 · 중급 1~5 — 약점 영역이 실제로 나오는 단계로 보낸다 (2026-12-18 10단계 개편)
   const map = level === 'intermediate'
-    ? { tense: 'i3', question: 'i4', order: 'i4', phrase: 'i2', reaction: 'i1' }
-    : { tense: 'b2', question: 'b2', order: 'b2', phrase: 'b4', reaction: 'b4' };
+    ? { tense: 'i1', question: 'i3', order: 'i1', phrase: 'i2', reaction: 'i3' }
+    : { tense: 'b4', question: 'b5', order: 'b2', phrase: 'b2', reaction: 'b3' };
   return map[domain] || (level === 'intermediate' ? 'i1' : 'b1');
 }
 

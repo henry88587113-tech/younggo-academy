@@ -10,6 +10,7 @@ import KoreanVideoPanel from '@/components/korean/KoreanVideoPanel.jsx';
 import KoreanVideoSettings from '@/components/korean/KoreanVideoSettings.jsx';
 import KoreanApplicationsPanel from '@/components/korean/KoreanApplicationsPanel.jsx';
 import ClassBattleLauncher from '@/components/academy/ClassBattleLauncher.jsx';
+import KoreanWebzineSteps from '@/components/academy/KoreanWebzineSteps.jsx';
 import HomeworkStatusPanel from '@/components/academy/HomeworkStatusPanel.jsx';
 
 /**
@@ -83,6 +84,11 @@ export default function AcademyKoreanProgress() {
       {/* 📋 숙제 완료 / 미완료 명단 — 웹진 예습·맞춤 숙제·주 3회/60분 */}
       {!loading && !error && (
         <HomeworkStatusPanel students={data?.students || []} accent={accent} academyName={academy_name || '코리언클릭 국제교육원'} />
+      )}
+
+      {/* 📚 카드형 웹진 초보 1~5 · 중급 1~5 진도 (2026-12-18) */}
+      {!loading && !error && (
+        <KoreanWebzineSteps students={data?.students || []} accent={accent} testId="korean-academy-webzine-steps" />
       )}
 
       {/* 📋 2027 모집 신청자 — 모집 기간에 쌓인 수강 신청서를 여기서 바로 본다 */}

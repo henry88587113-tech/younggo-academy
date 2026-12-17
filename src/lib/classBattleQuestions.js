@@ -9,7 +9,7 @@
  *  · 같은 seed → 같은 문제(검수·재현), seed 없으면 매번 섞는다.
  *  · 한국어 방에는 영어 문항이, 영어 방에는 한국어 문항이 절대 섞이지 않는다.
  */
-import { getKoreanUnit, unitsForLevel, unitCheckQuestions } from '../data/koreanWebzine.js';
+import { getKoreanUnit, unitsForLevel, unitCheckQuestions, koreanStepLabel } from '../data/koreanWebzine.js';
 import { KOREAN_STAGES } from '../data/koreanCourse.js';
 import { buildLevelQuestions, SCHOOL_LEVEL_TAGS } from '../data/questionBank.js';
 
@@ -142,6 +142,8 @@ export function battleKoreanUnits(level) {
     id: u.id,
     level: u.level,
     no: u.no,
+    step: koreanStepLabel(u),
+    step_en: u.step_en || '',
     emoji: u.emoji,
     title: u.title,
     title_en: u.title_en || u.title,

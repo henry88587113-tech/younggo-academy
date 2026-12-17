@@ -619,9 +619,48 @@ console.log('== 11) 코리언클릭 새 수업 방식 (모집공고 · 레벨테
 
   // ① 웹진 교재
   const stats = koreanWebzineStats();
-  if (KOREAN_UNITS.length !== 8) r.fail('한국어 웹진', `단원 ${KOREAN_UNITS.length}개 (8개 기대)`);
+  // 2026-12-18 성헌님 확정 — 초보 1~5 + 중급 1~5 딱 10단계
+  if (KOREAN_UNITS.length !== 10) r.fail('한국어 웹진', `단원 ${KOREAN_UNITS.length}개 (10개 기대)`);
   if (!KOREAN_LEVELS.beginner || !KOREAN_LEVELS.intermediate) r.fail('한국어 웹진', '초급·중급 정의 없음');
-  if (unitsForLevel('beginner').length !== 4 || unitsForLevel('intermediate').length !== 4) r.fail('한국어 웹진', '반별 단원 수가 4개가 아님');
+  if (KOREAN_LEVELS.beginner.steps !== 5 || KOREAN_LEVELS.intermediate.steps !== 5) r.fail('한국어 웹진', '반별 단계 수가 5개가 아님');
+  if (unitsForLevel('beginner').length !== 5 || unitsForLevel('intermediate').length !== 5) r.fail('한국어 웹진', '반별 단원 수가 5개가 아님');
+  // 단계 이름(초보 1 … 중급 5)이 반·번호와 맞고, 서로 겹치지 않는지 — 학생·원장 진도표와 대결방이 이 값을 쓴다
+  const stepLabels = new Set();
+  for (const unit of KOREAN_UNITS) {
+    const word = KOREAN_LEVELS[unit.level]?.step_word;
+    if (!word) r.fail('한국어 웹진', `${unit.id} 반(${unit.level})의 단계 이름 없음`);
+    if (unit.step !== `${word} ${unit.no}`) r.fail('한국어 웹진', `${unit.id} 단계 이름(${unit.step})이 ${word} ${unit.no} 가 아님`);
+    if (stepLabels.has(unit.step)) r.fail('한국어 웹진', `단계 이름 중복: ${unit.step}`);
+    stepLabels.add(unit.step);
+  }
+  for (const want of ['초보 1', '초보 2', '초보 3', '초보 4', '초보 5', '중급 1', '중급 2', '중급 3', '중급 4', '중급 5']) {
+    if (!stepLabels.has(want)) r.fail('한국어 웹진', `단계 이름 없음: ${want}`);
+  }
+  if (!KOREAN_UNITS.some((u) => u.level === 'beginner' && (u.blocks || []).some((b) => b.type === 'jamo' && b.table))) {
+    r.fail('한국어 웹진', '초보 1에 자모 결합표(jamo table)가 없음');
+  }
+  if (!KOREAN_UNITS.some((u) => (u.blocks || []).some((b) => b.type === 'cards' && (b.items || []).length >= 20))) {
+    r.fail('한국어 웹진', '단어 20장 카드 판이 없음');
+  }
+  if (!KOREAN_UNITS.some((u) => (u.blocks || []).some((b) => b.type === 'sentences' && (b.items || []).length >= 40))) {
+    r.fail('한국어 웹진', '문장 카드 판(40문장 이상)이 없음');
+  }
+  const BOARD_TYPES = ['jamo', 'cards', 'sentences', 'verbs', 'tense', 'tenses', 'table', 'dialogue', 'compare', 'reading'];
+  for (const unit of KOREAN_UNITS) {
+    for (const block of unit.blocks || []) {
+      if (!BOARD_TYPES.includes(block.type)) continue;
+      if (!block.h) r.fail(`웹진 ${unit.id}`, `${block.type} 카드 판에 제목 없음`);
+      if (block.type === 'table' || block.type === 'tenses' || block.type === 'tense') {
+        const rows = block.rows || block.items || [];
+        if (rows.length < 3) r.fail(`웹진 ${unit.id}`, `${block.type} 표가 3줄 미만`);
+        if (block.type === 'table' && (!Array.isArray(block.head) || block.head.length < 2)) r.fail(`웹진 ${unit.id}`, '표 머리글 없음');
+      } else if (block.type === 'jamo') {
+        if (!block.table && !block.vowels && !block.consonants) r.fail(`웹진 ${unit.id}`, '자모 판에 내용 없음');
+      } else if ((block.items || block.turns || block.lines || []).length < 3) {
+        r.fail(`웹진 ${unit.id}`, `${block.type} 카드가 3개 미만`);
+      }
+    }
+  }
   const cardIds = new Set(KOREAN_STAGES.flatMap((s) => s.items.map((i) => i.id)));
   const seenUnits = new Set();
   for (const unit of KOREAN_UNITS) {

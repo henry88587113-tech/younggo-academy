@@ -8,6 +8,7 @@ import KoreanWebzine from './KoreanWebzine.jsx';
 import KoreanWeeklyPanel from './KoreanWeeklyPanel.jsx';
 import KoreanStudentCard from './KoreanStudentCard.jsx';
 import KoreanHomework from './KoreanHomework.jsx';
+import KoreanStepRoadmap from './KoreanStepRoadmap.jsx';
 import KoreanSpeakingVideo from './KoreanSpeakingVideo.jsx';
 import KoreanCourse from './KoreanCourse.jsx';
 import { KOREAN_LEVELS } from '@/data/koreanWebzine.js';
@@ -270,6 +271,11 @@ export default function KoreanStudyHub({
         {tab === 'history' ? (
           <div className="space-y-4">
             <KoreanWeeklyPanel weekly={weekly} accent={accent} title={t('주간 학습 기록')} />
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" data-testid="korean-hub-roadmap">
+              <p className="text-base font-bold text-slate-900">{t('내 단계 진도')} <span className="text-[11px] font-semibold text-slate-400">초보 1~5 · 중급 1~5</span></p>
+              <p className="mb-2 mt-0.5 text-[11px] text-slate-500">{t('배정된 반의 단계부터 차례로 열립니다. 잠금은 없어서 다음 단계를 미리 봐도 됩니다.')}</p>
+              <KoreanStepRoadmap study={profile.study} level={enrollment?.level || 'beginner'} accent={accent} compact />
+            </section>
             <div className="grid gap-3 sm:grid-cols-2">
               <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <p className="inline-flex items-center gap-1.5 text-base font-bold text-slate-900"><History className="h-4 w-4" style={{ color: accent }} /> {t('최근 활동')}</p>

@@ -12,7 +12,7 @@
  */
 import { KOREAN_STAGES, koreanCourseStats } from '../../data/koreanCourse.js';
 import { summarizeStudent, KOREAN_STAGE_IDS } from '../../lib/koreanProgressStore.js';
-import { getKoreanUnit } from '../../data/koreanWebzine.js';
+import { getKoreanUnit, koreanCurriculum } from '../../data/koreanWebzine.js';
 import { recommendHomework } from '../../lib/koreanHomework.js';
 import { weeklyStats, weekStart, dayKey } from '../../lib/koreanStudy.js';
 
@@ -124,6 +124,48 @@ function homeworkStatusFor(learner: any, progressRows: any[], weekLogs: WeekLog[
   };
 }
 
+/**
+ * 카드형 웹진 10단계(초보 1~5 · 중급 1~5) 진도 — 학생 한 명의 기록에서 바로 센다.
+ *  · 원장·본사 화면이 "어느 단계까지 마쳤는지"를 칸으로 보여 주기 위한 값.
+ *  · done 은 웹진 이해 확인(3문제)을 통과한 단원 id 입니다. (kind 'prep' | 'review')
+ */
+function webzineFor(logs: any, level: string) {
+  const done: Record<string, any> = {};
+  for (const log of logs || []) {
+    if (log?.kind !== 'prep' && log?.kind !== 'review') continue;
+    const id = String(log.unit_id || '');
+    if (!id) continue;
+    const prev = done[id];
+    const at = log.last_at || log.created_date || log.date || null;
+    done[id] = { at: prev?.at || at, score: Math.max(Number(prev?.score) || 0, Number(log.check_score) || 0) };
+  }
+  const own = level === 'intermediate' ? 'intermediate' : 'beginner';
+  const steps = koreanCurriculum().map((step) => ({
+    id: step.id,
+    step: step.step,
+    level: step.level,
+    title: step.title,
+    done: !!done[step.id],
+    at: done[step.id]?.at || null,
+  }));
+  const ownSteps = steps.filter((s) => s.level === own);
+  const otherSteps = steps.filter((s) => s.level !== own);
+  const current = ownSteps.find((s) => !s.done) || otherSteps.find((s) => !s.done) || null;
+  return {
+    steps,
+    done_count: steps.filter((s) => s.done).length,
+    total: steps.length,
+    by_level: {
+      beginner: { done: steps.filter((s) => s.level === 'beginner' && s.done).length, total: 5 },
+      intermediate: { done: steps.filter((s) => s.level === 'intermediate' && s.done).length, total: 5 },
+    },
+    current_id: current?.id || '',
+    current_step: current?.step || '',
+    current_title: current?.title || '',
+    last_at: Object.values(done).reduce((latest: any, row: any) => (!latest || String(row?.at) > String(latest) ? row?.at : latest), null),
+  };
+}
+
 function latestOf(rows) {
   return rows.reduce((latest, r) => {
     const at = r.last_at || r.updated_date || null;
@@ -225,6 +267,7 @@ export async function buildAcademyProgress(svc, academy_id) {
       status: tracked ? (week.red ? 'red' : 'ok') : 'untracked',
       card_no: docs.card || '',
       cert_no: docs.certificate || '',
+      webzine: webzineFor(ownLogs, learner?.level || ''),
     };
   }
 

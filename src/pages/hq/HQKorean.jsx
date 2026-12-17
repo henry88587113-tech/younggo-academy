@@ -11,6 +11,7 @@ import KoreanRedAlertPanel from '@/components/korean/KoreanRedAlertPanel.jsx';
 import KoreanVideoPanel from '@/components/korean/KoreanVideoPanel.jsx';
 import KoreanVideoSettings from '@/components/korean/KoreanVideoSettings.jsx';
 import KoreanApplicationsPanel from '@/components/korean/KoreanApplicationsPanel.jsx';
+import KoreanWebzineSteps from '@/components/academy/KoreanWebzineSteps.jsx';
 import { seedAcademyOwnerIndexes } from '@/lib/academyOwnerIndex.js';
 import { KOREAN_ACADEMY_CODE, KOREAN_ACADEMY_NAME } from '@/data/koreanCourse.js';
 
@@ -230,6 +231,7 @@ export default function HQKorean() {
           />
 
           <KoreanVideoSettings accent={accent} />
+          <KoreanWebzineSteps students={data?.students || []} accent={accent} testId="hq-korean-webzine-steps" />
           <KoreanVideoPanel videos={data?.videos || []} accent={accent} />
 
           <Card><CardContent className="p-0">

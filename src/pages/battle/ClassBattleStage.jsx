@@ -8,6 +8,7 @@ import {
   CLASS_BATTLE_MAX_PLAYERS, CLASS_BATTLE_POLL_MS, getClassBattleRoom, normalizeBattleCode, rankBattlePlayers, battleCurrentIndex,
 } from '@/lib/classBattle.js';
 import { qrSvg } from '@/lib/qrEncode.js';
+import { playerFlag } from '@/lib/battleFlags.js';
 
 /**
  * ClassBattleStage — Zoom 화면 공유용 16:9 실시간 중계화면 (#/battle/s/:code)
@@ -107,7 +108,7 @@ function buildTickerText({ room, ranked, total, currentIndex, finished }) {
   }
   parts.push(`참가 ${ranked.length}명`);
   ranked.slice(0, 3).forEach((p, i) => {
-    parts.push(`${i + 1}위 ${p.name} ${p.score}점`);
+    parts.push(`${i + 1}위 ${playerFlag(p) ? `${playerFlag(p)} ` : ''}${p.name} ${p.score}점`);
   });
   parts.push(`정답 1개당 ${room.score_per_answer || 100}점`);
   return parts.join('     •     ');
@@ -176,7 +177,7 @@ function MiniPhone({ player, room, total, playing, active }) {
             P{player.rank}
           </span>
           <span className="truncate text-[clamp(9px,0.86vw,15px)] font-black leading-tight text-white" data-no-i18n>
-            {player.name}
+            {playerFlag(player) ? <span className="mr-[0.18vw]">{playerFlag(player)}</span> : null}{player.name}
           </span>
         </span>
         <span className="shrink-0 text-[clamp(9px,0.86vw,15px)] font-black tabular-nums leading-tight text-amber-200">
@@ -516,8 +517,8 @@ export default function ClassBattleStage() {
                   <p className="inline-flex items-center gap-[0.4vw] rounded-full border border-amber-300/50 bg-amber-400/12 px-[1vw] py-[0.3vw] text-[clamp(10px,0.95vw,17px)] font-black tracking-[0.18em] text-amber-200">
                     <Crown className="h-[clamp(11px,1vw,17px)] w-[clamp(11px,1vw,17px)]" /> CHAMPION · 우승 발표
                   </p>
-                  <p className="max-w-[92%] truncate text-center text-[clamp(18px,2.6vw,46px)] font-black leading-none po-gold-text">
-                    {ranked[0]?.name || '우승자'}
+                  <p className="max-w-[92%] truncate text-center text-[clamp(18px,2.6vw,46px)] font-black leading-none po-gold-text" data-testid="battle-stage-champion">
+                    {ranked[0] ? `${playerFlag(ranked[0]) ? `${playerFlag(ranked[0])} ` : ''}${ranked[0].name}` : '우승자'}
                   </p>
                   <p className="text-[clamp(11px,1.05vw,19px)] font-bold text-slate-300">
                     {ranked[0] ? `${ranked[0].score}점 · 정답 ${ranked[0].correct || 0}개` : '참가자 없음'}
@@ -537,7 +538,7 @@ export default function ClassBattleStage() {
                         <div key={`podium-${slot}`} className="flex w-[24%] flex-col items-center">
                           <span className="text-[clamp(14px,1.6vw,28px)] leading-none">{MEDALS[slot]}</span>
                           <p className="mt-[0.2vw] w-full truncate text-center text-[clamp(10px,1.05vw,19px)] font-black text-white" data-no-i18n>
-                            {p?.name || '—'}
+                            {p ? `${playerFlag(p) ? `${playerFlag(p)} ` : ''}${p.name}` : '—'}
                           </p>
                           <p className="text-[clamp(9px,0.82vw,15px)] font-bold text-amber-100/80">
                             {p ? `${p.score}점` : ''}
@@ -801,7 +802,7 @@ export default function ClassBattleStage() {
                           {MEDALS[p.rank - 1] || p.rank}
                         </span>
                         <span className="min-w-0 flex-1 truncate text-[clamp(10px,1vw,18px)] font-bold text-white" data-no-i18n>
-                          {p.name}
+                          {playerFlag(p) ? <span className="mr-[0.2vw]" data-testid={`battle-stage-flag-${p.rank}`}>{playerFlag(p)}</span> : null}{p.name}
                         </span>
                         {selected ? (
                           <span className="shrink-0 rounded-full border border-amber-300/60 bg-amber-400/20 px-[0.32vw] py-[0.02vw] text-[clamp(6.5px,0.58vw,10px)] font-black tracking-[0.06em] text-amber-100">

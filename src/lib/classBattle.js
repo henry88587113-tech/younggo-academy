@@ -31,6 +31,7 @@ import {
 } from 'firebase/firestore';
 import { FIREBASE_ENABLED, getFbDb } from '../api/firebase.js';
 import { isFirestore } from '../api/firestoreDb.js';
+import { normalizeFlag, flagCode } from './battleFlags.js';
 
 export const CLASS_BATTLE_COLLECTION = 'ClassBattleRoom';
 export const CLASS_BATTLE_CODE_LENGTH = 6;
@@ -221,11 +222,14 @@ export async function listMyAcademyBattleRooms(academyId, max = 10) {
  * 학생 입장. 같은 기기(pid)로 다시 들어오면 중복 추가하지 않고 진행도를 이어 간다.
  * 이미 시작한 방에는 새 참가자를 받지 않는다(수업 중 낯선 입장 방지).
  */
-export async function joinClassBattleRoom(code, { name, learnerId = '' } = {}) {
+export async function joinClassBattleRoom(code, { name, learnerId = '', flag = '' } = {}) {
   const clean = normalizeBattleCode(code);
   const pid = getBattlePid();
   const playerName = String(name || '').trim().slice(0, 16) || '학생';
-  if (!canUseRemote()) return localJoin(clean, playerName, pid, learnerId);
+  // 국적 국기 — 고르지 않으면 빈 값(이름만 표시). 옛 방·옛 데이터와 섞여도 안전하다.
+  const flagValue = normalizeFlag(flag);
+  const flagCodeValue = flagCode(flagValue);
+  if (!canUseRemote()) return localJoin(clean, playerName, pid, learnerId, flagValue);
 
   const db = getFbDb();
   const ref = doc(db, CLASS_BATTLE_COLLECTION, clean);
@@ -240,7 +244,7 @@ export async function joinClassBattleRoom(code, { name, learnerId = '' } = {}) {
     const players = room.players || [];
     const mine = players.find((p) => p.pid === pid);
     if (mine) {
-      const next = players.map((p) => (p.pid === pid ? { ...p, name: playerName, left: false, learner_id: learnerId || p.learner_id || '' } : p));
+      const next = players.map((p) => (p.pid === pid ? { ...p, name: playerName, left: false, learner_id: learnerId || p.learner_id || '', flag: flagValue || p.flag || '', flag_code: flagCodeValue || p.flag_code || '' } : p));
       tx.update(ref, { players: next });
       result = { room: { ...room, players: next }, rejoined: true };
       return;
@@ -256,6 +260,8 @@ export async function joinClassBattleRoom(code, { name, learnerId = '' } = {}) {
     const entry = {
       pid,
       name: playerName,
+      flag: flagValue,
+      flag_code: flagCodeValue,
       learner_id: String(learnerId || ''),
       score: 0,
       correct: 0,
@@ -467,20 +473,20 @@ function localWrite(code, patch) {
   return normalizeRoom(rooms[code]);
 }
 
-function localJoin(code, name, pid, learnerId) {
+function localJoin(code, name, pid, learnerId, flag = '') {
   const room = localRead(code);
   if (!room) return { error: 'not_found' };
   const players = room.players || [];
   const mine = players.find((p) => p.pid === pid);
   if (mine) {
-    const next = players.map((p) => (p.pid === pid ? { ...p, name, left: false, learner_id: learnerId || p.learner_id || '' } : p));
+    const next = players.map((p) => (p.pid === pid ? { ...p, name, left: false, learner_id: learnerId || p.learner_id || '', flag: flag || p.flag || '', flag_code: flagCode(flag) || p.flag_code || '' } : p));
     return { room: localWrite(code, { players: next }), rejoined: true };
   }
   if (room.status !== 'waiting') return { error: 'already_started' };
   if (players.filter((p) => !p.left).length >= CLASS_BATTLE_MAX_PLAYERS) return { error: 'full' };
   const next = [
     ...players,
-    { pid, name, learner_id: String(learnerId || ''), score: 0, correct: 0, wrong: 0, index: 0, q_index: -1, last_choice: '', last_correct: null, finished_ms: null, left: false, joined_ms: Date.now() },
+    { pid, name, flag: flag || '', flag_code: flagCode(flag) || '', learner_id: String(learnerId || ''), score: 0, correct: 0, wrong: 0, index: 0, q_index: -1, last_choice: '', last_correct: null, finished_ms: null, left: false, joined_ms: Date.now() },
   ];
   return { room: localWrite(code, { players: next }), rejoined: false };
 }

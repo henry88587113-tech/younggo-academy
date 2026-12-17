@@ -7,6 +7,10 @@ import {
 } from '@/lib/classBattle.js';
 import { loadLearner } from '@/lib/koreanCourse.js';
 import { loadEnrollment, syncLearnerRemote, recordBattleResult } from '@/lib/koreanStudy.js';
+import { detectKoreanLang } from '@/lib/koreanI18n.jsx';
+import {
+  BATTLE_FLAGS, defaultFlag, playerFlag, flagName, saveSavedFlag,
+} from '@/lib/battleFlags.js';
 
 /**
  * ClassBattleJoin — 학생 입장 화면 (#/battle/j/:code)
@@ -24,6 +28,8 @@ export default function ClassBattleJoin() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [name, setName] = useState('');
+  const [flag, setFlag] = useState('');
+  const [moreFlags, setMoreFlags] = useState(false);
   const [joined, setJoined] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -41,6 +47,8 @@ export default function ClassBattleJoin() {
     learnerRef.current = learner;
     const enrollment = learner.name ? null : loadEnrollment('koreanclick');
     setName(learner.name || enrollment?.name || '');
+    // 국적 국기 — 이 기기에서 마지막에 고른 국기 → 지금 화면 언어의 국기
+    setFlag(defaultFlag(detectKoreanLang()));
   }, []);
 
   const refresh = useCallback(async () => {
@@ -77,12 +85,13 @@ export default function ClassBattleJoin() {
     setBusy(true);
     setError('');
     try {
-      const res = await joinClassBattleRoom(code, { name: clean, learnerId: learnerRef.current.id });
+      const res = await joinClassBattleRoom(code, { name: clean, learnerId: learnerRef.current.id, flag });
       if (res?.error === 'not_found') setError('방을 찾을 수 없습니다. 링크를 다시 확인해 주세요.');
       else if (res?.error === 'already_started') setError('이미 시작한 대결입니다. 선생님께 다시 링크를 받아 주세요.');
       else if (res?.error === 'full') setError('방이 가득 찼습니다(40명).');
       else {
         setJoined(true);
+        if (flag) saveSavedFlag(flag);
         if (res?.room) setRoom(res.room);
       }
     } catch (err) {
@@ -209,6 +218,34 @@ export default function ClassBattleJoin() {
                   data-testid="battle-name-input"
                 />
                 <p className="mt-1 text-[11px] text-slate-500">선생님이 이름을 알아볼 수 있게 적어 주세요. 개인정보는 받지 않습니다.</p>
+
+                {/* 국적 국기 — 중계화면·순위표에 이름 앞에 함께 보인다 */}
+                <p className="mt-3 text-xs font-bold text-slate-300">내 국기 <span className="font-normal text-slate-500">(중계화면에 이름 앞에 표시 · 선택)</span></p>
+                <div className="mt-1.5 grid grid-cols-6 gap-1" data-testid="battle-flag-picker">
+                  {BATTLE_FLAGS.slice(0, moreFlags ? BATTLE_FLAGS.length : 12).map((item) => (
+                    <button
+                      key={item.code}
+                      type="button"
+                      onClick={() => setFlag(item.flag)}
+                      title={item.name}
+                      aria-pressed={flag === item.flag}
+                      data-testid={`battle-flag-${item.code}`}
+                      className={`flex h-9 items-center justify-center rounded-lg border text-lg transition ${
+                        flag === item.flag
+                          ? 'border-indigo-400 bg-indigo-500/20 ring-1 ring-indigo-300'
+                          : 'border-slate-700 bg-slate-950 hover:border-slate-500'
+                      }`}
+                    >
+                      {item.flag}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-1 flex items-center justify-between">
+                  <p className="text-[10.5px] text-slate-500" data-testid="battle-flag-selected">{flag ? `${flag} ${BATTLE_FLAGS.find((f) => f.flag === flag)?.name || ''}` : '국기를 고르지 않으면 이름만 보입니다'}</p>
+                  <button type="button" onClick={() => setMoreFlags((v) => !v)} className="text-[10.5px] font-bold text-slate-400 underline underline-offset-2">
+                    {moreFlags ? '접기' : `다른 나라 (${BATTLE_FLAGS.length - 12})`}
+                  </button>
+                </div>
                 {error && <p className="mt-2 text-[12px] font-semibold text-rose-400">{error}</p>}
                 <button
                   type="submit"
@@ -232,12 +269,12 @@ export default function ClassBattleJoin() {
           <div className="rounded-2xl border border-slate-800 bg-slate-900 p-5 text-center" data-testid="battle-waiting">
             <Loader2 className="mx-auto h-6 w-6 animate-spin" style={{ color: accent }} />
             <p className="mt-2 text-base font-bold">선생님이 시작하기를 기다리는 중…</p>
-            <p className="mt-1 text-[12px] text-slate-400">{me.name}님 입장 완료 · 지금 {ranked.length}명</p>
+            <p className="mt-1 text-[12px] text-slate-400">{flagName(me)}님 입장 완료 · 지금 {ranked.length}명</p>
             <ul className="mt-3 space-y-1 text-left text-[12px] text-slate-300">
               {ranked.map((p) => (
                 <li key={p.pid} className="flex items-center gap-2 rounded-lg bg-slate-950/60 px-2.5 py-1.5">
                   <span className="text-slate-500">{p.rank}</span>
-                  <span className="flex-1 truncate">{p.name}</span>
+                  <span className="flex-1 truncate"><span data-testid={`battle-wait-flag-${p.pid}`}>{playerFlag(p)}</span> {p.name}</span>
                   {p.pid === me.pid && <span className="text-[10px] font-bold" style={{ color: accent }}>나</span>}
                 </li>
               ))}
@@ -307,7 +344,7 @@ export default function ClassBattleJoin() {
                       <span className="w-5 text-center font-bold" style={{ color: p.rank <= 3 ? accent : '#64748B' }}>
                         {p.rank === 1 ? '🥇' : p.rank === 2 ? '🥈' : p.rank === 3 ? '🥉' : p.rank}
                       </span>
-                      <span className="flex-1 truncate">{p.name}</span>
+                      <span className="flex-1 truncate">{playerFlag(p)} {p.name}</span>
                       <span className="font-bold">{p.score}점</span>
                     </li>
                   ))}
