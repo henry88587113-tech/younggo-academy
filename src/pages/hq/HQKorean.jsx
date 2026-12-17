@@ -75,9 +75,26 @@ export default function HQKorean() {
           <h1 className="text-xl font-semibold text-slate-900">한국어 직영 가맹점</h1>
           <p className="mt-0.5 text-sm text-slate-500">{KOREAN_ACADEMY_NAME} · 왕초보 한국어 6단계 운영 현황</p>
         </div>
-        <Button size="sm" variant="outline" onClick={load} disabled={loading}>
-          <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> 새로 고침
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild size="sm" className="bg-[#B4232A] text-white hover:bg-[#9c1e24]" data-testid="hq-korean-open-academy">
+            <Link to="/academy/korean">
+              <School className="mr-1.5 h-3.5 w-3.5" /> 코리언클릭 원장 화면으로 열기
+            </Link>
+          </Button>
+          <Button size="sm" variant="outline" onClick={load} disabled={loading}>
+            <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> 새로 고침
+          </Button>
+        </div>
+      </div>
+
+      {/* 본사 화면과 원장 화면이 다르다는 안내 — 성헌님이 헷갈리지 않게 맨 위에 둔다 */}
+      <div className="rounded-xl border border-rose-100 bg-rose-50/60 p-4 text-[12px] leading-relaxed text-slate-600">
+        <p className="font-bold text-slate-900">이 화면은 <b>본사(전체 가맹점 관리)</b> 화면입니다.</p>
+        <p className="mt-1">
+          코리언클릭 학원 사이트 설정 · 학생 관리 · 주 3회 빨간불 · 30초 영상은{' '}
+          <Link to="/academy/korean" className="font-bold text-[#B4232A] underline underline-offset-2">코리언클릭 원장 화면</Link>
+          에서 학원장 권한으로 단독 관리합니다. (본사 메뉴 → <b>가맹점(원장) → 코리언클릭 원장 화면</b>)
+        </p>
       </div>
 
       {/* ① 세팅 */}

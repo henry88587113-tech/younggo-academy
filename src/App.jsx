@@ -213,6 +213,8 @@ const AuthenticatedApp = () => {
           <Route path="/hq/korean" element={<HQKorean />} />
         </Route>
         <Route element={<AcademyLayout />}>
+          {/* #/academy — 원장 화면 입구(짧은 주소). 대시보드로 바로 보낸다. */}
+          <Route path="/academy" element={<Navigate to="/academy/dashboard" replace />} />
           <Route path="/academy/dashboard" element={<AcademyDashboard />} />
           <Route path="/academy/profile" element={<AcademyProfile />} />
           <Route path="/academy/students" element={<AcademyStudents />} />

@@ -16,6 +16,7 @@ import {
   FlaskConical,
   Palette,
   Languages,
+  School,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import PlayonLogo from '@/components/brand/PlayonLogo';
@@ -36,6 +37,14 @@ const ACTIVE_MENU = [
   { to: '/hq/csv-import', label: 'CSV 업로드', icon: Upload },
   { to: '/hq/billing/plans', label: '플랜 관리', icon: CreditCard },
   { to: '/hq/logs', label: '로그', icon: ScrollText },
+];
+
+/**
+ * 가맹점(원장) 화면 바로가기 — 본사와 분리된 학원장 관리 화면으로 한 번에 전환한다.
+ * 본사 계정이 그 학원의 원장으로 연결되어 있어야 열린다. (권한이 없으면 학원 화면이 안내를 보여 준다)
+ */
+const ACADEMY_MENU = [
+  { to: '/academy/korean', label: '코리언클릭 원장 화면', icon: School },
 ];
 
 /**
@@ -83,6 +92,25 @@ function SidebarContent({ onNavigate }) {
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 )
               }
+            >
+              <Icon className="w-4 h-4" />
+              {item.label}
+            </NavLink>
+          );
+        })}
+
+        <p className="px-3 pt-4 pb-1 text-[10px] font-medium uppercase tracking-wider text-slate-400">
+          가맹점(원장)
+        </p>
+        {ACADEMY_MENU.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              onClick={onNavigate}
+              data-testid="hq-open-academy-portal"
+              className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-[#B4232A] transition-colors hover:bg-rose-50"
             >
               <Icon className="w-4 h-4" />
               {item.label}

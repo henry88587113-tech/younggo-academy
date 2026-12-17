@@ -2,9 +2,10 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useCurrentAcademy } from '@/contexts/CurrentAcademyContext';
-import { LogOut, ChevronRight } from 'lucide-react';
+import { LogOut, ChevronRight, Building2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { isHqAdminEmail } from '@/lib/hqEmails';
 import AcademyLogo from './AcademyLogo';
 import AcademyAppInstall from './AcademyAppInstall';
 import AcademyAiAssistant from './AcademyAiAssistant';
@@ -18,6 +19,8 @@ const ROLE_LABEL = {
 export default function AcademyHeader() {
   const { user, logout } = useAuth();
   const { academy_name, academy_code, academy_role, logo_url, primary_color } = useCurrentAcademy();
+  // 본사 관리자는 같은 계정으로 원장 화면도 연다 — 본사 화면으로 되돌아가는 길을 항상 둔다.
+  const isHqAdmin = isHqAdminEmail(user?.email);
 
   return (
     <header className="h-16 shrink-0 border-b border-slate-200 bg-white px-4 lg:px-8 flex items-center justify-between gap-4">
@@ -42,6 +45,14 @@ export default function AcademyHeader() {
       </div>
 
       <div className="flex items-center gap-1.5 sm:gap-2">
+        {isHqAdmin && (
+          <Button asChild variant="outline" size="sm" className="shrink-0 text-slate-600" data-testid="academy-back-to-hq">
+            <Link to="/hq/korean">
+              <Building2 className="w-4 h-4" />
+              <span className="hidden sm:inline ml-1.5">본사 화면</span>
+            </Link>
+          </Button>
+        )}
         <AcademyAppInstall
           academyName={academy_name}
           academyCode={academy_code}

@@ -1,11 +1,12 @@
 import React from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { useCurrentAcademy } from '@/contexts/CurrentAcademyContext';
 import { ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 import { withBase } from '@/lib/appPath';
+import { isHqAdminEmail } from '@/lib/hqEmails';
 
 /**
  * AcademyRouteGuard
@@ -13,7 +14,7 @@ import { withBase } from '@/lib/appPath';
  * 각 Academy 페이지마다 권한 로직을 중복 작성하지 않는다.
  */
 export default function AcademyRouteGuard({ children }) {
-  const { isLoadingAuth, isAuthenticated } = useAuth();
+  const { isLoadingAuth, isAuthenticated, user } = useAuth();
   const { loading, error, academy, academy_role } = useCurrentAcademy();
   const location = useLocation();
 
@@ -44,6 +45,11 @@ export default function AcademyRouteGuard({ children }) {
           <p className="text-xs font-mono text-slate-400 mb-2">{code}</p>
           <p className="text-sm text-slate-500 mb-6">{message}</p>
           <div className="flex gap-2 justify-center">
+            {isHqAdminEmail(user?.email) && (
+              <Button asChild variant="default" data-testid="academy-guard-back-to-hq">
+                <Link to="/hq/korean">본사 화면으로</Link>
+              </Button>
+            )}
             <Button variant="outline" onClick={() => (window.location.href = withBase('/'))}>
               공식 사이트로
             </Button>
