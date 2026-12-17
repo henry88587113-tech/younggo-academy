@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="theme-color" content="#0b1220" />
 <meta name="robots" content="noindex, nofollow" />
-<meta name="monitor-version" content="bmn-monitor-v2" />
+<meta name="monitor-version" content="bmn-monitor-v3" />
 <title>배움누리 통합 관제탑 · 🟢/🔴 실시간 점검</title>
 
 <!-- 폰 홈 화면 설치(PWA) — 영업센터 앱과 별개로 설치된다 -->
@@ -201,6 +201,29 @@
   .snap-list b{color:var(--ink);font-weight:800}
   .stale{margin-top:9px;padding:8px 10px;border-radius:10px;background:var(--amber-bg);border-left:3px solid var(--amber);font-size:11.5px;font-weight:800;color:#8a5300}
 
+  /* ── 📲 앱 설치(다운로드) 현황 ─────────── */
+  .inst-total{display:flex;flex-direction:column;align-items:center;padding:15px 14px 4px;background:linear-gradient(180deg,#f1fbf7,#fff)}
+  .inst-total .it-l{font-size:11.5px;font-weight:900;color:#0e6e54;letter-spacing:-.2px}
+  .inst-total b{font-size:46px;line-height:1.08;font-weight:900;letter-spacing:-2.4px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .inst-total .it-u{font-size:11.5px;font-weight:900;color:var(--ink2);margin-top:1px}
+  .inst-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:10px 12px 4px}
+  .it-cell{background:#fff;border:1.5px solid #eaf0f7;border-radius:13px;padding:9px 3px 8px;text-align:center;min-width:0}
+  .it-cell .ic{font-size:15px;line-height:1}
+  .it-cell b{display:block;font-size:23px;font-weight:900;letter-spacing:-1.1px;color:var(--ink);font-variant-numeric:tabular-nums;margin:1px 0 1px}
+  .it-cell small{display:block;font-size:9.5px;font-weight:800;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .inst-plat{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px 0}
+  .inst-plat .chip{font-size:10.5px;font-weight:800}
+  .inst-note{font-size:10.5px;color:var(--ink2);font-weight:700;line-height:1.55;margin:9px 12px 0}
+  .inst-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px 12px}
+  .inst-foot button{border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--navy);font-weight:900;font-size:11.5px;padding:8px 11px;cursor:pointer}
+  .inst-foot span{font-size:10.5px;color:#94a3b8;font-weight:700}
+  .inst[data-empty="1"] .inst-total b{color:#94a3b8;font-size:30px;letter-spacing:-1px}
+  @media(max-width:360px){
+    .it-cell b{font-size:19px}
+    .it-cell small{font-size:8.5px}
+    .inst-total b{font-size:38px}
+  }
+
   footer{text-align:center;font-size:10.5px;color:#8a99ad;font-weight:700;padding:16px 10px 6px;line-height:1.7}
   footer b{color:#5a6b82}
 
@@ -254,7 +277,61 @@
   }
   .spin{display:inline-block;width:13px;height:13px;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite}
   @keyframes sp{to{transform:rotate(360deg)}}
+  /* ── 탭 (시스템 현황 / 문항 검수) ─────── */
+  .tabs{position:sticky;top:0;z-index:35;display:flex;gap:7px;background:var(--paper);padding:10px 12px 8px;max-width:720px;margin:0 auto}
+  .tabs button{
+    flex:1;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:11px 8px;
+    font-size:12.5px;font-weight:900;color:#5a6b82;cursor:pointer;letter-spacing:-.3px;
+    display:flex;align-items:center;justify-content:center;gap:5px;
+  }
+  .tabs button.active{background:var(--navy);color:#fff;border-color:var(--navy);box-shadow:0 4px 14px rgba(11,18,32,.18)}
+  .tabs button .n{font-size:10px;font-weight:900;padding:1px 5px;border-radius:8px;background:var(--red);color:#fff}
+  .tabs button .n[data-zero="1"]{display:none}
+
+  /* ── 🔍 문항 검수 ─────────────────────── */
+  .aq-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 11px}
+  .aq-sum div{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:11px 9px;text-align:center}
+  .aq-sum b{display:block;font-size:18px;font-weight:900;letter-spacing:-.5px;color:var(--navy);font-variant-numeric:tabular-nums}
+  .aq-sum span{font-size:10.5px;font-weight:800;color:var(--ink2);letter-spacing:-.2px}
+  .aq-sum div.hit b{color:#b45309}
+  .aq-sum div.bad b{color:#be123c}
+  .filters{display:flex;gap:6px;overflow-x:auto;padding:1px 0 10px;-webkit-overflow-scrolling:touch}
+  .filters button{flex:none;border:1.5px solid var(--line);background:#fff;color:#55657c;border-radius:20px;padding:7px 12px;font-size:11.5px;font-weight:900;cursor:pointer}
+  .filters button.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .filters button .c{opacity:.65;margin-left:4px;font-weight:900}
+  .aq-sites{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:11px 13px;margin-bottom:10px}
+  .aq-sites .row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #f4f7fb;font-size:12px;font-weight:800;color:var(--ink2)}
+  .aq-sites .row:last-child{border-bottom:0}
+  .aq-sites .row b{color:var(--ink)}
+  .aq-sites .row .rt{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:900;color:#55657c;font-size:11px;text-align:right}
+  .aq-sites .row .rt em{font-style:normal;color:#b45309}
+  .aq{background:#fff;border:1.5px solid var(--line);border-left:4px solid var(--amber);border-radius:14px;padding:12px 13px;margin-bottom:9px;box-shadow:0 4px 14px rgba(14,28,50,.05)}
+  .aq[data-sev="fail"]{border-left-color:var(--red)}
+  .aq-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:7px}
+  .aq-head .site{font-size:10.5px;font-weight:900;color:#2a4c7d;background:#eef4ff;border:1px solid #d4e2f8;border-radius:6px;padding:2px 6px}
+  .aq-head .src{font-size:10px;font-weight:900;padding:2px 6px;border-radius:6px;background:var(--amber-bg);color:#8a5300;border:1px solid var(--amber-line)}
+  .aq-head .src.rule{background:var(--red-bg);color:#9f1239;border-color:var(--red-line)}
+  .aq-head .src.ai{background:#f2f0ff;color:#5b45b8;border-color:#ded8fa}
+  .aq-head .id{margin-left:auto;font-size:10px;color:#94a3b8;font-weight:800;font-variant-numeric:tabular-nums;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .aq-q{font-size:13.5px;font-weight:800;line-height:1.5;margin:0 0 6px;color:var(--ink);word-break:keep-all;white-space:pre-wrap}
+  .aq-pass{font-size:11.5px;color:var(--ink2);font-weight:700;margin:0 0 7px;line-height:1.5;background:#f7fafd;border-radius:8px;padding:7px 9px;white-space:pre-wrap;word-break:break-word}
+  .aq ol{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px}
+  .aq ol li{display:flex;gap:7px;font-size:12px;font-weight:700;color:#3c4c63;background:#f8fafc;border-radius:8px;padding:6px 9px;line-height:1.4;word-break:break-word}
+  .aq ol li .n{flex:none;font-weight:900;color:#94a3b8}
+  .aq ol li.ans{background:var(--green-bg);color:#047857;font-weight:900}
+  .aq ol li.ans .n{color:#047857}
+  .aq ol li .k{font-size:9.5px;font-weight:900;margin-left:auto;background:#fff;border:1px solid var(--green-line);border-radius:6px;padding:1px 5px;color:#047857;flex:none}
+  .aq-why{font-size:11.5px;font-weight:800;color:#8a5300;line-height:1.55;background:var(--amber-bg);border-radius:9px;padding:8px 10px;margin-bottom:5px;word-break:break-word}
+  .aq[data-sev="fail"] .aq-why{background:var(--red-bg);color:#9f1239}
+  .aq-why b{font-weight:900}
+  .aq-fix{font-size:11.5px;font-weight:800;color:#0e6e54;line-height:1.55;background:var(--green-bg);border-radius:9px;padding:8px 10px;word-break:break-word}
+  .more{width:100%;border:1.5px dashed var(--line);background:#fff;color:var(--ink2);border-radius:12px;padding:12px;font-size:12.5px;font-weight:900;margin:2px 0 10px;cursor:pointer}
+  .aq-empty{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:18px 14px;text-align:center;font-size:12.5px;font-weight:800;color:var(--ink2);line-height:1.6}
+
   @media(max-width:420px){
+    .filters{flex-wrap:wrap;overflow-x:visible}
+    .filters button{padding:7px 10px;font-size:11px}
+    .aq-sum b{font-size:16px}
     .banner .b-title{font-size:18px}
     .banner .b-ico{font-size:32px}
     .actions{grid-template-columns:1fr}
@@ -278,7 +355,12 @@
     </button>
   </header>
 
-  <main>
+  <nav class="tabs" id="tabs" aria-label="화면 전환">
+    <button type="button" class="tab active" data-tab="main">🚦 시스템 현황</button>
+    <button type="button" class="tab" data-tab="audit">🔍 4대 사이트 문항 검수<span class="n" id="auditTabN" data-zero="1">0</span></button>
+  </nav>
+
+  <main id="panel-main">
     <!-- 전체 상태 -->
     <section class="banner" id="banner" data-state="pending" aria-live="polite">
       <div class="b-ico" id="bannerIco">⏳</div>
@@ -294,6 +376,35 @@
     </div>
 
     <div class="alerts hidden" id="alertList"></div>
+
+    <!-- 📲 앱 설치(다운로드) 현황 — 4개 사이트 홈 화면 설치·설치형 앱 실행 -->
+    <section class="card inst" id="instCard">
+      <div class="c-head">
+        <span class="c-ico" aria-hidden="true">📲</span>
+        <div class="c-name">
+          <b>앱 설치(다운로드) 현황</b>
+          <small>홈 화면에 깔아서 연 기기 수 · 4개 사이트</small>
+        </div>
+        <span class="pill" data-state="gray" id="instPill">불러오는 중</span>
+      </div>
+      <div class="inst-total">
+        <span class="it-l">4개 사이트 합계</span>
+        <b id="instTotal">—</b>
+        <span class="it-u">대 (기기)</span>
+      </div>
+      <div class="inst-grid" id="instGrid">
+        <div class="it-cell"><span class="ic">🥊</span><b id="inst-battlelingo">—</b><small>배틀링고</small></div>
+        <div class="it-cell"><span class="ic">🎓</span><b id="inst-younggo">—</b><small>영고</small></div>
+        <div class="it-cell"><span class="ic">👆</span><b id="inst-malmun">—</b><small>말문클릭</small></div>
+        <div class="it-cell"><span class="ic">🏫</span><b id="inst-playon">—</b><small>플레이온</small></div>
+      </div>
+      <div class="inst-plat" id="instPlat"><span class="chip">기기별 집계 준비 중…</span></div>
+      <p class="inst-note">"2026-12-17 적용 이후 설치·실행 기기 수 (1기기 1회)" — 같은 기기에서 여러 번 열어도 사이트마다 1번만 셉니다.</p>
+      <div class="inst-foot">
+        <button type="button" id="instRefresh">↻ 숫자 새로고침</button>
+        <span id="instWhen">—</span>
+      </div>
+    </section>
 
     <div class="actions">
       <button class="btn btn-primary" id="checkBtn" type="button">🔍 지금 전체 점검</button>
@@ -355,6 +466,21 @@
       </div>
     </section>
 
+    <!-- 🔍 4대 사이트 문항 품질 검수 -->
+    <section class="card snap" id="auditCard">
+      <div class="c-head">
+        <span class="c-ico" aria-hidden="true">🔍</span>
+        <div class="c-name">
+          <b>4대 사이트 문항 품질 검수</b>
+          <small>전 문항 규칙 검사 100% + AI 의미 검사 · 복수정답·모호한 보기</small>
+        </div>
+        <span class="pill" data-state="gray" id="auditPill">불러오는 중</span>
+      </div>
+      <div class="snap-body" id="auditBody">
+        <p class="snap-note">문항 검수 결과를 불러오고 있어요…</p>
+      </div>
+    </section>
+
     <!-- 자동 브라우저 점검(정적 스냅샷) -->
     <section class="card snap" id="snapCard">
       <div class="c-head">
@@ -375,6 +501,24 @@
       서버비 0원 · 브라우저에서 직접 확인 · 영고 YoungGoClick / PLAYON<br/>
       <span id="verNote">v2</span>
     </footer>
+  </main>
+
+  <!-- 🔍 4대 사이트 문항 품질 검수 -->
+  <main id="panel-audit" class="hidden">
+    <section class="banner" id="auditBanner" data-state="pending" aria-live="polite">
+      <div class="b-ico" id="auditBannerIco">⏳</div>
+      <div class="b-body">
+        <span class="b-title" id="auditBannerTitle">문항 검수 준비 중…</span>
+        <p class="b-sub" id="auditBannerSub">4개 사이트 전 문항을 규칙 + AI로 검사합니다</p>
+      </div>
+    </section>
+
+    <div class="stale hidden" id="auditStale">⏰ 기록이 오래되었습니다 — 검수를 다시 돌려 주세요</div>
+    <div class="aq-sum" id="auditSum"></div>
+    <div class="filters" id="auditFilters"></div>
+    <div class="aq-sites" id="auditSites"></div>
+    <div id="auditList"></div>
+    <p class="snap-note" id="auditNote">불러오는 중…</p>
   </main>
 </div>
 
@@ -512,11 +656,6 @@
   ];
 
   /* ── 상태 ─────────────────────────────── */
-  /* 실시간 상태 JSON(play-robot.json · full-qa.json · snapshot.json)은 언제나 최신본이어야 한다.
-     원본은 bmn-monitor 저장소(https://henry88587113-tech.github.io/bmn-monitor/)이고,
-     이 사본(/younggo-academy/monitor/)은 같은 호스트의 원본 주소에서 데이터를 읽는다.
-     (사본 폴더에 옛 JSON 이 남아 옛 빨간불·옛 초록불이 보이는 일을 막는다) */
-  var STATUS_BASE = 'https://henry88587113-tech.github.io/bmn-monitor/';
   var state = {
     results: {},     // id -> {state, ms, detail}
     running: false,
@@ -528,6 +667,10 @@
     playRobot: null,  // play-robot.json (실전 플레이 로봇 결과)
     fullQa: null,     // full-qa.json (매일 전 문항 · 1:1·2:2·3:3 자동 검수 결과)
     issues: { loaded: false, runtime: [], reports: [], error: '' },
+    installs: { loaded: false, total: 0, bySite: {}, byPlat: {}, last: 0, at: 0, error: '', capped: false },
+    audit: null,      // question-audit.json (4대 사이트 문항 품질 검수)
+    auditFilter: 'all',
+    auditShown: 20,
     issueAck: 0,      // 이 기기에서 '전체 확인 처리'한 시각(ms) — 이후 들어온 오류만 빨간불
     deployAt: {}      // site -> 지금 라이브에 올라가 있는 배포 시각(ms) — 그 이전 오류는 이미 고친 것
   };
@@ -1390,7 +1533,7 @@
 
   /* ── 스냅샷 ───────────────────────────── */
   function loadPlayRobot() {
-    return req(STATUS_BASE + 'play-robot.json?_cb=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+    return req('./play-robot.json?_cb=' + Date.now(), { cache: 'no-store' }).then(function (r) {
       if (!r.res || !r.res.ok) return null;
       return r.res.json().catch(function () { return null; });
     }, function () { return null; }).then(function (j) {
@@ -1403,13 +1546,27 @@
 
   /* ── 매일 전 문항 · 1:1·2:2·3:3 자동 검수(full-qa.json) ── */
   function loadFullQa() {
-    return req(STATUS_BASE + 'full-qa.json?_cb=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+    return req('./full-qa.json?_cb=' + Date.now(), { cache: 'no-store' }).then(function (r) {
       if (!r.res || !r.res.ok) return null;
       return r.res.json().catch(function () { return null; });
     }, function () { return null; }).then(function (j) {
       if (j && (j.questions || j.modes)) state.fullQa = j;
       renderFullQa();
       refreshDerivedChecks();
+      return j;
+    });
+  }
+
+
+  /* ── 🔍 4대 사이트 문항 검수(question-audit.json) ── */
+  function loadAudit() {
+    return req('./question-audit.json?_cb=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+      if (!r.res || !r.res.ok) return null;
+      return r.res.json().catch(function () { return null; });
+    }, function () { return null; }).then(function (j) {
+      if (j && j.totals) state.audit = j;
+      renderAuditCard();
+      renderAudit();
       return j;
     });
   }
@@ -1456,6 +1613,110 @@
     });
   }
 
+  /* ── 📲 앱 설치(다운로드) 현황 (Firestore playon-academy · app_installs) ──
+     4개 사이트가 설치 1건마다 남기는 문서를 읽어 사이트별·기기별로 센다.
+     문서 ID 가 `{site}_{device_id}` 라서 서버에서 1기기 1회가 이미 보장된다. */
+  var INST_SITES = [
+    { id: 'battlelingo', label: '배틀링고' },
+    { id: 'younggo', label: '영고' },
+    { id: 'malmun', label: '말문클릭' },
+    { id: 'playon', label: '플레이온' }
+  ];
+  var INST_PLATS = [
+    { id: 'android', label: '안드로이드', ico: '📱' },
+    { id: 'ios', label: '아이폰', ico: '🍎' },
+    { id: 'desktop', label: 'PC', ico: '💻' }
+  ];
+  var INST_PAGE = 300;
+  var INST_MAX = 1500;
+
+  function instNum(n) {
+    var v = Number(n) || 0;
+    try { return v.toLocaleString('ko-KR'); } catch (e) { return String(v); }
+  }
+
+  function loadInstalls() {
+    var acc = [];
+    var page = function (token) {
+      var url = ISSUE_BASE + '/app_installs?pageSize=' + INST_PAGE + '&key=' + FB.playon.key +
+        (token ? '&pageToken=' + encodeURIComponent(token) : '');
+      return req(url, { cache: 'no-store', credentials: 'omit' }).then(function (r) {
+        if (!r.res) throw new Error(errText(r));
+        if (!r.res.ok) throw new Error('HTTP ' + r.res.status);
+        return r.res.json().catch(function () { return {}; });
+      }).then(function (j) {
+        var docs = (j && j.documents) || [];
+        for (var i = 0; i < docs.length; i++) {
+          var f = docs[i].fields || {};
+          acc.push({
+            site: (f.site && f.site.stringValue) || '',
+            platform: (f.platform && f.platform.stringValue) || 'desktop',
+            ts: Date.parse((f.created_at && f.created_at.timestampValue) || '') || 0
+          });
+        }
+        if (j && j.nextPageToken && acc.length < INST_MAX) return page(j.nextPageToken);
+        return acc;
+      });
+    };
+    return page('').then(function (docs) {
+      var bySite = {}, byPlat = { android: 0, ios: 0, desktop: 0 }, last = 0;
+      docs.forEach(function (d) {
+        if (!d.site) return;
+        bySite[d.site] = (bySite[d.site] || 0) + 1;
+        var p = byPlat[d.platform] == null ? 'desktop' : d.platform;
+        byPlat[p] = (byPlat[p] || 0) + 1;
+        if (d.ts > last) last = d.ts;
+      });
+      state.installs = {
+        loaded: true, total: docs.length, bySite: bySite, byPlat: byPlat,
+        last: last, at: Date.now(), error: '', capped: docs.length >= INST_MAX
+      };
+      renderInstalls();
+      return state.installs;
+    }, function (e) {
+      state.installs = {
+        loaded: false, total: 0, bySite: {}, byPlat: {}, last: 0, at: 0,
+        error: String((e && e.message) || e), capped: false
+      };
+      renderInstalls();
+      return state.installs;
+    });
+  }
+
+  function renderInstalls() {
+    var st = state.installs;
+    var pill = $('instPill'), card = $('instCard'), totalEl = $('instTotal'), platEl = $('instPlat'), whenEl = $('instWhen');
+    if (!pill || !card) return;
+    if (!st.loaded) {
+      pill.setAttribute('data-state', st.error ? 'red' : 'gray');
+      pill.textContent = st.error ? '읽지 못함' : '불러오는 중';
+      if (totalEl) totalEl.textContent = '—';
+      INST_SITES.forEach(function (s) { var el = $('inst-' + s.id); if (el) el.textContent = '—'; });
+      if (platEl) platEl.innerHTML = '<span class="chip">' + (st.error ? '설치 기록을 읽지 못했습니다' : '기기별 집계 준비 중…') + '</span>';
+      if (whenEl) whenEl.textContent = st.error ? ('오류: ' + esc(st.error)) : '—';
+      return;
+    }
+    var total = st.total || 0;
+    card.setAttribute('data-empty', total ? '0' : '1');
+    if (totalEl) totalEl.textContent = instNum(total);
+    INST_SITES.forEach(function (s) {
+      var el = $('inst-' + s.id);
+      if (el) el.textContent = instNum(st.bySite[s.id] || 0);
+    });
+    pill.setAttribute('data-state', total ? 'green' : 'gray');
+    pill.textContent = total ? ('합계 ' + instNum(total) + '대') : '아직 0대';
+    if (platEl) {
+      platEl.innerHTML = INST_PLATS.map(function (p) {
+        return '<span class="chip">' + p.ico + ' ' + p.label + ' ' + instNum(st.byPlat[p.id] || 0) + '</span>';
+      }).join('');
+    }
+    if (whenEl) {
+      whenEl.textContent = (st.at ? '마지막 집계 ' + hhmmss(new Date(st.at)) : '') +
+        (st.last ? ' · 최근 설치 ' + esc(mmddhhmm(new Date(st.last).toISOString())) : '') +
+        (st.capped ? ' · 최근 ' + instNum(INST_MAX) + '건까지만 집계' : '');
+    }
+  }
+
   /** JSON·Firestore 를 읽은 뒤 해당 카드 항목만 다시 계산해 화면에 반영한다 */
   function refreshDerivedChecks() {
     allChecks().forEach(function (c) {
@@ -1469,7 +1730,7 @@
   }
 
   function loadSnapshot() {
-    return req(STATUS_BASE + 'snapshot.json?_cb=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+    return req('./snapshot.json?_cb=' + Date.now(), { cache: 'no-store' }).then(function (r) {
       if (!r.res || !r.res.ok) return null;
       return r.res.json().catch(function () { return null; });
     }, function () { return null; }).then(function (j) {
@@ -1482,6 +1743,181 @@
     });
   }
 
+
+  /* ── 🔍 4대 사이트 문항 검수(question-audit.json) ─────────────── */
+  var AUDIT_LIMIT = 20;
+  function auditAll() {
+    var p = state.audit;
+    if (!p || !p.sites) return [];
+    var outList = [];
+    for (var i = 0; i < p.sites.length; i++) {
+      var s = p.sites[i];
+      var items = s.items || [];
+      for (var k = 0; k < items.length; k++) {
+        var it = items[k];
+        outList.push({
+          site: s.id, siteLabel: s.label, bank: it.bank, id: it.id, prompt: it.prompt, passage: it.passage,
+          choices: it.choices || [], answer: it.answer, source: it.source, severity: it.severity,
+          reasons: it.reasons || [], fix: it.fix || ''
+        });
+      }
+    }
+    return outList;
+  }
+  function auditFiltered() {
+    var list = auditAll();
+    if (state.auditFilter && state.auditFilter !== 'all') {
+      list = list.filter(function (it) { return it.site === state.auditFilter; });
+    }
+    return list;
+  }
+  function srcBadge(src) {
+    if (src === 'both') return '<span class="src rule">규칙+AI</span>';
+    if (src === 'rule') return '<span class="src rule">규칙</span>';
+    return '<span class="src ai">AI 판정</span>';
+  }
+  function renderAuditCard() {
+    var p = state.audit, pill = $('auditPill'), body = $('auditBody');
+    if (!pill || !body) return;
+    var tabN = $('auditTabN');
+    if (!p || !p.totals) {
+      pill.setAttribute('data-state', 'gray');
+      pill.textContent = '기록 없음';
+      body.innerHTML = '<p class="snap-note">문항 검수 기록(question-audit.json)이 아직 없습니다. 검수를 한 번 실행하면 결과가 여기에 쌓입니다.</p>';
+      if (tabN) tabN.setAttribute('data-zero', '1');
+      return;
+    }
+    var t = p.totals, sites = p.sites || [];
+    var flagged = t.flagged || 0;
+    var fails = t.rule_fail || 0;
+    pill.setAttribute('data-state', fails ? 'red' : (flagged ? 'amber' : 'green'));
+    pill.textContent = fails ? ('오류 ' + fails + '건') : (flagged ? ('의심 ' + flagged + '건') : '이상 없음');
+    if (tabN) {
+      tabN.textContent = fails || flagged ? String(flagged) : '0';
+      tabN.setAttribute('data-zero', fails || flagged ? '0' : '1');
+    }
+    var rows = sites.map(function (s) {
+      return '<li><span class="dot" data-state="' + (s.rule_fail ? 'red' : (s.flagged ? 'amber' : 'green')) + '"></span><b>' + esc(s.label) + '</b>' +
+        '<span style="margin-left:auto;color:#94a3b8">' + (s.total || 0) + '문항 · 적발 ' + (s.flagged || 0) + '건</span></li>';
+    }).join('');
+    body.innerHTML =
+      '<div class="snap-sum">' +
+        '<span class="chip">' + esc(mmddhhmm(p.checked_at)) + ' 검사</span>' +
+        '<span class="chip ok">객관식 ' + (t.total || 0) + '문항</span>' +
+        '<span class="chip ok">규칙 통과율 ' + (t.pass_rate != null ? t.pass_rate : 100) + '%</span>' +
+        (flagged ? '<span class="chip ng">적발 ' + flagged + '건</span>' : '') +
+        (t.ai_checked ? '<span class="chip">AI 의미 검사 ' + t.ai_checked + (t.ai_targets ? '/' + t.ai_targets : '') + '문항</span>' : '') +
+      '</div>' +
+      '<ul class="snap-list">' + rows + '</ul>' +
+      '<button type="button" id="auditGoBtn" style="width:100%;margin-top:11px;border:0;border-radius:12px;background:#0b1220;color:#fff;font-weight:900;font-size:13px;padding:12px;cursor:pointer">🔍 문항 검수 결과 보기</button>' +
+      '<p class="snap-note" style="margin-top:9px">' + esc(p.note || '') + '</p>';
+    var go = $('auditGoBtn');
+    if (go) go.addEventListener('click', function () { showTab('audit'); });
+  }
+  function renderAudit() {
+    var p = state.audit;
+    var banner = $('auditBanner'), sum = $('auditSum'), filters = $('auditFilters'), siteBox = $('auditSites'), listEl = $('auditList'), noteEl = $('auditNote');
+    if (!banner) return;
+    if (!p || !p.totals) {
+      banner.setAttribute('data-state', 'pending');
+      $('auditBannerIco').textContent = '⏳';
+      $('auditBannerTitle').textContent = '검수 기록 없음';
+      $('auditBannerSub').textContent = 'question-audit.json 이 아직 없습니다.';
+      sum.innerHTML = '';
+      filters.innerHTML = '';
+      siteBox.innerHTML = '';
+      listEl.innerHTML = '<div class="aq-empty">검수 기록이 아직 없습니다.<br/>매일 06:00 자동 검수가 돌면 결과가 여기에 쌓입니다.</div>';
+      noteEl.textContent = '';
+      return;
+    }
+    var t = p.totals;
+    var hours = p.checked_at ? (Date.now() - new Date(p.checked_at).getTime()) / 3600000 : 0;
+    var staleEl = $('auditStale');
+    if (staleEl) {
+      staleEl.classList.toggle('hidden', !(hours > 36));
+      staleEl.textContent = '⏰ ' + Math.round(hours) + '시간 지난 검수 기록입니다 — robot/audit-questions.mjs 를 다시 돌려 주세요';
+    }
+    var fails = t.rule_fail || 0, flagged = t.flagged || 0;
+    banner.setAttribute('data-state', fails ? 'red' : (flagged ? 'amber' : 'green'));
+    $('auditBannerIco').textContent = fails ? '🔴' : (flagged ? '🟡' : '🟢');
+    $('auditBannerTitle').textContent = fails ? ('고쳐야 할 오류 ' + fails + '건') : (flagged ? ('확인이 필요한 문항 ' + flagged + '건') : '4개 사이트 문항 이상 없음');
+    $('auditBannerSub').textContent = '규칙 검사 100% (' + (t.total || 0) + '문항) · AI 의미 검사 ' + (t.ai_checked || 0) + (t.ai_targets ? '/' + t.ai_targets : '') + '문항 · ' + esc(mmddhhmm(p.checked_at)) + ' 검사';
+
+    sum.innerHTML =
+      '<div><b>' + (t.total || 0) + '</b><span>객관식 문항</span></div>' +
+      '<div class="' + (flagged ? 'hit' : '') + '"><b>' + flagged + '</b><span>적발·의심</span></div>' +
+      '<div><b>' + (t.pass_rate != null ? t.pass_rate : 100) + '%</b><span>규칙 통과율</span></div>';
+
+    var siteList = (p.sites || []);
+    var fbtns = [{ id: 'all', label: '전체', n: flagged }].concat(siteList.map(function (s) { return { id: s.id, label: s.label, n: s.flagged || 0 }; }));
+    filters.innerHTML = fbtns.map(function (f) {
+      return '<button type="button" data-filter="' + esc(f.id) + '"' + (state.auditFilter === f.id ? ' class="active"' : '') + '>' + esc(f.label) + '<span class="c">' + f.n + '</span></button>';
+    }).join('');
+
+    siteBox.innerHTML = siteList.map(function (s) {
+      var state_ = s.rule_fail ? 'red' : (s.flagged ? 'amber' : 'green');
+      return '<div class="row"><span class="dot" data-state="' + state_ + '"></span><b>' + esc(s.label) + '</b>' +
+        '<span class="rt">' + (s.total || 0) + '문항 · 통과 ' + (s.pass_rate != null ? s.pass_rate : 100) + '%<br/>' +
+        '<em>적발 ' + (s.flagged || 0) + '건</em>' + ((s.ai_checked || 0) ? ' · AI ' + s.ai_checked + '문항' : '') + '</span></div>';
+    }).join('');
+
+    var list = auditFiltered();
+    var shown = list.slice(0, state.auditShown);
+    if (!list.length) {
+      listEl.innerHTML = '<div class="aq-empty">이 사이트에서는 적발된 문항이 없습니다. 🟢</div>';
+    } else {
+      listEl.innerHTML = shown.map(function (it) {
+        var reasons = it.reasons.map(function (r) {
+          return '<div class="aq-why"><b>' + esc(r.rule) + '</b> — ' + esc(r.reason) + '</div>';
+        }).join('');
+        var choices = it.choices.map(function (c, i) {
+          var isAns = normEq(c, it.answer);
+          return '<li' + (isAns ? ' class="ans"' : '') + '><span class="n">' + (i + 1) + '</span><span>' + esc(c) + '</span>' + (isAns ? '<span class="k">정답</span>' : '') + '</li>';
+        }).join('');
+        return '<article class="aq" data-sev="' + esc(it.severity || 'warn') + '">' +
+          '<div class="aq-head"><span class="site">' + esc(it.siteLabel) + '</span>' + srcBadge(it.source) + (it.weak ? '<span class="src ai">표기 참고</span>' : '') +
+            '<span style="font-size:10.5px;font-weight:800;color:#7b8aa0">' + esc(it.bank || '') + '</span>' +
+            '<span class="id">' + esc(it.id || '') + '</span></div>' +
+          '<p class="aq-q">' + esc(it.prompt || '') + '</p>' +
+          (it.passage ? '<p class="aq-pass">' + esc(it.passage) + '</p>' : '') +
+          '<ol>' + choices + '</ol>' + reasons +
+          (it.fix ? '<div class="aq-fix"><b>권장 수정</b> — ' + esc(it.fix) + '</div>' : '') +
+        '</article>';
+      }).join('') + (list.length > shown.length ? '<button type="button" class="more" id="auditMore">더 보기 (' + (list.length - shown.length) + '건 남음)</button>' : '');
+    }
+    noteEl.innerHTML = esc(p.note || '') + '<br/>' +
+      '규칙 검사 기준: 보기 중복 · 정답 불일치 · 빈 보기 · 반의어/유의어 동시 등장 · 같은 조사 명사 보기 · 같은 문제 다른 정답 등. AI 판정은 참고용으로, 사람이 한 번 더 확인해 주세요.' +
+      (p.ai && p.ai.degraded ? '<br/>⚠️ AI 검사 일부가 한도로 끝까지 돌지 못했습니다 — 다음 실행에서 이어서 검사합니다.' : '');
+  }
+  function normEq(a, b) {
+    var f = function (x) { return String(x == null ? '' : x).normalize('NFC').replace(/\s+/g, ' ').trim(); };
+    return !!f(a) && f(a) === f(b);
+  }
+  function setAuditFilter(id) {
+    state.auditFilter = id;
+    state.auditShown = AUDIT_LIMIT;
+    renderAudit();
+  }
+
+  /* ── 탭 전환 ─────────────────────────── */
+  function showTab(name) {
+    var isAudit = name === 'audit';
+    var pm = $('panel-main'), pa = $('panel-audit');
+    if (!pm || !pa) return;
+    if (isAudit) { pm.classList.add('hidden'); pa.classList.remove('hidden'); }
+    else { pa.classList.add('hidden'); pm.classList.remove('hidden'); }
+    var btns = document.querySelectorAll('.tabs .tab');
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute('data-tab') === (isAudit ? 'audit' : 'main');
+      btns[i].classList.toggle('active', on);
+    }
+    try {
+      if (isAudit && location.hash !== '#audit') history.replaceState(null, '', '#audit');
+      if (!isAudit && location.hash === '#audit') history.replaceState(null, '', location.pathname + location.search);
+    } catch (e) {}
+    window.scrollTo(0, 0);
+  }
+
   /* ── 시작 ─────────────────────────────── */
   var nextAutoAt = Date.now() + AUTO_MS;
   var prev = null;
@@ -1492,6 +1928,25 @@
       $('lastCheck').textContent = hhmmss(state.lastAt) + '(지난 점검)';
     } catch (e) {}
   }
+
+
+  // 탭·필터
+  var tabBtns = document.querySelectorAll('.tabs .tab');
+  for (var ti = 0; ti < tabBtns.length; ti++) {
+    tabBtns[ti].addEventListener('click', function () { showTab(this.getAttribute('data-tab')); });
+  }
+  $('auditFilters').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-filter]') : null;
+    if (b) setAuditFilter(b.getAttribute('data-filter'));
+  });
+  $('auditList').addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'auditMore') {
+      state.auditShown += AUDIT_LIMIT;
+      renderAudit();
+    }
+  });
+  if (location.hash.indexOf('#audit') === 0) showTab('audit');
+  window.addEventListener('hashchange', function () { showTab(location.hash.indexOf('#audit') === 0 ? 'audit' : 'main'); });
 
   $('checkBtn').addEventListener('click', function () {
     runAll().then(function () {
@@ -1508,12 +1963,13 @@
     if (btn) applyFault(btn.getAttribute('data-fault'));
   });
   $('installBtnTop').addEventListener('click', handleInstallClick);
+  if ($('instRefresh')) $('instRefresh').addEventListener('click', function () { loadInstalls().then(function () { toast('📲 설치 숫자를 새로 읽었습니다.'); }); });
   $('ihOk').addEventListener('click', closeInstallHelp);
   $('ihBack').addEventListener('click', closeInstallHelp);
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { closeInstallHelp(); closeFaultSheet(); }
   });
-  $('verNote').textContent = 'v2 · ' + (document.querySelector('meta[name="monitor-version"]') || {}).content;
+  $('verNote').textContent = 'v3 · ' + (document.querySelector('meta[name="monitor-version"]') || {}).content;
 
   window.addEventListener('online', function () {
     state.offline = false;
@@ -1532,7 +1988,7 @@
     if (ack > 0) state.issueAck = ack;
   } catch (e) {}
   // 로봇 결과·사용자 오류를 먼저 읽어 두고, 스냅샷 → 실시간 점검 순서로 진행한다.
-  Promise.all([loadPlayRobot(), loadFullQa(), loadIssues()]).then(function () {
+  Promise.all([loadPlayRobot(), loadFullQa(), loadIssues(), loadInstalls(), loadAudit()]).then(function () {
     return loadSnapshot();
   }).then(function () {
     return runAll();
@@ -1544,6 +2000,7 @@
   setInterval(function () {
     if (document.visibilityState !== 'visible') return;
     loadIssues();
+    loadInstalls();
   }, 90 * 1000);
 
   // 5분마다 자동 점검 (화면을 보고 있을 때만)
