@@ -116,23 +116,22 @@ async function finishRound() {
       await page.waitForTimeout(320);
       if (r.ok) continue;
     }
-    if (/카드를 뒤집어/.test(text)) {
-      const clicks = [];
-      for (let a = 0; a < 4; a += 1) {
-        const r = await clickInDialog('card');
-        clicks.push(r.ok ? 'c' : r.reason);
-        if (!r.ok) break;
-        await page.waitForTimeout(900);
-        const t = await dialogText();
-        if (/정답!|오답/.test(t)) break;
+    if (await page.evaluate(() => !!document.querySelector('[data-testid="flip-cards"]'))) {
+      // 카드 뒤집기(4쌍=8장) — testid 의 짝 번호(en-0/ko-0)로 네 쌍을 모두 맞춘다
+      for (let g = 0; g < 6; g += 1) {
+        const done = await page.evaluate((pair) => {
+          const en = document.querySelector(`[data-testid="flip-card-en-${pair}"]`);
+          const ko = document.querySelector(`[data-testid="flip-card-ko-${pair}"]`);
+          if (!en || !ko || en.getAttribute('data-state') === 'matched') return true;
+          return false;
+        }, g);
+        if (done) continue;
+        await page.evaluate((pair) => document.querySelector(`[data-testid="flip-card-en-${pair}"]`)?.click(), g);
+        await page.waitForTimeout(320);
+        await page.evaluate((pair) => document.querySelector(`[data-testid="flip-card-ko-${pair}"]`)?.click(), g);
+        await page.waitForTimeout(320);
       }
-      if (process.env.DEBUG) console.log('DBG card iter', i, clicks.join(','), JSON.stringify((await dialogText()).replace(/\n+/g, ' | ').slice(-160)));
-      // 짜이 못 찾으면 제한 시간(10초) 종료까지 기다린다
-      for (let w = 0; w < 14; w += 1) {
-        await page.waitForTimeout(1000);
-        const t = await dialogText();
-        if (/정답!|오답/.test(t)) break;
-      }
+      await page.waitForTimeout(500);
       continue;
     }
     if (text.includes('우리말과 같은 뜻의 영어 문장을 만드세요') || (await page.evaluate(() => !!document.querySelector('[role="dialog"] [data-testid="order-cards"]')))) {
@@ -217,6 +216,14 @@ for (const code of runCodes) {
 }
 
 /* ---------------- 2) 학생 포털 ---------------- */
+if (process.env.SKIP_STUDENT === '1') {
+  await browser.close();
+  const failedEarly = results.filter((r) => !r.ok);
+  console.log(`\n=== 결과: ${results.length - failedEarly.length}/${results.length} 통과 · 콘솔 오류 ${consoleErrors.length}건 (학생 포털 단계 생략) ===`);
+  if (consoleErrors.length) console.log([...new Set(consoleErrors)].slice(0, 25).join('\n'));
+  fs.writeFileSync(path.join(OUT, 'audit-result.json'), JSON.stringify({ base: BASE, results, consoleErrors }, null, 2));
+  process.exit(failedEarly.length ? 1 : 0);
+}
 await page.goto(`${BASE}/#/`, { waitUntil: 'domcontentloaded' });
 await page.waitForTimeout(400);
 await page.evaluate(() => localStorage.setItem('younggo_academy_demo_role_v2', 'student'));

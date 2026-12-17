@@ -1036,8 +1036,11 @@ export default function GameRunner({
               </div>
             </div>
           )}
+        </>
+      )}
 
-          {isCard && (
+      {/* 카드 뒤집기 바둑판은 피드백 뒤에도 그대로 둔다 — 네 쌍이 모두 초록으로 남은 완성 화면을 보여 준다 */}
+      {isCard && (
             <div className="gflip-grid" data-testid="flip-cards">
               {flipCards.map((card) => {
                 const open = picked.includes(card.key) || matchedPairs.includes(card.key);
@@ -1064,6 +1067,8 @@ export default function GameRunner({
             </div>
           )}
 
+      {!feedback && (
+        <>
           {isSpeak && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }} data-testid="speak-area">
               <div style={{ display: 'flex', gap: 10 }}>

@@ -63,11 +63,38 @@ const clickCard = async (id) => {
 };
 
 try {
-  await page.goto(`${BASE}/#/demo`, { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-testid="public-demo-card-GAME-008"]').waitFor({ timeout: 30000 });
-  await page.locator('[data-testid="public-demo-card-GAME-008"]').click({ force: true });
-  await page.locator('[data-testid="demo-start"]').waitFor({ timeout: 15000 });
-  await page.locator('[data-testid="demo-start"]').click({ force: true });
+  if (process.env.ACADEMY) {
+    // 가맹점 공개 사이트(예: 메일검증 영어학원 17074 = #/a/mail-verify-17074)에서 게임 체험으로 들어간다.
+    await page.goto(`${BASE}/#/a/${process.env.ACADEMY}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(4000);
+    const clicked = await page.evaluate(() => {
+      const titles = [...document.querySelectorAll('h3')].filter((h) => (h.innerText || '').trim() === '카드 뒤집기');
+      const body = titles[0]?.closest('div.p-5');
+      const btn = body ? [...body.querySelectorAll('button')].find((b) => /체험/.test(b.innerText || '')) : null;
+      if (!btn) return false;
+      btn.click();
+      return true;
+    });
+    log(clicked, '가맹점 사이트에서 [카드 뒤집기 · 체험] 버튼 찾음', process.env.ACADEMY);
+    await page.locator('[data-testid="demo-trial-dialog"]').waitFor({ timeout: 20000 });
+    await page.waitForTimeout(1500);
+    // 가맹점 체험은 고른 게임으로 바로 시작하기도, 설정 화면을 거치기도 한다.
+    const started = await page.locator('[data-testid="flip-cards"]').count();
+    if (!started && (await page.locator('[data-testid="demo-start"]').count())) {
+      await page.locator('[data-testid="demo-start"]').click({ force: true });
+    }
+    const title = await page.evaluate(() => {
+      const d = document.querySelector('[data-testid="demo-trial-dialog"]');
+      return d ? (d.innerText || '').replace(/\n+/g, ' | ').slice(0, 120) : '';
+    });
+    log(/카드 뒤집기/.test(title), '가맹점 체험 창이 카드 뒤집기로 열림', title.slice(0, 80));
+  } else {
+    await page.goto(`${BASE}/#/demo`, { waitUntil: 'domcontentloaded' });
+    await page.locator('[data-testid="public-demo-card-GAME-008"]').waitFor({ timeout: 30000 });
+    await page.locator('[data-testid="public-demo-card-GAME-008"]').click({ force: true });
+    await page.locator('[data-testid="demo-start"]').waitFor({ timeout: 15000 });
+    await page.locator('[data-testid="demo-start"]').click({ force: true });
+  }
   await page.locator('[data-testid="flip-cards"]').waitFor({ timeout: 25000 });
   await page.waitForTimeout(900);
 
@@ -166,9 +193,15 @@ const uniqErrors = [...new Set(consoleErrors)];
 // 알려진 것(익명 로그인 signUp 403 — localhost 에서 Firebase 키의 리퍼러 제한으로 나던 것)은 따로 표기한다.
 const isSignUp = (e) => /identitytoolkit\.googleapis\.com\/v1\/accounts:signUp/.test(e);
 const signUpNoise = uniqErrors.some(isSignUp);
-const bare403 = (e) => signUpNoise && /Failed to load resource: the server responded with a status of 403/.test(e) && !/https?:/.test(e);
-const knownNoise = uniqErrors.filter((e) => isSignUp(e) || bare403(e));
-const realErrors = uniqErrors.filter((e) => !isSignUp(e) && !bare403(e));
+const bare403 = (e) => {
+  if (!signUpNoise) return false;
+  const body = e.includes(' :: ') ? e.split(' :: ').slice(1).join(' :: ') : e;
+  return /Failed to load resource: the server responded with a status of 403/.test(body) && !/https?:/.test(body);
+};
+// Firestore 실시간 리스너는 페이지를 닫거나 이동할 때 연결이 끊기며 ERR_ABORTED 가 남는다 — 오류가 아니다.
+const firestoreTeardown = (e) => /REQFAIL https:\/\/firestore\.googleapis\.com\/.*net::ERR_ABORTED/.test(e);
+const knownNoise = uniqErrors.filter((e) => isSignUp(e) || bare403(e) || firestoreTeardown(e));
+const realErrors = uniqErrors.filter((e) => !isSignUp(e) && !bare403(e) && !firestoreTeardown(e));
 log(realErrors.length === 0, '콘솔 오류 0건(익명 로그인 403 제외)', realErrors.slice(0, 6).join(' || '));
 if (knownNoise.length) console.log(`(알려진 소음 ${knownNoise.length}건: identitytoolkit accounts:signUp 403 — 게임 화면과 무관)`);
 const failed = results.filter((r) => !r.ok);
