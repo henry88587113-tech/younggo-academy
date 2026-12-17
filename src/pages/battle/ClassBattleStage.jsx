@@ -75,6 +75,14 @@ function burstConfetti() {
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 
+/** 긴 보기 문장이 저장하며 잘렸어도 같은 보기로 알아본다 */
+function sameOption(opt, choice) {
+  const a = String(opt ?? '');
+  const b = String(choice ?? '');
+  if (!b) return false;
+  return a === b || (b.length >= 160 && a.slice(0, 160) === b);
+}
+
 function formatClock(ms) {
   const total = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
   const h = Math.floor(total / 3600);
@@ -194,7 +202,7 @@ function MiniPhone({ player, room, total, playing, active }) {
       {/* 보기 4칸 — 터치한 보기 초록/빨강 */}
       <div className="relative mt-[0.22vw] flex min-h-0 flex-1 flex-col gap-[0.14vw] overflow-hidden">
         {options.map((opt, i) => {
-          const isPick = view.answered && opt === view.choice;
+          const isPick = view.answered && sameOption(opt, view.choice);
           const isAnswer = view.answered && opt === q.answer;
           const tone = isAnswer
             ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-50'
@@ -632,7 +640,7 @@ export default function ClassBattleStage() {
                     <div className="grid shrink-0 auto-rows-[clamp(46px,4.9vw,96px)] grid-cols-2 gap-[0.6vw]" data-testid="battle-stage-options">
                       {bigOptions.map((opt, i) => {
                         const isAnswer = selectedView.answered && opt === bigQuestion.answer;
-                        const isPick = selectedView.answered && opt === selectedView.choice;
+                        const isPick = selectedView.answered && sameOption(opt, selectedView.choice);
                         const tone = isAnswer
                           ? 'border-emerald-400/80 bg-[linear-gradient(105deg,rgba(16,185,129,0.28),rgba(6,32,24,0.9))] shadow-[0_0_32px_-14px_rgba(110,231,183,0.85)]'
                           : isPick

@@ -302,7 +302,7 @@ export async function submitClassBattleAnswer(code, pid, {
   qIndex, correct, score, choice = '', lastCorrect = null,
 }) {
   const clean = normalizeBattleCode(code);
-  const picked = String(choice || '').slice(0, 60);
+  const picked = String(choice || '').slice(0, 160);
   const patch = {
     index: Math.max(0, Number(qIndex) + 1),
     correct: Math.max(0, Number(correct) || 0),
