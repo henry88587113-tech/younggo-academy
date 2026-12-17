@@ -119,7 +119,7 @@ export function KoreanHero({ th, academy, config }) {
         <div className="grid gap-10 lg:grid-cols-[1.1fr_.9fr] lg:items-center">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-3 py-1 text-[11px] font-bold tracking-[0.18em]">
-              <Sparkles className="h-3.5 w-3.5" /> KOREAN STARTER · 한글부터
+              <Sparkles className="h-3.5 w-3.5" /> {kt('KOREAN STARTER · 한글부터')}
             </span>
             <h1 className="mt-5 text-[32px] font-bold leading-[1.16] sm:text-[50px]">
               {name || '한국어 수업'}

@@ -32,7 +32,7 @@ export default function KoreanRecruit({
   embedded = false,
   startWithTest = false,
 }) {
-  const { t } = useKLang();
+  const { t, lang } = useKLang();
   const [testing, setTesting] = useState(!!startWithTest);
   const stats = koreanWebzineStats();
 
@@ -89,7 +89,7 @@ export default function KoreanRecruit({
                 {t('읽고 → 게임하고 → 말합니다. 주 1회 40분 Zoom 라이브 게임 수업, 주 3회 예습·복습. 앱으로 예습하고 수업에서 게임으로 확인하면, 점수와 출석이 그대로 이력에 쌓입니다.')}
               </p>
               <p className="mt-1 max-w-xl text-[11px] leading-relaxed text-white/55">
-                Read, play, speak. One 40-minute live Zoom game class a week + three prep sessions in the app.
+                {lang === 'en' ? '' : 'Read, play, speak. One 40-minute live Zoom game class a week + three prep sessions in the app.'}
               </p>
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <button

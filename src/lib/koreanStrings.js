@@ -548,4 +548,5 @@ export const KOREAN_STRINGS = {
   '한국어 6단계': { en: 'Korean 6 steps', ja: '韓国語6ステップ', vi: 'Tiếng Hàn 6 bước', id: 'Korea 6 langkah', zh: '韩语6阶段' },
   '상담': { en: 'Contact', ja: '相談', vi: 'Tư vấn', id: 'Konsultasi', zh: '咨询' },
   '학생 로그인': { en: 'Student login', ja: '生徒ログイン', vi: 'Đăng nhập học viên', id: 'Login siswa', zh: '学生登录' },
+  'KOREAN STARTER · 한글부터': { en: 'KOREAN STARTER · from Hangul', ja: 'KOREAN STARTER・ハングルから', vi: 'KOREAN STARTER · từ Hangul', id: 'KOREAN STARTER · dari Hangul', zh: 'KOREAN STARTER · 从韩文字母开始' },
 };
