@@ -22,7 +22,8 @@ function Bar({ percent, color }) {
 }
 
 export default function AcademyKoreanProgress() {
-  const { academy_name, academy_code, primary_color } = useCurrentAcademy();
+  const { academy_name, academy_code, primary_color, academy } = useCurrentAcademy();
+  const koreanTrack = academy?.track === 'KOREAN' || String(academy_code || '').toLowerCase() === 'koreanclick';
   const accent = primary_color || '#B4232A';
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -51,7 +52,7 @@ export default function AcademyKoreanProgress() {
         <div>
           <h1 className="text-xl font-semibold text-slate-900">왕초보 한국어 6단계</h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            {academy_name || '학원'} · 학생별 카드 통과·게임 점수 (코리언클릭 국제교육원 직영 과정)
+            {academy_name || '학원'} · 학생별 카드 통과·게임 점수{koreanTrack ? ' (코리언클릭 국제교육원 직영 과정)' : ''}
           </p>
         </div>
         <div className="flex items-center gap-2">
