@@ -48,6 +48,7 @@ import AcademySitePage from '@/pages/public/AcademySitePage';
 import ParentAbsenceReply from '@/pages/public/ParentAbsenceReply';
 import QuizQrPage from '@/pages/public/QuizQrPage';
 import KoreanCoursePage from '@/pages/public/KoreanCoursePage';
+import KoreanGamesPage from '@/pages/public/KoreanGamesPage';
 import KoreanRecruitPage from '@/pages/public/KoreanRecruitPage';
 import KoreanVerifyPage from '@/pages/public/KoreanVerifyPage';
 import DemoHome from '@/pages/demo/DemoHome';
@@ -168,6 +169,8 @@ const AuthenticatedApp = () => {
 
       {/* KOREAN STARTER - 코리언클릭 국제교육원 왕초보 6단계 (로그인 없이 바로 시작) */}
       <Route path="/a/:academyCode/korean" element={<KoreanCoursePage />} />
+      {/* 한국어 게임 — 말문클릭에서 검수해 옮긴 한국어 문제로만 플레이(로그인 없이) */}
+      <Route path="/a/:academyCode/korean-games" element={<KoreanGamesPage />} />
       {/* 코리언클릭 새 수업 방식 원페이지 모집공고 · 3분 레벨테스트 (로그인 없이) */}
       <Route path="/a/:academyCode/recruit" element={<KoreanRecruitPage />} />
       {/* 학생증·수료증 QR 진위 확인 (로그인 없이) */}

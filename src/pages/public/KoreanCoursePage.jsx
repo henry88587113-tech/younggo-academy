@@ -57,6 +57,13 @@ export default function KoreanCoursePage() {
           <ArrowLeft className="h-3.5 w-3.5" /> {t('학원 홈')}
         </Link>
         <div className="flex items-center gap-2">
+          <Link
+            to={`/a/${academyCode}/korean-games`}
+            data-testid="korean-games-link"
+            className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-3 py-1.5 text-[11.5px] font-bold text-white hover:bg-slate-800"
+          >
+            🎮 게임으로 확인
+          </Link>
           <KoreanLangPicker compact />
           <span className="text-[11px] font-semibold text-slate-400">Korean Starter · 6 Steps</span>
         </div>

@@ -5,7 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import GameRunner from '@/components/game/GameRunner';
 import { isAnswerAccepted } from '@/lib/answerCheck';
-import { useStudentPlay } from '@/contexts/StudentPlayContext';
+import { useStudentPlayOptional } from '@/contexts/StudentPlayContext';
 import { trackOfAcademy, TRACK } from '@/lib/trackGuard';
 import { recordGameResult } from '@/lib/koreanStudy';
 
@@ -20,9 +20,13 @@ const KOREAN_GAME_MODULE = () => import('@/lib/koreanGameBank.js');
  * · 채점·출제 모두 브라우저에서 계산 → Firestore 읽기·쓰기 0회, 비용 0원.
  * · 영어 가맹점(en)이 이 주소로 들어오면 한국어 문제를 한 건도 내지 않고 영어 게임으로 돌려보낸다.
  */
-export default function StudentKoreanGames() {
+export default function StudentKoreanGames({ embed = false, academyCode = '', academyName = '', studentName = '' }) {
   const navigate = useNavigate();
-  const { academy_code, academy_name, student_name } = useStudentPlay();
+  // 학생 포털(#/student/korean-games)에서는 로그인 학생 정보를, 공개 페이지(#/a/{code}/korean-games)에서는 넘겨받은 학원 정보를 쓴다.
+  const studentPlay = useStudentPlayOptional();
+  const academy_code = studentPlay?.academy_code || academyCode;
+  const academy_name = studentPlay?.academy_name || academyName;
+  const student_name = studentPlay?.student_name || studentName;
   const track = trackOfAcademy({ academy_code });
 
   const [bank, setBank] = useState(null);
@@ -144,10 +148,13 @@ export default function StudentKoreanGames() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
+    <div className={embed ? 'mx-auto w-full max-w-4xl space-y-5 px-4 py-6 sm:px-6' : 'mx-auto max-w-4xl space-y-5'}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link to="/student/home" className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100">
-          <ArrowLeft className="h-3.5 w-3.5" /> 홈
+        <Link
+          to={embed ? `/a/${academy_code}/korean` : '/student/home'}
+          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" /> {embed ? '한국어 수업' : '홈'}
         </Link>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-500">
           <Languages className="h-3.5 w-3.5" /> {academy_name || '한국어 학원'} · {student_name || '학생'}
