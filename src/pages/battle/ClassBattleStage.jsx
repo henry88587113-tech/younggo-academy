@@ -163,7 +163,15 @@ export default function ClassBattleStage() {
   /* 중계화면은 줌 화면 공유용 — 우하단 AI 도우미·버그 신고 버튼은 이 화면에서만 숨긴다 */
   useEffect(() => {
     document.body.classList.add('po-broadcast-live');
-    return () => document.body.classList.remove('po-broadcast-live');
+    return () => {
+      document.body.classList.remove('po-broadcast-live');
+      // 우승 색종이가 다음 화면(방 코드 입구·다른 중계)까지 따라가지 않게 정리한다.
+      try {
+        confetti.reset();
+      } catch (e) {
+        /* noop */
+      }
+    };
   }, []);
 
   useEffect(() => {

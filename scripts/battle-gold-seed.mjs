@@ -34,9 +34,10 @@ const QUESTIONS = [
 const now = Date.now();
 const baseRoom = {
   track: 'korean',
-  academy_id: 'gold_test_academy',
-  academy_code: 'GOLD-TEST',
-  academy_name: '코리언클릭 국제교육원',
+  // 검증 브라우저의 원장 캐시(academy_id)와 맞춰야 중계화면이 '다른 학원 방'으로 막히지 않는다.
+  academy_id: process.env.ACADEMY_ID ?? 'gold_test_academy',
+  academy_code: process.env.ACADEMY_CODE ?? 'GOLD-TEST',
+  academy_name: process.env.ACADEMY_NAME ?? '코리언클릭 국제교육원',
   accent: '#B4232A',
   unit_id: 'korean_g1_u1',
   unit_title: '가 1단원 · 한글 첫소리 — 모음과 자음',
