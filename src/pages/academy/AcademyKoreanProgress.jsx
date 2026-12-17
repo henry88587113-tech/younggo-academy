@@ -131,12 +131,14 @@ export default function AcademyKoreanProgress() {
                       ))}
                       <th className="px-3 py-3 text-center">전체</th>
                       <th className="px-3 py-3 text-center">게임</th>
+                      {/* 학생증·수료증 발급번호 — 학생이 발급받으면 여기에 번호가 붙고, 누르면 진위확인 화면이 열린다 */}
+                      <th className="px-2 py-3 text-center">학생증·수료증</th>
                       <th className="px-4 py-3">마지막 학습</th>
                     </tr>
                   </thead>
                   <tbody>
                     {(data?.students || []).length === 0 ? (
-                      <tr><td colSpan={stageIds.length + 7} className="px-4 py-10 text-center text-sm text-slate-400">
+                      <tr><td colSpan={stageIds.length + 8} className="px-4 py-10 text-center text-sm text-slate-400">
                         아직 한국어 과정을 시작한 학생이 없습니다. 학생에게 <b>{academy_code ? `#/a/${academy_code}/korean` : '한국어 과정'}</b> 링크를 보내 주세요.
                       </td></tr>
                     ) : (data?.students || []).filter((s) => !showRedOnly || s.status === 'red').map((s) => (
@@ -191,6 +193,30 @@ export default function AcademyKoreanProgress() {
                             </span>
                           ) : <span className="text-[11px] text-slate-300">-</span>}
                         </td>
+                        <td className="px-2 py-3 text-center" data-testid={`korean-docs-${s.student_id}`}>
+                          {s.card_no || s.cert_no ? (
+                            <div className="flex flex-col items-center gap-1">
+                              {s.card_no ? (
+                                <a
+                                  href={`#/verify/korean/${encodeURIComponent(s.card_no)}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="whitespace-nowrap rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-200"
+                                  title={`${s.card_no} 진위 확인`}
+                                >학생증 ✓</a>
+                              ) : null}
+                              {s.cert_no ? (
+                                <a
+                                  href={`#/verify/korean/${encodeURIComponent(s.cert_no)}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="whitespace-nowrap rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700 hover:bg-emerald-100"
+                                  title={`${s.cert_no} 진위 확인`}
+                                >수료증 ✓</a>
+                              ) : null}
+                            </div>
+                          ) : <span className="text-[10px] text-slate-300">-</span>}
+                        </td>
                         <td className="px-4 py-3 text-[11px] text-slate-500">
                           {s.last_at ? new Date(s.last_at).toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '-'}
                         </td>
@@ -204,6 +230,7 @@ export default function AcademyKoreanProgress() {
 
           <p className="text-[11px] leading-relaxed text-slate-400">
             학생이 카드에서 <b>알아요(통과)</b>를 누르거나 단계 게임을 마치면 이 표에 바로 반영됩니다.
+            학생이 학생증·수료증을 발급받으면 <b>학생증·수료증</b> 칸에 번호가 붙고, 누르면 진위확인 화면이 열립니다.
             수업에서는 학생들이 많이 막힌 단계 칸만 보고 3분 짚어 주세요.
           </p>
         </>
