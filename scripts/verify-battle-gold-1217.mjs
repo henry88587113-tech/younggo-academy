@@ -101,25 +101,25 @@ const players = [
 ];
 
 const ROOMS = {
-  GOLDWAIT: {
+  GLDWB1: {
     ...baseRoom,
-    code: 'GOLDWAIT',
+    code: 'GLDWB1',
     status: 'waiting',
     started_ms: null,
     ended_ms: null,
     players: [],
   },
-  GOLDPLAY: {
+  GLDPB1: {
     ...baseRoom,
-    code: 'GOLDPLAY',
+    code: 'GLDPB1',
     status: 'playing',
     started_ms: now - 1000 * 60 * 3 - 1000 * 27,
     ended_ms: null,
     players,
   },
-  GOLDFIN: {
+  GLDFB1: {
     ...baseRoom,
-    code: 'GOLDFIN',
+    code: 'GLDFB1',
     status: 'finished',
     started_ms: now - 1000 * 60 * 6,
     ended_ms: now - 1000 * 40,
@@ -153,9 +153,9 @@ try {
   page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`));
 
   const shots = [
-    { code: 'GOLDWAIT', name: 'waiting', ready: '[data-testid="battle-stage"]' },
-    { code: 'GOLDPLAY', name: 'playing', ready: '[data-testid="battle-stage-question"]' },
-    { code: 'GOLDFIN', name: 'finished', ready: '[data-testid="battle-stage-winner"]' },
+    { code: 'GLDWB1', name: 'waiting', ready: '[data-testid="battle-stage"]' },
+    { code: 'GLDPB1', name: 'playing', ready: '[data-testid="battle-stage-question"]' },
+    { code: 'GLDFB1', name: 'finished', ready: '[data-testid="battle-stage-winner"]' },
   ];
 
   for (const item of shots) {
@@ -189,7 +189,7 @@ try {
       check('진행 화면 미니 핸드폰 4대', /실시간 선수별 미니 핸드폰/.test(text) && /P1/.test(text));
     }
     if (item.name === 'waiting') {
-      check('대기 화면 QR·입장 링크', /학생을 기다리는 중/.test(text) && /#\/battle\/j\/GOLDWAIT/.test(text));
+      check('대기 화면 QR·입장 링크', /학생을 기다리는 중/.test(text) && /#\/battle\/j\/GLDWB1/.test(text));
     }
   }
 
@@ -198,10 +198,10 @@ try {
   await page.waitForSelector('[data-testid="battle-open-code"]', { timeout: 20000 }).catch(() => {});
   const openText = await page.evaluate(() => document.body.innerText);
   check('/battle 입구 화면', /수업 대결방 · 16:9 중계화면/.test(openText) && /방 코드 6자리/.test(openText));
-  await page.fill('[data-testid="battle-open-code"]', 'GOLDPLAY');
+  await page.fill('[data-testid="battle-open-code"]', 'GLDPB1');
   await page.click('[data-testid="battle-open-stage"]');
   await page.waitForSelector('[data-testid="battle-stage-question"]', { timeout: 20000 }).catch(() => {});
-  check('/battle 코드로 중계화면 열기', /#\/battle\/s\/GOLDPLAY/.test(page.url()), page.url());
+  check('/battle 코드로 중계화면 열기', /#\/battle\/s\/GLDPB1/.test(page.url()), page.url());
   await page.screenshot({ path: path.join(OUT, `battle-open-${Date.now()}.png`) });
 
   /* 데모 역할 배지 — 게스트 상태 하이라이트·패널 ESC 닫힘 */
