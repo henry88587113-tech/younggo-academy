@@ -582,7 +582,7 @@ function Hero({ th, academy, config }) {
 /* sections                                                           */
 /* ------------------------------------------------------------------ */
 
-function About({ th, academy, config }) {
+function About({ th, academy, config, gameCount = 0 }) {
   const { t } = th;
   const text = config.intro_text || '';
   if (!text && !config.intro_title) return null;
@@ -612,7 +612,7 @@ function About({ th, academy, config }) {
             ) : null}
           </div>
           <div className="mt-5 flex flex-wrap gap-2 border-t pt-4 text-[11px]" style={{ borderColor: t.border, color: t.muted }}>
-            <span className="inline-flex items-center gap-1"><Check className="h-3.5 w-3.5" style={{ color: th.accentText.color }} />{config.korean_course ? '왕초보 6단계 · 교재 카드 103장' : '게임 학습 18종'}</span>
+            <span className="inline-flex items-center gap-1"><Check className="h-3.5 w-3.5" style={{ color: th.accentText.color }} />{config.korean_course ? '왕초보 6단계 · 교재 카드 103장' : `게임 학습 ${gameCount}종`}</span>
             <span className="inline-flex items-center gap-1"><Check className="h-3.5 w-3.5" style={{ color: th.accentText.color }} />실시간 학습 리포트</span>
             <span className="inline-flex items-center gap-1"><Check className="h-3.5 w-3.5" style={{ color: th.accentText.color }} />학원 전용 앱</span>
           </div>
@@ -660,7 +660,13 @@ function Games({ th, config, enabledGames, academy }) {
   if (!config.show_games || !enabledGames?.length) return null;
   return (
     <section id="games" className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
-      <SectionHeading th={th} icon={Gamepad2} label="PLAYON LEARNING" title="게임으로 배우는 영어" desc="초등 파닉스부터 수능 독해, 초등 교재용·수능시험 교재용까지 18종 게임을 바로 체험해 보세요." />
+      <SectionHeading
+        th={th}
+        icon={Gamepad2}
+        label="PLAYON LEARNING"
+        title="게임으로 배우는 영어"
+        desc={`초등 파닉스부터 수능 독해, 초등 교재용·수능시험 교재용까지 ${enabledGames.length}종 게임을 바로 체험해 보세요.`}
+      />
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {enabledGames.map((g) => {
           const meta = GAME_META[g.game_code] || {};
@@ -918,7 +924,7 @@ function Contact({ th, config }) {
   );
 }
 
-function SiteFooter({ th, academy, config }) {
+function SiteFooter({ th, academy, config, sectionLink = () => ({}) }) {
   const { t } = th;
   const name = academy?.academy_name || config.site_title || '';
   const logo = config.footer_logo_url || config.logo_url || academy?.logo_url;
@@ -935,9 +941,9 @@ function SiteFooter({ th, academy, config }) {
           </div>
           <div className="flex flex-wrap items-center gap-4 text-xs" style={{ color: t.muted }}>
             <Link to="/" className="hover:underline">PLAYON 홈</Link>
-            {config.show_games ? <a href="#games" className="hover:underline">게임 학습</a> : null}
-            {config.show_ranking ? <a href="#ranking" className="hover:underline">랭킹</a> : null}
-            {config.show_contact ? <a href="#contact" className="hover:underline">상담</a> : null}
+            {config.show_games ? <a {...sectionLink('games')} className="hover:underline">게임 학습</a> : null}
+            {config.show_ranking ? <a {...sectionLink('ranking')} className="hover:underline">랭킹</a> : null}
+            {config.show_contact ? <a {...sectionLink('contact')} className="hover:underline">상담</a> : null}
             {config.show_student_login ? <Link to="/login" className="hover:underline">학생 로그인</Link> : null}
           </div>
         </div>
@@ -973,6 +979,10 @@ export default function AcademyLuxeSite({ academy, config, enabled_games, is_pre
 
   const academyName = academy.academy_name || config.site_title || '';
   const koreanTrack = !!config.korean_course;
+  /** 이 학원이 켜 둔 게임 수 — 카드 수와 문구("18종")가 어긋나지 않게 같은 값을 쓴다 */
+  const gameCount = Array.isArray(enabled_games) && enabled_games.length
+    ? enabled_games.length
+    : Object.keys(GAME_META).length;
   const logo = config.logo_url || academy.logo_url;
   const tel = (config.consultation_phone || config.phone || '').replace(/[^0-9+]/g, '');
 
@@ -982,6 +992,21 @@ export default function AcademyLuxeSite({ academy, config, enabled_games, is_pre
     __academyName: academyName,
     __academyCode: academy.academy_code,
   };
+
+  /**
+   * 같은 페이지 안 구역으로 이동.
+   * 이 앱은 HashRouter 라서 href="#games" 를 누르면 주소의 라우트 자체가 #games 로 바뀌어
+   * 404(Page Not Found)가 났다. 해시는 건드리지 않고 스크롤만 옮긴다.
+   * (수식 키·오른쪽 클릭 대비 href 는 같은 학원 홈 주소로 둔다)
+   */
+  const jumpTo = (id) => (event) => {
+    if (event) event.preventDefault();
+    if (typeof document === 'undefined') return;
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  /** 섹션 이동 링크 공통 props — href 는 같은 학원 홈 주소 */
+  const homeHref = `#/a/${academy.academy_code}`;
+  const sectionLink = (id) => ({ href: homeHref, onClick: jumpTo(id) });
 
   return (
     <div style={{ backgroundColor: theme.page, color: theme.ink, fontFamily: FONT_STACK[theme.font] }}>
@@ -1002,17 +1027,19 @@ export default function AcademyLuxeSite({ academy, config, enabled_games, is_pre
           </Link>
           <nav className="hidden items-center gap-5 text-xs font-semibold lg:flex" style={{ color: theme.muted }}>
             {aiTutorOn && !config.korean_course ? (
-              <a href="#ai-tutor" className="hover:opacity-70" style={{ color: accent }} data-testid="academy-nav-tutor">
+              <a {...sectionLink('ai-tutor')} className="hover:opacity-70" style={{ color: accent }} data-testid="academy-nav-tutor">
                 AI 튜터
               </a>
             ) : null}
-            <a href="#about" className="hover:opacity-70">{koreanTrack ? t('학원소개') : '학원소개'}</a>
+            <a {...sectionLink('about')} className="hover:opacity-70">{koreanTrack ? t('학원소개') : '학원소개'}</a>
             {config.korean_course ? <Link to={`/a/${academy.academy_code}/recruit`} className="hover:opacity-70" data-testid="academy-nav-recruit">{t('모집공고')}</Link> : null}
-            {config.korean_course ? <a href="#korean" className="hover:opacity-70" data-testid="academy-nav-korean">{t('한국어 6단계')}</a> : null}
-            {config.programs?.length && !config.korean_course ? <a href="#programs" className="hover:opacity-70">프로그램</a> : null}
-            {config.show_games ? <a href="#games" className="hover:opacity-70">게임학습</a> : null}
-            {config.show_ranking ? <a href="#ranking" className="hover:opacity-70">랭킹</a> : null}
-            {config.show_contact ? <a href="#contact" className="hover:opacity-70">{koreanTrack ? t('상담') : '상담'}</a> : null}
+            {config.korean_course ? <a {...sectionLink('korean')} className="hover:opacity-70" data-testid="academy-nav-korean">{t('한국어 6단계')}</a> : null}
+            {config.programs?.length && !config.korean_course ? <a {...sectionLink('programs')} className="hover:opacity-70">프로그램</a> : null}
+            {config.show_games ? <a {...sectionLink('games')} className="hover:opacity-70" data-testid="academy-nav-games">게임학습</a> : null}
+            {config.show_ranking ? <a {...sectionLink('ranking')} className="hover:opacity-70" data-testid="academy-nav-ranking">랭킹</a> : null}
+            {config.show_contact ? <a {...sectionLink('contact')} className="hover:opacity-70" data-testid="academy-nav-contact">
+              {koreanTrack ? t('상담') : '상담'}
+            </a> : null}
           </nav>
           <div className="flex shrink-0 items-center gap-2">
             <AcademyAppInstall
@@ -1045,7 +1072,7 @@ export default function AcademyLuxeSite({ academy, config, enabled_games, is_pre
       {/* 👩‍🏫 원어민 AI 선생님 실시간 영어 프리토킹 — 메인 상단 핵심 배너 (원장님 OFF 시 숨김) */}
       {koreanTrack ? null : <AcademyTutorSection th={th} academy={academy} config={siteConfig} />}
 
-      <About th={th} academy={academy} config={config} />
+      <About th={th} academy={academy} config={config} gameCount={gameCount} />
 
       {/* 왕초보 한국어 6단계 — 코리언클릭 국제교육원 직영 과정(config.korean_course)에서만 */}
       <KoreanCourseSection th={th} academy={academy} config={config} />
@@ -1073,7 +1100,7 @@ export default function AcademyLuxeSite({ academy, config, enabled_games, is_pre
 
       <Contact th={th} config={config} />
 
-      <SiteFooter th={th} academy={academy} config={config} />
+      <SiteFooter th={th} academy={academy} config={config} sectionLink={sectionLink} />
 
       {/* 모바일 하단 고정 설치 바가 푸터를 가리지 않도록 여백 */}
       <div className="h-20 sm:hidden" />

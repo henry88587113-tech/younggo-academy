@@ -156,12 +156,23 @@ export function homeworkWithProgress(profile, academyCode = 'koreanclick') {
   const tasks = recommendHomework(profile);
   const state = loadHomeworkState(academyCode);
   const study = profile?.study || {};
+  const events = Array.isArray(study.events) ? study.events : [];
+  // 처음 연 주에 배정 시각을 남긴다 — 이 시각 뒤에 한 웹진 단원은 '이번 숙제'로 인정된다.
+  let assignedAt = state.assigned_at;
+  if (!assignedAt) {
+    assignedAt = new Date().toISOString();
+    saveHomeworkState(academyCode, { ...state, assigned_at: assignedAt });
+  }
   const result = tasks.map((task) => {
     const row = state.tasks[task.id] || null;
     let done = !!row?.done_at;
     if (task.kind === 'unit') {
       const p = unitProgress(study, task.unitId);
-      done = done || (!!p.review_at && !!state.assigned_at && p.review_at >= state.assigned_at);
+      // 이번 주에 그 단원을 읽고 이해 확인 3문제를 통과했으면 바로 완료 —
+      // 웹진에서 단원을 끝내는 순간 아래 맞춤 숙제 배지도 같이 바뀐다.
+      const passedThisWeek = events.some((e) => e.kind === 'prep' && e.unit_id === task.unitId && String(e.date) >= state.weekKey);
+      done = done || passedThisWeek
+        || (!!p.done && (p.prep_at >= assignedAt || p.review_at >= assignedAt));
     }
     if (task.kind === 'game') {
       const best = Number(study.games?.[task.stageId]?.best) || 0;
@@ -169,7 +180,7 @@ export function homeworkWithProgress(profile, academyCode = 'koreanclick') {
     }
     return { ...task, done, done_at: row?.done_at || null, score: row?.score || null };
   });
-  return { weekKey: state.weekKey, tasks: result, assigned_at: state.assigned_at };
+  return { weekKey: state.weekKey, tasks: result, assigned_at: assignedAt };
 }
 
 /** 영역 연습 완료 기록 */

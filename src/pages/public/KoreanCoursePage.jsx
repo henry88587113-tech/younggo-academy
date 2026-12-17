@@ -68,7 +68,7 @@ export default function KoreanCoursePage() {
             data-testid="korean-games-link"
             className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-3 py-1.5 text-[11.5px] font-bold text-white hover:bg-slate-800"
           >
-            🎮 게임으로 확인
+            🎮 {t('게임으로 확인')}
           </Link>
           <KoreanLangPicker compact />
           <span className="text-[11px] font-semibold text-slate-400">Korean Starter · 6 Steps</span>

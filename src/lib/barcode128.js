@@ -62,12 +62,17 @@ export function code128Modules(text) {
  */
 export function barcodeSvg(text, opts = {}) {
   const height = Number(opts.height) || 44;
-  const moduleWidth = Number(opts.moduleWidth) || 1.6;
   const quiet = Number(opts.quiet) || 10;
+  const modules = code128Modules(text);
+  /*
+   * 모듈 폭 자동 계산 — 발급번호가 길어지면(KCC-2026-XXXXXXXX-P) 1.6px 로는 400px 를 넘어
+   * 학생증 흰 박스 밖으로 삐져나간다. 카드 폭(약 280px) 안에 들어오게 줄이고, 너무 얇아지지 않게 0.9px 하한.
+   */
+  const autoModule = Math.min(1.6, Math.max(0.9, 280 / (modules.length + quiet * 2)));
+  const moduleWidth = Number(opts.moduleWidth) || autoModule;
   const color = opts.color || '#111827';
   const background = opts.background || '#FFFFFF';
   const showText = opts.showText !== false;
-  const modules = code128Modules(text);
   const width = Math.round((modules.length + quiet * 2) * moduleWidth);
   const textHeight = showText ? 13 : 0;
   let bars = '';

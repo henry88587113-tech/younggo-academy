@@ -97,7 +97,7 @@ export default function AcademyAppInstall({
             <div className="min-w-0">
               <p className="text-sm font-semibold text-slate-900">{t('우리 학원 앱 설치하기')}</p>
               <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
-                {t('{name} 전용 앱으로 오늘의 학습·보강 미션을 홈 화면에서 바로 엽니다.', { name: academyName || t('학원') })}
+                {t('{name} 전용 앱으로 오늘의 학습·보강 미션을 홈 화면에서 바로 엽니다.', { name: t(academyName) || t('학원') })}
               </p>
               <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium" style={{ color: primaryColor }}>
                 <Download className="w-3 h-3" />
@@ -173,7 +173,7 @@ export default function AcademyAppInstall({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-base">{academyName || '학원'} 앱 설치</DialogTitle>
+            <DialogTitle className="text-base">{t(academyName) || t('학원')} {t('앱 설치')}</DialogTitle>
           </DialogHeader>
 
           {/* 앱 미리보기 */}

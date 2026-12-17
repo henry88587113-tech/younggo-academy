@@ -130,8 +130,13 @@ export default function KoreanWeeklyPanel({
       {red ? (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-rose-50 px-3 py-2.5" data-testid="korean-red-banner">
           <p className="text-[14px] font-semibold leading-relaxed text-rose-700">
-            🔴 {t('이번 주가 아직 부족해요')} — {metDays ? '' : t('주 3회 중 {a}회', { a: achievedDays })}{!metDays && !metMinutes ? ' · ' : ''}{metMinutes ? '' : t('{b}분 중 {a}분', { a: totalMinutes, b: goalMinutes })}.
-            {' '}{t('오늘 단원 하나만 읽어도 빨간불이 풀립니다.')}
+            🔴 {t('이번 주가 아직 부족해요')} — {t('주 3회 중 {a}회', { a: achievedDays })} · {t('{b}분 중 {a}분', { a: totalMinutes, b: goalMinutes })}.{' '}
+            {/* 실제 달성 규칙(주 3회 + 60분을 모두)과 같은 말만 한다 — '단원 하나 읽으면 풀린다'는 안내는 사실과 달라 지운다 */}
+            {metDays && !metMinutes
+              ? t('주 3회는 채웠어요. 남은 {a}분을 더 채우면 빨간불이 꺼집니다.', { a: Math.max(0, goalMinutes - totalMinutes) })
+              : !metDays && metMinutes
+                ? t('60분은 채웠어요. 하루 10분 이상 남은 {a}회를 더 하면 빨간불이 꺼집니다.', { a: Math.max(0, goalDays - achievedDays) })
+                : t('오늘 10분만 학습해도 오늘 하루가 달성으로 잡힙니다. 주 3회·60분을 모두 채우면 빨간불이 꺼집니다.')}
           </p>
           {onStart ? (
             <button

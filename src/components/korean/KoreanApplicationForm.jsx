@@ -224,7 +224,7 @@ export default function KoreanApplicationForm({
       <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
         <div className="p-6 text-white sm:p-8" style={{ background: `linear-gradient(135deg, ${accent} 0%, #1F2937 100%)` }}>
           <p className="text-[11px] font-bold tracking-[0.18em] text-white/70">{t('2027년 1년 과정 · 수강 신청서')}</p>
-          <h1 className="mt-2 text-2xl font-bold sm:text-3xl">{academyName}</h1>
+          <h1 className="mt-2 text-2xl font-bold sm:text-3xl">{t(academyName)}</h1>
           <p className="mt-2 text-sm leading-relaxed text-white/85">
             {t('매주 목요일 1시간 · 초급반 20:00~21:00 / 중급반 21:00~22:00 (KST) · 반별 정원 20명')}
           </p>
@@ -378,7 +378,7 @@ export default function KoreanApplicationForm({
             <p className="text-sm font-bold text-slate-700">{t('자동으로 함께 저장됩니다')}</p>
             <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-slate-600">
               <span>{t('배정 반')}: <b>{result ? t(KOREAN_RECRUIT.classes[result.level]?.label || classInfo.label) : t('진단 전')}</b></span>
-              <span>{t('레벨점수')}: <b>{result ? `${Math.round(Number(result.score) || 0)}점` : '-'}</b></span>
+              <span>{t('레벨점수')}: <b>{result ? t('{n}점', { n: Math.round(Number(result.score) || 0) }) : '-'}</b></span>
               <span>{t('신청 일시')}: <b>{t('지금')}</b></span>
             </div>
             {result?.domains && Object.keys(result.domains).length ? (

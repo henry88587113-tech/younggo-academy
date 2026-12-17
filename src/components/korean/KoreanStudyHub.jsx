@@ -98,7 +98,7 @@ export default function KoreanStudyHub({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[12px] font-bold tracking-[0.18em] text-white/70">KOREANCLICK · WEBZINE CLASS</p>
-            <h1 className="mt-1.5 text-2xl font-bold leading-tight sm:text-3xl">{academyName}</h1>
+            <h1 className="mt-1.5 text-2xl font-bold leading-tight sm:text-3xl">{t(academyName)}</h1>
             <p className="mt-1.5 text-sm text-white/85">{t('오늘 한 단원만 읽어도 좋아요. 목요일 1시간 게임 수업에서 만납니다.')}</p>
           </div>
           <div className="text-right">

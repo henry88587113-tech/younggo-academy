@@ -79,7 +79,12 @@ export default function DemoRoleSwitcher() {
   };
 
   return (
-    <div ref={ref} className="fixed bottom-3 left-3 sm:left-auto sm:right-3 z-[9999] print:hidden">
+    /*
+     * 좌하단 고정 — 우하단에는 🐛 버그 신고(40px)와 💬 AI 도우미(48px)가 위로 쌓여 있어
+     * 같은 모서리에 두면 서로 가린다(예전 sm:right-3 이면 🐛 를 덮었다).
+     * 모바일에서는 학원 사이트의 하단 설치 바(약 60px) 위로 올린다.
+     */
+    <div ref={ref} className="fixed bottom-3 left-3 z-[9999] print:hidden max-sm:bottom-20">
       {open && (
         <div className="mb-2 w-72 rounded-xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-100 bg-slate-50">

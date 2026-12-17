@@ -40,7 +40,9 @@ export default function KoreanRecruit({
   startWithTest = false,
   startWithApply = false,
 }) {
-  const { t } = useKLang();
+  const { t, lang } = useKLang();
+  /** 기관명 — 사전에 있으면 학습자 언어로 (예: KoreanClick International Education Center) */
+  const issuerLabel = t(academyName);
   const [mode, setMode] = useState(startWithApply ? 'apply' : startWithTest ? 'test' : 'notice'); // notice | test | apply
   const [testResult, setTestResult] = useState(null);
   const [seats, setSeats] = useState(null);
@@ -93,15 +95,15 @@ export default function KoreanRecruit({
           >
             {t('← 모집공고로 돌아가기')}
           </button>
-          <span className="text-[11px] font-semibold text-slate-400">{academyName}</span>
+          <span className="text-[11px] font-semibold text-slate-400">{issuerLabel}</span>
         </div>
         <KoreanLevelTest
           academyCode={academyCode}
           academyName={academyName}
           accent={accent}
           embedded
-          nextLabel="2027 수강 신청서 작성하기"
-          nextHint="다음: 수강 신청서 작성 → 원장 확인 → 개강"
+          nextLabel={t('2027 수강 신청서 작성하기')}
+          nextHint={t('다음: 수강 신청서 작성 → 원장 확인 → 개강')}
           onDone={(level, result) => { setTestResult(result || null); go('apply'); }}
         />
       </div>
@@ -114,7 +116,7 @@ export default function KoreanRecruit({
       <div className={embedded ? '' : 'min-h-screen bg-slate-50 py-4'}>
         <div className="mx-auto w-full max-w-3xl px-4">
           <div className="flex items-center justify-between gap-2 pt-2">
-            <span className="text-[11px] font-semibold text-slate-400">{academyName} · {t('2027년 1년 과정')}</span>
+            <span className="text-[11px] font-semibold text-slate-400">{issuerLabel} · {t('2027년 1년 과정')}</span>
             <span className="text-[11px] font-semibold text-slate-400">{t('신청서')}</span>
           </div>
         </div>
@@ -145,7 +147,7 @@ export default function KoreanRecruit({
                 <Sparkles className="h-3.5 w-3.5" /> {t('2027년 1년 과정 · 신규 모집')}
               </span>
               <h1 className="mt-4 text-[30px] font-bold leading-[1.18] sm:text-[44px]">
-                코리언클릭 국제교육원<br />
+                {issuerLabel}<br />
                 <span className="text-white/90">{t('2027년 1년 과정 모집')}</span>
               </h1>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/80 sm:text-base">
@@ -209,7 +211,7 @@ export default function KoreanRecruit({
             {/* 모집 현황 — 반별 신청 인원 */}
             <div className="rounded-3xl border border-white/15 bg-white/10 p-5 backdrop-blur-sm" data-testid="korean-recruit-seats">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-bold tracking-[0.16em] text-white/70">2027 SEATS</p>
+                <p className="text-[11px] font-bold tracking-[0.16em] text-white/70">{t('2027 모집 현황')}</p>
                 <span className="text-[11px] font-semibold text-white/60">{t('목요일 1시간 · KST')}</span>
               </div>
               <div className="mt-3 space-y-3">
@@ -287,7 +289,10 @@ export default function KoreanRecruit({
                   <span className="flex h-10 w-10 items-center justify-center rounded-xl text-lg" style={{ backgroundColor: level.soft, color: level.color }}>{level.emoji}</span>
                   <span className="rounded-full px-2.5 py-1 text-[11px] font-bold" style={{ backgroundColor: level.soft, color: level.color }}>{t(info.period_label)} · {t(info.label)}</span>
                 </div>
-                <h3 className="mt-2 text-lg font-bold text-slate-900">{t(level.label)} <span className="text-xs font-semibold text-slate-400">{level.label_en}</span></h3>
+                <h3 className="mt-2 text-lg font-bold text-slate-900">
+                  {t(level.label)}
+                  {lang === 'ko' ? <span className="ml-1 text-xs font-semibold text-slate-400">{level.label_en}</span> : null}
+                </h3>
                 <p className="mt-1 text-xs leading-relaxed text-slate-600">{t(level.desc)}</p>
                 <ul className="mt-3 space-y-1.5 text-[13px] text-slate-600">
                   <li className="flex items-center gap-1.5"><Clock className="h-3 w-3" /> {t('매주 목요일 {time} (KST) · {n}분', { time: info.time_label, n: KOREAN_RECRUIT.minutes })}</li>
@@ -355,7 +360,7 @@ export default function KoreanRecruit({
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
               <p className="flex items-center gap-1.5 text-sm font-bold text-amber-900"><BrainCircuit className="h-4 w-4" /> {t('왜 바꿨나요?')}</p>
               <p className="mt-1 text-sm leading-relaxed text-amber-800">
-                {t('외국인 학습자는 설명을 한 번 듣고 외우기보다, 직접 말해 보고 틀린 것을 바로 고칠 때 훨씬 빨리 늘습니다. 그래서 예습(읽기) → 말하기(AI 아바타) → 확인(게임) 순서로 1주일을 설계했습니다.')}
+                {t('외국인 학습자는 설명을 한 번 듣고 외우기보다, 직접 말해 보고 틀린 것을 바로 고칠 때 훨씬 빨리 늡니다. 그래서 예습(읽기) → 말하기(AI 아바타) → 확인(게임) 순서로 1주일을 설계했습니다.')}
               </p>
             </div>
           </div>
@@ -465,7 +470,7 @@ export default function KoreanRecruit({
           </span>
           <h2 className="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl">{t('예습을 채우면 공식 학생증이 발급됩니다')}</h2>
           <p className="mt-1 max-w-2xl text-sm text-slate-500">
-            {t('레벨테스트 · 예습 · 게임 점수가 기준을 넘으면 {issuer} 이름으로 직인·바코드·QR이 찍힌 디지털 학생증이 자동 발급됩니다. 1년 과정을 마치면 졸업식용 수료증도 자동 발급됩니다.', { issuer: KOREAN_ISSUER })}
+            {t('레벨테스트 · 예습 · 게임 점수가 기준을 넘으면 {issuer} 이름으로 직인·바코드·QR이 찍힌 디지털 학생증이 자동 발급됩니다. 1년 과정을 마치면 졸업식용 수료증도 자동 발급됩니다.', { issuer: t(KOREAN_ISSUER) })}
           </p>
           <div className="mt-5 grid gap-3 sm:grid-cols-2">
             <div className="rounded-2xl border border-slate-200 bg-white p-5">
@@ -505,7 +510,7 @@ export default function KoreanRecruit({
 
         <div className="mt-8 rounded-2xl p-5 text-center text-white" style={{ background: `linear-gradient(135deg, ${accent} 0%, #1F2937 100%)` }}>
           <p className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.16em] text-white/70"><Users className="h-3.5 w-3.5" /> {t('2027년 1년 과정 · 정원 20명씩')}</p>
-          <p className="mt-1 text-lg font-bold">{academyName}</p>
+          <p className="mt-1 text-lg font-bold">{issuerLabel}</p>
           <p className="mt-1 text-xs text-white/75">{t('모집 기간 {start} ~ {end}', { start: KOREAN_RECRUIT.starts_label, end: KOREAN_RECRUIT.ends_label })}</p>
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
             <button type="button" onClick={startTest} className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-sm font-bold" style={{ color: accent }} data-testid="korean-recruit-cta-bottom">

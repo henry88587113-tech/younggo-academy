@@ -29,6 +29,8 @@ export default function KoreanStudentCard({ profile, accent = '#B4232A', onChang
 
   /* 발급 기준 라벨·상세는 한국어 데이터를 화면 언어로 다시 만든다 */
   const num = (s) => (String(s || '').match(/\d+/) || [])[0] || '';
+  /** "3 / 12단원" 처럼 분모가 붙은 상세에서 두 숫자를 모두 꺼낸다 (분모가 사라지지 않게) */
+  const nums = (s) => (String(s || '').match(/\d+/g) || []);
   const criteriaLabel = (c) => {
     if (c.id === 'identity') return t('이름 · 국적 입력');
     if (c.id === 'level') return t('레벨테스트 완료');
@@ -42,7 +44,10 @@ export default function KoreanStudentCard({ profile, accent = '#B4232A', onChang
   const criteriaDetail = (c) => {
     if (c.id === 'identity') return c.met ? c.detail : t('레벨테스트에서 입력');
     if (c.id === 'level') return /\d/.test(c.detail) ? t('{n}점', { n: num(c.detail) }) : t('아직 응시 전');
-    if (c.id === 'prep' || c.id === 'units') return t('{a} / {b}단원', { a: num(c.detail), b: num(c.label) });
+    if (c.id === 'prep' || c.id === 'units') {
+      const [a, b] = nums(c.detail);
+      return t('{a} / {b}단원', { a: a || num(c.detail), b: b || num(c.label) });
+    }
     if (c.id === 'game') return /\d/.test(c.detail) ? t('{n}점', { n: num(c.detail) }) : t('아직 게임 전');
     if (c.id === 'minutes') return t('{n}분', { n: num(c.detail) });
     if (c.id === 'period') return t('등록 후 {n}일', { n: num(c.detail) });
@@ -157,7 +162,7 @@ export default function KoreanStudentCard({ profile, accent = '#B4232A', onChang
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md" data-testid="korean-card-visual" data-number={card.number}>
           <div className="flex items-start justify-between gap-3 px-5 py-4 text-white" style={{ background: `linear-gradient(135deg, ${accent} 0%, #1F2937 100%)` }}>
             <div>
-              <p className="text-[15px] font-extrabold">{KOREAN_ISSUER}</p>
+              <p className="text-[15px] font-extrabold">{t(KOREAN_ISSUER)}</p>
               <p className="text-[9px] tracking-[0.18em] text-white/70">KOREANCLICK INTERNATIONAL EDUCATION CENTER</p>
             </div>
             <div className="text-right">
@@ -218,7 +223,7 @@ export default function KoreanStudentCard({ profile, accent = '#B4232A', onChang
             {cert ? <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700" data-testid="korean-cert-number">{cert.number}</span> : null}
           </div>
 
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <div className="mt-3 grid gap-2 sm:grid-cols-2" data-testid="korean-cert-criteria">
             {certChecks.filter((c) => !c.optional).map((c) => (
               <div key={c.id} className={cn('flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[11px]', c.met ? 'border-emerald-200 bg-emerald-50/60 text-emerald-800' : 'border-slate-200 text-slate-600')} data-met={c.met ? 'true' : 'false'}>
                 {c.met ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Circle className="h-3.5 w-3.5 text-slate-300" />}

@@ -75,6 +75,29 @@ const TEXT = {
   },
 };
 
+/*
+ * 입력창 안내문 — 6개국어.
+ * 코리언클릭처럼 화면 언어를 6개국어로 바꾸는 사이트에서, 페이지가 일본어·베트남어·인도네시아어·중국어일 때
+ * 입력창만 영어로 남지 않게 페이지 언어를 따라간다. (답변 글자는 기존 ko/en 두 벌 그대로)
+ */
+const PLACEHOLDER = {
+  ko: '궁금한 점을 적어 주세요',
+  en: 'Ask anything about this site',
+  ja: '気になることを入力してください',
+  vi: 'Nhập câu hỏi của bạn',
+  id: 'Tulis pertanyaan Anda',
+  zh: '请输入您想了解的问题',
+};
+
+/** 페이지가 지금 쓰는 언어(6개국어) — <html lang> 우선, 없으면 en */
+function siteUiLang() {
+  try {
+    const doc = String(document.documentElement.getAttribute('lang') || '').toLowerCase().slice(0, 2);
+    if (PLACEHOLDER[doc]) return doc;
+  } catch { /* 언어를 못 읽으면 영어 */ }
+  return 'en';
+}
+
 const GREET_WORDS = ['안녕', '하이', '헬로', '반가', '누구', '뭐야 너', 'hello', 'hi ', 'hey', 'who are you', 'good morning', 'good evening'];
 const THANKS_WORDS = ['고마', '감사', '땡큐', 'thank', 'thx', 'thanks'];
 
@@ -483,7 +506,7 @@ async function askFreeLLM(site, question, answerLang, history) {
 /* ───────────────────────── 화면 ───────────────────────── */
 
 const CSS = `
-.ahw-fab{position:fixed;right:10px;bottom:calc(var(--ahw-bottom, 58px) + env(safe-area-inset-bottom));z-index:2147482900;
+.ahw-fab{position:fixed;right:10px;bottom:calc(var(--ahw-bottom, 64px) + env(safe-area-inset-bottom));z-index:2147482900;
   height:48px;min-width:48px;padding:0 14px 0 12px;border:0;border-radius:999px;display:inline-flex;align-items:center;gap:7px;
   background:linear-gradient(135deg,#0ea5e9,#4f46e5);color:#fff;font:800 13px/1 system-ui,-apple-system,"Malgun Gothic",sans-serif;
   cursor:pointer;box-shadow:0 8px 22px rgba(37,99,235,.38);transition:transform .15s,box-shadow .15s,opacity .15s}
@@ -492,12 +515,12 @@ const CSS = `
 .ahw-fab .ahw-fab-ico{font-size:18px;line-height:1}
 .ahw-fab .ahw-fab-txt{letter-spacing:-.01em}
 .ahw-fab.is-open{background:#0f172a;box-shadow:0 8px 20px rgba(15,23,42,.34)}
-.ahw-ring{position:fixed;right:10px;bottom:calc(var(--ahw-bottom, 58px) + env(safe-area-inset-bottom));z-index:2147482899;
+.ahw-ring{position:fixed;right:10px;bottom:calc(var(--ahw-bottom, 64px) + env(safe-area-inset-bottom));z-index:2147482899;
   width:48px;height:48px;border-radius:999px;pointer-events:none;box-shadow:0 0 0 0 rgba(79,70,229,.45);animation:ahw-pulse 2.6s ease-out infinite}
 @keyframes ahw-pulse{0%{box-shadow:0 0 0 0 rgba(79,70,229,.42)}70%{box-shadow:0 0 0 14px rgba(79,70,229,0)}100%{box-shadow:0 0 0 0 rgba(79,70,229,0)}}
 @media (prefers-reduced-motion: reduce){.ahw-ring{animation:none;display:none}.ahw-fab{transition:none}}
-.ahw-panel{position:fixed;right:10px;bottom:calc(var(--ahw-bottom, 58px) + 56px + env(safe-area-inset-bottom));z-index:2147483100;
-  width:372px;max-width:calc(100vw - 20px);height:min(540px,calc(100vh - var(--ahw-bottom, 58px) - 120px));
+.ahw-panel{position:fixed;right:10px;bottom:calc(var(--ahw-bottom, 64px) + 56px + env(safe-area-inset-bottom));z-index:2147483100;
+  width:372px;max-width:calc(100vw - 20px);height:min(540px,calc(100vh - var(--ahw-bottom, 64px) - 120px));
   display:flex;flex-direction:column;background:#fff;border:1px solid #e2e8f0;border-radius:18px;overflow:hidden;
   box-shadow:0 20px 52px rgba(2,6,23,.26);font-family:system-ui,-apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;
   color:#0f172a;transform-origin:bottom right;animation:ahw-in .16s ease-out}
@@ -652,6 +675,7 @@ export function installAiHelp(siteConfig, options = {}) {
   const langBtn = q('lang');
 
   let lang = options.lang === 'en' || options.lang === 'ko' ? options.lang : siteLang();
+  let manualLang = false; // 방문자가 EN/한국어 버튼을 직접 눌렀는지 (입력창 안내문 언어 결정)
   let opened = false;
   let busy = false;
   const history = []; // {role, content} 최근 대화만 서버로 보낸다 (맥락 이어받기)
@@ -662,7 +686,7 @@ export function installAiHelp(siteConfig, options = {}) {
     lang = nextLang === 'en' ? 'en' : 'ko';
     titleEl.textContent = t().title;
     siteEl.textContent = site.name[lang] || site.name.ko;
-    input.placeholder = t().placeholder;
+    input.placeholder = (manualLang ? PLACEHOLDER[lang] : PLACEHOLDER[siteUiLang()]) || t().placeholder;
     sendBtn.textContent = '➤';
     sendBtn.setAttribute('aria-label', t().send);
     noteEl.textContent = t().note;
@@ -673,7 +697,7 @@ export function installAiHelp(siteConfig, options = {}) {
 
   function positionByBottomBars() {
     const bars = measureBottomBars(document, window);
-    const bugClearance = 58; // 🐛 버그 신고 버튼(40px, bottom 10px) 위로 띄운다
+    const bugClearance = 64; // 🐛 버그 신고 버튼(40px, bottom 10px) 위로 14px 띄운다 — 두 버튼이 붙지 않게
     const bottom = bars > 0 ? Math.max(bugClearance, bars + 12) : bugClearance;
     root.style.setProperty('--ahw-bottom', `${bottom}px`);
   }
@@ -907,6 +931,7 @@ export function installAiHelp(siteConfig, options = {}) {
   q('close').addEventListener('click', closePanel);
   langBtn.addEventListener('click', () => {
     const next = lang === 'ko' ? 'en' : 'ko';
+    manualLang = true;
     applyLang(next);
     // 언어를 바꾸면 첫 인사만 다시 그린다(대화는 그대로 둔다).
     if (body.childElementCount <= 1) {
@@ -925,6 +950,18 @@ export function installAiHelp(siteConfig, options = {}) {
   applyLang(lang);
   document.body.appendChild(root);
   positionByBottomBars();
+
+  /* 코리언클릭처럼 페이지 언어를 6개국어로 바꾸는 사이트 — <html lang> 이 바뀌면
+     입력창 안내문도 그 언어로 함께 바꾼다(위젯은 화면 렌더 전에 설치되어 처음엔 ko 로 잡힌다). */
+  if (!manualLang) {
+    try {
+      const mo = new MutationObserver(() => {
+        if (manualLang) return;
+        input.placeholder = PLACEHOLDER[siteUiLang()] || t().placeholder;
+      });
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    } catch { /* 관찰자를 못 쓰는 브라우저 */ }
+  }
   const relayout = () => {
     positionByBottomBars();
     if (opened) scrollToEnd();

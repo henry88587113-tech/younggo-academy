@@ -18,7 +18,8 @@ export function KoreanBarcode({ value, height = 44, className = '', showText = t
   if (!svg) return <span className="text-[10px] text-slate-400">바코드를 만들 수 없습니다.</span>;
   return (
     <span
-      className={className}
+      // 바코드는 값이 길면 폭이 넓어진다 — 카드 흰 박스 밖으로 넘치지 않게 박스 폭에 맞춰 줄인다.
+      className={`inline-block max-w-full overflow-hidden [&>svg]:block [&>svg]:h-auto [&>svg]:max-w-full ${className}`}
       data-testid="korean-barcode"
       data-barcode-value={String(value || '')}
       // eslint-disable-next-line react/no-danger
@@ -38,7 +39,7 @@ export function KoreanQr({ value, size = 88, className = '' }) {
   if (!svg) return <span className="text-[10px] text-slate-400">QR을 만들 수 없습니다.</span>;
   return (
     <span
-      className={className}
+      className={`inline-block max-w-full [&>svg]:block [&>svg]:h-auto [&>svg]:max-w-full ${className}`}
       data-testid="korean-qr"
       data-qr-value={String(value || '')}
       // eslint-disable-next-line react/no-danger
