@@ -66,6 +66,13 @@ const GAME_HINT = {
   'GAME-018': '7초 안에 뜻을 고르세요',
 };
 
+/** 한국어 트랙 게임 이름 — 문제 카드 위 작은 칸에 쓴다(영어 게임은 기존 gameTypeLabel) */
+const KOREAN_GAME_TYPE_LABEL = {
+  'KG-001': '한국어 4지선다',
+  'KG-002': '한국어 단어 타이핑',
+  'KG-003': '한국어 문장 어순',
+};
+
 /** 보기(객관식) 계열 문제 유형 */
 const CHOICE_TYPES = [
   'MULTIPLE_CHOICE', 'VISUAL_CHOICE', 'LISTENING_CHOICE', 'GRAMMAR_FILL',
@@ -767,7 +774,7 @@ export default function GameRunner({
       ) : null}
     >
       <GameQuestionCard
-        chip={type ? gameTypeLabel(type) : undefined}
+        chip={KOREAN_GAME_TYPE_LABEL[gameCode] || (type ? gameTypeLabel(type) : undefined)}
         chips={[
           unit ? { label: unit } : null,
           section ? { label: section, plain: true } : null,
