@@ -114,12 +114,15 @@ export async function seedAcademyOwnerIndexes(academyId, academyCode = '') {
 /**
  * 현재 로그인한 원장·관리자의 인덱스가 없으면 1건 만든다.
  *  · 본사 세션에서 부를 때만 성공한다(아닌 경우 규칙이 거부 → 조용히 false).
- *  · 원장 화면이 열릴 때 불러도 되고, 새 학원 승인 흐름에서 불러도 된다.
+ *  · **실제 Firebase 로그인 사용자만** 만든다(user.auth_uid 가 있어야 함).
+ *    데모 역할(익명 세션)로 원장 화면을 열었다고 인덱스가 생기면, 그 익명 세션이
+ *    신청서 개인정보를 읽을 수 있게 되므로 막는다.
  */
-export async function ensureAcademyOwnerIndex({ academyId, academyCode = '', role = 'ACADEMY_OWNER', email = '' } = {}) {
+export async function ensureAcademyOwnerIndex({ academyId, academyCode = '', role = 'ACADEMY_OWNER', email = '', authUid = '' } = {}) {
   if (!academyId || !canUseRemote()) return false;
-  const uid = currentAuthUid();
-  if (!uid) return false;
+  const current = currentAuthUid();
+  const uid = String(authUid || '');
+  if (!uid || !current || uid !== current) return false; // 실제 로그인 세션만
   try {
     const ref = doc(getFbDb(), OWNER_INDEX_COLLECTION, ownerIndexId(uid, academyId));
     const snap = await getDoc(ref);

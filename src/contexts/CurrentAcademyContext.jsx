@@ -107,6 +107,7 @@ export function CurrentAcademyProvider({ children }) {
           academyCode: d.academy_code,
           role: d.academy_role,
           email: user?.email || '',
+          authUid: user?.auth_uid || '',
         });
       }
     } else {
