@@ -573,8 +573,13 @@ export function KoreanRecruitBanner({ academyCode = 'koreanclick', accent = '#B4
             {seats ? (
               <>
                 <span className="text-slate-300">·</span>
-                <span>{t('현재 {n} / {c}명 신청', { n: seats.classes?.beginner?.applied || 0, c: seats.capacity || 20 })} (초급)</span>
-                <span>{t('현재 {n} / {c}명 신청', { n: seats.classes?.intermediate?.applied || 0, c: seats.capacity || 20 })} (중급)</span>
+                <span data-testid="korean-banner-seats">
+                  {t('초급 {a}/{c} · 중급 {b}/{c}명 신청', {
+                    a: seats.classes?.beginner?.applied || 0,
+                    b: seats.classes?.intermediate?.applied || 0,
+                    c: seats.capacity || 20,
+                  })}
+                </span>
               </>
             ) : null}
           </p>
