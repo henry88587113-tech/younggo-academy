@@ -175,7 +175,7 @@ export default function HQKorean() {
                     <tr key={s.student_id} className="border-b border-slate-50 last:border-0">
                       <td className="px-4 py-3">
                         <p className="font-semibold text-slate-900">{s.student_name}</p>
-                        <p className="text-[11px] text-slate-400">{s.student_number}{s.class_name ? ` · ${s.class_name}` : ''}</p>
+                        <p className="text-[11px] text-slate-400">{[s.student_number, s.class_name].filter(Boolean).join(' · ')}</p>
                       </td>
                       {(data?.stages || []).map((stage) => {
                         const known = s.by_stage?.[stage.id] || 0;

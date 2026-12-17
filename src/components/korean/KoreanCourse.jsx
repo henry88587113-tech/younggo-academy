@@ -639,6 +639,12 @@ function StageSummary({ stage, progress, accent, soft, onQuiz, onReview, onBack 
 
 function QuizView({ question, index, total, picked, correct, accent, soft, onSpeak, onPick, onNext, onBack }) {
   const isRight = picked === question.answer;
+
+  // 듣기 문제는 글자를 화면에 쓰지 않는다(보이면 듣기 문제가 아니게 된다) — 대신 소리를 바로 들려준다.
+  const isListen = question.kind === 'listen';
+  useEffect(() => {
+    if (isListen) onSpeak(question.speakText);
+  }, [question.id]);
   return (
     <section className="space-y-4" data-testid="korean-quiz">
       <div className="flex items-center justify-between gap-3">
@@ -660,7 +666,7 @@ function QuizView({ question, index, total, picked, correct, accent, soft, onSpe
             className={cn('font-bold leading-tight text-slate-900', question.kind === 'korean' ? 'text-2xl' : 'text-4xl')}
             data-testid="korean-quiz-prompt"
           >
-            {question.prompt}
+            {isListen ? '🔊 소리를 듣고 뜻을 고르세요' : question.prompt}
           </p>
           {question.kind !== 'korean' ? (
             <button

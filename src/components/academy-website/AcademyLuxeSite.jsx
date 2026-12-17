@@ -998,7 +998,7 @@ export default function AcademyLuxeSite({ academy, config, enabled_games, is_pre
             </span>
           </Link>
           <nav className="hidden items-center gap-5 text-xs font-semibold lg:flex" style={{ color: theme.muted }}>
-            {aiTutorOn ? (
+            {aiTutorOn && !config.korean_course ? (
               <a href="#ai-tutor" className="hover:opacity-70" style={{ color: accent }} data-testid="academy-nav-tutor">
                 AI 튜터
               </a>
