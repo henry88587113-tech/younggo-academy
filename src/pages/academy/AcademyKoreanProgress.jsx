@@ -11,6 +11,8 @@ import KoreanVideoSettings from '@/components/korean/KoreanVideoSettings.jsx';
 import KoreanApplicationsPanel from '@/components/korean/KoreanApplicationsPanel.jsx';
 import ClassBattleLauncher from '@/components/academy/ClassBattleLauncher.jsx';
 import KoreanWebzineSteps from '@/components/academy/KoreanWebzineSteps.jsx';
+import KoreanProofReport from '@/components/academy/KoreanProofReport.jsx';
+import KoreanBrandBadge from '@/components/korean/KoreanBrandBadge.jsx';
 import HomeworkStatusPanel from '@/components/academy/HomeworkStatusPanel.jsx';
 
 /**
@@ -58,7 +60,7 @@ export default function AcademyKoreanProgress() {
     <div className="max-w-5xl space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">왕초보 한국어 6단계</h1>
+          <h1 className="text-xl font-semibold text-slate-900">코리언클릭 · 카드형 웹진 10단계</h1>
           <p className="mt-0.5 text-sm text-slate-500">
             {academy_name || '학원'} · 학생별 카드 통과·게임 점수{koreanTrack ? ' (코리언클릭 국제교육원 직영 과정)' : ''}
           </p>
@@ -77,6 +79,8 @@ export default function AcademyKoreanProgress() {
           </Button>
         </div>
       </div>
+
+      <KoreanBrandBadge accent={accent} />
 
       {/* 🎮 오늘 배운 단원 1클릭 수업 대결방 — 학생 링크·QR + Zoom 공유용 16:9 중계화면 (2026-12-17) */}
       <ClassBattleLauncher track="korean" />
@@ -125,6 +129,8 @@ export default function AcademyKoreanProgress() {
               <p className="text-[11px] text-slate-400">추적 {summary?.tracked || 0}명 · 평균 {summary?.avg_minutes || 0}분</p>
             </CardContent></Card>
           </div>
+
+          <KoreanProofReport proof={data?.proof} students={data?.students || []} accent={accent} testId="korean-academy-proof" />
 
           <KoreanRedAlertPanel
             students={data?.students || []}

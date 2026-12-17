@@ -283,6 +283,26 @@ export function recordGameResult(academyCode, { stageId, score, minutes = 2, wro
 }
 
 /**
+ * '하나 썜' 아바타 말하기 연습 한 판 — 주 1회 완료 판정에 쓰인다 (2026-12-18)
+ *  · kind 'speak' 이벤트로 남긴다. 초급=5문장 자기소개(intro), 중급=5분 대화(talk).
+ *  · 이벤트 모양: { at, date, kind:'speak', minutes, score:100, mode }
+ */
+export function recordAvatarPractice(academyCode, { minutes = 5, mode = 'intro', level = '', at = new Date() } = {}) {
+  const study = loadStudy(academyCode);
+  const value = Math.max(1, Math.min(10, Math.round(Number(minutes) || 5)));
+  const next = pushEvent(study, {
+    at: at.toISOString(),
+    date: dayKey(at),
+    kind: 'speak',
+    minutes: value,
+    score: 100,
+    mode: String(mode || 'intro'),
+    level: String(level || ''),
+  });
+  return saveStudy(academyCode, next);
+}
+
+/**
  * 수업 대결방(battle) 한 판 — 점수를 이력·랭킹에 남긴다.
  *  · 점수는 0~100(맞힌 비율). 같은 단원 대결은 최고점만 랭킹에 반영된다.
  */

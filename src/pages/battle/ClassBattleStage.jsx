@@ -177,7 +177,7 @@ function MiniPhone({ player, room, total, playing, active }) {
             P{player.rank}
           </span>
           <span className="truncate text-[clamp(9px,0.86vw,15px)] font-black leading-tight text-white" data-no-i18n>
-            {playerFlag(player) ? <span className="mr-[0.18vw]">{playerFlag(player)}</span> : null}{player.name}
+            {playerFlag(player) ? <span className="mr-[0.18vw]">{playerFlag(player)} </span> : null}{player.name}
           </span>
         </span>
         <span className="shrink-0 text-[clamp(9px,0.86vw,15px)] font-black tabular-nums leading-tight text-amber-200">
@@ -396,7 +396,7 @@ export default function ClassBattleStage() {
   const accent = room.accent || '#4F46E5';
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#03060d] p-0 sm:p-4">
+    <div className="flex h-screen items-center justify-center overflow-hidden bg-[#03060d] p-0 sm:p-2">
       <div
         className="po-navy relative flex aspect-video w-full max-w-[1600px] flex-col overflow-hidden text-slate-100 ring-1 ring-amber-200/25"
         style={{ boxShadow: '0 0 0 1px rgba(246,222,148,.12), 0 40px 90px rgba(0,0,0,.7)' }}

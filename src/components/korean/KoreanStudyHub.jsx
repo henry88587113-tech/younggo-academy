@@ -9,6 +9,8 @@ import KoreanWeeklyPanel from './KoreanWeeklyPanel.jsx';
 import KoreanStudentCard from './KoreanStudentCard.jsx';
 import KoreanHomework from './KoreanHomework.jsx';
 import KoreanStepRoadmap from './KoreanStepRoadmap.jsx';
+import KoreanHanaTeacher from './KoreanHanaTeacher.jsx';
+import { avatarWeek } from '@/lib/koreanAvatar.js';
 import KoreanSpeakingVideo from './KoreanSpeakingVideo.jsx';
 import KoreanCourse from './KoreanCourse.jsx';
 import { KOREAN_LEVELS } from '@/data/koreanWebzine.js';
@@ -36,7 +38,8 @@ export default function KoreanStudyHub({
   const soft = secondaryColor || '#FFF5F2';
   const { t } = useKLang();
   const [profile, setProfile] = useState(null);
-  const [tab, setTab] = useState(['prep', 'game', 'speak', 'history', 'card'].includes(initialTab) ? initialTab : 'prep'); // prep | game | speak | history | card
+  const hanaFirst = initialTab === 'hana';
+  const [tab, setTab] = useState(hanaFirst ? 'prep' : (['prep', 'game', 'speak', 'history', 'card'].includes(initialTab) ? initialTab : 'prep')); // prep | game | speak | history | card
   const [testing, setTesting] = useState(false);
   const [ranking, setRanking] = useState(null);
   const [prepUnit, setPrepUnit] = useState(null);
@@ -119,7 +122,20 @@ export default function KoreanStudyHub({
             )}
           </div>
         </div>
-        <div className="mt-5 grid grid-cols-3 gap-2 text-center">
+        {(() => {
+          const hw = avatarWeek(profile.study);
+          return (
+            <div className="mt-3 flex flex-wrap gap-1.5" data-testid="korean-hub-weekly-goals">
+              <span className={cn('rounded-full px-2.5 py-1 text-[11px] font-bold', weekly?.red ? 'bg-rose-500/25 text-rose-100' : 'bg-emerald-400/20 text-emerald-100')}>
+                📖 {t('웹진 주 3회')} {weekly?.red ? '🔴' : '🟢'} {weekly?.achievedDays || 0}/3
+              </span>
+              <span className={cn('rounded-full px-2.5 py-1 text-[11px] font-bold', hw.done ? 'bg-emerald-400/20 text-emerald-100' : 'bg-white/10 text-white/80')}>
+                🎙️ {t('아바타 5분 주 1회')} {hw.done ? `🟢 ${hw.minutes}${t('분')}` : '⚪ 0/1'}
+              </span>
+            </div>
+          );
+        })()}
+        <div className="mt-3 grid grid-cols-3 gap-2 text-center">
           <div className="rounded-xl bg-white/10 py-2.5">
             <p className="text-[11px] text-white/65">{t('예습 완료')}</p>
             <p className="text-xl font-bold" data-testid="korean-hub-prep">{profile.completion.done}/{profile.completion.total}</p>
@@ -185,6 +201,14 @@ export default function KoreanStudyHub({
         {tab === 'prep' ? (
           enrollment ? (
             <div className="space-y-5">
+              <KoreanHanaTeacher
+                academyCode={academyCode}
+                profile={profile}
+                accent={accent}
+                soft={soft}
+                onChanged={refresh}
+                openInitially={hanaFirst}
+              />
               <KoreanHomework
                 profile={profile}
                 academyCode={academyCode}

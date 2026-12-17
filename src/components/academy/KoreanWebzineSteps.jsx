@@ -47,13 +47,14 @@ export default function KoreanWebzineSteps({ students = [], accent = '#B4232A', 
               ))}
               <th className="px-2 py-2 text-center">지금 단계</th>
               <th className="px-2 py-2 text-center">이번 주</th>
+              <th className="px-2 py-2 text-center">아바타 5분</th>
               <th className="px-2 py-2 text-center">상태</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-sm text-slate-400">
+                <td colSpan={8} className="px-4 py-8 text-center text-sm text-slate-400">
                   아직 웹진을 시작한 학생이 없습니다. 학생 화면 <b>#/a/koreanclick/korean</b> 의 [오늘의 학습]에서 단원 하나를 읽으면 여기에 바로 표시됩니다.
                 </td>
               </tr>
@@ -108,6 +109,11 @@ export default function KoreanWebzineSteps({ students = [], accent = '#B4232A', 
                     <p className="text-[11px] font-bold text-slate-700">주 {s.week?.achievedDays || 0}/3</p>
                     <p className="text-[10px] text-slate-400">{s.week?.totalMinutes || 0}/60분</p>
                   </td>
+                  <td className="px-2 py-2.5 text-center" data-testid={`${testId}-avatar-${s.student_id}`}>
+                    {s.avatar?.done
+                      ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700" data-done="true">🎙️ 🟢 {s.avatar.minutes}분</span>
+                      : <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-400" data-done="false">🎙️ ⚪ 미완료</span>}
+                  </td>
                   <td className="px-2 py-2.5 text-center">
                     {s.status === 'red'
                       ? <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700">🔴 미달성</span>
@@ -125,6 +131,7 @@ export default function KoreanWebzineSteps({ students = [], accent = '#B4232A', 
       <p className="border-t border-slate-100 px-4 py-2 text-[10.5px] leading-relaxed text-slate-400">
         {KOREAN_LEVELS.beginner.label} {KOREAN_LEVELS.beginner.slot} · {KOREAN_LEVELS.intermediate.label} {KOREAN_LEVELS.intermediate.slot}
         {' '}— 수업 전에 학생들이 멈춘 단계(강조된 칸)만 3분 짚어 주세요.
+        {' '}🎙️ 아바타 5분 = 하나 쌤과 주 1회 말하기(초급 5문장 자기소개 · 중급 5분 대화).
       </p>
     </div>
   );

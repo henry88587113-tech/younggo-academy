@@ -43,10 +43,26 @@
 - 중계화면 `#/battle/s/:code`: 미니 핸드폰 · 순위표 · LIVE 티커 · CHAMPION 시상대에 `🇻🇳 Trang` 처럼 표시
 - 국기 없는 옛 방 데이터는 이름만 표시(오류 없음). `src/lib/battleFlags.js`
 
-## 6. 검증
+## 6. '하나 쌤' 주 1회 5분 말하기 (2026-12-18 추가 지시)
+- 진입: 학습 포털 `#/a/koreanclick/korean` 의 **🎙️ 하나 쌤과 5분 말하기 (주 1회)** 카드 · `?tab=hana` 로 바로 열림
+- 초급반: **5문장 자기소개 코치** (`안녕하세요 → 저는 OO예요 → OO에서 왔어요 → 한국어를 공부해요 → 만나서 반갑습니다`)
+  — 하나 쌤이 문장을 들려주고(성우 MP3→브라우저 음성), 학생이 마이크(ko-KR 음성인식) 또는 글로 따라 말하면 칭찬·교정 후 다음 문장
+- 중급반: **5분 실전 대화** — `younggo-voice-api /api/tutor` 무료 LLM·`src/lib/koreanAvatar.js`
+- 완료(5문장·5분) 시 `KoreanStudyLog` kind `speak` 로 기록 → 학생 마이페이지 `[웹진 주 3회 · 아바타 5분]`,
+  원장·본사 표 `[아바타 5분]` 칸에 🟢 로 표시
+- 파일: `src/components/korean/KoreanHanaTeacher.jsx`, `src/lib/koreanAvatar.js`, `koreanStudy.recordAvatarPractice`
+
+## 7. 공식 브랜딩 · 40명 1년 실증 리포트 (2026-12-18 추가 지시)
+- 배지: `KOREANCLICK AUTO LEARNING SYSTEM 2027` · `Learn Korean. Play Korean. Speak Korean.` · `코리언클릭 국제교육원 × PLAYON`
+  (`src/components/korean/KoreanBrandBadge.jsx`) — 학습 포털 상단 · 모집 원페이지 · 원장·본사 화면
+- 리포트: `src/components/academy/KoreanProofReport.jsx` (원장 `#/academy/korean`, 본사 `#/hq/korean`)
+  정원 40명 기준 인원 · 주 3회 달성률 · 아바타 5분 달성률 · 입학 진단 → 게임 최고점 상승폭 · 초보1~5/중급1~5 분포 + 요약 복사 + 인쇄/PDF
+
+## 8. 검증
 ```bash
 node qa-gate/gate.mjs                      # 10단계·카드 판 구조 검사 포함
 npm run build
 node scripts/verify-korean-webzine-1218.mjs <baseUrl> captures-korean-webzine-1218
 node scripts/verify-battle-flags-1218.mjs <baseUrl> captures-battle-flags-1218
+node scripts/verify-korean-hana-1218.mjs <baseUrl> captures-korean-hana-1218
 ```

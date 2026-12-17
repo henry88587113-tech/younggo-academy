@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { useAcademyManifest } from '@/lib/pwaInstall';
 import KoreanRecruit from '@/components/korean/KoreanRecruit.jsx';
 import { useKLang, KoreanLangPicker } from '@/lib/koreanI18n.jsx';
+import KoreanBrandBadge from '@/components/korean/KoreanBrandBadge.jsx';
 
 export default function AcademySitePage() {
   const { academyCode } = useParams();
@@ -59,6 +60,9 @@ export default function AcademySitePage() {
             <span>{t('학원 정보를 불러오지 못해 기본 모집공고로 열었습니다. (수업·레벨테스트·예습은 그대로 동작합니다)')}</span>
             <KoreanLangPicker compact />
           </div>
+          <div className="mx-auto w-full max-w-3xl px-4 pt-3">
+            <KoreanBrandBadge />
+          </div>
           <KoreanRecruit academyCode="koreanclick" />
         </div>
       );
@@ -84,12 +88,20 @@ export default function AcademySitePage() {
     );
   }
 
+  const isKoreanClick = String(academyCode || '').toLowerCase() === 'koreanclick';
   return (
-    <AcademyTemplateRenderer
-      academy={data.academy}
-      config={data.config}
-      enabled_games={data.enabled_games}
-      is_preview={false}
-    />
+    <>
+      {isKoreanClick ? (
+        <div className="mx-auto w-full max-w-6xl px-4 pt-3">
+          <KoreanBrandBadge accent={data?.academy?.primary_color || '#B4232A'} />
+        </div>
+      ) : null}
+      <AcademyTemplateRenderer
+        academy={data.academy}
+        config={data.config}
+        enabled_games={data.enabled_games}
+        is_preview={false}
+      />
+    </>
   );
 }

@@ -253,6 +253,13 @@ export async function buildAcademyProgress(svc, academy_id) {
       joined_at: learner?.joined_at || null,
       study_minutes: week.totalMinutes,
       homework,
+      // '하나 쌤' 아바타 말하기 — 이번 주(월~일)에 kind 'speak' 기록이 있으면 완료 (주 1회)
+      avatar: (() => {
+        const speak = weekLogs.filter((l) => l.kind === 'speak');
+        const minutes = speak.reduce((sum, l) => sum + (Number(l.minutes) || 0), 0);
+        const last = speak.length ? speak[speak.length - 1] : null;
+        return { done: speak.length > 0, sessions: speak.length, minutes, at: last?.last_at || last?.date || null, mode: last?.mode || '' };
+      })(),
       week: {
         achievedDays: week.achievedDays,
         goalDays: week.goalDays,
@@ -339,6 +346,36 @@ export async function buildAcademyProgress(svc, academy_id) {
     }))
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
 
+  /* 40명 1년 실증 성과 리포트 — 원장·본사 화면이 그대로 인쇄/PDF 로 쓰는 숫자 (2026-12-18) */
+  const curriculum = koreanCurriculum();
+  const stepRows = curriculum.map((step) => {
+    const done = list.filter((s: any) => (s.webzine?.steps || []).some((x: any) => x.id === step.id && x.done)).length;
+    return { id: step.id, step: step.step, level: step.level, done, percent: list.length ? Math.round((done / list.length) * 100) : 0 };
+  });
+  const withIntake = list.filter((s: any) => Number(s.level_score) > 0);
+  const withGame = list.filter((s: any) => Number(s.game_best) > 0);
+  const avgOf = (rows: any[], pick: (s: any) => number) => (rows.length ? Math.round(rows.reduce((sum, s) => sum + pick(s), 0) / rows.length) : 0);
+  const intakeAvg = avgOf(withIntake, (s) => Number(s.level_score) || 0);
+  const gameAvg = avgOf(withGame, (s) => Number(s.game_best) || 0);
+  const proof = {
+    target: 40,
+    students: list.length,
+    tracked: list.filter((s: any) => s.tracked).length,
+    weekly: {
+      met: redCount === 0 ? tracked.length : tracked.length - redCount,
+      rate: tracked.length ? Math.round(((tracked.length - redCount) / tracked.length) * 100) : 0,
+    },
+    avatar: {
+      done: list.filter((s: any) => s.avatar?.done).length,
+      rate: list.length ? Math.round((list.filter((s: any) => s.avatar?.done).length / list.length) * 100) : 0,
+    },
+    intake_avg: intakeAvg,
+    game_avg: gameAvg,
+    delta: gameAvg - intakeAvg,
+    steps: stepRows,
+    generated_at: new Date().toISOString(),
+  };
+
   const totalCards = list.length ? list[0].total : koreanCourseStats().total;
   const knownSum = list.reduce((sum, s) => sum + s.known, 0);
   const tracked = list.filter((s) => s.tracked);
@@ -348,6 +385,7 @@ export async function buildAcademyProgress(svc, academy_id) {
     course_id: 'korean-beginner-6',
     stage_ids: KOREAN_STAGE_IDS,
     stages: KOREAN_STAGES.map((s) => ({ id: s.id, no: s.no, emoji: s.emoji, title: s.title, subtitle: s.subtitle, cards: s.items.length })),
+    proof,
     students: list,
     videos,
     summary: {

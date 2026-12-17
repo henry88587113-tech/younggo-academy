@@ -12,6 +12,8 @@ import KoreanVideoPanel from '@/components/korean/KoreanVideoPanel.jsx';
 import KoreanVideoSettings from '@/components/korean/KoreanVideoSettings.jsx';
 import KoreanApplicationsPanel from '@/components/korean/KoreanApplicationsPanel.jsx';
 import KoreanWebzineSteps from '@/components/academy/KoreanWebzineSteps.jsx';
+import KoreanProofReport from '@/components/academy/KoreanProofReport.jsx';
+import KoreanBrandBadge from '@/components/korean/KoreanBrandBadge.jsx';
 import { seedAcademyOwnerIndexes } from '@/lib/academyOwnerIndex.js';
 import { KOREAN_ACADEMY_CODE, KOREAN_ACADEMY_NAME } from '@/data/koreanCourse.js';
 
@@ -110,6 +112,8 @@ export default function HQKorean() {
           </Button>
         </div>
       </div>
+
+      <KoreanBrandBadge accent={accent} />
 
       {/* 본사 화면과 원장 화면이 다르다는 안내 — 성헌님이 헷갈리지 않게 맨 위에 둔다 */}
       <div className="rounded-xl border border-rose-100 bg-rose-50/60 p-4 text-[12px] leading-relaxed text-slate-600">
@@ -222,6 +226,8 @@ export default function HQKorean() {
               <p className="text-[11px] text-slate-400">추적 {summary?.tracked || 0}명 · 평균 {summary?.avg_minutes || 0}분</p>
             </CardContent></Card>
           </div>
+
+          <KoreanProofReport proof={data?.proof} students={data?.students || []} accent={accent} title="40명 1년 실증 성과 리포트 (직영)" testId="hq-korean-proof" />
 
           <KoreanRedAlertPanel
             students={data?.students || []}

@@ -98,6 +98,8 @@ async function main() {
   await mobile.waitForSelector('[data-testid="korean-hub-tabs"]', { timeout: 30000 });
   await mobile.waitForSelector('[data-testid="korean-webzine"]', { timeout: 30000 });
 
+  check('학습 포털: 공식 브랜딩 배지', await mobile.locator('[data-testid="korean-brand-badge"]').count() === 1, await mobile.locator('[data-testid="korean-brand-badge"]').first().innerText().then((x) => x.replace(/\n+/g, ' ')).catch(() => ''));
+
   const roadmap = mobile.locator('[data-testid="korean-step-roadmap"]');
   check('폰: 10단계 로드맵 표시', await roadmap.count() === 1);
   const stepTexts = await mobile.locator('[data-testid^="korean-step-"]').allInnerTexts();
@@ -221,7 +223,19 @@ async function main() {
   check('PC: 콘솔 에러 0건', dErrors.length === 0, dErrors.slice(0, 3).join(' | '));
   check('PC: 페이지 에러 0건', dBucket.pageerror.length === 0, dBucket.pageerror.slice(0, 2).join(' | '));
 
-  /* ─────────────────── ③ 다른 가맹점 오염 0건 ─────────────────── */
+  /* ─────────────────── ③ 모집 원페이지(#/a/koreanclick) 브랜딩 ─────────────────── */
+  const onePage = await deskCtx.newPage();
+  const oBucket2 = { console: [], pageerror: [] };
+  watch(onePage, oBucket2);
+  await onePage.goto(`${BASE}#/a/koreanclick`, { waitUntil: 'domcontentloaded' });
+  await onePage.waitForTimeout(4000);
+  const oneBadge = await onePage.locator('[data-testid="korean-brand-badge"]').count();
+  check('모집 원페이지: 공식 브랜딩 배지', oneBadge >= 1, oneBadge ? 'KOREANCLICK AUTO LEARNING SYSTEM 2027' : '없음');
+  const oneText = await onePage.evaluate(() => document.body.innerText);
+  check('브랜딩 문구 3종', /KOREANCLICK AUTO LEARNING SYSTEM 2027/.test(oneText) && /Learn Korean\. Play Korean\. Speak Korean\./.test(oneText) && /코리언클릭 국제교육원\s*×\s*PLAYON/.test(oneText));
+  await onePage.screenshot({ path: path.join(OUT, 'desktop-1280-onepage-brand.png'), fullPage: false });
+
+  /* ─────────────────── ④ 다른 가맹점 오염 0건 ─────────────────── */
   const other = await deskCtx.newPage();
   const oBucket = { console: [], pageerror: [] };
   watch(other, oBucket);

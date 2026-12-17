@@ -29,8 +29,9 @@ import { KOREAN_DOMAINS } from '../../../data/koreanLevelTest.js';
  *  · game   단계 게임                      → stage_id (KOREAN_STAGES)
  *  · drill  약점 영역 연습 3문제           → stage_id (진단 영역 id: tense·question·order·phrase·reaction)  [2026-12-17]
  *  · battle 수업 대결방 한 판              → unit_id  [2026-12-17]
+ *  · speak  '하나 쌤' 아바타 말하기 연습    → 단원 없음(하루 1문서, mode=intro|talk)  [2026-12-18]
  */
-const STUDY_KINDS = new Set(['prep', 'review', 'game', 'drill', 'battle']);
+const STUDY_KINDS = new Set(['prep', 'review', 'game', 'drill', 'battle', 'speak']);
 const DOMAIN_IDS = new Set(KOREAN_DOMAINS.map((d) => d.id));
 const LEARNER_ID = /^[a-z0-9]{12,32}$/;
 const DOC_NUMBER = /^KCC(-C)?-\d{4}-[A-Z0-9]{5,10}(-P)?$/;
@@ -96,9 +97,13 @@ export default async function (req) {
 
     if (action === 'study') {
       const kind = STUDY_KINDS.has(String(body?.kind)) ? String(body.kind) : 'prep';
-      const unit_id = String(body?.unit_id || '').trim();
-      const stage_id = String(body?.stage_id || '').trim();
-      if (kind === 'game') {
+      let unit_id = String(body?.unit_id || '').trim();
+      let stage_id = String(body?.stage_id || '').trim();
+      if (kind === 'speak') {
+        // 아바타 말하기는 단원·단계에 매이지 않는다 (주 1회 완료 판정은 kind 'speak' 으로 센다)
+        unit_id = '';
+        stage_id = '';
+      } else if (kind === 'game') {
         if (!STAGE_IDS.has(stage_id)) return jsonResponse(fail('KOREAN-022', '없는 단계입니다.'));
       } else if (kind === 'drill') {
         if (!DOMAIN_IDS.has(stage_id)) return jsonResponse(fail('KOREAN-022', '없는 진단 영역입니다.'));
@@ -109,7 +114,11 @@ export default async function (req) {
       const minutes = clampInt(body?.minutes, 1, 60, 1);
       const check_score = clampInt(body?.check_score ?? body?.score, 0, 100);
       // 한 사람 · 하루 · 종류별로 한 문서에 합산한다(예: game-hangul, battle-b2, drill-tense).
-      const key = kind === 'game' ? `game-${stage_id}` : kind === 'drill' ? `drill-${stage_id}` : kind === 'battle' ? `battle-${unit_id}` : unit_id;
+      const key = kind === 'game' ? `game-${stage_id}`
+        : kind === 'drill' ? `drill-${stage_id}`
+          : kind === 'battle' ? `battle-${unit_id}`
+            : kind === 'speak' ? `avatar-${String(body?.mode || 'intro').slice(0, 8)}`
+              : unit_id;
       const docId = `${student_id}_${date}_${key}`;
       const values = {
         academy_id: academy.id,
@@ -118,7 +127,7 @@ export default async function (req) {
         level: LEVELS.has(String(body?.level)) ? String(body.level) : '',
         date,
         kind,
-        unit_id: kind === 'game' || kind === 'drill' ? '' : unit_id,
+        unit_id: kind === 'game' || kind === 'drill' || kind === 'speak' ? '' : unit_id,
         stage_id: kind === 'game' || kind === 'drill' ? stage_id : '',
         minutes,
         check_score,

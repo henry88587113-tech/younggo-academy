@@ -4,6 +4,7 @@ import { ArrowLeft, Loader2, AlertCircle } from 'lucide-react';
 import { academySite_getPublic } from '@/lib/academySite';
 import KoreanStudyHub from '@/components/korean/KoreanStudyHub.jsx';
 import { useKLang, KoreanLangPicker } from '@/lib/koreanI18n.jsx';
+import KoreanBrandBadge from '@/components/korean/KoreanBrandBadge.jsx';
 
 /**
  * KoreanCoursePage — 코리언클릭 국제교육원 학생 학습 홈 (로그인 없이 바로)
@@ -73,6 +74,10 @@ export default function KoreanCoursePage() {
           <KoreanLangPicker compact />
           <span className="text-[11px] font-semibold text-slate-400">Korean Starter · 6 Steps</span>
         </div>
+      </div>
+
+      <div className="mx-auto w-full max-w-4xl px-4 pt-3 sm:px-6">
+        <KoreanBrandBadge accent={academy?.primary_color || '#B4232A'} />
       </div>
 
       {error ? (
