@@ -938,7 +938,7 @@ function SiteFooter({ th, academy, config }) {
             {config.show_games ? <a href="#games" className="hover:underline">게임 학습</a> : null}
             {config.show_ranking ? <a href="#ranking" className="hover:underline">랭킹</a> : null}
             {config.show_contact ? <a href="#contact" className="hover:underline">상담</a> : null}
-            {config.show_student_login ? <Link to="/login" className="hover:underline">{koreanTrack ? t('학생 로그인') : '학생 로그인'}</Link> : null}
+            {config.show_student_login ? <Link to="/login" className="hover:underline">학생 로그인</Link> : null}
           </div>
         </div>
         {config.business_info_visible ? (
