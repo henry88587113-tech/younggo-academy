@@ -11,6 +11,7 @@ import PictureCard from '@/components/game/PictureCard';
 import { playEnglishAudio, stopEnglishAudio, unlockGameAudio, gameAudioSupported } from '@/lib/gameAudio';
 import { gameNumberLabel } from '@/lib/gameMeta';
 import { clearRunnerState, readRunnerState, writeRunnerState } from '@/lib/demoSession';
+import { vocabPairsFor } from '@/data/questionBank';
 import {
   recordWrongAnswers, pushWrongAnswersRemote, loadWrongNotebook, gameTypeLabel,
 } from '@/lib/wrongAnswerNotebook';
@@ -45,7 +46,7 @@ const GAME_HINT = {
   'GAME-005': '우리말 문장을 영어로 완성하세요',
   'GAME-006': '알맞은 답을 고르세요',
   'GAME-007': '그림을 보고 알맞은 단어를 고르세요',
-  'GAME-008': '카드를 뒤집어 우리말과 영어 짝을 찾으세요',
+  'GAME-008': '카드를 2장씩 뒤집어 4쌍을 모두 맞추세요',
   'GAME-009': '음성을 듣고 알맞은 답을 고르세요',
   'GAME-010': '10초 안에 뜻을 고르세요',
   'GAME-011': '뜻이 가장 가까운 단어를 고르세요',
@@ -63,6 +64,10 @@ const CHOICE_TYPES = [
   'MULTIPLE_CHOICE', 'VISUAL_CHOICE', 'LISTENING_CHOICE', 'GRAMMAR_FILL',
   'TIMED_CHOICE', 'SPEED_CHOICE', 'SYNONYM_CHOICE', 'CONTEXT_CHOICE', 'MOCK_CHOICE',
 ];
+
+/** 카드 뒤집기(GAME-008) 바둑판 — 한 판에 4쌍(8장), 제한 시간은 최소 40초 */
+const FLIP_PAIR_COUNT = 4;
+const FLIP_MIN_SECONDS = 40;
 
 /** 문제마다 제한 시간이 있는 유형 */
 const TIMED_TYPES = ['TIMED_CHOICE', 'SPEED_CHOICE', 'CARD_MATCH'];
@@ -164,6 +169,7 @@ export default function GameRunner({
   const [secondsLeft, setSecondsLeft] = useState(null);
   const [retryRound, setRetryRound] = useState(0);
   const timeoutSentRef = useRef(-1);
+  const flipTimerRef = useRef(null);
   const startRef = useRef(Number(resumed?.startedAt) || Date.now());
   const questionStartRef = useRef(Date.now());
   const inputRef = useRef(null);
@@ -198,12 +204,57 @@ export default function GameRunner({
 
   const cardByKey = useMemo(() => new Map(tokenCards.map((c) => [c.key, c])), [tokenCards]);
 
-  /* ---------------- 카드 뒤집기 (GAME-008) ---------------- */
-  const cardPairs = current?.extra_data?.pairs || [];
+  /* ---------------- 카드 뒤집기 (GAME-008) — 4쌍(8장) 바둑판 ---------------- */
+  /**
+   * 한 바둑판의 짝(4쌍 = 8장).
+   *  · 정답 짝(question_text ↔ answer)은 반드시 들어간다.
+   *  · 서버에 저장된 옛 문항이 2쌍뿐이면 같은 코스 어휘에서 중복 없는 짝을 채워
+   *    8장 바둑판을 항상 만든다(뮤즈·성헌님 지적: 2×2 네 장짜리는 카드 뒤집기가 아니었다).
+   */
+  const cardPairs = useMemo(() => {
+    const raw = Array.isArray(current?.extra_data?.pairs) ? current.extra_data.pairs : [];
+    const pairs = [];
+    const usedEn = new Set();
+    const usedKo = new Set();
+    raw.forEach((p) => {
+      const en = String(p?.en || '').trim();
+      const ko = String(p?.ko || '').trim();
+      if (!en || !ko) return;
+      const enKey = en.toLowerCase();
+      if (usedEn.has(enKey) || usedKo.has(ko)) return; // 짝이 둘로 보이는 중복 카드는 버린다
+      usedEn.add(enKey);
+      usedKo.add(ko);
+      pairs.push({ en, ko });
+    });
+    // 정답 짝이 카드에 없으면(정답 필드는 서버가 숨기고 내려준다) 제일 앞에 넣는다.
+    const koText = String(current?.question_text || '').trim();
+    const answerText = String(current?.answer || '').trim();
+    if (koText && !pairs.some((p) => p.ko === koText)) {
+      const en = answerText || `answer-${current?.id || '0'}`;
+      pairs.unshift({ en, ko: koText });
+      usedEn.add(en.toLowerCase());
+      usedKo.add(koText);
+    }
+    // 2쌍짜리 옛 문항 — 같은 코스 어휘로 보충해 8장을 채운다.
+    if (pairs.length < FLIP_PAIR_COUNT) {
+      vocabPairsFor(level, pairs, FLIP_PAIR_COUNT - pairs.length, current?.id || koText)
+        .forEach((p) => { pairs.push(p); });
+    }
+    // 정답 짝을 맨 앞으로 — 짝이 많아 잘라도 정답 짝은 남긴다. 한 바둑판은 최대 6쌍(12장).
+    const targetAt = koText ? pairs.findIndex((p) => p.ko === koText) : -1;
+    if (targetAt > 0) pairs.unshift(...pairs.splice(targetAt, 1));
+    return pairs.slice(0, 6);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current?.id, level]);
+
+  /** 정답 짝(= 제출해야 하는 짝)의 위치 — 카드에서는 어느 장인지 따로 표시하지 않는다. */
   const cardTargetGroup = useMemo(() => {
-    const found = cardPairs.findIndex((p) => p.ko === current?.question_text);
+    const koText = String(current?.question_text || '').trim();
+    const answerText = String(current?.answer || '').trim().toLowerCase();
+    let found = cardPairs.findIndex((p) => koText && p.ko === koText);
+    if (found < 0 && answerText) found = cardPairs.findIndex((p) => p.en.toLowerCase() === answerText);
     return found >= 0 ? found : 0;
-  }, [cardPairs, current?.question_text]);
+  }, [cardPairs, current?.question_text, current?.answer]);
 
   const flipCards = useMemo(() => {
     if (!cardPairs.length) return [];
@@ -214,33 +265,46 @@ export default function GameRunner({
     });
     return shuffle(cards);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current?.id]);
+  }, [current?.id, cardPairs, retryRound]);
+
+  const flipMatchedCount = Math.floor(matchedPairs.length / 2);
+  const flipPairTotal = Math.max(1, flipCards.length / 2);
 
   const handleCardClick = useCallback((card) => {
-    if (feedback || submitting) return;
+    if (feedback || submitting || cardWrong) return;
     if (matchedPairs.includes(card.key) || picked.includes(card.key)) return;
     if (picked.length === 0) {
       setPicked([card.key]);
       return;
     }
+    if (picked.length >= 2) return; // 두 장을 보여 주는 동안엔 세 번째 클릭을 받지 않는다
     const first = flipCards.find((c) => c.key === picked[0]);
     if (!first) { setPicked([card.key]); return; }
     if (first.group === card.group && first.kind !== card.kind) {
-      setMatchedPairs((prev) => [...prev, first.key, card.key]);
+      // 영어 ↔ 우리말 짝 — 초록색으로 고정하고 영어 단어를 읽어 준다.
+      const enText = card.kind === 'en' ? card.text : first.text;
+      const nextMatched = [...matchedPairs, first.key, card.key];
+      setMatchedPairs(nextMatched);
       setPicked([]);
-      if (card.group === cardTargetGroup) {
-        const pair = cardPairs[card.group];
-        submitAnswer(pair?.en || '');
+      try {
+        playEnglishAudio(enText, { lang: 'en-US' });
+      } catch (e) { /* 소리 재생이 막혀도 게임은 계속된다 */ }
+      // 바둑판의 모든 짝을 맞추면 그때 정답 처리한다.
+      if (nextMatched.length >= flipCards.length) {
+        submitAnswer(cardPairs[cardTargetGroup]?.en || '');
       }
     } else {
       setPicked([picked[0], card.key]);
       setCardWrong(true);
-      setTimeout(() => {
+      if (flipTimerRef.current) window.clearTimeout(flipTimerRef.current);
+      flipTimerRef.current = window.setTimeout(() => {
         setPicked([]);
         setCardWrong(false);
-      }, 650);
+        flipTimerRef.current = null;
+      }, 700);
     }
-  }, [feedback, submitting, matchedPairs, picked, flipCards, cardTargetGroup, cardPairs]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [feedback, submitting, cardWrong, matchedPairs, picked, flipCards, cardPairs, cardTargetGroup]);
 
   /* ---------------- 따라 말하기 (GAME-017) ---------------- */
   const startListening = useCallback(() => {
@@ -282,6 +346,10 @@ export default function GameRunner({
     setPicked([]);
     setMatchedPairs([]);
     setCardWrong(false);
+    if (flipTimerRef.current) {
+      window.clearTimeout(flipTimerRef.current);
+      flipTimerRef.current = null;
+    }
     setSpeak({ listening: false, transcript: '', similarity: 0, error: '' });
     questionStartRef.current = Date.now();
   }, []);
@@ -297,6 +365,10 @@ export default function GameRunner({
   const timedSeconds = useMemo(() => {
     if (!current || !TIMED_TYPES.includes(current.question_type)) return 0;
     const value = Number(current.extra_data?.seconds || 0);
+    // 카드 뒤집기(4쌍=8장)는 옛 문제의 10초로는 다 맞출 수 없다 — 최소 40초를 보장한다.
+    if (current.question_type === 'CARD_MATCH') {
+      return Math.max(FLIP_MIN_SECONDS, value > 0 ? value : 0);
+    }
     return value > 0 ? value : 0;
   }, [current]);
 
@@ -838,10 +910,16 @@ export default function GameRunner({
             )}
 
             {type === 'CARD_MATCH' && (
-              <div style={{ textAlign: 'center' }}>
-                <p className="gq-sub" style={{ marginTop: 0 }}>카드를 뒤집어 우리말과 영어 짝을 찾으세요</p>
-                <p className="gq-big">‘{current.question_text}’</p>
-                <p className="gq-sub" style={{ fontSize: 12.5 }}>이 단어의 영어 카드를 먼저 찾으면 정답!</p>
+              <div style={{ textAlign: 'center' }} data-testid="flip-instruction">
+                <p className="gq-sub" style={{ marginTop: 0 }}>
+                  카드를 2장씩 뒤집어 영어 단어와 우리말 뜻 짝을 모두 맞추세요! ({flipPairTotal}쌍)
+                </p>
+                <p className="gq-big" style={{ fontSize: 'clamp(30px, 6vw, 44px)' }} data-testid="flip-progress">
+                  {flipMatchedCount} / {flipPairTotal}쌍
+                </p>
+                <p className="gq-sub" style={{ fontSize: 13.5 }}>
+                  짝이 맞으면 초록색으로 고정됩니다 · 두 장이 다르면 잠시 뒤 다시 뒤집힙니다
+                </p>
               </div>
             )}
           </div>
@@ -960,25 +1038,11 @@ export default function GameRunner({
           )}
 
           {isCard && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }} data-testid="flip-cards">
+            <div className="gflip-grid" data-testid="flip-cards">
               {flipCards.map((card) => {
                 const open = picked.includes(card.key) || matchedPairs.includes(card.key);
                 const isMatched = matchedPairs.includes(card.key);
-                const bg = isMatched
-                  ? 'var(--g-success-soft)'
-                  : open
-                    ? (cardWrong ? 'var(--g-danger-soft)' : 'var(--g-panel)')
-                    : 'var(--g-btn-bg)';
-                const color = isMatched
-                  ? 'var(--g-success-text)'
-                  : open
-                    ? 'var(--g-text)'
-                    : '#fff';
-                const border = isMatched
-                  ? '2px solid var(--g-success)'
-                  : open
-                    ? (cardWrong ? '2px solid var(--g-danger)' : '2px solid var(--g-accent)')
-                    : '2px solid transparent';
+                const isWrongOpen = cardWrong && picked.includes(card.key) && !isMatched;
                 return (
                   <button
                     key={card.key}
@@ -986,14 +1050,14 @@ export default function GameRunner({
                     onClick={() => handleCardClick(card)}
                     disabled={submitting || isMatched}
                     data-testid={`flip-card-${card.key}`}
-                    style={{
-                      minHeight: 96, borderRadius: 18, border, background: bg, color,
-                      fontSize: 17, fontWeight: 900, padding: '10px 12px', cursor: 'pointer',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center',
-                      fontFamily: 'inherit',
-                    }}
+                    data-kind={card.kind}
+                    data-state={isMatched ? 'matched' : open ? 'open' : 'hidden'}
+                    className={`gflip-card${isMatched ? ' is-matched' : ''}${open ? ' is-open' : ''}${isWrongOpen ? ' is-wrong' : ''}`}
+                    aria-label={open ? card.text : '뒤집지 않은 카드'}
                   >
-                    {open ? card.text : <span style={{ fontSize: 26, letterSpacing: '0.2em' }}>?</span>}
+                    {open
+                      ? <span className="gflip-face">{card.text}</span>
+                      : <span className="gflip-back" aria-hidden="true">?</span>}
                   </button>
                 );
               })}

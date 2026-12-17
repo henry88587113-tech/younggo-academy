@@ -395,6 +395,66 @@ html[data-game-theme="A"] .gsh-pill.is-danger,
   text-align: center;
 }
 
+/* 카드 뒤집기(GAME-008) — 4쌍(8장) 바둑판: PC 4열 / 폰 2열 */
+.gflip-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (min-width: 720px) {
+  .gflip-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+}
+.gflip-card {
+  min-height: 96px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  border: 2px solid transparent;
+  background: var(--g-btn-bg);
+  color: #fff;
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 17px;
+  line-height: 1.25;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  word-break: break-word;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.gflip-card:hover:not(:disabled):not(.is-open) {
+  transform: translateY(-2px);
+  box-shadow: var(--g-btn-shadow);
+}
+.gflip-card.is-open {
+  background: var(--g-panel);
+  color: var(--g-text);
+  border-color: var(--g-accent);
+  box-shadow: 0 0 0 4px var(--g-ring);
+}
+.gflip-card.is-wrong {
+  background: var(--g-danger-soft);
+  color: var(--g-danger-text);
+  border-color: var(--g-danger);
+  box-shadow: none;
+}
+.gflip-card.is-matched {
+  background: var(--g-success-soft);
+  color: var(--g-success-text);
+  border-color: var(--g-success);
+  box-shadow: none;
+  cursor: default;
+}
+.gflip-card .gflip-back {
+  font-size: 26px;
+  letter-spacing: 0.2em;
+  opacity: 0.92;
+}
+.gflip-card .gflip-face { display: block; }
+.gflip-card[data-kind="en"] { font-size: 18px; }
+.gflip-card[data-kind="ko"] { font-size: 16px; }
+
 /* 보기 2×2 */
 .gopt-grid {
   display: grid;
@@ -683,6 +743,10 @@ html[data-game-theme="C"] .gopt.is-correct .gopt-badge { background: var(--g-acc
   .gsh-body { padding: 16px 14px 18px; }
   .gsh-foot { padding: 12px 14px; }
   .gopt-grid { gap: 10px; }
+  .gflip-grid { gap: 10px; }
+  .gflip-card { min-height: 84px; border-radius: 16px; padding: 8px 10px; }
+  .gflip-card[data-kind="en"] { font-size: 16px; }
+  .gflip-card[data-kind="ko"] { font-size: 15px; }
   .gopt { min-height: 84px; padding: 12px 12px; gap: 10px; border-radius: 16px; }
   html[data-game-theme="B"] .gopt { min-height: 96px; }
   .gq-card { padding: 16px; }

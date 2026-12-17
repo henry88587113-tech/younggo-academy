@@ -99,7 +99,7 @@ const GAMES = [
     game_name: '카드 뒤집기',
     category: 'VOCABULARY',
     question_type: 'CARD_MATCH',
-    description: '뒤집힌 카드를 열어 우리말과 영어 단어 짝을 제한 시간 안에 찾는 게임',
+    description: '뒤집힌 카드를 2장씩 열어 우리말과 영어 단어 4쌍(8장)을 모두 맞추는 게임',
     priority: 'P2',
     status: 'ACTIVE',
     version: '1.0.0',

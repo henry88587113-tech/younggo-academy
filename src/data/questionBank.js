@@ -155,6 +155,34 @@ function otherSentences(sentences, answerKo, count, start = 0) {
   return out;
 }
 
+/**
+ * 카드 뒤집기 한 바둑판의 짝 — 정답 단어 하나 + 같은 코스 어휘에서 뜻이 겹치지 않는 단어들.
+ *  · 같은 영어 단어·같은 우리말 뜻이 두 장씩 나오면 정답이 둘로 보이므로 서로 제외한다.
+ *  · 정답의 우리말과 뜻이 겹치는 단어(MEANING_CONFLICTS)도 뺀다.
+ * @param {Array<{en:string,ko:string}>} words 코스 어휘 뱅크
+ * @param {number} targetIndex 정답 단어의 위치
+ * @param {number} count 짝 수 (기본 4쌍 = 8장)
+ */
+function cardPairsFor(words, targetIndex, count = 4) {
+  const target = words[targetIndex];
+  if (!target?.en || !target?.ko) return [];
+  const pairs = [{ en: target.en, ko: target.ko }];
+  const usedEn = new Set([String(target.en).toLowerCase()]);
+  const usedKo = new Set([target.ko]);
+  const avoid = MEANING_CONFLICTS[target.ko] || [];
+  const step = 7; // 어휘 뱅크를 건너뛰며 고른다 — 이웃 단어만 나오지 않게
+  for (let k = 1; k <= words.length && pairs.length < count; k += 1) {
+    const w = words[(targetIndex + k * step) % words.length];
+    if (!w?.en || !w?.ko) continue;
+    const en = String(w.en).toLowerCase();
+    if (usedEn.has(en) || usedKo.has(w.ko) || avoid.includes(w.ko)) continue;
+    usedEn.add(en);
+    usedKo.add(w.ko);
+    pairs.push({ en: w.en, ko: w.ko });
+  }
+  return pairs;
+}
+
 function spellingHint(word) {
   const letters = word.split('');
   return letters.map((ch, i) => (i === 0 || i === letters.length - 1 ? ch : '_')).join(' ');
@@ -417,9 +445,11 @@ export function buildLevelQuestions(levelTag) {
   // ── 영고에서 옮긴 게임 10종 ─────────────────────────────────
   const extra = EXTRA[BASE_LEVEL_OF[levelTag]] || EXTRA['초등'];
 
-  // GAME-008 카드 뒤집기 (12) — 카드 4장(2쌍)을 뒤집어 '우리말 ↔ 영어' 짝을 찾는다
+  // GAME-008 카드 뒤집기 (12) — 4쌍(8장) 바둑판을 뒤집어 '영어 ↔ 우리말' 짝을 모두 맞춘다.
+  //  2026-12-17 성헌님 지적: 예전에는 2쌍(4장)만 깔고 상단에 정답 우리말('그리다')을 띄워
+  //  영어 학원인데 한국어 답이 먼저 보였고, 카드 뒤집기(짝 맞추기)가 아니라 1쌍만 찾으면 끝났다.
+  //  → 같은 코스 어휘에서 뜻이 겹치지 않는 단어를 채워 항상 4쌍=8장, 제한 시간도 8장에 맞게 45초.
   slice(words, 48, COURSE_GAME_COUNTS['GAME-008']).forEach((w, i) => {
-    const other = words[(48 + i + 7) % words.length] || words[0];
     rows.push(
       makeRow({
         pool,
@@ -431,11 +461,8 @@ export function buildLevelQuestions(levelTag) {
             answer: w.en,
             explanation: `${w.ko} = ${w.en}`,
             extra_data: {
-              seconds: 10,
-              pairs: [
-                { en: w.en, ko: w.ko },
-                { en: other.en, ko: other.ko },
-              ],
+              seconds: 45,
+              pairs: cardPairsFor(words, 48 + i, 4),
             },
           },
           w
@@ -724,6 +751,41 @@ export function buildLevelQuestions(levelTag) {
   });
 
   return rows;
+}
+
+/**
+ * 카드 뒤집기(GAME-008) 보충용 어휘 짝.
+ *  · 화면(GameRunner)이 옛 2쌍짜리 문항이나 서버에 저장된 옛 문제를 열어도
+ *    항상 4쌍=8장 바둑판이 되도록 같은 코스 어휘에서 중복 없는 짝을 채워 준다.
+ * @param {string} levelTag 초등 | 중등 | 고등 | 수능 | 초등 교재용 | 수능시험 교재용
+ * @param {Array<{en:string,ko:string}>} exclude 이미 깔린 짝
+ * @param {number} count 채울 짝 수
+ * @param {string} seed 시작 위치를 돌리는 값(문항 id 등) — 문항마다 다른 단어가 나오게
+ */
+export function vocabPairsFor(levelTag, exclude = [], count = 4, seed = '') {
+  const pool = POOLS[levelTag] || POOLS['중등'] || POOLS['초등'];
+  if (!pool || !Array.isArray(pool.words) || count <= 0) return [];
+  const usedEn = new Set();
+  const usedKo = new Set();
+  (Array.isArray(exclude) ? exclude : []).forEach((p) => {
+    if (p?.en) usedEn.add(String(p.en).toLowerCase());
+    if (p?.ko) usedKo.add(String(p.ko));
+  });
+  const seedText = String(seed || '');
+  let hash = 0;
+  for (let i = 0; i < seedText.length; i += 1) hash = (hash * 31 + seedText.charCodeAt(i)) % 9973;
+  const start = hash % pool.words.length;
+  const out = [];
+  for (let k = 0; k < pool.words.length && out.length < count; k += 1) {
+    const w = pool.words[(start + k) % pool.words.length];
+    if (!w?.en || !w?.ko) continue;
+    const en = String(w.en).toLowerCase();
+    if (usedEn.has(en) || usedKo.has(w.ko)) continue;
+    usedEn.add(en);
+    usedKo.add(w.ko);
+    out.push({ en: w.en, ko: w.ko });
+  }
+  return out;
 }
 
 /** 6개 코스 전체 문제(실제 생성 수) */
