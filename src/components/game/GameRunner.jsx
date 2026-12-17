@@ -911,7 +911,7 @@ export default function GameRunner({
             {!['VISUAL_CHOICE', 'SPELLING', 'GRAMMAR_FILL', 'LISTENING_CHOICE', 'CARD_MATCH'].includes(type) && (
               <div style={{ marginTop: passage || translation ? 14 : 0 }}>
                 {type === 'SENTENCE_ORDER' && (
-                  <p className="gq-sub" style={{ marginTop: 0, fontSize: 13 }}>우리말과 같은 뜻의 영어 문장을 만드세요</p>
+                  <p className="gq-sub" style={{ marginTop: 0, fontSize: 13 }}>{isKoreanGame ? '단어 칩을 눌러 바른 한국어 문장을 만드세요' : '우리말과 같은 뜻의 영어 문장을 만드세요'}</p>
                 )}
                 {type === 'SPEAK_REPEAT' && (
                   <p className="gq-sub" style={{ marginTop: 0, fontSize: 13 }}>문장을 듣고 그대로 따라 말하세요</p>
