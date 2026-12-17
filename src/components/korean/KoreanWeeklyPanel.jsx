@@ -11,6 +11,14 @@ import { cn } from '@/lib/utils';
  *  · 막대 그래프: 하루 학습 시간(분), 점선 = 주간 목표 60분 기준선
  *  · 주 3회 또는 60분을 못 채우면 🔴 빨간불 (학생 화면 경고 배너 / 원장 화면 필터)
  */
+const DAY_LABELS = {
+  ko: ['월', '화', '수', '목', '금', '토', '일'],
+  en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+  ja: ['月', '火', '水', '木', '金', '土', '日'],
+  vi: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
+  id: ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'],
+  zh: ['一', '二', '三', '四', '五', '六', '日'],
+};
 export default function KoreanWeeklyPanel({
   weekly,
   accent = '#B4232A',
@@ -22,7 +30,7 @@ export default function KoreanWeeklyPanel({
   const { t, lang } = useKLang();
   if (!weekly) return null;
   const { days, achievedDays, totalMinutes, goalDays, goalMinutes, metDays, metMinutes, red, maxMinutes } = weekly;
-  const dayLabel = (d) => (lang === 'ko' ? d.label : (d.label_en || d.label));
+  const dayLabel = (d, i) => ((DAY_LABELS[lang] || DAY_LABELS.en)[i] || (lang === 'ko' ? d.label : (d.label_en || d.label)));
 
   return (
     <section className={cn('rounded-2xl border bg-white p-4 shadow-sm sm:p-5', red ? 'border-rose-200' : 'border-emerald-200', className)} data-testid="korean-week-panel">
@@ -60,7 +68,7 @@ export default function KoreanWeeklyPanel({
 
       {/* 요일 칸 */}
       <div className="mt-3 grid grid-cols-7 gap-1.5" data-testid="korean-week-daychips">
-        {days.map((d) => (
+        {days.map((d, i) => (
           <div
             key={d.key}
             data-testid={`korean-day-${d.key}`}
@@ -73,7 +81,7 @@ export default function KoreanWeeklyPanel({
             )}
             style={d.isToday ? { borderColor: accent, boxShadow: `0 0 0 2px ${accent}22` } : undefined}
           >
-            <p className="text-[11px] font-bold text-slate-500">{dayLabel(d)}</p>
+            <p className="text-[11px] font-bold text-slate-500">{dayLabel(d, i)}</p>
             <p className={cn('mt-0.5 text-sm font-bold', d.achieved ? 'text-emerald-700' : d.minutes > 0 ? 'text-amber-600' : 'text-slate-300')}>
               {d.minutes > 0 ? t('{n}분', { n: d.minutes }) : '·'}
             </p>
@@ -88,7 +96,7 @@ export default function KoreanWeeklyPanel({
           <div className="relative h-28 rounded-xl bg-slate-50 px-2 pb-5 pt-2" data-testid="korean-week-chart">
             {/* 목표 60분 기준선 */}
             <div className="flex h-full items-end gap-2">
-              {days.map((d) => {
+              {days.map((d, i) => {
                 const h = Math.max(2, Math.round((d.minutes / maxMinutes) * 76));
                 return (
                   <div key={d.key} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
@@ -99,7 +107,7 @@ export default function KoreanWeeklyPanel({
                       className={cn('w-full rounded-t-md transition-all', d.achieved ? 'bg-emerald-500' : d.minutes > 0 ? 'bg-amber-400' : 'bg-slate-200')}
                       style={{ height: `${h}px` }}
                     />
-                    <span className={cn('text-[10px] font-semibold', d.isToday ? 'text-slate-900' : 'text-slate-400')}>{dayLabel(d)}</span>
+                    <span className={cn('text-[10px] font-semibold', d.isToday ? 'text-slate-900' : 'text-slate-400')}>{dayLabel(d, i)}</span>
                   </div>
                 );
               })}
