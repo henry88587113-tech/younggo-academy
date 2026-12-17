@@ -10,7 +10,10 @@
     "lint:fix": "eslint . --fix",
     "typecheck": "tsc -p ./jsconfig.json",
     "preview": "vite preview",
-    "gate": "node qa-gate/gate.mjs"
+    "gate": "node qa-gate/gate.mjs",
+    "review": "node scripts/question-review.mjs",
+    "import:korean": "node scripts/import-korean-bank.mjs",
+    "lint:undef": "eslint -c qa-gate/eslint-undef.config.mjs src --quiet"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^17.0.0",

@@ -7,6 +7,7 @@ import GameStageShell, {
 } from '@/components/games/GameStageShell';
 import WrongAnswerNotebook from '@/components/games/WrongAnswerNotebook';
 import UsageGuideButton from '@/components/help/UsageGuide';
+import QuestionReportButton from '@/components/game/QuestionReportButton';
 import PictureCard from '@/components/game/PictureCard';
 import { playEnglishAudio, stopEnglishAudio, unlockGameAudio, gameAudioSupported } from '@/lib/gameAudio';
 import { gameNumberLabel } from '@/lib/gameMeta';
@@ -18,6 +19,9 @@ import {
 import { useStudentPlayOptional } from '@/contexts/StudentPlayContext';
 
 const GAME_EMOJI = {
+  'KG-001': '🎯',
+  'KG-002': '⌨️',
+  'KG-003': '🧱',
   'GAME-001': '⌨️',
   'GAME-002': '🔤',
   'GAME-003': '🧩',
@@ -39,6 +43,9 @@ const GAME_EMOJI = {
 };
 
 const GAME_HINT = {
+  'KG-001': '알맞은 한국어 답을 고르세요',
+  'KG-002': '뜻에 맞는 한국어 단어를 쓰세요',
+  'KG-003': '단어 칩을 눌러 바른 문장을 만드세요',
   'GAME-001': '우리말에 맞는 영어 단어를 입력하고 Enter',
   'GAME-002': '철자를 완성하세요 (첫 글자와 글자 수 힌트)',
   'GAME-003': '빈칸에 알맞은 말을 고르세요',
@@ -707,6 +714,16 @@ export default function GameRunner({
         </span>
       ) : null}
       <UsageGuideButton guideId="games" testId="game-usage-guide" />
+      {/* 🐛 1초 문항 신고 — 지금 풀고 있는 문항 그대로 관제탑에 보낸다 */}
+      <QuestionReportButton
+        question={current}
+        gameCode={gameCode}
+        gameName={gameName}
+        level={level}
+        academyCode={studentPlay?.academy_code || ''}
+        studentName={studentPlay?.student_name || ''}
+        chosen={feedback ? String(feedback.student_answer || '') : (selected?.text || typed || '')}
+      />
     </>
   );
 

@@ -101,7 +101,7 @@ export default function StudentSidebar({ className, onNavigate }) {
         ) : null}
 
         <NavLink
-          to="/student/games"
+          to={koreanTrack ? "/student/korean-games" : "/student/games"}
           onClick={onNavigate}
           className={({ isActive }) =>
             `flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
@@ -112,7 +112,7 @@ export default function StudentSidebar({ className, onNavigate }) {
           }
         >
           <Gamepad2 className="w-4 h-4" />
-          게임
+          {koreanTrack ? '한국어 게임' : '게임'}
         </NavLink>
 
         <NavLink
@@ -131,6 +131,9 @@ export default function StudentSidebar({ className, onNavigate }) {
           <span className="ml-auto rounded-full bg-rose-100 px-1.5 py-0.5 text-[9px] font-bold text-rose-700">NEW</span>
         </NavLink>
 
+        {/* 영어 자료로만 만든 화면 — 한국어 트랙 메뉴에는 띄우지 않는다 */}
+        {koreanTrack ? null : (
+          <>
         <NavLink
           to="/student/reading"
           onClick={onNavigate}
@@ -178,6 +181,8 @@ export default function StudentSidebar({ className, onNavigate }) {
           미로 방탈출
           <span className="ml-auto rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-700">NEW</span>
         </NavLink>
+          </>
+        )}
 
         {aiTutorEnabled && (
           <NavLink

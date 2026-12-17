@@ -10,6 +10,7 @@ import { isAnswerAccepted } from '@/lib/answerCheck';
 import { useStudentPlay } from '@/contexts/StudentPlayContext';
 import { getQuestionSet, listQuestionSets, setItemCount } from '@/lib/questionSets';
 import { buildGameQuestions, gameSupportsSet } from '@/lib/questionSetBuild';
+import { trackOfAcademy, filterQuestionsByTrack, TRACK } from '@/lib/trackGuard';
 
 const LEVEL_POINTS = {
   초등: ['파닉스', '기초 단어', 'be동사'],
@@ -47,7 +48,9 @@ export default function StudentGamePlay() {
   const [params, setParams] = useSearchParams();
   const levelParam = params.get('level');
   const setId = params.get('set');
-  const { academy_id } = useStudentPlay();
+  const { academy_id, academy_code } = useStudentPlay();
+  // 한국어 트랙 학원은 영어 게임을 열지 않는다 — 영어 문항이 한 건도 나가지 않도록 막는다.
+  const koreanTrack = trackOfAcademy({ academy_code }) === TRACK.KO;
   const [game, setGame] = useState(FALLBACK_GAMES[gameCode] ? { game_code: gameCode, ...FALLBACK_GAMES[gameCode] } : null);
   const [sets, setSets] = useState([]);
   const [activeSet, setActiveSet] = useState(null);
@@ -66,16 +69,26 @@ export default function StudentGamePlay() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameCode]);
 
+  /* 한국어 트랙이면 한국어 게임 화면으로 (영어 문항 0건) */
+  useEffect(() => {
+    if (koreanTrack) navigate('/student/korean-games', { replace: true });
+  }, [koreanTrack, navigate]);
+
   /* 학원이 올린 문제 세트 — 기본 문제 아래에 함께 보여 준다 */
   useEffect(() => {
+    if (koreanTrack) return undefined;
     if (!academy_id || !gameSupportsSet(gameCode)) return undefined;
     let alive = true;
     (async () => {
       const rows = await listQuestionSets(academy_id);
-      if (alive) setSets(rows);
+      if (!alive) return;
+      // 트랙 분리 — 영어 학원 화면에는 한국어(track:'ko') 세트가 목록에도 뜨지 않는다.
+      setSets((rows || [])
+        .map((set) => ({ ...set, items: filterQuestionsByTrack(set.items || [], TRACK.EN).questions }))
+        .filter((set) => (set.items || []).length > 0));
     })();
     return () => { alive = false; };
-  }, [academy_id, gameCode]);
+  }, [academy_id, gameCode, koreanTrack]);
 
   /* ?set= 세트로 바로 시작 */
   const startWithSet = useCallback((set) => {
@@ -110,6 +123,14 @@ export default function StudentGamePlay() {
 
   const level = LEVEL_TAGS.includes(levelParam) ? levelParam : null;
   const gameName = game?.game_name || gameCode;
+
+  if (koreanTrack) {
+    return (
+      <div className="flex justify-center py-20">
+        <Loader2 className="w-6 h-6 animate-spin text-slate-400" />
+      </div>
+    );
+  }
 
   if (setId) {
     if (setLoading) {

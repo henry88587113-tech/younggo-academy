@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { student_listGames } from '@/lib/studentLearning';
 import { gameNumberLabel } from '@/lib/gameMeta';
 import { LEVEL_TAGS } from '@/data/questionBank/levels.js';
+import { useStudentPlay } from '@/contexts/StudentPlayContext';
+import { trackOfAcademy, TRACK } from '@/lib/trackGuard';
 
 /**
  * StudentGames
@@ -15,10 +17,19 @@ import { LEVEL_TAGS } from '@/data/questionBank/levels.js';
  */
 export default function StudentGames() {
   const navigate = useNavigate();
+  const { academy_code } = useStudentPlay();
   const [loading, setLoading] = useState(true);
   const [games, setGames] = useState([]);
 
+  /** 한국어 트랙 학원 학생은 영어 게임 목록 대신 한국어 게임 화면으로 보낸다(영어 문항 0건). */
+  const koreanTrack = trackOfAcademy({ academy_code }) === TRACK.KO;
+
   useEffect(() => {
+    if (koreanTrack) navigate('/student/korean-games', { replace: true });
+  }, [koreanTrack, navigate]);
+
+  useEffect(() => {
+    if (koreanTrack) return undefined;
     (async () => {
       const res = await student_listGames();
       if (res.success) {
@@ -26,7 +37,16 @@ export default function StudentGames() {
       }
       setLoading(false);
     })();
-  }, []);
+    return undefined;
+  }, [koreanTrack]);
+
+  if (koreanTrack) {
+    return (
+      <div className="flex justify-center py-20">
+        <Loader2 className="w-6 h-6 animate-spin text-slate-400" />
+      </div>
+    );
+  }
 
   if (loading) {
     return (

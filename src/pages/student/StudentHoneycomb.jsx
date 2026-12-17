@@ -2,12 +2,17 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Zap, Timer, Mic, Users } from 'lucide-react';
 import HoneycombGame from '@/components/honeycomb/HoneycombGame';
+import { useStudentPlay } from '@/contexts/StudentPlayContext';
+import { trackOfAcademy, TRACK } from '@/lib/trackGuard';
+import KoreanTrackNotice from '@/components/korean/KoreanTrackNotice';
 
 /**
  * StudentHoneycomb — 학생 포털 '벌집 알파벳 1:1 대결'
  * 유치원·초등 눈높이 알파벳/단어 순서 찾기. 혼자·한 폰 2인·온라인 학원 친구 대결.
  */
 export default function StudentHoneycomb() {
+  const { academy_code } = useStudentPlay();
+  if (trackOfAcademy({ academy_code }) === TRACK.KO) return <KoreanTrackNotice />;
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div>

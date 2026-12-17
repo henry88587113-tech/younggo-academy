@@ -91,6 +91,7 @@ import StudentReading from '@/pages/student/StudentReading';
 import StudentHoneycomb from '@/pages/student/StudentHoneycomb';
 import StudentEscape from '@/pages/student/StudentEscape';
 import StudentKorean from '@/pages/student/StudentKorean';
+import StudentKoreanGames from '@/pages/student/StudentKoreanGames';
 // Add page imports here
 
 /** 로컬 세션(로그아웃/로그인 이동)에서 react-router navigate 를 쓸 수 있게 연결 */
@@ -252,6 +253,8 @@ const AuthenticatedApp = () => {
           <Route path="/student/escape" element={<StudentEscape />} />
           {/* 왕초보 한국어 6단계 — 카드로 외우고 게임으로 확인, 이력 자동 저장 */}
           <Route path="/student/korean" element={<StudentKorean />} />
+          {/* 한국어 트랙 게임 — 말문클릭에서 검수해 옮긴 한국어 문제만 나온다(track: 'ko') */}
+          <Route path="/student/korean-games" element={<StudentKoreanGames />} />
           <Route path="/student/history" element={<StudentHistory />} />
           <Route path="/student/ranking" element={<StudentRanking />} />
         </Route>

@@ -756,4 +756,198 @@ console.log('== 11) 코리언클릭 새 수업 방식 (모집공고 · 레벨테
   console.log(`   숙제 ${hw.length}개(영역 연습·웹진·게임) · 영상 CSV ${csv.split('\n').length}줄`);
 }
 
+console.log('== 12) 한국어 트랙 문제은행 + 트랙(언어) 분리 가드');
+{
+  const bank = await import('../src/data/koreanBank/index.js');
+  const gameBank = await import('../src/lib/koreanGameBank.js');
+  const guard = await import('../src/lib/trackGuard.js');
+  const { buildLevelQuestionsAll } = await import('../src/data/questionBank.js');
+
+  const rows = bank.KOREAN_QUESTIONS;
+  if (!rows.length) r.fail('한국어 은행', '문항이 하나도 없음');
+  const stats = bank.koreanBankStats();
+  const ids = new Set();
+  let choiceCount = 0;
+  let orderCount = 0;
+  for (const q of rows) {
+    const where = `한국어 ${q.id}`;
+    if (ids.has(q.id)) r.fail(where, 'id 중복');
+    ids.add(q.id);
+    if (q.track !== 'ko') r.fail(where, `track 이 ko 가 아님(${q.track})`);
+    if (!q.id.startsWith('ko-')) r.fail(where, '한국어 문항 id 가 ko- 로 시작하지 않음(영어와 구분)');
+    if (!bank.KOREAN_GAME_CODES.includes(q.game_code)) r.fail(where, `한국어 트랙 게임 코드가 아님: ${q.game_code}`);
+    if (!/[가-힣]/.test(String(q.answer || ''))) r.fail(where, `정답에 한글이 없음: ${q.answer}`);
+    scanText(r, `${where} 문제`, String(q.question_text || ''));
+    if (q.explanation) scanText(r, `${where} 해설`, String(q.explanation));
+    if (q.extra_data?.passage) scanText(r, `${where} 지문`, String(q.extra_data.passage));
+    if (q.question_type === 'MULTIPLE_CHOICE') {
+      choiceCount += 1;
+      const opts = [q.option_1, q.option_2, q.option_3, q.option_4].filter((v) => v != null && v !== '');
+      checkChoice(r, { where, prompt: null, options: opts, answer: q.answer, requireChoices: 4 });
+    } else if (q.question_type === 'WORD_TYPING') {
+      if (!q.answer) r.fail(where, '타이핑 정답 없음');
+      if (!q.extra_data?.hint) r.warn(where, '타이핑 힌트 없음');
+    } else if (q.question_type === 'SENTENCE_ORDER') {
+      orderCount += 1;
+      const tokens = q.extra_data?.tokens || [];
+      if (tokens.length < 2) r.fail(where, `어순 토큰 부족(${tokens.length})`);
+      if (tokens.some((tok) => !String(tok).trim())) r.fail(where, '빈 토큰');
+      const joined = tokens.join(' ').replace(/[.?!]\s*$/, '');
+      const answer = String(q.answer || '').replace(/[.?!]\s*$/, '');
+      if (joined !== answer) r.fail(where, `토큰을 이은 문장이 정답과 다름: "${joined}" ≠ "${answer}"`);
+    } else {
+      r.fail(where, `알 수 없는 문항 유형: ${q.question_type}`);
+    }
+  }
+  console.log(`   한국어 ${stats.total}문항 (4지선다 ${choiceCount} · 어순 ${orderCount} · 타이핑 ${stats.total - choiceCount - orderCount}) · ${JSON.stringify(stats.byLevel)}`);
+
+  // ① 영어 문제은행에 한국어 트랙 문항이 0건
+  const en = buildLevelQuestionsAll();
+  const leaked = en.filter((q) => guard.trackOfQuestion(q) === 'ko');
+  if (leaked.length) r.fail('트랙 분리', `영어 문제은행에 한국어 문항 ${leaked.length}건: ${leaked.slice(0, 3).map((q) => q.id).join(', ')}`);
+  // ② 가드가 실제로 막는가 (행동 검사)
+  const enInEn = guard.filterQuestionsByTrack(en, 'en');
+  if (enInEn.questions.length !== en.length) r.fail('트랙 분리', `영어 문항이 영어 트랙에서 ${en.length - enInEn.questions.length}건 빠짐`);
+  const koInEn = guard.filterQuestionsByTrack(rows, 'en');
+  if (koInEn.questions.length !== 0) r.fail('트랙 분리', `한국어 문항 ${koInEn.questions.length}건이 영어 트랙을 통과함`);
+  const enInKo = guard.filterQuestionsByTrack(en, 'ko');
+  if (enInKo.questions.length !== 0) r.fail('트랙 분리', `영어 문항 ${enInKo.questions.length}건이 한국어 트랙을 통과함`);
+  const koInKo = guard.filterQuestionsByTrack(rows, 'ko');
+  if (koInKo.questions.length !== rows.length) r.fail('트랙 분리', `한국어 문항이 한국어 트랙에서 ${rows.length - koInKo.questions.length}건 빠짐`);
+  console.log(`   트랙 분리: 영어 ${en.length} → 영어 ${enInEn.questions.length} / 한국어→영어 ${koInEn.questions.length} · 영어→한국어 ${enInKo.questions.length}`);
+
+  // ③ 한국어 게임 출제 — 모든 레벨·게임에서 track:'ko' 만, 보기에 정답 1개
+  let dealt = 0;
+  for (const game of bank.KOREAN_GAMES) {
+    for (const level of bank.KOREAN_LEVEL_IDS) {
+      const qs = gameBank.buildKoreanGameQuestions(game.code, { level, count: 10, seed: 1217 });
+      const pool = bank.koreanQuestionsFor(game.code, level).length;
+      if (!pool) { r.fail(`한국어 게임 ${game.code}/${level}`, '낼 문항이 0개'); continue; }
+      if (!qs.length) r.fail(`한국어 게임 ${game.code}/${level}`, '한 판이 비었음');
+      if (qs.length > 10) r.fail(`한국어 게임 ${game.code}/${level}`, `한 판이 ${qs.length}문항`);
+      for (const q of qs) {
+        dealt += 1;
+        if (q.track !== 'ko') r.fail(`한국어 게임 ${game.code}`, `영어 문항이 섞임: ${q.id}`);
+        if (q.game_code !== game.code) r.fail(`한국어 게임 ${game.code}`, `다른 게임 문항: ${q.id}`);
+        const opts = [q.option_1, q.option_2, q.option_3, q.option_4].filter(Boolean);
+        if (opts.length && opts.filter((o) => o === q.answer).length !== 1) r.fail(`한국어 게임 ${game.code}`, `정답이 보기에 1개가 아님: ${q.id}`);
+      }
+      const again = gameBank.buildKoreanGameQuestions(game.code, { level, count: 10, seed: 1217 });
+      if (JSON.stringify(qs.map((q) => q.id)) !== JSON.stringify(again.map((q) => q.id))) {
+        r.fail(`한국어 게임 ${game.code}/${level}`, '같은 seed 인데 문항이 달라짐');
+      }
+    }
+  }
+  const inv = gameBank.koreanBankInvariant();
+  if (!inv.ok) r.fail('한국어 불변식', `track:'ko' 아님 ${inv.notKo.length} · 한글 정답 아님 ${inv.noHangulAnswer.length} · 영어 누출 ${inv.enLeak}`);
+  console.log(`   게임 3종 × 레벨 5개 = 한 판 ${dealt}문항 검사 · 불변식 통과`);
+
+  // ④ 보기 순서 섞기 — 정답 위치가 늘 1번이면 안 된다
+  const base = bank.KOREAN_QUESTIONS.find((q) => q.question_type === 'MULTIPLE_CHOICE');
+  const spots = new Set();
+  for (let seed = 1; seed <= 20; seed += 1) {
+    const mixed = gameBank.shuffleOptions(base, seed);
+    spots.add([mixed.option_1, mixed.option_2, mixed.option_3, mixed.option_4].indexOf(base.answer));
+  }
+  if (spots.size < 2) r.fail('보기 섞기', '정답 위치가 한 자리에만 머무름');
+  console.log(`   보기 섞기: 정답 위치 ${spots.size}가지`);
+}
+
+console.log('== 13) 오타·오류 차단 4대 안전망 (2중 검수 · 신고 버튼 · 업로드 저장 전 체크 · 변수 미정의)');
+{
+  const { reviewQuestionSet, reviewStructure, reviewLanguage } = await import('../src/lib/questionSetReview.js');
+  const { buildQuestionReport, REPORT_REASONS } = await import('../src/lib/questionReport.js');
+  const { decideSignup, isAdminEmail } = await import('../src/lib/signupRules.js');
+
+  // ① 2중 검수 — 좋은 세트는 통과, 나쁜 세트는 잡는다
+  const good = [
+    { prompt: '사과', answer: 'apple', options: ['apple', 'banana', 'melon', 'grape'] },
+    { prompt: '학교', answer: 'school', options: ['school', 'house', 'park', 'bank'] },
+  ];
+  const goodResult = reviewQuestionSet(good, { track: 'en' });
+  if (!goodResult.ok) r.fail('2중 검수', `좋은 세트가 막힘: ${goodResult.errors.map((e) => e.message).slice(0, 2).join(' / ')}`);
+  const badSets = [
+    { name: '빈 보기', items: [{ prompt: '사과', answer: 'apple', options: ['apple', 'banana', ''] }], expect: /보기 3가 비어 있음/ },
+    { name: '정답 누락', items: [{ prompt: '사과', answer: '', options: ['apple', 'banana'] }], expect: /정답이 비어 있음/ },
+    { name: '보기 중복', items: [{ prompt: '사과', answer: 'apple', options: ['apple', 'apple', 'melon'] }], expect: /같은 보기가 두 번/ },
+    { name: '정답이 보기에 없음', items: [{ prompt: '사과', answer: 'apple', options: ['banana', 'melon', 'grape'] }], expect: /정답이 보기에 정확히 1개가 아님/ },
+    { name: '같은 문제 두 번', items: [
+      { prompt: '사과', answer: 'apple', options: ['apple', 'banana', 'melon'] },
+      { prompt: '사과', answer: 'apple', options: ['apple', 'banana', 'melon'] },
+    ], expect: /같은 문제·정답이 중복됨/ },
+  ];
+  for (const bad of badSets) {
+    const res = reviewQuestionSet(bad.items, { track: 'en' });
+    if (res.ok) r.fail('2중 검수', `${bad.name} 세트를 막지 못함`);
+    else if (!res.errors.some((e) => bad.expect.test(e.message))) r.fail('2중 검수', `${bad.name}: 다른 이유로 막힘 (${res.errors[0]?.message})`);
+  }
+  // 트랙 혼용 — 한국어 정답이 영어 세트에 / 영어 정답이 한국어 세트에
+  const enWithKo = reviewQuestionSet([{ prompt: '이 문제는 한국어 발음이 어려워요.', answer: '어려워서', options: ['어려워서', '어려우면', '어렵지만', '어려워도'] }], { track: 'en' });
+  if (enWithKo.ok) r.fail('2중 검수', '영어 세트에 한국어 전용 문항이 통과함');
+  const koWithEn = reviewQuestionSet([{ prompt: '학교를 뜻하는 말은?', answer: 'school', options: ['학교', '집', '회사', '가게'] }], { track: 'ko' });
+  if (koWithEn.ok) r.fail('2중 검수', '한국어 세트에 영어 정답이 통과함');
+  // 오타·복수 정답 의심은 알림(warn)으로 남는다
+  const typo = reviewQuestionSet([{ prompt: '발음이 어려워여 고르세요.', answer: '어려워요', options: ['어려워요', '어려우면', '어렵지만', '어려워도'] }], { track: 'ko' });
+  if (!typo.warnings.some((w) => /오타 의심/.test(w.message))) r.fail('2중 검수', '흔한 오타(어려워여)를 알리지 못함');
+  const dupAns = reviewQuestionSet([{ prompt: '사과', answer: 'apple', options: ['apple', 'apple pie', 'melon', 'grape'] }], { track: 'en' });
+  if (!dupAns.warnings.some((w) => /복수 정답 의심/.test(w.message))) r.fail('2중 검수', '복수 정답 의심(apple / apple pie)을 알리지 못함');
+  // 1단계가 실패하면 2단계는 건너뛴다(순서 고정)
+  const ordered = reviewQuestionSet([{ prompt: '', answer: '', options: [] }], { track: 'en' });
+  if (ordered.stages[1].skipped !== true) r.fail('2중 검수', '1단계 실패인데 2단계를 돌림');
+  console.log(`   구조 검수 ${reviewStructure(good).ok ? 'ok' : 'fail'} · 언어 검수 ${reviewLanguage(good, { track: 'en' }).ok ? 'ok' : 'fail'} · 나쁜 세트 ${badSets.length}종 모두 차단`);
+
+  // ② 🐛 1초 문항 신고 — 보내는 내용 모양
+  const sampleQuestion = { id: 'q-probe', question_text: '사과의 뜻은?', option_1: 'apple', option_2: 'pear', option_3: 'melon', option_4: 'grape', answer: 'apple', extra_data: {}, track: 'en' };
+  const payload = buildQuestionReport({ question: sampleQuestion, gameCode: 'GAME-006', gameName: '단어 뜻 객관식', level: '초등', academyCode: 'mail-verify-17074', reason: 'typo', memo: '보기 3 오타', chosen: 'pear' });
+  for (const key of ['question_id', 'game_code', 'level', 'question_text', 'options', 'answer', 'chosen', 'academy_code', 'reason']) {
+    if (!payload.detail[key]) r.fail('문항 신고', `보내는 내용에 ${key} 가 없음`);
+  }
+  if (payload.detail.question_id !== 'q-probe') r.fail('문항 신고', '문제 id 가 그대로 전달되지 않음');
+  if (!/문항 신고/.test(payload.message) || !payload.message.includes('사과의 뜻은?')) r.fail('문항 신고', '사람이 읽을 한 줄이 만들어지지 않음');
+  if (!Array.isArray(REPORT_REASONS) || REPORT_REASONS.length < 4) r.fail('문항 신고', '이유 칩이 4개 미만');
+  const runnerSrc = readFileSync(new URL('../src/components/game/GameRunner.jsx', import.meta.url), 'utf8');
+  if (!/QuestionReportButton/.test(runnerSrc) || !/question=\{current\}/.test(runnerSrc)) {
+    r.fail('문항 신고', '게임 화면(GameRunner)에 🐛 신고 버튼이 붙어 있지 않음');
+  }
+  const reportBtnSrc = readFileSync(new URL('../src/components/game/QuestionReportButton.jsx', import.meta.url), 'utf8');
+  if (!/question-report-button/.test(reportBtnSrc)) r.fail('문항 신고', '신고 버튼 testid 가 없음');
+  console.log(`   신고 버튼 배선 ok · 이유 칩 ${REPORT_REASONS.length}개 · 보내는 필드 ${Object.keys(payload.detail).length}개`);
+
+  // ③ 교사 업로드 저장 전 자동 체크 — 화면에 실제로 붙어 있는가
+  const uploadSrc = readFileSync(new URL('../src/pages/academy/AcademyQuestionUpload.jsx', import.meta.url), 'utf8');
+  if (!/reviewQuestionSet\(items/.test(uploadSrc)) r.fail('업로드 체크', '저장 전 2중 검수가 화면에 붙어 있지 않음');
+  if (!/question-review-result/.test(uploadSrc)) r.fail('업로드 체크', '검수 결과 표시(testid)가 없음');
+  if (!/if \(!checked\.ok\)/.test(uploadSrc)) r.fail('업로드 체크', '오류일 때 저장을 막는 분기가 없음');
+  console.log('   교사 업로드: 저장 전 검수 · 오류면 저장 중단 · 알림은 안내 후 저장 ok');
+
+  // ④ 변수 미정의(ReferenceError) — 화면이 열리자마자 죽는 사고를 배포 전에 잡는다
+  const { spawnSync } = await import('node:child_process');
+  const eslintBin = new URL('../node_modules/.bin/eslint', import.meta.url).pathname;
+  const undef = spawnSync(eslintBin, ['-c', 'qa-gate/eslint-undef.config.mjs', 'src', '--quiet'], {
+    cwd: new URL('..', import.meta.url).pathname, encoding: 'utf8', timeout: 180000,
+  });
+  if (undef.error) {
+    r.warn('변수 미정의', `eslint 를 실행하지 못함: ${undef.error.message}`);
+  } else if (undef.status !== 0) {
+    const lines = String(undef.stdout || '').split('\n').filter((l) => /error/.test(l)).slice(0, 6);
+    r.fail('변수 미정의', `no-undef 오류 ${lines.length}건 — ${lines.join(' | ').slice(0, 300)}`);
+  } else {
+    console.log('   no-undef 0건 (화면 코드 변수 미정의 없음)');
+  }
+
+  // ⑤ 1기기 1계정 (문자 0원) — 규칙이 약해지지 않았는가
+  if (!decideSignup({ binding: null, email: 'a@b.com' }).ok) r.fail('1기기 1계정', '새 기기 가입이 막힘');
+  const used = decideSignup({ binding: { email: 'first@b.com' }, email: 'second@b.com' });
+  if (used.ok || used.code !== 'DEVICE-USED') r.fail('1기기 1계정', '같은 기기 두 번째 계정이 통과함');
+  if (!decideSignup({ binding: { email: 'first@b.com' }, email: 'FIRST@b.com' }).ok) r.fail('1기기 1계정', '같은 계정 재로그인이 막힘');
+  if (!decideSignup({ binding: { email: 'shared@ace', shared: true }, email: 'new@b.com' }).ok) r.fail('1기기 1계정', '학원 공용 기기 예외가 막힘');
+  if (!decideSignup({ binding: { email: 'first@b.com' }, email: 'henry88587113@gmail.com' }).ok) r.fail('1기기 1계정', '관리자 예외가 막힘');
+  if (!isAdminEmail('henry88587113+kcfqa1217@gmail.com')) r.fail('1기기 1계정', '관리자 QA 별칭이 막힘');
+  if (isAdminEmail('someone@gmail.com')) r.fail('1기기 1계정', '남의 계정이 관리자로 통과함');
+  const registerSrc = readFileSync(new URL('../src/pages/Register.jsx', import.meta.url), 'utf8');
+  if (!/checkSignupAllowed/.test(registerSrc) || !/bindDevice/.test(registerSrc)) r.fail('1기기 1계정', '회원가입 화면에 기기 검사/묶기가 없음');
+  if (!/device-limit-notice/.test(registerSrc) || !/shared-device-form/.test(registerSrc)) r.fail('1기기 1계정', '차단 안내·공용 기기 등록 UI 가 없음');
+  console.log('   1기기 1계정: 새 기기 ok · 두 번째 계정 차단 · 관리자/공용 기기 예외 ok');
+}
+
 reportAndExit(r, { title: '플레이온(younggo-academy) 배포 전 차단기' });

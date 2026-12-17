@@ -10,6 +10,7 @@
  *   · 문장 정답 → 문장 나열(단어 카드) · 영작(직접 입력)
  * 채점은 언제나 '정답 1개'가 되도록 보기를 겹치지 않게 만든다.
  */
+import { filterQuestionsByTrack, TRACK } from './trackGuard.js';
 
 const HANGUL = /[가-힣]/;
 const LATIN = /[A-Za-z]/;
@@ -156,8 +157,19 @@ function sentenceOf(item) {
  * 게임 하나에 낼 문항 목록으로 바꾼다.
  * @returns {{questions: object[], reason: string, usable: number}}
  */
-export function buildGameQuestions(items, gameCode) {
-  const list = (items || []).filter(Boolean);
+export function buildGameQuestions(items, gameCode, opts = {}) {
+  const track = opts.track || TRACK.EN;
+  // 트랙(언어) 분리 — 영어 학원에는 한국어(track:'ko') 문제가 단 1건도 나가지 않는다.
+  const incoming = (items || []).filter(Boolean).map((item) => ({ ...item, track: item.track || track }));
+  const trackReviewed = filterQuestionsByTrack(incoming, track);
+  const list = trackReviewed.questions;
+  if (incoming.length && !list.length) {
+    return {
+      questions: [],
+      reason: '이 학원 트랙(언어)과 다른 문제만 있어서 낼 수 없어요. 학원 언어에 맞는 문제를 올려 주세요.',
+      usable: 0,
+    };
+  }
   const support = GAME_SOURCE_KIND[gameCode];
   if (!support) {
     return { questions: [], reason: '이 게임은 그림·카드 자료가 있어야 해서 업로드 문제로는 낼 수 없어요. 기본 문제로 진행합니다.', usable: 0 };
@@ -289,8 +301,13 @@ export function buildGameQuestions(items, gameCode) {
  * 방탈출 문제 소스 — 객관식(4지선다) · 타이핑 · 문장 나열을 한 번에 만든다.
  * @returns {{choice: object[], typing: object[], order: object[], total: number}}
  */
-export function buildEscapeSetSource(items) {
-  const list = (items || []).filter(Boolean);
+export function buildEscapeSetSource(items, opts = {}) {
+  const track = opts.track || TRACK.EN;
+  // 방탈출은 영어 트랙 전용 — 한국어 세트는 0문항으로 돌려보낸다(영어 학원에 한국어가 새지 않게)
+  const list = filterQuestionsByTrack(
+    (items || []).filter(Boolean).map((item) => ({ ...item, track: item.track || track })),
+    track,
+  ).questions;
   const pool = distractorPool(list);
   const choice = [];
   const typing = [];

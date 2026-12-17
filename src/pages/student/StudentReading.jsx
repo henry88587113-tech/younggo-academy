@@ -2,12 +2,17 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Headphones, Mic, Sparkles } from 'lucide-react';
 import ReadingShadowingPlayer from '@/components/reading/ReadingShadowingPlayer';
+import { useStudentPlay } from '@/contexts/StudentPlayContext';
+import { trackOfAcademy, TRACK } from '@/lib/trackGuard';
+import KoreanTrackNotice from '@/components/korean/KoreanTrackNotice';
 
 /**
  * StudentReading — 학생 포털 '읽기 쉐도잉'
  * 가사 싱크처럼 한 줄씩 따라 읽으며 발음·억양을 익힌다. 서버 호출 없이 브라우저 음성만 사용.
  */
 export default function StudentReading() {
+  const { academy_code } = useStudentPlay();
+  if (trackOfAcademy({ academy_code }) === TRACK.KO) return <KoreanTrackNotice />;
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div>

@@ -175,9 +175,18 @@ export function reportRuntimeError({ site, message, stack, source = 'auto' }) {
 }
 
 /** 사용자가 남긴 버그 신고 */
-export function reportUserBug({ site, message, contact = '' }) {
+export function reportUserBug({ site, message, contact = '', detail = null }) {
   const text = String(message || '').trim().slice(0, 1000);
   if (!text) return Promise.resolve({ ok: false, error: 'empty' });
+  const extra = {};
+  if (detail && typeof detail === 'object') {
+    for (const [key, value] of Object.entries(detail)) {
+      if (value == null || value === '') continue;
+      if (Array.isArray(value)) extra[key] = value.join(' | ');
+      else if (typeof value === 'object') extra[key] = JSON.stringify(value);
+      else extra[key] = String(value);
+    }
+  }
   return writeDoc('bug_reports', {
     site,
     site_label: SITE_LABELS[site] || site,
@@ -187,6 +196,7 @@ export function reportUserBug({ site, message, contact = '' }) {
     ts: nowIso(),
     ua: navigator.userAgent.slice(0, 300),
     status: 'new',
+    ...extra,
   }).catch(() => ({ ok: false, error: 'network' }));
 }
 

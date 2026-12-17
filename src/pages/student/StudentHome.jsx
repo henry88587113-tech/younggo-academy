@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useStudentPlay } from '@/contexts/StudentPlayContext';
-import { User, Users, BookOpen, ArrowRight, Hexagon, DoorOpen } from 'lucide-react';
+import { User, Users, BookOpen, ArrowRight, Hexagon, DoorOpen, Gamepad2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import StudentTodayLearning from '@/components/student/StudentTodayLearning';
 import StudentMakeupMissions from '@/components/student/StudentMakeupMissions';
@@ -110,7 +110,29 @@ export default function StudentHome() {
         </Link>
       ) : null}
 
-      {/* Academy Info Card */}
+      {/* 한국어 게임 — 말문클릭에서 검수해 옮긴 한국어 문제로만 플레이(영어 문항 0건) */}
+      {koreanTrack ? (
+        <Link
+          to="/student/korean-games"
+          data-testid="student-korean-games-card"
+          className="block overflow-hidden rounded-2xl border border-rose-100 bg-white p-5 shadow-sm transition hover:shadow-md"
+        >
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="flex items-center gap-1.5 text-[11px] font-bold text-rose-600">
+                <Gamepad2 className="h-3.5 w-3.5" /> KOREAN GAMES · 597문항
+              </p>
+              <p className="mt-1 text-base font-bold text-slate-900">한국어 게임 — 4지선다 · 타이핑 · 어순</p>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
+                방탈출·TOPIK에서 검수한 문제 · 한 판 10문제 · 틀린 문제는 오답노트로
+              </p>
+            </div>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-500">
+              <ArrowRight className="h-4 w-4" />
+            </span>
+          </div>
+        </Link>
+      ) : null}
       <Card>
         <CardContent className="p-6">
           <div className="flex items-center gap-4">

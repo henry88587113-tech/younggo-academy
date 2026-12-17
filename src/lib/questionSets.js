@@ -141,6 +141,8 @@ export async function saveQuestionSet(input) {
     items,
     item_count: items.length,
     source: input.source || 'MANUAL',
+    // 언어 트랙 — 영어 학원 세트(en)와 한국어 학원 세트(ko)를 저장 단계에서부터 섮지 않게 남긴다
+    track: input.track === 'ko' ? 'ko' : 'en',
     status: 'ACTIVE',
     updated_date: now,
   };

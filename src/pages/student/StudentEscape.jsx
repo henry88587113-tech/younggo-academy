@@ -4,18 +4,35 @@ import { ArrowLeft, DoorOpen, KeyRound, Radio, Users } from 'lucide-react';
 import EscapeGame from '@/components/escape/EscapeGame';
 import UsageGuideButton from '@/components/help/UsageGuide';
 import { useStudentPlay } from '@/contexts/StudentPlayContext';
+import { trackOfAcademy, TRACK } from '@/lib/trackGuard';
 
 /**
  * StudentEscape — 학생 포털 '미로 방탈출 영어 퀴즈'
  * 혼자 연습 · 1:1 대결 · 학원 단체(최대 30명) · 선생님 중계 화면.
  */
 export default function StudentEscape() {
-  const { loading, academy_id: academyId } = useStudentPlay();
+  const { loading, academy_id: academyId, academy_code } = useStudentPlay();
   const [params] = useSearchParams();
   // 선생님이 우리 학원 문제로 방탈출을 열면 ?set=세트id 로 들어온다.
   const initialSetId = (params.get('set') || '').trim();
+  // 미로 방탈출은 영어 문제로만 만든다 — 한국어 트랙 학원에는 영어 문항을 내지 않는다.
+  const koreanTrack = trackOfAcademy({ academy_code }) === TRACK.KO;
   if (loading) {
     return <div className="flex justify-center py-20 text-sm text-slate-400">불러오는 중…</div>;
+  }
+  if (koreanTrack) {
+    return (
+      <div className="mx-auto max-w-md space-y-4 py-16 text-center">
+        <DoorOpen className="mx-auto h-12 w-12 text-slate-300" />
+        <h1 className="text-xl font-bold text-slate-900">한국어 트랙에서는 열리지 않는 화면이에요</h1>
+        <p className="text-sm text-slate-500">
+          미로 방탈출은 영어 문제로 만든 게임이에요. 한국어 학원에서는 <b>한국어 게임</b>을 이용해 주세요.
+        </p>
+        <Link to="/student/korean-games" className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">
+          한국어 게임으로 이동
+        </Link>
+      </div>
+    );
   }
   return (
     <div className="mx-auto max-w-3xl space-y-4">

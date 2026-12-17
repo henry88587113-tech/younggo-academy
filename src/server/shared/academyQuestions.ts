@@ -13,6 +13,31 @@ import { resolveHQContext } from './hqAuth.ts';
 
 export { resolveAcademy, getJsonBody, fail, assertOwnAcademy };
 
+export const TRACK_EN = 'en';
+export const TRACK_KO = 'ko';
+
+/** 문항의 트랙 — 표식이 없으면 영어(기존 영어 문제은행) 로 본다. */
+export function trackOfQuestionRow(question: any): string {
+  return String(question?.track || '').toLowerCase() === TRACK_KO ? TRACK_KO : TRACK_EN;
+}
+
+/**
+ * 학원의 트랙 — Academy.track === 'KOREAN'(또는 'KO') 이거나 코드가 koreanclick 이면 한국어.
+ * 읽지 못하면 영어로 본다(영어는 지금까지의 동작 그대로 — 회귀 없음).
+ */
+export async function resolveAcademyTrack(svc: any, academy_id: string | null | undefined): Promise<string> {
+  if (!academy_id) return TRACK_EN;
+  try {
+    const academy = await svc.entities.Academy.get(academy_id);
+    const t = String(academy?.track || '').toUpperCase();
+    if (t === 'KOREAN' || t === 'KO') return TRACK_KO;
+    if (String(academy?.academy_code || '').trim().toLowerCase() === 'koreanclick') return TRACK_KO;
+  } catch (e) {
+    /* 학원을 못 읽으면 영어로 */
+  }
+  return TRACK_EN;
+}
+
 /**
  * resolveHQ (호환 wrapper)
  * HQ 권한 판정은 base44/shared/hqAuth.ts의 resolveHQContext로 위임한다.
@@ -20,8 +45,7 @@ export { resolveAcademy, getJsonBody, fail, assertOwnAcademy };
  * 추가로 role, auth_source를 포함한다 (기존 코드에 영향 없음).
  *
  * 반환: { svc, user, role, auth_source } 또는 { error: { success, error_code, error_message } }
- */
-export async function resolveHQ(base44) {
+ */export async function resolveHQ(base44) {
   const ctx = await resolveHQContext(base44);
   if (ctx.error) return ctx;
   return {
@@ -100,7 +124,11 @@ export async function listQuestionsForAcademy(svc, academy_id, filters = {}, pag
     svc.entities.Question.filter(baseGlobal, '-created_date', limit),
     svc.entities.Question.filter(baseAc, '-created_date', limit),
   ]);
-  const all = [...hq, ...ac];
+  // ── 트랙(언어) 분리 — 영어 학원에는 한국어(track:'ko') 문제가, 한국어 학원에는 영어 문제가 나가지 않는다.
+  //    (2026-12-17 성헌님 확정: 영어 가맹점에 한국어 문제 단 1건도 금지)
+  const track = await resolveAcademyTrack(svc, academy_id);
+  const inTrack = (q) => trackOfQuestionRow(q) === track;
+  const all = [...hq, ...ac].filter(inTrack);
   const start = (page - 1) * page_size;
   return {
     questions: all.slice(start, start + page_size),

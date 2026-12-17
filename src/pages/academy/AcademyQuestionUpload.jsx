@@ -23,6 +23,8 @@ import { buildQuizLink } from '@/lib/worksheetQuiz';
 import { qrSvg } from '@/lib/qrEncode';
 import PictureBookWizard from '@/components/academy/PictureBookWizard';
 import UsageGuideButton from '@/components/help/UsageGuide';
+import { reviewQuestionSet, reviewSummary } from '@/lib/questionSetReview';
+import { trackOfAcademy, TRACK_LABEL } from '@/lib/trackGuard';
 
 /**
  * AcademyQuestionUpload — 📚 문제 업로드 (교사·원장)
@@ -64,8 +66,10 @@ function downloadCsv(name, content) {
 }
 
 export default function AcademyQuestionUpload() {
-  const { academy_id, academy_code, academy_name, academy_role } = useCurrentAcademy();
+  const { academy, academy_id, academy_code, academy_name, academy_role } = useCurrentAcademy();
   const { toast } = useToast();
+  // 이 학원의 언어 트랙 — 한국어 학원이면 한국어 세트만, 영어 학원이면 영어 세트만 저장되게 검수한다.
+  const track = trackOfAcademy({ academy_code, track: academy?.track });
 
   const [sets, setSets] = useState([]);
   const [loadingSets, setLoadingSets] = useState(true);
@@ -78,6 +82,8 @@ export default function AcademyQuestionUpload() {
   const [editing, setEditing] = useState(null); // { index, prompt, answer, ko, options:[3] }
   const [manual, setManual] = useState({ prompt: '', answer: '', o1: '', o2: '', o3: '' });
   const [quizLink, setQuizLink] = useState(null);
+  // 저장 전 2중 검수 결과 (비어 있으면 아직 안 돌린 것) — 오류가 있으면 저장을 막는다
+  const [review, setReview] = useState(null);
   // 입력 방식 — 📄 엑셀·CSV / 🖼️ 그림책·교재 (2026-12-16 성헌님 승인 흐름)
   const [tab, setTab] = useState('sheet');
   const fileRef = useRef(null);
@@ -235,6 +241,17 @@ export default function AcademyQuestionUpload() {
       toast({ title: '문제가 아직 없어요', description: '파일·붙여넣기·직접 입력 중 하나로 문제를 먼저 넣어 주세요.', variant: 'destructive' });
       return;
     }
+    // ── 저장 전 자동 2중 검수 (구조 → 언어·오타·복수정답 의심) ──
+    const checked = reviewQuestionSet(items, { track, duplicateLevel: 'error' });
+    setReview(checked);
+    if (!checked.ok) {
+      toast({
+        title: `저장 전 검수에서 ${checked.errors.length}군데를 고쳐야 해요`,
+        description: checked.errors.slice(0, 2).map((e) => `${e.where}: ${e.message}`).join(' / '),
+        variant: 'destructive',
+      });
+      return;
+    }
     setSaving(true);
     try {
       const saved = await saveQuestionSet({
@@ -245,14 +262,15 @@ export default function AcademyQuestionUpload() {
         title: draft.title,
         level_tag: draft.level_tag,
         note: draft.note,
-        items,
+        items: items.map((item) => ({ ...item, track })),
         source: draft.source,
+        track,
       });
       setDraft((prev) => ({ ...prev, id: saved.id }));
       await loadSets();
       toast({
         title: draft.id ? '세트를 고쳤어요' : '세트를 저장했어요',
-        description: `${saved.item_count || items.length}문항 · ${saved.level_tag} · 이제 게임·방탈출에서 '우리 학원 문제'로 나옵니다.`,
+        description: `${saved.item_count || items.length}문항 · ${saved.level_tag} · ${TRACK_LABEL[track]} · 2중 검수 통과${checked.warnings.length ? ` (알림 ${checked.warnings.length}건)` : ''}`,
       });
     } catch (e) {
       toast({ title: '저장하지 못했어요', description: e?.message || '잠시 뒤 다시 시도해 주세요.', variant: 'destructive' });
@@ -550,6 +568,35 @@ export default function AcademyQuestionUpload() {
                   방탈출에는 4지선다 {escapeSource.choice.length} · 타이핑 {escapeSource.typing.length} · 문장 나열 {escapeSource.order.length} 문항으로 들어갑니다.
                 </p>
               )}
+              {/* 저장 전 자동 2중 검수 결과 — 오류가 있으면 저장 버튼을 눌러도 저장되지 않는다 */}
+              <button
+                type="button"
+                onClick={() => setReview(reviewQuestionSet(items, { track, duplicateLevel: 'error' }))}
+                disabled={!items.length}
+                data-testid="question-review-run"
+                className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 ring-1 ring-inset ring-slate-200 hover:text-indigo-700 disabled:opacity-50"
+              >
+                <ListChecks className="h-3.5 w-3.5" /> 지금 검수하기 ({TRACK_LABEL[track]})
+              </button>
+              {review ? (
+                <div
+                  className={`space-y-1 rounded-xl border p-2.5 text-[11px] ${review.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-rose-200 bg-rose-50 text-rose-800'}`}
+                  data-testid="question-review-result"
+                >
+                  <p className="flex items-center gap-1.5 font-bold">
+                    {review.ok ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
+                    저장 전 2중 검수 — {reviewSummary(review)}
+                  </p>
+                  {review.errors.slice(0, 5).map((e, i) => (
+                    <p key={`e${i}`} className="pl-5">· {e.where}: {e.message}</p>
+                  ))}
+                  {review.errors.length > 5 ? <p className="pl-5">· … 외 {review.errors.length - 5}건</p> : null}
+                  {review.warnings.slice(0, 3).map((w, i) => (
+                    <p key={`w${i}`} className="pl-5 text-amber-700">⚠️ {w.where}: {w.message}</p>
+                  ))}
+                  {review.warnings.length > 3 ? <p className="pl-5 text-amber-700">⚠️ … 외 {review.warnings.length - 3}건 (저장은 됩니다)</p> : null}
+                </div>
+              ) : null}
               <div className="flex flex-wrap gap-2">
                 <Button type="button" onClick={saveNow} disabled={saving} className="gap-1.5" data-testid="question-save">
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
