@@ -195,7 +195,9 @@ export default function ClassBattleStage() {
 
         <div className="flex items-baseline justify-between px-[2.2%] pt-[0.8%]">
           <h1 className="truncate text-[1.7vw] font-black text-white">{room.unit_title}</h1>
-          <p className="text-[0.95vw] font-bold text-slate-400">문제 {Math.min(currentIndex + 1, total)} / {total}</p>
+          <p className="text-[0.95vw] font-bold text-slate-400">
+            {isFinished ? '전원 완주' : `문제 ${Math.min(currentIndex + 1, total)} / ${total}`}
+          </p>
         </div>
 
         {/* 본문 — 왼쪽: 지금 문제 / 오른쪽: 실시간 순위 */}
@@ -236,13 +238,13 @@ export default function ClassBattleStage() {
                   {question ? question.q : playing ? '준비 중…' : '곧 시작합니다'}
                 </p>
                 {question && (
-                  <div className="mt-[0.9vw] grid flex-1 grid-cols-2 gap-[0.7vw]">
+                  <div className="mt-[0.9vw] grid grid-cols-2 content-start gap-[0.7vw]">
                     {question.options.map((opt, i) => (
-                      <div key={`${question.id}-${i}`} className="flex items-center gap-[0.6vw] rounded-xl border border-white/10 bg-slate-950/50 px-[0.9vw] py-[0.6vw]">
+                      <div key={`${question.id}-${i}`} className="flex items-center gap-[0.6vw] rounded-xl border border-white/10 bg-slate-950/50 px-[0.9vw] py-[1.1vw]">
                         <span className="flex h-[1.7vw] w-[1.7vw] items-center justify-center rounded-full text-[0.9vw] font-black" style={{ backgroundColor: `${accent}33`, color: accent }}>
                           {i + 1}
                         </span>
-                        <span className="truncate text-[1.05vw] font-bold text-slate-100">{opt}</span>
+                        <span className="truncate text-[1.15vw] font-bold text-slate-100">{opt}</span>
                       </div>
                     ))}
                   </div>

@@ -1,5 +1,5 @@
 import { createClientFromRequest, jsonResponse } from '../../rt.js';
-import { resolveHQ, getJsonBody, fail } from '../../shared/academyQuestions.ts';
+import { seedAcademyOwnerIndexes } from '../../../lib/academyOwnerIndex.js';
 import { validateAdminLinkRole, isAdminRole } from '../../shared/academyRolePolicy.ts';
 
 /**
@@ -121,6 +121,13 @@ export default async function (req) {
       role,
       status: 'ACTIVE',
     });
+
+    // 원장·관리자 신원 인덱스 — 2027 신청서 읽기 권한(규칙)에 쓰인다. 본사 세션이라 생성 가능.
+    try {
+      await seedAcademyOwnerIndexes(academy_id, academy.academy_code || '');
+    } catch (e) {
+      /* 실패해도 연결 자체는 성공 */
+    }
 
     return jsonResponse({
       success: true,

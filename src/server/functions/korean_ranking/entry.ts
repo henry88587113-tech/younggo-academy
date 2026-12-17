@@ -45,12 +45,21 @@ export default async function (req) {
         unit_id: log.unit_id || '',
         stage_id: log.stage_id || '',
       });
-      if (log.kind !== 'game' && log.unit_id) {
+      if ((log.kind === 'prep' || log.kind === 'review') && log.unit_id) {
         const prev = bucket.units[log.unit_id] || { prep_at: null, check_score: 0, minutes: 0 };
         bucket.units[log.unit_id] = {
           prep_at: prev.prep_at || log.last_at || log.created_date,
           check_score: Math.max(prev.check_score, Number(log.check_score) || 0),
           minutes: prev.minutes + (Number(log.minutes) || 0),
+        };
+      }
+      // 수업 대결방(battle) — 단원별 최고 점수를 랭킹에 반영한다(최대 10점)
+      if (log.kind === 'battle' && log.unit_id) {
+        if (!bucket.battles) bucket.battles = {};
+        const prev = bucket.battles[log.unit_id] || { best: 0, plays: 0 };
+        bucket.battles[log.unit_id] = {
+          best: Math.max(prev.best, Number(log.check_score) || 0),
+          plays: prev.plays + 1,
         };
       }
       if (log.kind === 'game' && log.stage_id) {
@@ -85,7 +94,7 @@ export default async function (req) {
       .map((b) => ({
         name: String(b.name).slice(0, 20),
         level: b.level || 'beginner',
-        points: rankingScore({ events: b.events, units: b.units, games: b.games }, { level: b.level || 'beginner' }),
+        points: rankingScore({ events: b.events, units: b.units, games: b.games, battles: b.battles || {} }, { level: b.level || 'beginner' }),
       }))
       .filter((row) => row.points > 0)
       .sort((a, b) => b.points - a.points || a.name.localeCompare(b.name))

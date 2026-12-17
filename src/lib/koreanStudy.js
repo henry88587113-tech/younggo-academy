@@ -150,14 +150,17 @@ export function levelCompletion(study, level) {
   return { done, total: units.length, percent: units.length ? Math.round((done / units.length) * 100) : 0, units };
 }
 
-/** 랭킹 점수 — 단원 이해 확인(최대 40) + 게임 최고점 합(최대 60) … 100점 만점으로 자른다 */
+/** 랭킹 점수 — 단원 이해 확인(최대 40) + 게임 최고점 합(최대 50) + 수업 대결 최고점(최대 10) … 100점 만점으로 자른다 */
 export function rankingScore(study, enrollment) {
   const units = unitsForLevel(enrollment?.level || 'beginner');
   const checkSum = units.reduce((sum, u) => sum + (unitProgress(study, u.id).checkScore || 0), 0);
   const checkPart = units.length ? (checkSum / (units.length * 100)) * 40 : 0;
   const bests = KOREAN_STAGES.map((s) => Number(study?.games?.[s.id]?.best) || 0);
-  const gamePart = Math.min(60, (bests.reduce((a, b) => a + b, 0) / 600) * 60);
-  return Math.round(checkPart + gamePart);
+  const gamePart = Math.min(50, (bests.reduce((a, b) => a + b, 0) / 600) * 50);
+  // 수업 대결방(battle) 최고 점수 — 100점이면 10점. 한 번도 안 했으면 0.
+  const battleBests = Object.values(study?.battles || {}).map((v) => Number(v?.best) || 0);
+  const battlePart = battleBests.length ? Math.min(10, Math.max(...battleBests) / 10) : 0;
+  return Math.round(Math.min(100, checkPart + gamePart + battlePart));
 }
 
 /* ------------------------------------------------------------------ */
@@ -182,7 +185,7 @@ function writeJson(key, value) {
   }
 }
 
-const EMPTY_STUDY = () => ({ events: [], units: {}, games: {}, mistakes: {}, updated_at: null });
+const EMPTY_STUDY = () => ({ events: [], units: {}, games: {}, battles: {}, mistakes: {}, updated_at: null });
 
 /** @param {string} academyCode */
 export function loadStudy(academyCode = 'koreanclick') {
@@ -193,6 +196,7 @@ export function loadStudy(academyCode = 'koreanclick') {
     events: Array.isArray(bucket.events) ? bucket.events : [],
     units: bucket.units && typeof bucket.units === 'object' ? bucket.units : {},
     games: bucket.games && typeof bucket.games === 'object' ? bucket.games : {},
+    battles: bucket.battles && typeof bucket.battles === 'object' ? bucket.battles : {},
     mistakes: bucket.mistakes && typeof bucket.mistakes === 'object' ? bucket.mistakes : {},
     updated_at: bucket.updated_at || null,
   };
@@ -274,6 +278,27 @@ export function recordGameResult(academyCode, { stageId, score, minutes = 2, wro
   };
   const next = pushEvent({ ...study, games, mistakes }, {
     at: at.toISOString(), date: dayKey(at), kind: 'game', stage_id: stageId, minutes: minutesValue, score: value,
+  });
+  return saveStudy(academyCode, next);
+}
+
+/**
+ * 수업 대결방(battle) 한 판 — 점수를 이력·랭킹에 남긴다.
+ *  · 점수는 0~100(맞힌 비율). 같은 단원 대결은 최고점만 랭킹에 반영된다.
+ */
+export function recordBattleResult(academyCode, { unitId, score, minutes = 3, at = new Date() }) {
+  const unit = getKoreanUnit(unitId);
+  if (!unit) return loadStudy(academyCode);
+  const study = loadStudy(academyCode);
+  const value = Math.max(0, Math.min(100, Math.round(Number(score) || 0)));
+  const minutesValue = Math.max(1, Math.min(20, Math.round(Number(minutes) || 3)));
+  const prev = (study.battles || {})[unitId] || { best: 0, plays: 0 };
+  const battles = {
+    ...(study.battles || {}),
+    [unitId]: { best: Math.max(Number(prev.best) || 0, value), plays: (Number(prev.plays) || 0) + 1, last_at: at.toISOString() },
+  };
+  const next = pushEvent({ ...study, battles }, {
+    at: at.toISOString(), date: dayKey(at), kind: 'battle', unit_id: unitId, minutes: minutesValue, score: value,
   });
   return saveStudy(academyCode, next);
 }

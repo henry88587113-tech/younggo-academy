@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   Swords, Loader2, Copy, Check, Play, Square, Trash2, QrCode, MonitorPlay, Users, ExternalLink, RefreshCw, Sparkles,
 } from 'lucide-react';
@@ -10,8 +9,8 @@ import { useCurrentAcademy } from '@/contexts/CurrentAcademyContext';
 import { qrSvg } from '@/lib/qrEncode.js';
 import {
   battleJoinUrl, battleStageUrl, closeClassBattle, createClassBattleRoom, endClassBattle,
-  getClassBattleRoom, listMyAcademyBattleRooms, normalizeBattleCode, purgeStaleBattleRooms,
-  rankBattlePlayers, startClassBattle,
+  getClassBattleRoom, listMyAcademyBattleRooms, purgeStaleBattleRooms,
+  rankBattlePlayers, startClassBattle, allBattlePlayersFinished,
 } from '@/lib/classBattle.js';
 import {
   battleKoreanUnits, buildEnglishBattleQuestions, buildKoreanBattleQuestions, BATTLE_LEVELS,
@@ -144,7 +143,7 @@ export default function ClassBattleLauncher({ track: initialTrack = 'korean', al
         academyCode: academy_code,
         academyName: academy_name,
         accent,
-        track,
+        track: track === 'english' ? 'english' : 'korean',
         unitId: track === 'korean' ? selectedUnit?.id : `level:${englishLevel}`,
         unitTitle: track === 'korean'
           ? `${selectedUnit?.emoji || ''} ${selectedUnit?.no || ''}단원 · ${selectedUnit?.title || '오늘 수업'}`.trim()
@@ -164,6 +163,24 @@ export default function ClassBattleLauncher({ track: initialTrack = 'korean', al
     }
   }
 
+  /* 전원 완주하면 방장이 [게임 끝내기]를 누르지 않아도 우승 화면으로 넘어간다(한 번만) */
+  const autoEndedRef = useRef('');
+  useEffect(() => {
+    if (!room || room.status !== 'playing') return;
+    if (!allBattlePlayersFinished(room)) return;
+    if (autoEndedRef.current === room.code) return;
+    autoEndedRef.current = room.code;
+    endClassBattle(room.code)
+      .then(() => getClassBattleRoom(room.code))
+      .then((fresh) => {
+        if (fresh) setRoom(fresh);
+        loadRooms();
+      })
+      .catch(() => {
+        /* 자동 종료가 실패해도 방장이 직접 끝낼 수 있다 */
+      });
+  }, [room, loadRooms]);
+
   async function onCopy(kind, text) {
     const ok = await copyToClipboard(text);
     if (ok) {
@@ -181,6 +198,7 @@ export default function ClassBattleLauncher({ track: initialTrack = 'korean', al
       await startClassBattle(room.code);
       const fresh = await getClassBattleRoom(room.code);
       setRoom(fresh);
+      await loadRooms();
     } finally {
       setBusy(false);
     }
@@ -193,6 +211,7 @@ export default function ClassBattleLauncher({ track: initialTrack = 'korean', al
       await endClassBattle(room.code);
       const fresh = await getClassBattleRoom(room.code);
       setRoom(fresh);
+      await loadRooms();
     } finally {
       setBusy(false);
     }

@@ -1,4 +1,5 @@
 import { createClientFromRequest, jsonResponse } from '../../rt.js';
+import { seedAcademyOwnerIndexes } from '../../../lib/academyOwnerIndex.js';
 import { resolveHQ } from '../../shared/academyQuestions.ts';
 import { getJsonBody } from '../../shared/academyPeople.ts';
 import { writeAuditLog, AUDIT_ACTIONS, AUDIT_TARGET_TYPES } from '../../shared/auditLog.ts';
@@ -166,6 +167,14 @@ export default async function (req) {
     }
 
     // ── 5) 신청 상태 갱신 ────────────────────────────────────────────
+    // 원장 신원 인덱스(AcademyOwnerIndex) — 2027 신청서 읽기 권한을 규칙에서 확인하는 데 쓴다.
+    //  본사 세션에서 부르므로 규칙(create = isHQ)을 통과한다.
+    try {
+      await seedAcademyOwnerIndexes(academy.id, academy.academy_code);
+    } catch (e) {
+      /* 인덱스 생성 실패는 승인 자체를 막지 않는다(본사 화면의 [신청서 접근 권한 점검]으로 재시도) */
+    }
+
     const approved_at = new Date().toISOString();
     const updatedInquiry = await svc.entities.FranchiseInquiry.update(inquiry.id, {
       status: 'APPROVED',

@@ -392,10 +392,12 @@ export function rankBattlePlayers(players) {
     .map((p, i) => ({ ...p, rank: i + 1 }));
 }
 
-/** 지금 흐르는 문제 번호(가장 멀리 간 학생 기준) — 0-based */
+/** 지금 흐르는 문제 번호(가장 멀리 간 학생 기준) — 0-based. 모두 완주했으면 마지막 문제. */
 export function battleCurrentIndex(room) {
-  const active = (room?.players || []).filter((p) => !p.left && !p.finished_ms);
-  const maxIndex = active.reduce((m, p) => Math.max(m, Number(p.index) || 0), 0);
+  const players = (room?.players || []).filter((p) => !p.left);
+  const active = players.filter((p) => !p.finished_ms);
+  const pool = active.length ? active : players;
+  const maxIndex = pool.reduce((m, p) => Math.max(m, Number(p.index) || 0), 0);
   return Math.min(Math.max(0, maxIndex), Math.max(0, (room?.questions || []).length - 1));
 }
 

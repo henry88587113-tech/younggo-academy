@@ -2,11 +2,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom';
 import { Loader2, Swords, CheckCircle2, XCircle, Trophy, Users, Send } from 'lucide-react';
 import {
-  joinClassBattleRoom, getClassBattleRoom, submitClassBattleAnswer,
+  CLASS_BATTLE_POLL_MS, joinClassBattleRoom, getClassBattleRoom, submitClassBattleAnswer,
   finishClassBattlePlayer, rankBattlePlayers, normalizeBattleCode, getBattlePid,
 } from '@/lib/classBattle.js';
 import { loadLearner } from '@/lib/koreanCourse.js';
-import { loadEnrollment, syncLearnerRemote } from '@/lib/koreanStudy.js';
+import { loadEnrollment, syncLearnerRemote, recordBattleResult } from '@/lib/koreanStudy.js';
 
 /**
  * ClassBattleJoin — 학생 입장 화면 (#/battle/j/:code)
@@ -63,7 +63,7 @@ export default function ClassBattleJoin() {
       return undefined;
     }
     refresh();
-    const timer = setInterval(refresh, 1500);
+    const timer = setInterval(refresh, CLASS_BATTLE_POLL_MS);
     return () => clearInterval(timer);
   }, [code, refresh]);
 
@@ -142,6 +142,8 @@ export default function ClassBattleJoin() {
     setSaved(true);
     if (room.track !== 'korean' || !room.academy_code) return;
     const percent = total ? Math.round(((Number(me.correct) || 0) / total) * 100) : 0;
+    // 이 기기의 내 기록(성장·랭킹 카드)에도 바로 반영한다.
+    recordBattleResult(room.academy_code, { unitId: room.unit_id, score: percent });
     syncLearnerRemote({
       action: 'study',
       academy_code: room.academy_code,

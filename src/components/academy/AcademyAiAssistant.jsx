@@ -30,6 +30,8 @@ import { loadPayments, monthKey, monthLabel } from '@/lib/tuition';
 import { LEVEL_TAGS, LEVEL_META, buildLevelQuestions } from '@/data/questionBank';
 import { GAME_META } from '@/lib/gameMeta';
 import { listAbsenceResponses } from '@/lib/absenceReason';
+import { askAiHelp } from '@/lib/aiHelpWidget.js';
+import { AI_HELP_SITE } from '@/lib/aiHelpSite.js';
 
 /**
  * AcademyAiAssistant
@@ -103,6 +105,7 @@ export default function AcademyAiAssistant() {
   const dataRef = useRef(null);
   const loadedRef = useRef(false);
   const bottomRef = useRef(null);
+  const historyRef = useRef([]); // 최근 대화 — 실시간 AI 상담에 맥락으로 넘긴다
 
   const loadData = useCallback(async () => {
     if (loadedRef.current) return dataRef.current;
@@ -174,6 +177,7 @@ export default function AcademyAiAssistant() {
     if (!question || busy) return;
     setInput('');
     setMessages((m) => [...m, { id: `me-${Date.now()}`, role: 'user', text: question }]);
+    historyRef.current = [...historyRef.current, { role: 'user', content: question }].slice(-6);
     setBusy(true);
     try {
       const data = await loadData();
@@ -181,7 +185,19 @@ export default function AcademyAiAssistant() {
         academyName: academy_name,
         academyId: academy_id,
       });
-      pushBot(reply);
+      if (reply.fallback) {
+        // 내장 명령에 없는 '사용법·기능' 질문 — 같은 지식으로 실시간 AI 상담(2.2초, 링크는 실제 메뉴만)
+        const ai = await askAiHelp(AI_HELP_SITE, question, { lang: 'ko', history: historyRef.current.slice(0, -1) });
+        if (ai && ai.ok) {
+          pushBot({ text: ai.reply, chips: ai.followups, links: ai.links });
+          historyRef.current = [...historyRef.current, { role: 'assistant', content: ai.reply }].slice(-6);
+        } else {
+          pushBot(reply);
+        }
+      } else {
+        pushBot(reply);
+        historyRef.current = [...historyRef.current, { role: 'assistant', content: reply.text }].slice(-6);
+      }
     } catch (e) {
       pushBot({ text: '자료를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.' });
     } finally {
@@ -218,7 +234,7 @@ export default function AcademyAiAssistant() {
             <Badge variant="outline" className="text-[10px] border-emerald-200 text-emerald-700 bg-emerald-50">
               기본 포함
             </Badge>
-            내장 명령 파서 · 외부 LLM 호출 없음
+            사용법 질문은 실시간 AI · 오늘 기록은 내장 명령
           </div>
         </SheetHeader>
 
@@ -242,6 +258,22 @@ export default function AcademyAiAssistant() {
                         {copiedId === m.id ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                         {copiedId === m.id ? '복사됨' : '복사'}
                       </button>
+                    )}
+                    {m.links && m.links.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {m.links.map((l) => (
+                          <a
+                            key={`${m.id}-${l.href}`}
+                            href={l.href}
+                            target={l.external ? '_blank' : undefined}
+                            rel={l.external ? 'noopener noreferrer' : undefined}
+                            onClick={() => { if (!l.external) setOpen(false); }}
+                            className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-100"
+                          >
+                            {l.label}{l.external ? ' ↗' : ''}
+                          </a>
+                        ))}
+                      </div>
                     )}
                   </div>
                   {m.chips && (
@@ -322,10 +354,10 @@ export default function AcademyAiAssistant() {
           </div>
           <p className="mt-1.5 text-[10px] text-slate-400 flex items-center gap-1">
             <Wand2 className="w-3 h-3" />
-            내장 명령 파서로 즉시 응답합니다.
+            사용법·기능 질문은 무료 AI가 2.2초 안에 답하고, 오늘 기록은 내장 명령으로 바로 보여 드려요.
             <span className="inline-flex items-center gap-0.5 text-slate-300">
               <Lock className="w-2.5 h-2.5" />
-              외부 LLM 키 연결 슬롯 준비됨
+              개인정보·결제정보는 묻지 않습니다
             </span>
           </p>
         </div>
@@ -519,6 +551,7 @@ function buildAnswer(question, data, ctx) {
 
   /* fallback */
   return {
+    fallback: true,
     text: `이렇게 물어보실 수 있어요.\n· "오늘 숙제 안 한 학생"\n· "결석생 보강 현황"\n· "결석 사유 응답 모아보기"\n· "중2 3단원 단어 10개 만들어줘"\n· "박주은 학부모 안심 리포트"\n· "이탈 위험 학생"\n· "12월 미납 현황"`,
     chips: QUICK_COMMANDS,
   };

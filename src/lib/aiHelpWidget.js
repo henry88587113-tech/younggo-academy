@@ -940,6 +940,21 @@ export function installAiHelp(siteConfig, options = {}) {
   return root;
 }
 
+/**
+ * 다른 화면(원장 AI 비서 등)이 같은 지식·같은 지시문으로 실시간 상담을 부를 때 쓰는 입구.
+ *  · 돌려주는 모양: { ok, reply, links:[{href,label,external}], followups, reason }
+ *  · 2.2초 예산·"정보 없음" 금지·지어내기 차단은 위젯과 완전히 동일하다.
+ *  · history: [{role:'user'|'assistant', content}] 최근 대화(최대 6개가 서버로 간다)
+ */
+export async function askAiHelp(siteConfig, question, options = {}) {
+  if (!siteConfig) return { ok: false, reason: 'no_site' };
+  const q = String(question || '').trim();
+  if (!q) return { ok: false, reason: 'empty' };
+  const answerLang = options.lang || detectAnswerLang(q);
+  const history = Array.isArray(options.history) ? options.history.slice(-HISTORY_KEEP) : [];
+  return askFreeLLM(siteConfig, q, answerLang, history);
+}
+
 // 시험용: 어떤 질문이 어느 의도로 잡히는지 본다(화면에는 영향 없음).
 export function __debugResolve(siteConfig, ids) {
   return resolveLinks(siteConfig, ids, 'ko').map((l) => l.href);

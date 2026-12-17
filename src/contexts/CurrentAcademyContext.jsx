@@ -100,14 +100,13 @@ export function CurrentAcademyProvider({ children }) {
         academy_role: d.academy_role,
       });
       // 원장·관리자 신원 인덱스 — 2027 신청서(KoreanApplication) 읽기 권한을 규칙에서 확인하는 데 쓴다.
-      // 이미 있으면 읽기 1건으로 끝나고, 없을 때만 문서 1건을 만든다.
+      //  본사 세션이면 여기서 바로 1건 만들고, 원장 세션이면 이미 있는 인덱스를 읽기만 한다(규칙이 쓰기를 본사로 제한).
       if (d.academy_role === 'ACADEMY_OWNER' || d.academy_role === 'ACADEMY_ADMIN') {
         ensureAcademyOwnerIndex({
-          uid: user?.auth_uid || user?.id || '',
-          email: user?.email || '',
           academyId: d.academy_id,
           academyCode: d.academy_code,
           role: d.academy_role,
+          email: user?.email || '',
         });
       }
     } else {

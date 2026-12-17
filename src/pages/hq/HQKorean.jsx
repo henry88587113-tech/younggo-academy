@@ -11,6 +11,7 @@ import KoreanRedAlertPanel from '@/components/korean/KoreanRedAlertPanel.jsx';
 import KoreanVideoPanel from '@/components/korean/KoreanVideoPanel.jsx';
 import KoreanVideoSettings from '@/components/korean/KoreanVideoSettings.jsx';
 import KoreanApplicationsPanel from '@/components/korean/KoreanApplicationsPanel.jsx';
+import { seedAcademyOwnerIndexes } from '@/lib/academyOwnerIndex.js';
 import { KOREAN_ACADEMY_CODE, KOREAN_ACADEMY_NAME } from '@/data/koreanCourse.js';
 
 /**
@@ -52,12 +53,28 @@ export default function HQKorean() {
 
   useEffect(() => { load(); }, [load]);
 
+  /** 2027 신청서 접근 권한 점검 — 원장 계정 인덱스를 본사 세션에서 만든다(규칙: create=본사만) */
+  async function onFixOwnerIndex(academyId, academyCode) {
+    if (!academyId) {
+      toast({ variant: 'destructive', title: '학원 정보가 없습니다.', description: '직영 가맹점 세팅을 먼저 실행해 주세요.' });
+      return;
+    }
+    try {
+      const res = await seedAcademyOwnerIndexes(academyId, academyCode || '');
+      toast({
+        title: '신청서 접근 권한을 점검했습니다.',
+        description: `원장·관리자 ${res.checked}명 중 ${res.written}명 연결 · ${res.skipped}명은 아직 로그인(Firebase 계정) 전입니다.`,
+      });
+    } catch (e) {
+      toast({ variant: 'destructive', title: '점검하지 못했습니다.', description: e?.message || '잠시 뒤 다시 시도해 주세요.' });
+    }
+  }
+
   async function runSetup() {
     setSetting(true);
     setSetupSteps(null);
     const res = await korean_setupDirectAcademy();
-    setSetting(false);
-    if (res.success) {
+    setSetting(false);    if (res.success) {
       setSetupSteps(res.data?.steps || []);
       toast({ title: '코리언클릭 국제교육원 직영 가맹점을 세팅했습니다.', description: (res.data?.steps || []).join(' · ') });
       load();
@@ -162,6 +179,17 @@ export default function HQKorean() {
         <>
           {/* 📋 2027 모집 신청자 — 본사도 같은 신청서를 본다 */}
           <KoreanApplicationsPanel scope="hq" academyCode={academy?.academy_code || KOREAN_ACADEMY_CODE} accent={accent} />
+
+          {/* 🔐 2027 신청서(개인정보) 접근 권한 점검 — 원장 계정 인덱스를 본사 세션에서 한 번 정리한다 */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2" data-testid="hq-owner-index-card">
+            <p className="text-[11px] leading-relaxed text-slate-500">
+              <b className="text-slate-700">신청서 개인정보 보호</b> · 2027 신청서는 이 학원 원장(로그인)·본사만 열립니다.
+              원장이 원장 화면에서 [2027 모집 신청자]를 못 보면 여기서 한 번 정리해 주세요.
+            </p>
+            <Button size="sm" variant="outline" onClick={() => onFixOwnerIndex(academy?.id, academy?.academy_code)} data-testid="hq-owner-index-fix">
+              <Wrench className="mr-1.5 h-3.5 w-3.5" /> 신청서 접근 권한 점검
+            </Button>
+          </div>
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Card><CardContent className="p-5">
