@@ -11,16 +11,47 @@ rules_version = '2';
  *    원장·본사는 이메일/비밀번호 또는 Google 로 계정을 연결한다.
  *  - 배틀링고(battlelingo) 프로젝트와는 무관한 별도 프로젝트다.
  *
- * 운영 단계에서 더 조일 때
- *  - 원장/본사만 쓰게 하려면 User 문서의 role 또는 커스텀 클레임을 확인하는 함수를 추가한다.
- *    (예: get(/databases/$(database)/documents/User/$(request.auth.uid)).data.role == 'admin')
- *  - 그 전까지는 "세션 있는 사용자 = 앱을 쓰는 사용자"로 보고 쓰기를 허용한다.
+ * 2026-12-17 보안 강화 — KoreanApplication(2027 코리언클릭 신청서)
+ *  · 지원자의 전화번호·이메일·WhatsApp 이 들어 있으므로 **공개 읽기를 닫았다.**
+ *    (예전에는 catch-all 의 `allow read: if true` 로 누구나 목록을 읽을 수 있었다.)
+ *  · 읽기/수정/삭제는 그 학원의 원장·관리자, 또는 본사만.
+ *      원장·관리자 판정 = AcademyOwnerIndex/{auth_uid}_{academy_id} 문서가 있는가
+ *        (원장·관리자 화면이 열릴 때 src/lib/academyOwnerIndex.js 가 1건 만들어 둔다)
+ *      본사 판정 = 본사 이메일 화이트리스트(lib/hqEmails.js 와 같은 목록)
+ *  · 신청서 작성(create)은 로그인 없이 하는 공개 창구라 열어 두되, 최소 형식만 확인하고
+ *    실제 값 검사·정원 확인·중복 확인은 korean_apply 함수가 한 번 더 한다.
+ *  · 모집공고의 공개 인원("초급 3/20명 신청")은 KoreanApplication 을 읽지 않고
+ *    KoreanApplyCounter 문서(인원 숫자만 있음)로만 보여 준다.
  */
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() {
       return request.auth != null;
+    }
+
+    /** 본사 슈퍼관리자 — lib/hqEmails.js 의 HQ_ADMIN_EMAILS 와 같은 목록 */
+    function isHQ() {
+      return signedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() in [
+          'hq@playon.kr',
+          'henry88587113@gmail.com',
+          'henry7113@gmail.com'
+        ];
+    }
+
+    /** 그 학원의 원장·관리자인가 — 원장 화면이 만들어 둔 인덱스 문서 1건으로 확인한다 */
+    function isAcademyAdmin(academyId) {
+      return signedIn() && (
+        isHQ()
+        || (
+          academyId is string
+          && exists(
+            /databases/$(database)/documents/AcademyOwnerIndex/$(request.auth.uid + '_' + academyId)
+          )
+        )
+      );
     }
 
     // 시드 상태 문서 (첫 가동 시 1회 데이터 주입 여부)
@@ -39,14 +70,52 @@ service cloud.firestore {
       allow read, write: if signedIn();
     }
 
+    // 2027 코리언클릭 수강 신청서 (개인정보: 전화·이메일·WhatsApp)
+    //  · create 만 공개(신청 창구). 값 검사는 korean_apply 함수가 한다.
+    //  · 읽기·수정·삭제는 해당 학원 원장/관리자 또는 본사만.
+    match /KoreanApplication/{docId} {
+      allow create: if request.resource.data.academy_id is string
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 20
+        && request.resource.data.phone is string
+        && request.resource.data.cohort == '2027'
+        && request.resource.data.class_id in ['beginner', 'intermediate'];
+      allow read, update, delete: if isAcademyAdmin(resource.data.academy_id);
+    }
+
+    // 모집공고 공개 인원 — 숫자만 담은 문서라 공개 읽기 (신청서 본문은 들어 있지 않다)
+    match /KoreanApplyCounter/{docId} {
+      allow read: if true;
+      allow write: if signedIn();
+    }
+
+    // 원장·관리자 신원 인덱스 — 본인이 자기 문서만 만들고, 읽기는 아무나(존재 여부 확인용)
+    //  · AcademyOwnerIndex/{auth_uid}_{academy_id} 형식만 허용해 다른 사람 문서 위조를 막는다.
+    match /AcademyOwnerIndex/{docId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && docId == request.auth.uid + '_' + request.resource.data.academy_id
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.role in ['ACADEMY_OWNER', 'ACADEMY_ADMIN'];
+      allow update: if signedIn()
+        && docId == request.auth.uid + '_' + resource.data.academy_id
+        && resource.data.uid == request.auth.uid;
+      allow delete: if isHQ();
+    }
+
     // 플레이온 앱 컬렉션 전체
     //  User · Academy · AcademyMember · AcademySiteConfig · StudentProfile · Question …
-    //  (본사 결제 테스트실 컬렉션은 위에서 따로 조인다 — 아래 catch-all 의 공개 읽기에서 제외)
+    //  (본사 결제 테스트실·2027 신청서는 위에서 따로 조인다 — 아래 catch-all 의 공개 읽기에서 제외)
     match /{collection}/{docId} {
       allow read: if true
         && collection != 'hq_payment_test_orders'
-        && collection != 'hq_payment_test_logs';
-      allow write: if signedIn();
+        && collection != 'hq_payment_test_logs'
+        && collection != 'KoreanApplication';
+      allow write: if signedIn()
+        && collection != 'hq_payment_test_orders'
+        && collection != 'hq_payment_test_logs'
+        && collection != 'KoreanApplication';
     }
   }
 }

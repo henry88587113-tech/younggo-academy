@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/lib/AuthContext';
 import { academy_checkPortalAccess } from '@/lib/academyAccess';
+import { ensureAcademyOwnerIndex } from '@/lib/academyOwnerIndex.js';
 import { getTeacherOperationsContext } from '@/lib/teacherOperations';
 
 const CurrentAcademyContext = createContext(null);
@@ -77,7 +78,7 @@ async function resolveAcademyOrTeacherContext() {
  * URL / localStorage / 사용자 입력값을 신뢰하지 않는다.
  */
 export function CurrentAcademyProvider({ children }) {
-  const { isAuthenticated, isLoadingAuth } = useAuth();
+  const { isAuthenticated, isLoadingAuth, user } = useAuth();
   const [state, setState] = useState(EMPTY);
 
   const load = useCallback(async () => {
@@ -98,6 +99,17 @@ export function CurrentAcademyProvider({ children }) {
         membership: d.membership,
         academy_role: d.academy_role,
       });
+      // 원장·관리자 신원 인덱스 — 2027 신청서(KoreanApplication) 읽기 권한을 규칙에서 확인하는 데 쓴다.
+      // 이미 있으면 읽기 1건으로 끝나고, 없을 때만 문서 1건을 만든다.
+      if (d.academy_role === 'ACADEMY_OWNER' || d.academy_role === 'ACADEMY_ADMIN') {
+        ensureAcademyOwnerIndex({
+          uid: user?.auth_uid || user?.id || '',
+          email: user?.email || '',
+          academyId: d.academy_id,
+          academyCode: d.academy_code,
+          role: d.academy_role,
+        });
+      }
     } else {
       setState({
         ...EMPTY,

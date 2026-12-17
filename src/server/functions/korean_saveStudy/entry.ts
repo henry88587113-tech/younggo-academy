@@ -2,6 +2,7 @@ import { createClientFromRequest, jsonResponse } from '../../rt.js';
 import { getJsonBody, fail } from '../../shared/academyPeople.ts';
 import { KOREAN_UNITS } from '../../../data/koreanWebzine.js';
 import { KOREAN_STAGES } from '../../../data/koreanCourse.js';
+import { KOREAN_DOMAINS } from '../../../data/koreanLevelTest.js';
 
 /**
  * korean_saveStudy — 코리언클릭 국제교육원 학습 기록 저장 (로그인 없이 이름만 넣은 학습자 포함)
@@ -21,6 +22,16 @@ import { KOREAN_STAGES } from '../../../data/koreanCourse.js';
  *  · 이름 1~20자, 반·단원·단계 id 는 교재에 있는 값만, 시간 1~60분, 점수 0~100.
  *  · 미리보기(-P) 문서는 서버에 올리지 않는다(공개 진위 확인에 뜨면 안 됨).
  */
+/**
+ * kind
+ *  · prep   웹진 예습(이해 확인 3문제)      → unit_id
+ *  · review 단원 다시 읽기                 → unit_id
+ *  · game   단계 게임                      → stage_id (KOREAN_STAGES)
+ *  · drill  약점 영역 연습 3문제           → stage_id (진단 영역 id: tense·question·order·phrase·reaction)  [2026-12-17]
+ *  · battle 수업 대결방 한 판              → unit_id  [2026-12-17]
+ */
+const STUDY_KINDS = new Set(['prep', 'review', 'game', 'drill', 'battle']);
+const DOMAIN_IDS = new Set(KOREAN_DOMAINS.map((d) => d.id));
 const LEARNER_ID = /^[a-z0-9]{12,32}$/;
 const DOC_NUMBER = /^KCC(-C)?-\d{4}-[A-Z0-9]{5,10}(-P)?$/;
 const LEVELS = new Set(['beginner', 'intermediate']);
@@ -84,18 +95,21 @@ export default async function (req) {
     }
 
     if (action === 'study') {
-      const kind = ['prep', 'review', 'game'].includes(String(body?.kind)) ? String(body.kind) : 'prep';
+      const kind = STUDY_KINDS.has(String(body?.kind)) ? String(body.kind) : 'prep';
       const unit_id = String(body?.unit_id || '').trim();
       const stage_id = String(body?.stage_id || '').trim();
       if (kind === 'game') {
         if (!STAGE_IDS.has(stage_id)) return jsonResponse(fail('KOREAN-022', '없는 단계입니다.'));
+      } else if (kind === 'drill') {
+        if (!DOMAIN_IDS.has(stage_id)) return jsonResponse(fail('KOREAN-022', '없는 진단 영역입니다.'));
       } else if (!UNIT_IDS.has(unit_id)) {
         return jsonResponse(fail('KOREAN-023', '없는 단원입니다.'));
       }
       const date = kstDate();
       const minutes = clampInt(body?.minutes, 1, 60, 1);
       const check_score = clampInt(body?.check_score ?? body?.score, 0, 100);
-      const key = kind === 'game' ? `game-${stage_id}` : unit_id;
+      // 한 사람 · 하루 · 종류별로 한 문서에 합산한다(예: game-hangul, battle-b2, drill-tense).
+      const key = kind === 'game' ? `game-${stage_id}` : kind === 'drill' ? `drill-${stage_id}` : kind === 'battle' ? `battle-${unit_id}` : unit_id;
       const docId = `${student_id}_${date}_${key}`;
       const values = {
         academy_id: academy.id,
@@ -104,8 +118,8 @@ export default async function (req) {
         level: LEVELS.has(String(body?.level)) ? String(body.level) : '',
         date,
         kind,
-        unit_id: kind === 'game' ? '' : unit_id,
-        stage_id: kind === 'game' ? stage_id : '',
+        unit_id: kind === 'game' || kind === 'drill' ? '' : unit_id,
+        stage_id: kind === 'game' || kind === 'drill' ? stage_id : '',
         minutes,
         check_score,
         last_at: now,

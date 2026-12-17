@@ -2,6 +2,7 @@ import { createClientFromRequest, jsonResponse } from '../../rt.js';
 import { getJsonBody, fail, resolveAcademy } from '../../shared/academyPeople.ts';
 import { resolveHQ } from '../../shared/academyQuestions.ts';
 import { KOREAN_RECRUIT, KOREAN_RECRUIT_CLASS_IDS } from '../../../data/koreanRecruit2027.js';
+import { setApplyCounter } from '../../../lib/koreanApplyCounter.js';
 
 /**
  * korean_applications — 2027년 모집 신청자 관리 (원장 · 본사)
@@ -92,6 +93,11 @@ export default async function (req) {
         status: row.status || 'received',
         applied_at: row.applied_at || row.created_date || '',
       }));
+      const summary = summarize(list);
+      // 공개 인원 카운트를 실제 접수 내용으로 다시 맞춘다(모집공고 화면이 읽는 유일한 곳).
+      // KoreanApplication 본문은 이제 원장·본사만 읽을 수 있으므로, 인원은 이 문서에 따로 남긴다.
+      const countsForCounter = { beginner: summary.classes.beginner?.applied || 0, intermediate: summary.classes.intermediate?.applied || 0 };
+      await setApplyCounter(academy.id, KOREAN_RECRUIT.cohort, countsForCounter);
       return jsonResponse({
         success: true,
         data: {
@@ -99,7 +105,7 @@ export default async function (req) {
           academy: { id: academy.id, academy_code: academy.academy_code, academy_name: academy.academy_name },
           cohort: KOREAN_RECRUIT.cohort,
           cohort_label: KOREAN_RECRUIT.label,
-          summary: summarize(list),
+          summary,
           applications: list,
         },
       });

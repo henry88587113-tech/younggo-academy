@@ -152,6 +152,19 @@ export default function AcademyGames() {
         </Button>
       </div>
 
+      {/* 수업 대결방 — 오늘 배운 단원/레벨로 1클릭, 16:9 실시간 중계화면 (2026-12-17) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/60 px-4 py-3" data-testid="academy-games-battle-banner">
+        <div className="min-w-0">
+          <p className="text-sm font-bold text-indigo-900">오늘 배운 단원으로 수업 대결방</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-indigo-900/70">
+            단원(한국어) 또는 레벨(영어)을 고르고 1클릭 → <b>학생 입장 링크·QR</b>과 <b>Zoom 공유용 16:9 중계화면</b>이 함께 열립니다.
+          </p>
+        </div>
+        <Button size="sm" className="shrink-0 gap-1.5 bg-indigo-600 text-white hover:bg-indigo-700" onClick={() => navigate('/academy/battle')} data-testid="go-class-battle">
+          🎮 수업 대결방 열기
+        </Button>
+      </div>
+
       {/* 프리미엄 기능: AI 아바타 튜터 ON/OFF + 미리보기 */}
       <div
         className="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 via-white to-violet-50 p-5"

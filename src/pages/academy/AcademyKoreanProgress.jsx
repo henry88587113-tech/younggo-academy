@@ -9,6 +9,8 @@ import KoreanRedAlertPanel from '@/components/korean/KoreanRedAlertPanel.jsx';
 import KoreanVideoPanel from '@/components/korean/KoreanVideoPanel.jsx';
 import KoreanVideoSettings from '@/components/korean/KoreanVideoSettings.jsx';
 import KoreanApplicationsPanel from '@/components/korean/KoreanApplicationsPanel.jsx';
+import ClassBattleLauncher from '@/components/academy/ClassBattleLauncher.jsx';
+import HomeworkStatusPanel from '@/components/academy/HomeworkStatusPanel.jsx';
 
 /**
  * AcademyKoreanProgress — 원장·관리자용 '왕초보 한국어 6단계' 통합관리
@@ -74,6 +76,14 @@ export default function AcademyKoreanProgress() {
           </Button>
         </div>
       </div>
+
+      {/* 🎮 오늘 배운 단원 1클릭 수업 대결방 — 학생 링크·QR + Zoom 공유용 16:9 중계화면 (2026-12-17) */}
+      <ClassBattleLauncher track="korean" />
+
+      {/* 📋 숙제 완료 / 미완료 명단 — 웹진 예습·맞춤 숙제·주 3회/60분 */}
+      {!loading && !error && (
+        <HomeworkStatusPanel students={data?.students || []} accent={accent} academyName={academy_name || '코리언클릭 국제교육원'} />
+      )}
 
       {/* 📋 2027 모집 신청자 — 모집 기간에 쌓인 수강 신청서를 여기서 바로 본다 */}
       <KoreanApplicationsPanel scope="academy" academyCode={academy_code || 'koreanclick'} accent={accent} />

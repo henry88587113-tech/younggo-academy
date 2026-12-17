@@ -47,6 +47,8 @@ const ACTIVE_MENU = [
   { to: '/academy/classes', label: '반관리', icon: Layers },
   { to: '/academy/assignments', label: '숙제관리', icon: ClipboardList },
   { to: '/academy/homework', label: '게임 숙제 현황', icon: ClipboardCheck },
+  // 오늘 배운 단원 1클릭 수업 대결방 + 16:9 중계화면 (2026-12-17)
+  { to: '/academy/battle', label: '수업 대결방', icon: Swords },
   { to: '/academy/growth', label: '성장 그래프', icon: TrendingUp },
   { to: '/academy/worksheet', label: '시험지·QR 생성기', icon: FileText },
   { to: '/academy/attendance', label: '출석관리', icon: CalendarCheck },
@@ -84,6 +86,7 @@ const TEACHER_MENU_PATHS = [
   '/academy/attendance',
   '/academy/question-upload',
   '/academy/wrong-notebook',
+  '/academy/battle',
 ];
 
 /**

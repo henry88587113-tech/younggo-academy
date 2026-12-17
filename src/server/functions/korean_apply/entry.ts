@@ -1,5 +1,6 @@
 import { createClientFromRequest, jsonResponse } from '../../rt.js';
 import { getJsonBody, fail } from '../../shared/academyPeople.ts';
+import { readApplyCounter, bumpApplyCounter } from '../../../lib/koreanApplyCounter.js';
 import {
   KOREAN_RECRUIT,
   KOREAN_RECRUIT_CLASS_IDS,
@@ -52,15 +53,6 @@ async function findAcademy(svc, code) {
   return (rows || [])[0] || null;
 }
 
-async function classCounts(svc, academyId) {
-  const rows = await svc.entities.KoreanApplication.filter({ academy_id: academyId, cohort: KOREAN_RECRUIT.cohort });
-  const counts = { beginner: 0, intermediate: 0 };
-  for (const row of rows || []) {
-    if (counts[row.class_id] !== undefined) counts[row.class_id] += 1;
-  }
-  return { counts, total: (rows || []).length };
-}
-
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -72,7 +64,10 @@ export default async function (req) {
     if (!academy) return jsonResponse(fail('KOREAN-030', '학원을 찾을 수 없습니다.'));
 
     if (action === 'counts') {
-      const { counts, total } = await classCounts(svc, academy.id);
+      // 공개 인원은 KoreanApplyCounter 문서만 읽는다(신청서 본문은 원장·본사만 읽을 수 있다).
+      const counter = await readApplyCounter(academy.id, KOREAN_RECRUIT.cohort);
+      const counts = counter?.counts || { beginner: 0, intermediate: 0 };
+      const total = counter ? counter.total : 0;
       return jsonResponse({
         success: true,
         data: {
@@ -123,7 +118,8 @@ export default async function (req) {
         });
       }
 
-      const { counts } = await classCounts(svc, academy.id);
+      const counter = await readApplyCounter(academy.id, KOREAN_RECRUIT.cohort);
+      const counts = counter?.counts || { beginner: 0, intermediate: 0 };
       if ((counts[classId] || 0) >= KOREAN_RECRUIT.capacity_per_class) {
         const label = KOREAN_RECRUIT.classes[classId].label;
         return jsonResponse(fail('KOREAN-033', `${label} 정원(${KOREAN_RECRUIT.capacity_per_class}명)이 마감되었습니다.`));
@@ -164,6 +160,8 @@ export default async function (req) {
       };
 
       const saved = await svc.entities.KoreanApplication.create({ id: `kapp_${no}`, ...values });
+      // 공개 인원 카운트(+1) — 신청서 본문을 읽지 않고도 모집공고가 인원을 보여 줄 수 있게
+      await bumpApplyCounter(academy.id, KOREAN_RECRUIT.cohort, classId);
       return jsonResponse({
         success: true,
         data: {

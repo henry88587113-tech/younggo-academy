@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, Circle, Gamepad2, RotateCcw, Sparkles, Target, Trophy } from 'lucide-react';
 import { completeDrill, homeworkWithProgress } from '@/lib/koreanHomework.js';
+import { syncLearnerRemote } from '@/lib/koreanStudy.js';
 import { KOREAN_DOMAINS } from '@/data/koreanLevelTest.js';
 import { getKoreanUnit } from '@/data/koreanWebzine.js';
 import { useKLang } from '@/lib/koreanI18n.jsx';
@@ -62,6 +63,18 @@ export default function KoreanHomework({
     setChecked(true);
     if (score >= 67) {
       completeDrill(academyCode, task.id, score);
+      // 원장 화면 숙제 현황에 바로 뜨게 서버에도 한 줄 남긴다(실패해도 화면은 그대로).
+      syncLearnerRemote({
+        action: 'study',
+        academy_code: academyCode,
+        learner_id: profile?.enrollment?.learnerId || '',
+        learner_name: profile?.enrollment?.name || '',
+        level: profile?.enrollment?.level || '',
+        kind: 'drill',
+        stage_id: task.domain,
+        minutes: 2,
+        check_score: score,
+      });
       onChanged?.();
     }
   }

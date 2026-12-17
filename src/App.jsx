@@ -93,6 +93,9 @@ import StudentHoneycomb from '@/pages/student/StudentHoneycomb';
 import StudentEscape from '@/pages/student/StudentEscape';
 import StudentKorean from '@/pages/student/StudentKorean';
 import StudentKoreanGames from '@/pages/student/StudentKoreanGames';
+import AcademyBattle from '@/pages/academy/AcademyBattle';
+import ClassBattleJoin from '@/pages/battle/ClassBattleJoin';
+import ClassBattleStage from '@/pages/battle/ClassBattleStage';
 // Add page imports here
 
 /** 로컬 세션(로그아웃/로그인 이동)에서 react-router navigate 를 쓸 수 있게 연결 */
@@ -182,6 +185,10 @@ const AuthenticatedApp = () => {
       {/* PARENT ABSENCE REPLY - 인증 불필요, 학부모 1초 결석 사유 응답 */}
       <Route path="/p/absence" element={<ParentAbsenceReply />} />
 
+      {/* 수업 대결방 — 학생 입장(로그인 없이 이름만) · 16:9 실시간 중계화면(줌 화면 공유) */}
+      <Route path="/battle/j/:code" element={<ClassBattleJoin />} />
+      <Route path="/battle/s/:code" element={<ClassBattleStage />} />
+
       {/* HQ - 인증 + HQ 권한 */}
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
         <Route
@@ -232,6 +239,8 @@ const AuthenticatedApp = () => {
           <Route path="/academy/wrong-notebook" element={<AcademyWrongNotebook />} />
           {/* 왕초보 한국어 6단계 통합관리 — 코리언클릭 국제교육원 직영 과정 */}
           <Route path="/academy/korean" element={<AcademyKoreanProgress />} />
+          {/* 오늘 배운 단원 1클릭 수업 대결방 (+16:9 중계화면) */}
+          <Route path="/academy/battle" element={<AcademyBattle />} />
           <Route path="/academy/ai-tutor" element={<AcademyAiTutor />} />
           <Route path="/academy/website" element={<AcademyWebsite />} />
           <Route path="/academy/website/preview" element={<AcademyWebsitePreview />} />

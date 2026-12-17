@@ -12,7 +12,117 @@
  */
 import { KOREAN_STAGES, koreanCourseStats } from '../../data/koreanCourse.js';
 import { summarizeStudent, KOREAN_STAGE_IDS } from '../../lib/koreanProgressStore.js';
-import { weeklyStats } from '../../lib/koreanStudy.js';
+import { getKoreanUnit } from '../../data/koreanWebzine.js';
+import { recommendHomework } from '../../lib/koreanHomework.js';
+import { weeklyStats, weekStart, dayKey } from '../../lib/koreanStudy.js';
+
+export type WeekLog = {
+  date: string;
+  kind: string;
+  unit_id?: string;
+  stage_id?: string;
+  minutes?: number;
+  check_score?: number;
+  last_at?: string | null;
+};
+
+function logsThisWeek(logs: WeekLog[], now = new Date()): WeekLog[] {
+  const from = dayKey(weekStart(now));
+  const to = dayKey(now);
+  return (logs || []).filter((l) => String(l.date || '') >= from && String(l.date || '') <= to);
+}
+
+/**
+ * 이번 주 숙제 3종 상태 — 학생 화면의 [이번 주 내 맞춤 숙제]와 같은 규칙을 서버에서 다시 센다.
+ *   ① 약점 영역 연습 3문제  → KoreanStudyLog kind 'drill'
+ *   ② 웹진 단원 다시 읽기   → kind 'prep' | 'review' (그 단원)
+ *   ③ 게임 다시 도전 80점   → kind 'game' (그 단계, 80점 이상) 또는 수업 대결방 'battle'
+ */
+function homeworkStatusFor(learner: any, progressRows: any[], weekLogs: WeekLog[]) {
+  const level = learner?.level === 'intermediate' ? 'intermediate' : 'beginner';
+  const domains = learner?.by_section && typeof learner.by_section === 'object' ? learner.by_section : {};
+  const weak = Object.keys(domains)
+    .filter((k) => Number(domains[k]?.total) > 0)
+    .sort((a, b) => Number(domains[a]?.score ?? 100) - Number(domains[b]?.score ?? 100))
+    .slice(0, 2);
+  const games: Record<string, { best: number; plays: number }> = {};
+  for (const row of progressRows || []) {
+    const id = row?.stage_id;
+    if (!id) continue;
+    games[id] = {
+      best: Math.max(Number(games[id]?.best) || 0, Number(row.game_best) || 0),
+      plays: (Number(games[id]?.plays) || 0) + (Number(row.game_plays) || 0),
+    };
+  }
+  let tasks: any[] = [];
+  try {
+    tasks = recommendHomework({ enrollment: { level, domains, weak }, study: { games, mistakes: {} } });
+  } catch (e) {
+    tasks = [];
+  }
+
+  const items = tasks.map((task: any) => {
+    if (task.kind === 'drill') {
+      const hit = weekLogs.find((l) => l.kind === 'drill' && l.stage_id === task.domain);
+      return { id: task.id, kind: 'drill', title: task.title, done: !!hit, at: hit?.last_at || null, score: Number(hit?.check_score) || 0 };
+    }
+    if (task.kind === 'unit') {
+      const hit = weekLogs.find((l) => (l.kind === 'prep' || l.kind === 'review') && l.unit_id === task.unitId);
+      const unit = getKoreanUnit(task.unitId);
+      return {
+        id: task.id,
+        kind: 'unit',
+        title: unit ? `📖 웹진 「${unit.title}」 다시 읽기` : task.title,
+        done: !!hit,
+        at: hit?.last_at || null,
+        score: Number(hit?.check_score) || 0,
+      };
+    }
+    const gameHit = weekLogs.find((l) => l.kind === 'game' && l.stage_id === task.stageId && Number(l.check_score) >= 80);
+    const battleHit = weekLogs.find((l) => l.kind === 'battle');
+    const hit = gameHit || battleHit;
+    return { id: task.id, kind: 'game', title: task.title, done: !!hit, at: hit?.last_at || null, score: Number(hit?.check_score) || 0 };
+  });
+
+  // 웹진 예습(이해 확인 3문제) — 이번 주에 통과한 단원
+  const prepLogs = weekLogs.filter((l) => l.kind === 'prep' && l.unit_id);
+  const prepScore = prepLogs.reduce((m, l) => Math.max(m, Number(l.check_score) || 0), 0);
+  const prepHit = prepLogs.find((l) => Number(l.check_score) >= 60) || prepLogs[0] || null;
+  const prepUnit = prepHit?.unit_id ? getKoreanUnit(prepHit.unit_id) : null;
+  const doneTasks = items.filter((i: any) => i.done).length;
+
+  const recent = [...(weekLogs || [])]
+    .sort((a, b) => String(b.last_at || b.date).localeCompare(String(a.last_at || a.date)))
+    .slice(0, 5)
+    .map((l) => {
+      const unit = l.unit_id ? getKoreanUnit(l.unit_id) : null;
+      const label = l.kind === 'game' || l.kind === 'drill'
+        ? (l.kind === 'game' ? '게임' : '약점 연습')
+        : l.kind === 'battle' ? '수업 대결'
+          : l.kind === 'review' ? '단원 복습' : '웹진 예습';
+      return {
+        date: l.date,
+        kind: l.kind,
+        label,
+        title: unit ? unit.title : (l.stage_id || ''),
+        minutes: Number(l.minutes) || 0,
+        score: Number(l.check_score) || 0,
+      };
+    });
+
+  return {
+    prep: {
+      done: !!prepHit && Number(prepHit.check_score) >= 60,
+      any: !!prepHit,
+      unit_id: prepHit?.unit_id || '',
+      unit_title: prepUnit?.title || '',
+      score: prepScore,
+      at: prepHit?.last_at || null,
+    },
+    tasks: { done: doneTasks, total: items.length || 3, items },
+    recent,
+  };
+}
 
 function latestOf(rows) {
   return rows.reduce((latest, r) => {
@@ -33,7 +143,7 @@ function buildStudyFor(logs) {
       unit_id: log.unit_id || '',
       stage_id: log.stage_id || '',
     });
-    if (log.kind !== 'game' && log.unit_id) {
+    if ((log.kind === 'prep' || log.kind === 'review') && log.unit_id) {
       const prev = units[log.unit_id] || { prep_at: null, check_score: 0, minutes: 0 };
       units[log.unit_id] = {
         prep_at: prev.prep_at || log.last_at || log.created_date || null,
@@ -84,11 +194,13 @@ export async function buildAcademyProgress(svc, academy_id) {
   const profileById = {};
   for (const s of students || []) profileById[s.id] = s;
 
-  function extrasFor(student_id, known) {
+  function extrasFor(student_id, known, progressRows = []) {
     const learner = learnerById[student_id] || null;
     const ownLogs = logsByStudent[student_id] || [];
     const study = buildStudyFor(ownLogs);
     const week = weeklyStats(study, new Date());
+    const weekLogs = logsThisWeek(ownLogs);
+    const homework = homeworkStatusFor(learner, progressRows, weekLogs);
     const docs = docByStudent[student_id] || {};
     const tracked = !!learner || ownLogs.length > 0 || known > 0;
     return {
@@ -98,6 +210,7 @@ export async function buildAcademyProgress(svc, academy_id) {
       nationality: learner?.nationality || '',
       joined_at: learner?.joined_at || null,
       study_minutes: week.totalMinutes,
+      homework,
       week: {
         achievedDays: week.achievedDays,
         goalDays: week.goalDays,
@@ -135,7 +248,7 @@ export async function buildAcademyProgress(svc, academy_id) {
         game_best: gameBest,
         game_plays: gamePlays,
         last_at: latestOf(own) || latestOf(logsByStudent[s.id] || []),
-        ...extrasFor(s.id, sum.known),
+        ...extrasFor(s.id, sum.known, own),
       };
     })
     .sort((a, b) => (b.status === 'red' ? 1 : 0) - (a.status === 'red' ? 1 : 0) || b.percent - a.percent)
@@ -162,7 +275,7 @@ export async function buildAcademyProgress(svc, academy_id) {
         game_best: own.reduce((max, r) => Math.max(max, Number(r.game_best) || 0), 0),
         game_plays: own.reduce((sum2, r) => sum2 + (Number(r.game_plays) || 0), 0),
         last_at: latestOf(own) || latestOf(logsByStudent[sid] || []),
-        ...extrasFor(sid, sum.known),
+        ...extrasFor(sid, sum.known, own),
       };
     })
     .sort((a, b) => (b.status === 'red' ? 1 : 0) - (a.status === 'red' ? 1 : 0) || b.percent - a.percent);
@@ -187,6 +300,7 @@ export async function buildAcademyProgress(svc, academy_id) {
   const knownSum = list.reduce((sum, s) => sum + s.known, 0);
   const tracked = list.filter((s) => s.tracked);
   const redCount = tracked.filter((s) => s.status === 'red').length;
+  const homeworkDone = list.filter((s: any) => s.homework?.prep?.done && s.homework?.tasks?.done >= s.homework?.tasks?.total && !s.week?.red).length;
   return {
     course_id: 'korean-beginner-6',
     stage_ids: KOREAN_STAGE_IDS,
@@ -202,6 +316,8 @@ export async function buildAcademyProgress(svc, academy_id) {
       tracked: tracked.length,
       red_students: redCount,
       met_students: tracked.length - redCount,
+      homework_done: homeworkDone,
+      homework_incomplete: Math.max(0, list.length - homeworkDone),
       avg_minutes: tracked.length ? Math.round(tracked.reduce((sum, s) => sum + s.study_minutes, 0) / tracked.length) : 0,
       cards_issued: tracked.filter((s) => s.card_no).length,
     },
