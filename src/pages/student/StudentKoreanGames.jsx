@@ -162,7 +162,7 @@ export default function StudentKoreanGames({ embed = false, academyCode = '', ac
       </div>
 
       <div className="rounded-2xl border border-rose-100 bg-gradient-to-br from-rose-50 via-white to-amber-50 p-5">
-        <p className="flex items-center gap-1.5 text-[11px] font-bold text-rose-700">
+        <p className="flex items-center gap-1.5 text-[11px] font-bold text-rose-700" data-testid="korean-games-badge">
           <ShieldCheck className="h-3.5 w-3.5" /> 코리언클릭 검증 한국어 문항 · 영어와 완전 분리
         </p>
         <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">한국어 게임</h1>

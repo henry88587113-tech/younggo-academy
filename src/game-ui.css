@@ -518,7 +518,40 @@ html[data-game-theme="B"] .gopt[data-idx="3"] .gopt-badge { background: #D6408A;
 html[data-game-theme="C"] .gopt.is-selected .gopt-badge,
 html[data-game-theme="C"] .gopt.is-correct .gopt-badge { background: var(--g-accent); color: #fff; }
 
-.gopt-text { flex: 1; min-width: 0; }
+/* 보기 글씨 — 영단어 중간에서 끊기지 않게 (knowled/ge, necessar/y 방지)
+   word-break: keep-all + overflow-wrap: normal 이면 단어 안에서는 줄바꿈이 일어나지 않고,
+   띄어쓰기 지점에서만 내려간다. 폭이 모자라면 아래 모바일 규칙이 글씨를 줄여 한 줄에 앉힌다. */
+.gopt-text {
+  flex: 1;
+  min-width: 0;
+  word-break: keep-all;
+  overflow-wrap: normal;
+  hyphens: none;
+}
+
+/* 모바일(≤520px) — 2×2 보기 안에서 knowledge · necessary · relationship 같은 긴 영단어가 한 줄에 들어오게
+   글씨 크기·패딩·배지 크기를 함께 줄인다. (성헌님 2026-12-17 "영어 글씨 작게 해서 한 줄로") */
+@media (max-width: 520px) {
+  .gopt-grid { gap: 8px; }
+  .gopt,
+  .is-embedded .gopt {
+    padding: 8px 10px;
+    gap: 8px;
+    min-height: 0;
+    border-radius: 14px;
+    font-size: clamp(11px, 3.1vw, 15px);
+    line-height: 1.15;
+  }
+  .gopt-badge,
+  .is-embedded .gopt-badge {
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+    border-radius: 8px;
+  }
+  .gopt-state { width: 22px; height: 22px; font-size: 13px; }
+  .gopt-tag { font-size: 10px; padding: 2px 8px; }
+}
 .gopt-state {
   flex-shrink: 0; width: 30px; height: 30px; border-radius: 99px;
   display: inline-flex; align-items: center; justify-content: center;

@@ -489,9 +489,11 @@ try {
     watch(page, 'games-badge');
     await page.addInitScript(seedScript({ lang: 'ko' }));
     await page.goto(`${BASE}#/a/koreanclick/korean-games`, { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(2500);
+    await page.waitForSelector('[data-testid="korean-games-badge"]', { timeout: 30000 }).catch(() => {});
+    await page.waitForTimeout(1200);
     const body = await page.evaluate(() => document.body.innerText);
-    const badgeOk = /코리언클릭 검증 한국어 문항/.test(body) && !/말문클릭에서 검수한/.test(body);
+    const badgeText = await page.textContent('[data-testid="korean-games-badge"]').catch(() => '');
+    const badgeOk = /코리언클릭 검증 한국어 문항/.test(badgeText) && !/말문클릭에서 검수한/.test(body);
     log('⑤-4 한국어 게임 배지 문구 정리', badgeOk, badgeOk ? '' : '말문클릭 문구가 남아 있음');
     if (badgeOk) okCount += 1;
     await page.screenshot({ path: path.join(OUT, '12-korean-games-badge.png') });
@@ -501,7 +503,8 @@ try {
     watch(zhPage, 'hub-zh');
     await zhPage.addInitScript(seedScript({ lang: 'zh' }));
     await zhPage.goto(`${BASE}#/a/koreanclick/korean`, { waitUntil: 'domcontentloaded' });
-    await zhPage.waitForTimeout(3000);
+    await zhPage.waitForSelector('[data-testid="korean-games-link"]', { timeout: 30000 }).catch(() => {});
+    await zhPage.waitForTimeout(1500);
     const btn = await zhPage.evaluate(() => [...document.querySelectorAll('a,button')].map((x) => (x.textContent || '').trim()).find((x) => x.includes('用游戏检验')) || '');
     log('⑤-4 학습 허브 게임 버튼 번역(ZH)', /用游戏检验/.test(btn), btn);
     if (/用游戏检验/.test(btn)) okCount += 1;

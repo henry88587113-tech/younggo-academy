@@ -7,7 +7,8 @@
  *  1) 타이핑: 정답이 비어 있지 않고, 힌트(글자 수)와 실제 글자 수가 맞는지. 보기·정답 중복 없는지.
  *  2) 문장 나열: 칩을 이어 붙인 문자열 == 정답 문장(문장부호·대소문자 제외). 칩 3개 이상, 빈 칩 없음.
  *  3) 영어 철자: 37만 단어 사전(dwyl/english-words) 대조 — 오타 0건 확인.
- *  4) 한 판 구성(레벨별 30판 시뮬레이션): 문 수만큼 슬롯, 마지막 문은 보스(3~5), 일반 문에 타이핑·나열이 최소 1개씩,
+ *  4) 한 판 구성(레벨별 30판 시뮬레이션): 문 수만큼 슬롯, 마지막 문은 보스(3~5),
+ *     일반 문은 객관식·타이핑·나열 1:1:1 (문이 3개 미만이면 타이핑·나열 중 하나 이상),
  *     한 판 안 중복 없음, 채점 함수가 정답만 통과시키는지.
  */
 import fs from 'node:fs';
@@ -126,8 +127,17 @@ for (const q of ESCAPE_ORDER_BANK) {
 for (const course of ESCAPE_COURSES) {
   const plan = escapeMissionPlan(course.id);
   if (plan[plan.length - 1] !== MISSION_BOSS) fail(`${course.id}: 마지막이 보스가 아님`);
-  if (!plan.includes(MISSION_TYPING)) fail(`${course.id}: 타이핑 문 없음`);
-  if (!plan.includes(MISSION_ORDER)) fail(`${course.id}: 나열 문 없음`);
+  /* 일반 문(보스 앞) 문제 종류 — 문이 3개 이상이면 객관식·타이핑·나열 1:1:1 (성헌님 [ #37243 ]) */
+  const normalPlan = plan.slice(0, -1);
+  if (normalPlan.length >= 3) {
+    for (const kind of [MISSION_CHOICE, MISSION_TYPING, MISSION_ORDER]) {
+      if (!normalPlan.includes(kind)) fail(`${course.id}: ${kind} 문 없음`);
+    }
+    const counts = [MISSION_CHOICE, MISSION_TYPING, MISSION_ORDER].map((k) => normalPlan.filter((x) => x === k).length);
+    if (Math.max(...counts) - Math.min(...counts) > 1) fail(`${course.id}: 문제 종류 배치가 고르지 않음 (객관식/타이핑/나열 = ${counts.join('/')})`);
+  } else if (normalPlan.length >= 2 && !normalPlan.some((k) => k === MISSION_TYPING || k === MISSION_ORDER)) {
+    fail(`${course.id}: 타이핑·나열 문 없음`);
+  }
   const size = bossMissionSize(course.doors);
   if (size < 3 || size > 5) fail(`${course.id}: 보스 미션 ${size}개`);
   const kinds = bossMissionTypes(size);

@@ -57,26 +57,18 @@ export function isMissionCorrect(item, response) {
 
 /**
  * 문 종류 배치 — 문 개수만큼 미션 종류를 정한다. 마지막 문은 언제나 보스.
- *  · 타이핑·나열은 문 사이에 고르게 퍼뜨리고, 남는 문은 객관식으로 채운다.
- *  · 문이 6개 이상이면 타이핑·나열을 두 번씩 넣어 한 판에 여러 번 만나게 한다.
+ *  · 일반 문은 객관식·타이핑·나열을 1:1:1 로 번갈아 놓는다. (성헌님 [ #37243 ] "문제를 골고루")
+ *    예전에는 타이핑·나열을 2~4개만 끼워 넣고 나머지를 전부 객관식으로 채워,
+ *    문이 8개면 5개(71%), 12개면 7개(64%)가 객관식에 쏠렸다.
+ *  · 첫 문은 언제나 객관식(쉽게 시작), 그다음 타이핑 → 나열 → 객관식 … 순서로 반복한다.
+ *  · 문이 1개면 보스 문 하나뿐이다.
  */
 export function missionPlan(doorCount) {
   const n = Math.max(1, Math.floor(Number(doorCount) || 0));
   const normal = Math.max(0, n - 1);
-  const kinds = new Array(normal).fill(MISSION_CHOICE);
-  const specials = normal <= 0 ? [] : [MISSION_TYPING, MISSION_ORDER];
-  if (normal >= 6) specials.push(MISSION_TYPING, MISSION_ORDER);
-  specials.forEach((kind, i) => {
-    const slot = Math.min(normal - 1, Math.max(0, Math.round((normal * (i + 1)) / (specials.length + 1)) - 1));
-    let target = slot;
-    let step = 0;
-    // 이미 찬 자리면 옆으로 비켜 간다
-    while (kinds[target] !== MISSION_CHOICE && step < normal) {
-      step += 1;
-      target = (slot + step) % normal;
-    }
-    kinds[target] = kind;
-  });
+  const cycle = [MISSION_CHOICE, MISSION_TYPING, MISSION_ORDER];
+  const kinds = [];
+  for (let i = 0; i < normal; i += 1) kinds.push(cycle[i % cycle.length]);
   if (n >= 1) kinds.push(MISSION_BOSS);
   return kinds;
 }
