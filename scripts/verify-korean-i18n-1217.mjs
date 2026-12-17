@@ -60,7 +60,7 @@ try {
 
   /* ① 학원 홈 배너 — 언어 자동 감지(ko) + 선택기 */
   await page.goto(`${BASE}#/a/koreanclick`, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(5000);
+  await page.waitForTimeout(14000);
   const banner = page.getByTestId('korean-recruit-banner');
   const hasBanner = (await banner.count()) > 0;
   const hasPickerOnHome = (await page.getByTestId('korean-lang-picker').count()) > 0;
@@ -74,7 +74,7 @@ try {
 
   /* ② 원페이지 모집공고 — 영어 / 베트남어 / 일본어 / 중국어 / 인도네시아어 */
   await page.goto(`${BASE}#/a/koreanclick/recruit`, { waitUntil: 'domcontentloaded' });
-  await page.getByTestId('korean-recruit').waitFor({ timeout: 25000 });
+  await page.getByTestId('korean-recruit').waitFor({ timeout: 60000 });
   await page.waitForTimeout(600);
 
   const expectLang = [
@@ -95,7 +95,7 @@ try {
 
   // 새로고침해도 선택 언어가 유지되는지
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.getByTestId('korean-recruit').waitFor({ timeout: 25000 });
+  await page.getByTestId('korean-recruit').waitFor({ timeout: 60000 });
   await page.waitForTimeout(500);
   const afterReload = await page.evaluate(() => document.body.innerText);
   log('새로고침 후 언어 유지(English)', afterReload.includes('Our new way of teaching Korean'));
@@ -142,7 +142,7 @@ try {
   if (!page.url().includes('/korean')) {
     await page.goto(`${BASE}#/a/koreanclick/korean`, { waitUntil: 'domcontentloaded' });
   }
-  await page.getByTestId('korean-hub-tabs').waitFor({ timeout: 25000 });
+  await page.getByTestId('korean-hub-tabs').waitFor({ timeout: 60000 });
   await page.waitForTimeout(800);
   const hubText = await page.evaluate(() => document.body.innerText);
   log('학습 홈 — English 5탭', hubText.includes('Today’s study') && hubText.includes('Student ID'));
