@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useCurrentAcademy } from '@/contexts/CurrentAcademyContext';
 import { academy_updateMyBranding } from '@/lib/academyAccess';
 import { Save, Pencil, X } from 'lucide-react';
@@ -20,24 +20,90 @@ function Field({ label, children }) {
   );
 }
 
+// 브랜드 수정하다 실수로 닫거나 새로고침해도 입력이 날아가지 않게 임시저장한다.
+const BRAND_DRAFT_KEY = 'playon_academy_profile_draft_v1';
+
+function readBrandDraft() {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(BRAND_DRAFT_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    return d && typeof d === 'object' && !Array.isArray(d) ? d : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeBrandDraft(form) {
+  try {
+    if (typeof localStorage === 'undefined') return false;
+    localStorage.setItem(BRAND_DRAFT_KEY, JSON.stringify({ ...form, savedAt: new Date().toISOString() }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function clearBrandDraft() {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(BRAND_DRAFT_KEY);
+  } catch {
+    /* noop */
+  }
+}
+
 export default function AcademyProfile() {
   const { academy, academy_name, academy_code, logo_url, primary_color, secondary_color, refresh } = useCurrentAcademy();
   const { toast } = useToast();
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [draftNote, setDraftNote] = useState('');
 
   // academy_id 는 URL 이 아니라 Context 에서만 결정된다. ?id= 파라미터는 무시한다.
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const set = (k, v) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    setDirty(true);
+  };
+
+  // 입력이 바뀌면 0.5초 뒤 자동 임시저장
+  useEffect(() => {
+    if (!editing || !dirty || !form) return undefined;
+    const timer = setTimeout(() => {
+      if (writeBrandDraft(form)) setDraftNote('자동 임시저장됨');
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [editing, dirty, form]);
 
   const startEdit = () => {
-    setForm({
+    const base = {
       academy_name: academy_name || '',
       logo_url: logo_url || '',
       primary_color: primary_color || '#2563EB',
       secondary_color: secondary_color || '#FFFFFF',
-    });
+    };
+    const draft = readBrandDraft();
+    if (draft) {
+      setForm({
+        academy_name: typeof draft.academy_name === 'string' ? draft.academy_name : base.academy_name,
+        logo_url: typeof draft.logo_url === 'string' ? draft.logo_url : base.logo_url,
+        primary_color: typeof draft.primary_color === 'string' ? draft.primary_color : base.primary_color,
+        secondary_color: typeof draft.secondary_color === 'string' ? draft.secondary_color : base.secondary_color,
+      });
+      setDraftNote('임시저장된 내용을 불러왔습니다.');
+    } else {
+      setForm(base);
+      setDraftNote('');
+    }
+    setDirty(false);
     setEditing(true);
+  };
+
+  const handleSaveDraft = () => {
+    if (!form) return;
+    setDraftNote(writeBrandDraft(form) ? '임시저장했습니다. 나중에 다시 열면 이어서 수정됩니다.' : '임시저장에 실패했습니다.');
   };
 
   const handleSave = async () => {
@@ -56,6 +122,9 @@ export default function AcademyProfile() {
       });
       if (res && res.success) {
         await refresh();
+        clearBrandDraft();
+        setDraftNote('');
+        setDirty(false);
         setEditing(false);
         toast({ title: '학원 브랜드 정보가 수정되었습니다.' });
       } else {
@@ -94,7 +163,17 @@ export default function AcademyProfile() {
               브랜드 수정
             </Button>
           ) : (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleSaveDraft}
+                disabled={saving}
+                data-testid="academy-profile-draft-save"
+              >
+                임시저장
+              </Button>
               <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>
                 <X className="w-4 h-4 mr-1" />
                 취소
@@ -107,6 +186,11 @@ export default function AcademyProfile() {
           )}
         </CardHeader>
         <CardContent>
+          {editing && draftNote ? (
+            <p data-testid="academy-profile-draft-note" className="mb-3 text-xs font-medium text-emerald-600">
+              {draftNote}
+            </p>
+          ) : null}
           {!editing ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
               <div className="sm:col-span-2 flex items-center gap-4 pb-4 border-b border-slate-100">

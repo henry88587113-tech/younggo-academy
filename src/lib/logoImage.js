@@ -8,6 +8,8 @@
  */
 
 export const LOGO_MAX_SIZE = 256;
+// 폰 카메라로 찍은 고화질 사진도 한 번에 올릴 수 있게 원본 허용치를 20MB 로 둔다(캔버스에서 256px 로 축소).
+export const LOGO_MAX_INPUT_BYTES = 20 * 1024 * 1024;
 
 function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -32,7 +34,7 @@ function loadImage(dataUrl) {
  * square=true: 가운데 정사각 크롭 (로고·앱 아이콘)
  * square=false: 비율 유지, 긴 변을 maxSize 로 축소 (히어로 이미지)
  */
-export async function fileToResizedDataUrl(file, { maxSize = LOGO_MAX_SIZE, square = true, maxBytes = 8 * 1024 * 1024 } = {}) {
+export async function fileToResizedDataUrl(file, { maxSize = LOGO_MAX_SIZE, square = true, maxBytes = LOGO_MAX_INPUT_BYTES } = {}) {
   if (!file) throw new Error('파일이 없습니다.');
   if (!/^image\//.test(file.type)) {
     throw new Error('이미지 파일만 올릴 수 있습니다. (PNG·JPG·WEBP·SVG)');
