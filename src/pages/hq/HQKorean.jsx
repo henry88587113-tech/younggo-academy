@@ -94,7 +94,7 @@ export default function HQKorean() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-slate-900">한국어 직영 가맹점</h1>
-          <p className="mt-0.5 text-sm text-slate-500">{KOREAN_ACADEMY_NAME} · 왕초보 한국어 6단계 운영 현황</p>
+          <p className="mt-0.5 text-sm text-slate-500">{KOREAN_ACADEMY_NAME} · 카드형 웹진 10단계 · 하나 쌤 주 1회 말하기 운영 현황</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild size="sm" className="bg-[#B4232A] text-white hover:bg-[#9c1e24]" data-testid="hq-korean-open-academy">

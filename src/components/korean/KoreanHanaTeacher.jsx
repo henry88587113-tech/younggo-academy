@@ -340,7 +340,7 @@ export default function KoreanHanaTeacher({
                       value={answer}
                       onChange={(e) => setAnswer(e.target.value)}
                       onKeyDown={(e) => { if (e.key === 'Enter') submitIntro(); }}
-                      placeholder={t('또는 글로 입력')}
+                      placeholder={t('글로 입력')}
                       data-testid="korean-hana-input"
                       className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-[14px] outline-none focus:border-rose-300"
                     />
@@ -462,7 +462,7 @@ export default function KoreanHanaTeacher({
               )}
               {!done ? (
                 <button type="button" onClick={() => finish(false)} data-testid="korean-hana-finish" className="rounded-lg px-3 py-1.5 text-[11.5px] font-bold text-white" style={{ backgroundColor: accent }}>
-                  <Sparkles className="mr-1 inline h-3 w-3" /> {t('오늘 연습 마치기')}
+                  <Sparkles className="mr-1 inline h-3 w-3" /> {t('연습 마치기')}
                 </button>
               ) : null}
             </div>
