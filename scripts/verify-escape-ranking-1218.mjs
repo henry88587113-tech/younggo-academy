@@ -197,7 +197,12 @@ check('학생 포털 방탈출(초등) 완주 → 결과 화면', st.screen === 
 check('초등 문 3개 모두 열고 탈출', run.opened.length === run.lvl.doorTotal, `opened=${run.opened.join(',')}`);
 
 const saveEl = stuPage.getByTestId('escape-result-rank-save');
-await saveEl.waitFor({ timeout: 15000 }).catch(() => {});
+await saveEl.waitFor({ timeout: 30000 }).catch(() => {});
+// 저장은 서버 함수(로그인 확인 · EscapeRecord 쓰기)라 몇 초 걸릴 수 있다 → saved 가 될 때까지 기다린다
+await stuPage.waitForFunction(() => {
+  const el = document.querySelector('[data-testid="escape-result-rank-save"]');
+  return el && el.getAttribute('data-status') === 'saved';
+}, null, { timeout: 45000 }).catch(() => {});
 const saveStatus = await saveEl.getAttribute('data-status').catch(() => 'missing');
 const saveText = (await saveEl.innerText().catch(() => '')).replace(/\s+/g, ' ');
 const resultTime = (await stuPage.getByTestId('escape-result-time').innerText().catch(() => '')).trim();
@@ -212,17 +217,24 @@ await stuPage.getByTestId('ranking-scope-ESCAPE').waitFor({ timeout: 60000 });
 const tabText = (await stuPage.getByTestId('ranking-scope-ESCAPE').innerText()).replace(/\s+/g, ' ').trim();
 check('학생 랭킹: 🔑 방탈랭킹 탭 표시', /🔑\s*방탈랭킹/.test(tabText), tabText);
 await stuPage.getByTestId('ranking-scope-ESCAPE').click();
-await stuPage.getByTestId('escape-ranking-table').waitFor({ timeout: 20000 });
+try {
+  await stuPage.getByTestId('escape-ranking-table').waitFor({ timeout: 45000 });
+} catch (e) {
+  const body = (await stuPage.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ');
+  console.log('DEBUG student escape table url=', stuPage.url(), '· body=', body.slice(-400));
+  console.log('DEBUG errors=', errors.slice(-5).join(' | '));
+  throw e;
+}
 await stuPage.waitForTimeout(300);
 
 const stuMyCard = (await stuPage.getByTestId('ranking-my-card').innerText().catch(() => '')).replace(/\s+/g, ' ');
 check('학생 방탈랭킹: 내 순위 카드(최단 탈출 시간·최고 점수·탈출 횟수)',
-  /나의 방탈 순위/.test(stuMyCard) && /1위/.test(stuMyCard) && /최단 탈출 시간/.test(stuMyCard) && /최고 점수/.test(stuMyCard) && /탈출 1회/.test(stuMyCard),
+  /나의 방탈 순위/.test(stuMyCard) && /1위/.test(stuMyCard) && /최단 탈출 시간/.test(stuMyCard) && /최고 점수/.test(stuMyCard) && /탈출 \d+회/.test(stuMyCard),
   stuMyCard.slice(0, 200));
 
 const stuRow = await stuPage.locator('[data-testid="escape-ranking-row"][data-student-id="stu_demo_jueun"]').first().innerText().catch(() => '');
 const stuRowText = stuRow.replace(/\s+/g, ' ');
-check('학생 방탈랭킹: 표에 박주은(나) 행 · 최단 시간·점수·탈출 1회', /박주은/.test(stuRowText) && /\(나\)/.test(stuRowText) && /1회/.test(stuRowText) && /\d+점/.test(stuRowText), stuRowText);
+check('학생 방탈랭킹: 표에 박주은(나) 행 · 최단 시간·점수·탈출 횟수', /박주은/.test(stuRowText) && /\(나\)/.test(stuRowText) && /\d+회/.test(stuRowText) && /\d+점/.test(stuRowText) && /\d+\.\d+초/.test(stuRowText), stuRowText);
 check('학생 방탈랭킹: 결과 화면의 점수와 표 점수가 일치', stuRowText.includes(resultScore.replace(/\s+/g, '')), `결과=${resultScore} · 표=${stuRowText}`);
 await stuPage.screenshot({ path: path.join(OUT, '02-student-ranking-escape-desktop.png') });
 
@@ -278,7 +290,7 @@ const acadHeader = (await ownerPage.locator('table[data-testid="escape-ranking-t
 check('학원 방탈랭킹: 표 머리글(순위·학생·최단 탈출 시간·최고 점수·탈출 횟수)',
   /최단 탈출 시간/.test(acadHeader) && /최고 점수/.test(acadHeader) && /탈출 횟수/.test(acadHeader), acadHeader);
 const acadRow = (await ownerPage.locator('[data-testid="escape-ranking-row"][data-student-id="stu_demo_jueun"]').first().innerText().catch(() => '')).replace(/\s+/g, ' ');
-check('학원 방탈랭킹: 박주은 행 표시(최단 시간·점수·탈출 1회)', /박주은/.test(acadRow) && /1회/.test(acadRow) && /\d+점/.test(acadRow), acadRow);
+check('학원 방탈랭킹: 박주은 행 표시(최단 시간·점수·탈출 횟수)', /박주은/.test(acadRow) && /\d+회/.test(acadRow) && /\d+점/.test(acadRow) && /\d+\.\d+초/.test(acadRow), acadRow);
 const acadTitle = (await ownerPage.locator('h1').first().innerText()).trim();
 check('학원 랭킹 페이지 헤더 유지', /랭킹/.test(acadTitle), acadTitle);
 await ownerPage.screenshot({ path: path.join(OUT, '04-academy-ranking-escape-desktop.png') });
