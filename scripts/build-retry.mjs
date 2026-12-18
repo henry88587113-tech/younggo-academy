@@ -14,9 +14,10 @@ import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-const attempts = Math.max(1, Number(process.env.BUILD_ATTEMPTS || 4));
+const attempts = Math.max(1, Number(process.env.BUILD_ATTEMPTS || 6));
 const viteBin = path.resolve('node_modules', 'vite', 'bin', 'vite.js');
-const memory = '--max-old-space-size=3072';
+// 이 작업 환경은 data(kbytes)=2GB 제한이라 3072 를 주면 오히려 OOM 으로 죽는다(2026-12-18) → 1536 로 낮춘다
+const memory = process.env.BUILD_HEAP_MB ? `--max-old-space-size=${process.env.BUILD_HEAP_MB}` : '--max-old-space-size=1536';
 
 let ok = false;
 for (let i = 1; i <= attempts; i += 1) {

@@ -121,7 +121,7 @@ export default function DemoRoleSwitcher() {
      * 같은 모서리에 두면 서로 가린다(예전 sm:right-3 이면 🐛 를 덮었다).
      * 모바일에서는 학원 사이트의 하단 설치 바(약 60px) 위로 올린다.
      */
-    <div ref={ref} className="fixed bottom-3 left-3 z-[9999] print:hidden max-sm:bottom-20">
+    <div ref={ref} data-demo-dock className="fixed bottom-3 left-3 z-[9999] print:hidden max-sm:bottom-20">
       {open && (
         <div className="mb-2 w-72 rounded-xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-100 bg-slate-50">

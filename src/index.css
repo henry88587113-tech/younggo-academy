@@ -292,7 +292,8 @@
 
 /* 중계화면(#/battle/s/:code)에서는 화면 공유를 가리지 않도록 떠 있는 도우미·신고 버튼을 숨긴다 */
 .po-broadcast-live #ahw-root,
-.po-broadcast-live #bmn-bug-btn {
+.po-broadcast-live #bmn-bug-btn,
+.po-broadcast-live [data-demo-dock] {
   display: none !important;
 }
 

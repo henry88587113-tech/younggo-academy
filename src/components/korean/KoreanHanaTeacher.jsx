@@ -446,22 +446,22 @@ export default function KoreanHanaTeacher({
           </div>
 
           {/* 발 */}
-          <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-2.5">
-            <p className="text-[10.5px] text-slate-400">
+          <div className="flex items-center justify-end gap-2 border-t border-slate-100 px-4 py-2.5 sm:justify-between">
+            <p className="hidden min-w-0 flex-1 text-[10.5px] text-slate-400 sm:block">
               {isIntermediate ? t('5분이 지나면 자동 완료 · 언제든 마칠 수 있어요') : t('5문장을 다 말하거나, 오늘은 여기까지 눌러도 기록됩니다')}
             </p>
             <div className="flex items-center gap-1.5">
               {running ? (
-                <button type="button" onClick={() => setRunning(false)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11.5px] font-bold text-slate-500">
+                <button type="button" onClick={() => setRunning(false)} className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11.5px] font-bold text-slate-500">
                   <Square className="h-3 w-3" /> {t('잠시 멈춤')}
                 </button>
               ) : (
-                <button type="button" onClick={() => setRunning(true)} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11.5px] font-bold text-slate-600">
+                <button type="button" onClick={() => setRunning(true)} className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11.5px] font-bold text-slate-600">
                   <Play className="h-3 w-3" /> {t('계속')}
                 </button>
               )}
               {!done ? (
-                <button type="button" onClick={() => finish(false)} data-testid="korean-hana-finish" className="rounded-lg px-3 py-1.5 text-[11.5px] font-bold text-white" style={{ backgroundColor: accent }}>
+                <button type="button" onClick={() => finish(false)} data-testid="korean-hana-finish" className="whitespace-nowrap rounded-lg px-3 py-1.5 text-[11.5px] font-bold text-white" style={{ backgroundColor: accent }}>
                   <Sparkles className="mr-1 inline h-3 w-3" /> {t('연습 마치기')}
                 </button>
               ) : null}
