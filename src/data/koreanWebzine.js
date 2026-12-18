@@ -329,7 +329,7 @@ export const KOREAN_UNITS = [
         w('열', 'yeol', 'ten', '🔟'),
         w('일', 'il', 'one (Sino)', '💵'),
         w('이', 'i', 'two (Sino)', '💰'),
-        w('삼', 'sam', 'three (Sino)', '🏦'),
+        w('삼', 'sam', 'three (Sino)', '3️⃣'),
         w('월요일', 'woryoil', 'Monday', '📅'),
         w('목요일', 'mogyoil', 'Thursday', '🗓️'),
         w('지금', 'jigeum', 'now', '⏰'),
@@ -559,6 +559,14 @@ export const KOREAN_UNITS = [
         d('B', '네, 걸어서 2분이에요.', 'ne, georeoseo i bunieyo', 'Yes, two minutes on foot.'),
         d('A', '감사합니다!', 'gamsahamnida!', 'Thank you!'),
       ] },
+      { type: 'dialogue', h: '실전 대화 ③ 약속 잡기', where: '전화', turns: [
+        d('A', '주말에 시간이 있어요?', 'jumare sigani isseoyo?', 'Do you have time this weekend?'),
+        d('B', '토요일 오후는 괜찮아요.', 'toyoil ohuneun gwaenchanayo', 'Saturday afternoon works for me.'),
+        d('A', '그럼 같이 영화를 볼까요?', 'geureom gachi yeonghwareul bolkkayo?', 'Then shall we watch a movie together?'),
+        d('B', '좋아요. 몇 시에 만날까요?', 'joayo. myeot sie mannalkkayo?', 'Sure. What time shall we meet?'),
+        d('A', '두 시에 극장 앞에서 만나요.', 'du sie geukjang apeseo mannayo', 'Let us meet in front of the theater at two.'),
+        d('B', '좋아요, 그때 봐요!', 'joayo, geuttae bwayo!', 'Great, see you then!'),
+      ] },
     ],
     cards: ['wd-01', 'wd-02', 'wd-05', 'vb-04', 'vb-08', 'vb-01', 'dt-09', 'wd-14', 'wd-16', 'wd-17', 'hg-17', 'hg-18'],
     check: [
@@ -668,12 +676,12 @@ export const KOREAN_UNITS = [
     summary: '기쁘다·속상하다 같은 감정 16개와, 제 생각에는요·~것 같아요 같은 의견 표현 10개로 내 마음을 말합니다.',
     summary_en: 'Sixteen feelings and ten opinion phrases so you can say what you think.',
     minutes: 18,
-    goals: ['감정 형용사 16개를 말한다', 'ㅂ불규칙 활용을 익힌다', '의견을 부드럽게 말한다', '친구와 의견을 나눈다'],
+    goals: ['감정 형용사 16개를 말한다', 'ㅡ 탈락·ㅂ 불규칙 활용을 익힌다', '의견을 부드럽게 말한다', '친구와 의견을 나눈다'],
     blocks: [
       {
         type: 'lead',
-        text: '중급 회화의 절반은 "내가 어떻게 느끼는지" 말하는 것입니다. 감정 형용사는 ㅂ불규칙(기쁘다→기뻐요·슬프다→슬퍼요)이 많아서, 이 규칙 하나만 잡으면 16개가 한꺼번에 풀립니다.',
-        text_en: 'Half of intermediate talk is saying how you feel. Many feeling adjectives are ㅂ-irregular: 기쁘다 → 기뻐요.',
+        text: '중급 회화의 절반은 "내가 어떻게 느끼는지" 말하는 것입니다. 감정 형용사는 두 갈래로 변합니다 — 기쁘다→기뻐요·슬프다→슬퍼요·예쁘다→예뻐요는 어간의 ㅡ가 떨어지는 ㅡ 탈락, 무섭다→무서워요·부럽다→부러워요·고맙다→고마워요는 ㅂ이 우로 바뀌는 ㅂ 불규칙입니다.',
+        text_en: 'Half of intermediate talk is saying how you feel. Two patterns cover most feeling adjectives: ㅡ drops before -어요 (기쁘다 → 기뻐요), and ㅂ changes to 우 (무섭다 → 무서워요).',
       },
       { type: 'cards', h: '감정 16', p: '카드를 눌러 소리를 듣고, 지금 내 기분과 가까운 것을 골라 보세요.', tone: 'rose', cols: 5, items: [
         w('기쁘다', 'gippeuda', 'happy', '😊'),
@@ -693,15 +701,20 @@ export const KOREAN_UNITS = [
         w('긴장되다', 'ginjangdoeda', 'nervous', '😬'),
         w('만족하다', 'manjokhada', 'satisfied', '😎'),
       ] },
-      { type: 'table', h: 'ㅂ불규칙 — 우로 바뀐다', head: ['기본형', '존댓말', '뜻'], rows: [
+      { type: 'table', h: 'ㅡ 탈락 — ㅡ가 어미 앞에서 떨어진다', head: ['기본형', '존댓말', '뜻'], rows: [
         ['기쁘다', '기뻐요', 'happy'],
         ['슬프다', '슬퍼요', 'sad'],
+        ['예쁘다', '예뻐요', 'pretty'],
+      ] },
+      { type: 'table', h: 'ㅂ 불규칙 — ㅂ이 우/오로 바뀐다', head: ['기본형', '존댓말', '뜻'], rows: [
         ['무섭다', '무서워요', 'scared'],
         ['부럽다', '부러워요', 'envious'],
         ['고맙다', '고마워요', 'thankful'],
-        ['미안하다', '미안해요', 'sorry (규칙)'],
         ['부끄럽다', '부끄러워요', 'shy'],
         ['어렵다', '어려워요', 'difficult'],
+        ['덥다', '더워요', 'hot'],
+        ['춥다', '추워요', 'cold'],
+        ['미안하다', '미안해요', 'sorry (규칙 활용)'],
       ] },
       { type: 'sentences', h: '의견 표현 10', p: '"제 생각에는요"로 시작하면 어떤 의견도 부드러워집니다.', items: [
         s('제 생각에는요, 그게 좋을 것 같아요', 'je saenggageneunyo, geuge joeul geot gatayo', 'In my opinion, that sounds good'),
@@ -728,7 +741,7 @@ export const KOREAN_UNITS = [
     ],
     cards: ['cl-01', 'cl-02', 'cl-03', 'wd-10', 'vb-12', 'vb-15', 'wd-06', 'wd-05', 'dt-13', 'dt-14', 'wd-03', 'wd-07'],
     check: [
-      { q: '‘기쁘다’ 의 존댓말은?', q_en: 'What is the polite form of 기쁘다?', options: ['기뻐요', '기쁘어요', '기쁘요', '기쁘다요'], answer: 0, why: 'ㅂ불규칙 — ㅂ이 우로 바뀝니다: 기쁘다 → 기뻐요.' },
+      { q: '‘기쁘다’ 의 존댓말은?', q_en: 'What is the polite form of 기쁘다?', options: ['기뻐요', '기쁘어요', '기쁘요', '기쁘다요'], answer: 0, why: 'ㅡ 탈락 — 어간 기쁘의 ㅡ가 어미 -어요 앞에서 떨어집니다: 기쁘 + 어요 → 기뻐요.' },
       { q: '의견을 부드럽게 말하는 표현은?', q_en: 'Which phrase states an opinion softly?', options: ['~것 같아요', '~해요', '~했어요', '~할 거예요'], answer: 0, why: '~것 같아요 = "it seems / I think", 단정하지 않아 부드럽습니다.' },
       { q: '‘부럽다’ 의 존댓말은?', q_en: 'What is the polite form of 부럽다?', options: ['부러워요', '부럽어요', '부럽요', '부러버요'], answer: 0, why: 'ㅂ이 우로: 부럽다 → 부러워요.' },
     ],

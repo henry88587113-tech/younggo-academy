@@ -148,7 +148,7 @@ export default function HQLearningOpsPanel() {
             {hwRows.length === 0 ? (
               <p className="py-3 text-sm text-slate-400">표시할 학원이 없습니다.</p>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-slate-100 pr-14">
                 {hwRows.slice(0, 6).map((a) => (
                   <div key={a.academy_id} className="py-2.5 flex items-start gap-2.5">
                     <div className="min-w-0 flex-1">
@@ -217,7 +217,7 @@ export default function HQLearningOpsPanel() {
             {growthRows.length === 0 ? (
               <p className="py-3 text-sm text-slate-400">표시할 학원이 없습니다.</p>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-slate-100 pr-14">
                 {growthRows.slice(0, 6).map((a) => (
                   <div key={a.academy_id} className="py-2.5 flex items-center gap-2.5">
                     <div className="min-w-0 flex-1">

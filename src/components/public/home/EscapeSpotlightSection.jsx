@@ -93,8 +93,10 @@ export default function EscapeSpotlightSection({ compact = false }) {
               </div>
               <div className="mt-2 rounded-lg bg-white/[0.06] px-2 py-1.5">
                 <p className="text-[9.5px] font-bold text-white/40">잠긴 문 · 어휘</p>
-                <p className="text-[11px] font-black text-white/85">persistent 의 뜻은?</p>
-                <p className="text-[10px] text-indigo-300">① 끈질긴 ② 무관심한 …</p>
+                <p className="text-[11px] font-black text-white/85">persistent의 뜻은?</p>
+                <p className="mt-0.5 flex flex-wrap gap-x-1.5 gap-y-0.5 text-[10px] leading-snug text-indigo-300">
+                  <span>① 끈질긴</span><span>② 무관심한</span><span>③ 짧은</span><span>④ 드문</span>
+                </p>
               </div>
             </div>
             <div className="mt-2 rounded-xl bg-white/[0.04] px-2.5 py-2 text-[10px] leading-relaxed text-white/45">

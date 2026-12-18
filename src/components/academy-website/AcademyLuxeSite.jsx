@@ -875,10 +875,17 @@ function Ranking({ th, academy, config }) {
   );
 }
 
-function Contact({ th, config }) {
+function Contact({ th, config, academy, koreanTrack = false }) {
   const { t } = th;
-  if (!config.show_contact && !config.phone && !config.address) return null;
+  const { t: kt } = useKLang();
+  if (!config.show_contact && !config.phone && !config.address && !koreanTrack) return null;
   const tel = (config.consultation_phone || config.phone || '').replace(/[^0-9+]/g, '');
+  const academyCode = academy?.academy_code || 'koreanclick';
+  /** 화면 우하단 💬 AI 안내 도우미 열기 — 전역 위젯 버튼을 누른다 */
+  function openAiHelp() {
+    if (typeof document === 'undefined') return;
+    document.getElementById('ahw-fab')?.click();
+  }
   return (
     <section id="contact" className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
       <div className="grid gap-8 lg:grid-cols-[1fr_.9fr]">
@@ -889,6 +896,19 @@ function Contact({ th, config }) {
             {config.consultation_text || '궁금한 점은 전화 또는 카카오톡으로 편하게 문의해 주세요.'}
           </p>
           <div className="mt-6 flex flex-wrap gap-2.5">
+            {koreanTrack ? (
+              <>
+                <Link to={`/a/${academyCode}/recruit`} data-testid="korean-contact-recruit" className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold" style={{ ...th.accentBg, borderRadius: Math.min(t.radius + 4, 999) }}>
+                  <Sparkles className="h-4 w-4" />{kt('모집공고 · 3분 레벨테스트')}
+                </Link>
+                <Link to={`/a/${academyCode}/korean`} data-testid="korean-contact-course" className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold" style={{ border: `1px solid ${t.border}`, color: t.ink, borderRadius: Math.min(t.radius + 4, 999) }}>
+                  <BookOpen className="h-4 w-4" />{kt('웹진 교재 · 학습 화면')}
+                </Link>
+                <button type="button" onClick={openAiHelp} data-testid="korean-contact-ai" className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold" style={{ border: `1px solid ${t.border}`, color: t.ink, borderRadius: Math.min(t.radius + 4, 999) }}>
+                  <MessageCircle className="h-4 w-4" />{kt('AI 안내 도우미에게 묻기')}
+                </button>
+              </>
+            ) : null}
             {tel ? (
               <a href={`tel:${tel}`} className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold" style={{ ...th.accentBg, borderRadius: Math.min(t.radius + 4, 999) }}>
                 <Phone className="h-4 w-4" />{config.consultation_phone || config.phone}
@@ -1098,7 +1118,7 @@ export default function AcademyLuxeSite({ academy, config, enabled_games, is_pre
         </section>
       )}
 
-      <Contact th={th} config={config} />
+      <Contact th={th} config={config} academy={academy} koreanTrack={koreanTrack} />
 
       <SiteFooter th={th} academy={academy} config={config} sectionLink={sectionLink} />
 

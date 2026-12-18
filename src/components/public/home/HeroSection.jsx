@@ -34,35 +34,38 @@ export default function HeroSection() {
               className="mb-4 break-keep text-lg font-extrabold leading-snug text-slate-900 sm:text-xl lg:text-[1.35rem]"
               data-testid="hero-textbook-copy"
             >
-              <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-indigo-700">당신들이 사용하는 교재도</span>{' '}
-              <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">게임으로 가능</span>
+              <span className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-indigo-700">지금 쓰시는 교재도</span>{' '}
+              <span className="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">그대로 게임으로</span>
             </p>
             <p className="text-sm lg:text-base text-slate-500 leading-relaxed mb-6">
               학원에서 사용하는 문제를 게임형 학습으로 바꾸고,{' '}
               <br className="hidden sm:block" />
               학생 관리와 학습 결과까지 한 번에 운영하세요.
             </p>
-            <div className="flex flex-wrap gap-2 mb-6">
+            {/* CTA 5개 — 위 2개(주요 행동) + 아래 3개(체험·설치·공유)로 2줄 균형 배치 */}
+            <div className="mb-2 flex flex-wrap gap-1.5 sm:gap-2">
               <Button
                 size="lg"
-                className="bg-indigo-600 hover:bg-indigo-700 shadow-md shadow-indigo-200"
+                className="h-11 bg-indigo-600 px-3 text-sm shadow-md shadow-indigo-200 hover:bg-indigo-700 sm:px-6 sm:text-[15px]"
                 onClick={() => openFranchiseApply('hero')}
               >
-                <Store className="w-4 h-4 mr-2" />
+                <Store className="w-4 h-4 mr-1.5" />
                 가맹점 신청
-                <ArrowRight className="w-4 h-4 ml-1.5" />
+                <ArrowRight className="w-4 h-4 ml-1" />
               </Button>
               <Button
                 asChild
                 size="lg"
-                className="bg-violet-600 hover:bg-violet-700 shadow-md shadow-violet-200"
+                className="h-11 bg-violet-600 px-3 text-sm shadow-md shadow-violet-200 hover:bg-violet-700 sm:px-6 sm:text-[15px]"
               >
                 <Link to="/intro/tutor" data-testid="hero-tutor-cta">
                   <span className="mr-1.5 text-base leading-none">👩‍🏫</span>
                   AI 선생님 대화
                 </Link>
               </Button>
-              <Button asChild size="lg" variant="outline">
+            </div>
+            <div className="mb-6 flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <Button asChild variant="outline" className="h-10 px-2.5 text-[11.5px] font-semibold sm:px-3.5 sm:text-[13px]">
                 <a href="#public-demo" data-testid="hero-demo-cta" onClick={(e) => {
                   // 해시 라우터에서 #public-demo 이동이 라우팅을 건드리지 않도록 직접 스크롤한다.
                   const el = document.getElementById('public-demo');
@@ -74,13 +77,13 @@ export default function HeroSection() {
                   게임 체험 (5문항)
                 </a>
               </Button>
-              <PlayonAppInstall />
+              <PlayonAppInstall className="h-10 px-2.5 text-[11.5px] font-semibold sm:px-3.5 sm:text-[13px] sm:[&_svg]:mr-1.5 max-sm:[&_svg]:hidden" />
               {/* 공유하기 — 메인 홈을 카톡·문자로 바로 공유 (모바일 공유 시트 · PC 링크 복사) */}
               <ShareButton
                 title="플레이온 — 학원 전용 게임 기반 영어 학습 플랫폼"
                 text="게임·교재·AI 선생님·출결·수납까지 한 곳에서. 플레이온을 함께 써 보세요 🙂"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 text-base font-semibold text-slate-700 shadow-sm transition hover:border-indigo-300 hover:text-indigo-600"
-                iconClassName="h-4 w-4"
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-2.5 text-[11.5px] font-semibold text-slate-700 shadow-sm transition hover:border-indigo-300 hover:text-indigo-600 sm:px-3.5 sm:text-[13px]"
+                iconClassName="hidden h-3.5 w-3.5 sm:block"
               />
             </div>
             <HeroProblems />

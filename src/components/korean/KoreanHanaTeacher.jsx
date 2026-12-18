@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Mic, MicOff, Volume2, X, Play, Square, Sparkles, CheckCircle2, Circle, Clock, Send,
+  Mic, MicOff, Volume2, X, Play, Pause, Sparkles, CheckCircle2, Circle, Clock, Send,
 } from 'lucide-react';
 import { KOREAN_LEVELS } from '@/data/koreanWebzine.js';
 import { speakKorean } from '@/lib/koreanSpeech.js';
@@ -453,7 +453,7 @@ export default function KoreanHanaTeacher({
             <div className="flex items-center gap-1.5">
               {running ? (
                 <button type="button" onClick={() => setRunning(false)} className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11.5px] font-bold text-slate-500">
-                  <Square className="h-3 w-3" /> {t('잠시 멈춤')}
+                  <Pause className="h-3 w-3" /> {t('잠시 멈춤')}
                 </button>
               ) : (
                 <button type="button" onClick={() => setRunning(true)} className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11.5px] font-bold text-slate-600">

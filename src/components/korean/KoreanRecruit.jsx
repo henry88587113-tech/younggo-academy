@@ -72,6 +72,12 @@ export default function KoreanRecruit({
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  /** 레벨테스트 없이 바로 신청 — 이전 진단 결과(있었다면)를 지우고 빈 신청서로 연다 */
+  function startApplyDirect() {
+    setTestResult(null);
+    go('apply');
+  }
+
   function startTest() {
     setTestResult(null);
     go('test');
@@ -85,7 +91,7 @@ export default function KoreanRecruit({
   /* ───────── 3분 입학진단 ───────── */
   if (mode === 'test') {
     return (
-      <div id="korean-level-test-anchor" className={embedded ? '' : 'min-h-screen bg-slate-50 py-6'}>
+      <div id="korean-level-test-anchor" className={embedded ? 'break-keep' : 'min-h-screen break-keep bg-slate-50 py-6'}>
         <div className="mx-auto mb-3 flex w-full max-w-3xl items-center justify-between gap-2 px-4">
           <button
             type="button"
@@ -113,7 +119,7 @@ export default function KoreanRecruit({
   /* ───────── 수강 신청서 ───────── */
   if (mode === 'apply') {
     return (
-      <div className={embedded ? '' : 'min-h-screen bg-slate-50 py-4'}>
+      <div className={embedded ? 'break-keep' : 'min-h-screen break-keep bg-slate-50 py-4'}>
         <div className="mx-auto w-full max-w-3xl px-4">
           <div className="flex items-center justify-between gap-2 pt-2">
             <span className="text-[11px] font-semibold text-slate-400">{issuerLabel} · {t('2027년 1년 과정')}</span>
@@ -136,7 +142,7 @@ export default function KoreanRecruit({
 
   /* ───────── 모집공고 ───────── */
   return (
-    <div className={embedded ? '' : 'min-h-screen bg-white'} data-testid="korean-recruit">
+    <div className={embedded ? 'break-keep' : 'min-h-screen break-keep bg-white'} data-testid="korean-recruit">
       {/* ① 히어로 — 2027년 모집공고 */}
       <section id="recruit" className="relative overflow-hidden text-white" style={{ background: `linear-gradient(135deg, ${accent} 0%, #2A1215 58%, #111827 100%)` }}>
         <div className="pointer-events-none absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(circle at 18% 20%, #fff 0, transparent 42%), radial-gradient(circle at 82% 72%, #FFD7A8 0, transparent 46%)' }} aria-hidden />
@@ -192,7 +198,7 @@ export default function KoreanRecruit({
               </div>
               <button
                 type="button"
-                onClick={() => go('apply')}
+                onClick={startApplyDirect}
                 data-testid="korean-recruit-direct"
                 className="mt-2 text-[12px] font-semibold text-white/70 underline underline-offset-2 hover:text-white"
               >
@@ -425,7 +431,7 @@ export default function KoreanRecruit({
             <button type="button" onClick={startTest} className="inline-flex items-center gap-1.5 rounded-full px-5 py-3 text-sm font-bold text-white" style={{ backgroundColor: accent }} data-testid="korean-recruit-cta-mid">
               <Timer className="h-4 w-4" /> {t('3분 레벨테스트 & 2027 수강 신청하기')}
             </button>
-            <button type="button" onClick={() => go('apply')} className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-700" data-testid="korean-recruit-direct-mid">
+            <button type="button" onClick={startApplyDirect} className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-700" data-testid="korean-recruit-direct-mid">
               {t('레벨테스트 없이 바로 신청하기')}
             </button>
           </div>
@@ -516,7 +522,7 @@ export default function KoreanRecruit({
             <button type="button" onClick={startTest} className="inline-flex items-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-sm font-bold" style={{ color: accent }} data-testid="korean-recruit-cta-bottom">
               <Timer className="h-4 w-4" /> {t('3분 레벨테스트 & 2027 수강 신청하기')}
             </button>
-            <button type="button" onClick={() => go('apply')} className="inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white" data-testid="korean-recruit-direct-bottom">
+            <button type="button" onClick={startApplyDirect} className="inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white" data-testid="korean-recruit-direct-bottom">
               {t('바로 수강 신청')}
             </button>
             {phone ? (

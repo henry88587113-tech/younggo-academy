@@ -50,6 +50,7 @@ export default function KoreanWebzine({
   const [checked, setChecked] = useState(false);
   const [passed, setPassed] = useState(false);
   const startedAt = useRef(null);
+  const readRef = useRef(null);
 
   const unit = allUnits.find((u) => u.id === openUnitId) || null;
   const questions = useMemo(() => (unit ? unitCheckQuestions(unit) : []), [unit]);
@@ -74,8 +75,16 @@ export default function KoreanWebzine({
     setChecked(false);
     setPassed(false);
     startedAt.current = Date.now();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
+
+  /* 단원 카드를 누르면 펼쳐진 본문 영역으로 부드럽게 자동 스크롤한다 */
+  useEffect(() => {
+    if (view !== 'read') return undefined;
+    const id = window.setTimeout(() => {
+      readRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
+    return () => window.clearTimeout(id);
+  }, [view, openUnitId]);
 
   function beginCheck() {
     setView('check');
@@ -206,7 +215,7 @@ export default function KoreanWebzine({
   if (view === 'read') {
     const unitLevelInfo = KOREAN_LEVELS[unit.level] || levelInfo;
     return (
-      <article className="space-y-4" data-testid="korean-unit-read" data-unit={unit.id} data-step={koreanStepLabel(unit)}>
+      <article ref={readRef} className="space-y-4 pb-2 scroll-mt-3" data-testid="korean-unit-read" data-unit={unit.id} data-step={koreanStepLabel(unit)}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button type="button" onClick={() => setView('list')} data-testid="korean-unit-back" className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">
             <ArrowLeft className="h-3.5 w-3.5" /> {t('단원 목록')}
@@ -308,7 +317,7 @@ export default function KoreanWebzine({
           </div>
         </div>
 
-        <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur">
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
           <p className="text-[11px] font-semibold text-slate-500">{t('다 읽었으면 3문제로 확인하세요. 3문제를 모두 맞혀야 예습 완료입니다.')}</p>
           <button
             type="button"

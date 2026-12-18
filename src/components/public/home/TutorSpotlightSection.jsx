@@ -125,8 +125,8 @@ export default function TutorSpotlightSection() {
                 </span>
               </div>
 
-              {/* 대화 말풍선 미리보기 */}
-              <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 pr-1">
+              {/* 대화 말풍선 미리보기 — 우하단 고정 AI 버튼이 말풍선을 가리지 않도록 오른쪽 여백 확보 */}
+              <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 pr-3 lg:pr-12">
                 <div className="max-w-full rounded-2xl rounded-bl-md bg-white px-2.5 py-1.5 text-[11px] font-medium leading-snug text-slate-800 shadow">
                   Hi! What did you do today? 😊
                 </div>

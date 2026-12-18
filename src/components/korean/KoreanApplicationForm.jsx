@@ -57,29 +57,24 @@ export default function KoreanApplicationForm({
     return { enrollment, learner };
   }, [academyCode]);
 
-  const result = useMemo(() => {
-    if (testResult) return testResult;
-    const e = saved.enrollment;
-    if (!e) return null;
-    return {
-      level: e.level,
-      score: e.levelScore,
-      domains: e.domains || {},
-      weak: e.weak || [],
-      partA: e.partA || null,
-      partB: e.partB || null,
-    };
-  }, [testResult, saved]);
+  /* 레벨테스트 없이 바로 온 경우 이전에 남아 있던 저장값·데모 값을 채우지 않고 빈 상태로 시작한다.
+     방금 본 입학진단 결과(testResult)가 있을 때만 그 결과를 반영한다. */
+  const result = testResult || null;
 
   useEffect(() => {
-    const e = saved.enrollment;
+    if (!testResult) {
+      setForm(EMPTY);
+      setClassId('beginner');
+      return;
+    }
+    const e = testResult.enrollment || saved.enrollment;
     setForm((prev) => ({
       ...prev,
-      name: prev.name || e?.name || saved.learner?.name || '',
+      name: prev.name || e?.name || '',
       nationality: prev.nationality || e?.nationality || '',
     }));
-    if (!testResult && e?.level && KOREAN_RECRUIT_CLASS_IDS.includes(e.level)) setClassId(e.level);
-  }, [saved, testResult]);
+    if (KOREAN_RECRUIT_CLASS_IDS.includes(testResult.level)) setClassId(testResult.level);
+  }, [saved.enrollment, testResult]);
 
   const classInfo = KOREAN_RECRUIT.classes[classId];
   const domainLabels = useMemo(() => {
@@ -114,7 +109,7 @@ export default function KoreanApplicationForm({
       domains: result?.domains || {},
       part_a: result?.partA || null,
       part_b: result?.partB || null,
-      source: testResult ? 'test' : (saved.enrollment ? 'test' : 'direct'),
+      source: testResult ? 'test' : 'direct',
     });
     setBusy(false);
     if (res?.success) {
@@ -278,6 +273,10 @@ export default function KoreanApplicationForm({
             <label className="block">
               <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-700"><UserRound className="h-4 w-4" /> {t('이름')} *</span>
               <input
+                type="text"
+                name="name"
+                required
+                autoComplete="name"
                 value={form.name}
                 onChange={set('name')}
                 placeholder={t('예) Lina')}
@@ -290,6 +289,9 @@ export default function KoreanApplicationForm({
             <label className="block">
               <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-700"><Globe2 className="h-4 w-4" /> {t('국적')} *</span>
               <input
+                type="text"
+                name="nationality"
+                required
                 value={form.nationality}
                 onChange={set('nationality')}
                 placeholder={t('예) Vietnam')}
@@ -310,6 +312,10 @@ export default function KoreanApplicationForm({
             <label className="block">
               <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-700"><Phone className="h-4 w-4" /> {t('전화번호')} *</span>
               <input
+                type="tel"
+                name="phone"
+                required
+                autoComplete="tel"
                 value={form.phone}
                 onChange={set('phone')}
                 placeholder="+84 90 123 4567"
@@ -323,6 +329,10 @@ export default function KoreanApplicationForm({
             <label className="block">
               <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-700"><MessageCircle className="h-4 w-4" /> {t('왓츠앱 닉네임 / 번호')} *</span>
               <input
+                type="text"
+                name="whatsapp"
+                required
+                autoComplete="off"
                 value={form.whatsapp}
                 onChange={set('whatsapp')}
                 placeholder={t('예) lina.nguyen / +84 90 123 4567')}
@@ -340,6 +350,10 @@ export default function KoreanApplicationForm({
             <label className="block">
               <span className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-700"><Mail className="h-4 w-4" /> {t('이메일 주소')} *</span>
               <input
+                type="email"
+                name="email"
+                required
+                autoComplete="email"
                 value={form.email}
                 onChange={set('email')}
                 placeholder="lina@example.com"

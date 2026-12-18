@@ -99,7 +99,7 @@ const GAMES = [
     game_name: '카드 뒤집기',
     category: 'VOCABULARY',
     question_type: 'CARD_MATCH',
-    description: '뒤집힌 카드를 2장씩 열어 우리말과 영어 단어 4쌍(8장)을 모두 맞추는 게임',
+    description: '뒤집힌 카드를 2장씩 열어 우리말과 영어 단어 4쌍(8장)을 모두 맞히는 게임',
     priority: 'P2',
     status: 'ACTIVE',
     version: '1.0.0',
@@ -196,7 +196,7 @@ const GAMES = [
   },
   {
     game_code: 'GAME-018',
-    game_name: '단어 빠르게 맞추기',
+    game_name: '단어 빠르게 맞히기',
     category: 'VOCABULARY',
     question_type: 'SPEED_CHOICE',
     description: '7초 안에 단어의 뜻을 고르고 연속 정답으로 콤보를 쌓는 게임',

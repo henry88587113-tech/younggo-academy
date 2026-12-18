@@ -1,6 +1,6 @@
 import React from 'react';
 import { Volume2 } from 'lucide-react';
-import { jamoTable } from '@/data/koreanWebzine.js';
+import { HANGUL_VOWELS, jamoTable } from '@/data/koreanWebzine.js';
 import { speakKorean } from '@/lib/koreanSpeech.js';
 import { cn } from '@/lib/utils';
 
@@ -196,6 +196,11 @@ export function TenseBoard({ block, accent, testId = 'korean-tense-board' }) {
   );
 }
 
+/** 단독 모음 낱자의 소리 — 화면에는 ㅏ·ㅑ 처럼 쓰고, 누르면 "아·야"로 읽어 준다 */
+const VOWEL_SOUND = {
+  'ㅏ': '아', 'ㅑ': '야', 'ㅓ': '어', 'ㅕ': '여', 'ㅗ': '오', 'ㅛ': '요', 'ㅜ': '우', 'ㅠ': '유', 'ㅡ': '으', 'ㅣ': '이',
+};
+
 /** ⑤ 자모 결합표 — 모음·자음 카드 + 가갸거겨 표 (참고 이미지 3번) */
 export function JamoBoard({ block, accent, testId = 'korean-jamo-board' }) {
   const rows = jamoTable();
@@ -208,16 +213,16 @@ export function JamoBoard({ block, accent, testId = 'korean-jamo-board' }) {
           <div className="rounded-2xl border p-2" style={{ backgroundColor: TONES.rose.bg, borderColor: TONES.rose.border }}>
             <p className="px-1 pb-1 text-[10px] font-black tracking-[0.14em] text-rose-500">VOWELS · 모음 10</p>
             <div className="grid grid-cols-5 gap-1.5">
-              {rows[0].cells.map((cell, i) => (
+              {HANGUL_VOWELS.map((v, i) => (
                 <button
-                  key={cell.ko}
+                  key={v.ko}
                   type="button"
-                  onClick={() => speakKorean(cell.ko)}
+                  onClick={() => speakKorean(VOWEL_SOUND[v.ko] || v.ko)}
                   className="flex flex-col items-center rounded-xl bg-white/85 py-1.5 shadow-sm transition hover:-translate-y-0.5"
                   data-testid={`${testId}-vowel-${i + 1}`}
                 >
-                  <span className="text-[18px] font-extrabold leading-none text-slate-900" data-no-i18n>{cell.vowel}</span>
-                  <span className="text-[9px] font-semibold text-slate-500">{cell.rom.replace(/^[^a-z]*/, '') || cell.rom}</span>
+                  <span className="text-[18px] font-extrabold leading-none text-slate-900" data-no-i18n>{v.ko}</span>
+                  <span className="text-[9px] font-semibold text-slate-500">{v.rom}</span>
                 </button>
               ))}
             </div>
@@ -248,15 +253,15 @@ export function JamoBoard({ block, accent, testId = 'korean-jamo-board' }) {
             <thead>
               <tr>
                 <th className="sticky left-0 z-10 bg-white/70 px-1 py-1 text-[9px] font-black text-slate-400">자음</th>
-                {rows[0].cells.map((cell) => (
-                  <th key={`v-${cell.vowel}`} className="px-0.5 py-1 text-[13px] font-black text-slate-700" data-no-i18n>{cell.vowel}</th>
+                {HANGUL_VOWELS.map((v) => (
+                  <th key={`v-${v.ko}`} className="px-0.5 py-1 text-[13px] font-black text-slate-700" data-no-i18n>{v.ko}</th>
                 ))}
               </tr>
               <tr>
                 <th className="sticky left-0 z-10 bg-white/70 px-1 pb-1 text-[8px] font-bold text-slate-400">소리</th>
-                {rows[0].cells.map((cell) => (
-                  <th key={`r-${cell.vowel}`} className="px-0.5 pb-1 text-[8.5px] font-semibold text-slate-400">
-                    {cell.rom.replace(/^[^a-z]*/, '')}
+                {HANGUL_VOWELS.map((v) => (
+                  <th key={`r-${v.ko}`} className="px-0.5 pb-1 text-[8.5px] font-semibold text-slate-400">
+                    {v.rom}
                   </th>
                 ))}
               </tr>

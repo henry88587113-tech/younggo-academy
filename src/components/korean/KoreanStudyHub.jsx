@@ -164,8 +164,8 @@ export default function KoreanStudyHub({
         </section>
       ) : null}
 
-      {/* 주간 달성 · 빨간불 */}
-      <KoreanWeeklyPanel weekly={weekly} accent={accent} onStart={() => goPrep(null)} />
+      {/* 주간 달성 · 빨간불 — 내 기록 탭에서는 아래 '주간 학습 기록' 카드 하나만 보여 준다(중복 렌더 방지) */}
+      {tab !== 'history' ? <KoreanWeeklyPanel weekly={weekly} accent={accent} onStart={() => goPrep(null)} /> : null}
 
       {/* 3단계 1줄 안내 */}
       <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-600" data-testid="korean-hub-steps">

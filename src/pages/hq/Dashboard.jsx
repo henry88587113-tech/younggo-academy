@@ -140,7 +140,7 @@ export default function Dashboard() {
   const modelSiteCode = modelAcademy?.academy_code || MODEL_SITE_CODE;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-24">
       {/* Title */}
       <div className="flex items-center justify-between">
         <div>

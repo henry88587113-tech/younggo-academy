@@ -44,7 +44,7 @@ export const GAME_META = {
   },
   'GAME-008': {
     game_name: '카드 뒤집기',
-    description: '뒤집힌 카드를 2장씩 열어 우리말과 영어 단어 4쌍(8장)을 모두 맞추는 게임',
+    description: '뒤집힌 카드를 2장씩 열어 우리말과 영어 단어 4쌍(8장)을 모두 맞히는 게임',
     category: '어휘',
   },
   'GAME-009': {
@@ -93,7 +93,7 @@ export const GAME_META = {
     category: '말하기',
   },
   'GAME-018': {
-    game_name: '단어 빠르게 맞추기',
+    game_name: '단어 빠르게 맞히기',
     description: '7초 안에 단어의 뜻을 고르고 연속 정답으로 콤보를 쌓는 게임',
     category: '어휘',
   },

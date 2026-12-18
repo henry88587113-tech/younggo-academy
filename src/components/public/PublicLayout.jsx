@@ -18,7 +18,7 @@ export default function PublicLayout() {
   }, [location.search]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-white">
+    <div className="min-h-screen flex flex-col break-keep bg-white">
       <PublicHeader />
       <main className="flex-1">
         <Outlet />
