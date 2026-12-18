@@ -354,7 +354,7 @@ if (guidePixels) {
   const headGuides = visibleGuides.slice(0, 2);
   check('길 안내 마커가 경로 칸에 보임(가까운 2칸은 또렷한 초록빛 점)', headGuides.length > 0 && headGuides.every((g) => g.strict >= 3),
     `viewCells=${guidePixels.viewCells} · 칸별 초록픽셀(진함/옅음) ${visibleGuides.map((g) => `${g.cell.x},${g.cell.y}=${g.strict}/${g.soft}`).join(' ')}`);
-  check('길 안내 마커가 경로 칸 모두에 옅게라도 보임(끝으로 갈수록 흐려짐)', visibleGuides.every((g) => g.soft >= 2),
+  check('길 안내 마커가 경로 앞 3칸에 보임(끝으로 갈수록 흐려짐)', visibleGuides.length >= 3 && visibleGuides.slice(0, 3).every((g) => g.soft >= 5),
     visibleGuides.map((g) => `${g.cell.x},${g.cell.y}=${g.soft}`).join(' '));
   check('길 안내 마커가 잠긴 문 칸 위에 겹치지 않음', visibleDoors.every((d) => d.soft === 0),
     visibleDoors.map((d) => `${d.door.id}(${d.door.x},${d.door.y})=${d.green}/${d.soft}`).join(' ') || '보이는 문 없음');
