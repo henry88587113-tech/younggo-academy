@@ -458,6 +458,34 @@ async function main() {
     await ctx.close();
   }
 
+  /* ═══════════ D. #/demo 추가 2건 ═══════════ */
+  for (const vp of [{ width: 1280, height: 900, tag: 'PC' }, { width: 375, height: 812, tag: '모바일' }]) {
+    const { ctx, page, errs } = await newPage(browser, vp, []);
+    await page.goto(`${BASE}#/demo`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-testid="public-demo-section"]', { timeout: 40000 });
+    await page.waitForTimeout(3000);
+    const wb = await page.evaluate(() => getComputedStyle(document.querySelector('[data-testid="public-demo-section"]')).wordBreak);
+    check(`D2 #/demo 게임 카드 설명 word-break: keep-all (${vp.tag})`, wb === 'keep-all', wb);
+    const footerTxt = await page.locator('footer').innerText();
+    check(`D1 #/demo 푸터 저작권 문구 표시 (${vp.tag})`, /©\s*\d{4}\s*플레이온 PLAYON/.test(footerTxt), footerTxt.replace(/\n+/g, ' | ').slice(0, 70));
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(300);
+    const ov = await page.evaluate(() => {
+      const dock = document.querySelector('[data-demo-dock]');
+      if (!dock) return { dock: 0, hits: 0 };
+      const fr = dock.getBoundingClientRect(); let hits = 0;
+      const targets = [...document.querySelectorAll('footer p, [data-testid="public-demo-section"] button')];
+      for (const e of targets) { const r = e.getBoundingClientRect(); if (Math.min(fr.right, r.right) - Math.max(fr.left, r.left) > 1 && Math.min(fr.bottom, r.bottom) - Math.max(fr.top, r.top) > 1) hits += 1; }
+      return { dock: 1, hits };
+    });
+    check(`D1 #/demo LIVE DEMO 버튼이 푸터·게임 카드를 가리지 않음 (${vp.tag})`, ov.hits === 0 && ov.dock === 0, JSON.stringify(ov));
+    const footerPb = await page.evaluate(() => getComputedStyle(document.querySelector('footer > div')).paddingBottom);
+    check(`D1 #/demo 푸터 하단 여백 확보 (${vp.tag})`, parseInt(footerPb, 10) >= 80, footerPb);
+    await page.screenshot({ path: path.join(OUT, `demo-${vp.tag === 'PC' ? 'desktop' : 'mobile'}.png`) });
+    check(`D 콘솔 에러 0 (#/demo ${vp.tag})`, errs.filter((e) => !ignoreErr(e)).length === 0, errs.filter((e) => !ignoreErr(e)).join(' | ').slice(0, 300));
+    await ctx.close();
+  }
+
   await browser.close();
   if (server) server.kill();
   const fails = results.filter((r) => !r.ok);

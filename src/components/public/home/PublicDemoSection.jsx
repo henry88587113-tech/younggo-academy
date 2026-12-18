@@ -74,7 +74,7 @@ export default function PublicDemoSection({ defaultLevel = '중등' }) {
   }
 
   return (
-    <section id="public-demo" className="border-y border-slate-100 bg-slate-50/70 py-14 sm:py-16" data-testid="public-demo-section">
+    <section id="public-demo" className="break-keep border-y border-slate-100 bg-slate-50/70 py-14 sm:py-16" data-testid="public-demo-section">
       <div className="mx-auto max-w-6xl px-5 sm:px-6">
         <div className="text-center">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-600">

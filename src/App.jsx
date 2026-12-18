@@ -119,8 +119,9 @@ function DemoSwitcherGate() {
   if (location.pathname === '/intro' || location.pathname.startsWith('/intro/')) return null;
   // 학생 입장·16:9 중계화면은 그 자체가 공유 화면이라 데모 배지를 띄우지 않는다.
   if (location.pathname.startsWith('/battle/')) return null;
-  // 코리언클릭 2027 모집공고는 외부에 그대로 공유하는 공개 페이지 — 좌하단 데모 배지가 본문 글자를 가리지 않게 숨긴다.
+  // 코리언클릭 2027 모집공고·게임 체험(/demo)은 외부에 그대로 공유하는 공개 페이지 — 좌하단 데모 배지가 본문·푸터·카드를 가리지 않게 숨긴다.
   if (location.pathname.startsWith('/a/koreanclick/recruit')) return null;
+  if (location.pathname === '/demo') return null;
   return <DemoRoleSwitcher />;
 }
 

@@ -5,7 +5,8 @@ import PlayonLogo from '@/components/brand/PlayonLogo';
 export default function PublicFooter() {
   return (
     <footer className="border-t border-slate-200 bg-white">
-      <div className="max-w-6xl mx-auto px-6 py-10">
+      {/* 좌하단 데모 배지·우하단 AI 버튼이 푸터 글자를 가리지 않도록 아래 여백을 둔다 */}
+      <div className="max-w-6xl mx-auto px-6 pt-10 pb-32 sm:pb-24">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
           <div>
             <div className="mb-3">

@@ -11,7 +11,7 @@ import PublicDemoSection from '@/components/public/home/PublicDemoSection';
  */
 export default function DemoHome() {
   return (
-    <div className="pb-6">
+    <div className="break-keep pb-24">
       <div className="mx-auto max-w-6xl px-5 pt-10 sm:px-6">
         <Button asChild variant="ghost" size="sm" className="-ml-2 mb-3 text-slate-500">
           <Link to="/">
