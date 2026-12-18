@@ -34,6 +34,7 @@ export const GAME_TYPE_LABELS = {
   MOCK_CHOICE: '모의고사',
   SPEAK_REPEAT: '따라 말하기',
   SPEED_CHOICE: '단어 빠르게',
+  ESCAPE: '미로 방탈출',
   'GAME-001': '단어 타이핑',
   'GAME-002': '스펠링',
   'GAME-003': '문법 빈칸',

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Check, Copy, DoorOpen, Footprints, KeyRound,
   Loader2, Lock, LogOut, Play, Radio, RotateCcw, ShieldQuestion, Sparkles, Timer, Trophy,
@@ -30,6 +31,8 @@ import PictureCard from '@/components/game/PictureCard';
 import { useTypingFocusGate } from '@/lib/typingFocus';
 import { fireEscapeConfetti } from '@/lib/confetti';
 import { escape_saveRecord } from '@/lib/ranking';
+import { recordWrongAnswers, pushWrongAnswersRemote } from '@/lib/wrongAnswerNotebook';
+import { useStudentPlayOptional } from '@/contexts/StudentPlayContext';
 
 const SCORE_CORRECT = 100;
 const SCORE_WRONG = -25;
@@ -70,6 +73,57 @@ function loadBest() {
   }
 }
 
+/** 방탈출 문제 → 플레이온 공통 오답노트 항목 (게임 구분: 미로 방탈출) */
+function escapeWrongItem(q, choice) {
+  const mine = Array.isArray(choice) ? choice.join(' ') : String(choice ?? '');
+  return {
+    key: q.id || q.prompt,
+    gameType: 'ESCAPE',
+    emoji: '🚪',
+    prompt: q.prompt || '',
+    userAnswer: mine.trim() || '(무응답)',
+    correct: String(q.answer ?? ''),
+    explanation: q.explanation || q.why || '',
+    choices: Array.isArray(q.options) ? q.options : [],
+    image: q.image || '',
+  };
+}
+
+/**
+ * 이번 판 응답 기록 → 결과 화면 오답지.
+ *  · 같은 문제를 여러 번 풀었으면(오답 뒤 재도전) 하나로 묶고, 한 번이라도 틀렸으면 '틀린 문제'에 둔다.
+ */
+function buildEscapeSheet(log) {
+  const map = new Map();
+  for (const row of log || []) {
+    const key = `${String(row.prompt || '')}::${String(row.answer || '')}`;
+    const prev = map.get(key);
+    if (!prev) {
+      map.set(key, {
+        ...row,
+        attempts: 1,
+        everWrong: !row.correct,
+        wrongAnswer: row.correct ? '' : row.myAnswer,
+        laterCorrect: false,
+      });
+    } else {
+      prev.attempts += 1;
+      if (!row.correct) {
+        prev.everWrong = true;
+        if (!prev.wrongAnswer) prev.wrongAnswer = row.myAnswer;
+      } else if (prev.everWrong) {
+        prev.laterCorrect = true;
+      }
+      prev.myAnswer = row.myAnswer;
+    }
+  }
+  const all = [...map.values()];
+  return {
+    wrong: all.filter((r) => r.everWrong),
+    correct: all.filter((r) => !r.everWrong),
+  };
+}
+
 function saveBest(course, ms) {
   try {
     const best = loadBest();
@@ -100,6 +154,10 @@ export default function EscapeGame({
   initialSetId = '',
 }) {
   const myPid = useMemo(() => getEscapePid(), []);
+  // 학생 포털이면 오답을 학원 선생님 화면(학생 오답노트)에도 남긴다 — 공개 체험(guest)에서는 null
+  const studentPlay = useStudentPlayOptional();
+  const studentPlayRef = useRef(studentPlay);
+  studentPlayRef.current = studentPlay;
   const roomLinkOf = (code) => {
     if (!code) return '';
     const { origin, pathname } = window.location;
@@ -178,6 +236,10 @@ export default function EscapeGame({
   const [showRank, setShowRank] = useState(false);
   const [canvasSize, setCanvasSize] = useState(340);
   const canvasWrapRef = useRef(null);
+  const [sheetOpen, setSheetOpen] = useState(false); // 결과 화면 '오답지' 펼침
+  // 이번 판 응답 기록 — 결과 화면 오답지 + 오답노트 저장에 쓴다
+  const answersLogRef = useRef([]);
+  const [answersLog, setAnswersLog] = useState([]);
   const [watchPid, setWatchPid] = useState('');
   const watchPidRef = useRef('');
   const lastStepRef = useRef(0);
@@ -186,6 +248,48 @@ export default function EscapeGame({
   const usedIdsRef = useRef(new Set());
   const deckRef = useRef([]);
   const holdRef = useRef(null);
+
+  /** 이번 판 응답 한 건을 오답지 기록에 남긴다(맞힘·틀림 모두) */
+  const logAnswer = useCallback((st, choice, ok) => {
+    const q = st?.q;
+    if (!q) return;
+    const mine = Array.isArray(choice) ? choice.join(' ') : String(choice ?? '');
+    const entry = {
+      doorId: st.doorId,
+      step: st.step || 0,
+      type: q.type || 'choice',
+      prompt: q.prompt || '',
+      myAnswer: mine,
+      answer: String(q.answer ?? ''),
+      explanation: q.explanation || q.why || '',
+      correct: !!ok,
+      choices: Array.isArray(q.options) ? q.options : [],
+      image: q.image || '',
+      at: Date.now(),
+    };
+    const next = [...answersLogRef.current, entry].slice(-160);
+    answersLogRef.current = next;
+    setAnswersLog(next);
+  }, []);
+
+  /** 틀린 문제를 플레이온 공통 오답노트(ts-fsrs 복습 · 마이페이지)에 저장한다 — 모든 모드에서 */
+  const recordEscapeWrong = useCallback((q, choice) => {
+    if (!q) return;
+    const item = escapeWrongItem(q, choice);
+    try { recordWrongAnswers('ESCAPE', [item]); } catch (e) { /* 오답노트 저장 실패해도 게임은 계속 */ }
+    const sp = studentPlayRef.current;
+    const academy = academyId || sp?.academy_id || '';
+    if (academy && sp?.student_id) {
+      pushWrongAnswersRemote({
+        academyId: academy,
+        studentId: sp.student_id,
+        studentName: sp.student_name,
+        className: sp.class_name,
+        gameCode: 'ESCAPE',
+        items: [item],
+      }).catch(() => {});
+    }
+  }, [academyId]);
 
   /* 시간이 지나면 사라져야 하는 안내(문 잠금) — 같은 문구일 때만 스스로 지운다. */
   const noticeTimerRef = useRef(0);
@@ -343,6 +447,9 @@ export default function EscapeGame({
     quizRef.current = null;
     setQuiz(null);
     setRankSave(null);
+    answersLogRef.current = [];
+    setAnswersLog([]);
+    setSheetOpen(false);
     usedIdsRef.current = new Set();
     lastSyncRef.current = 0;
     lastSigRef.current = '';
@@ -393,6 +500,8 @@ export default function EscapeGame({
     setFinished(finishedRef.current);
     quizRef.current = null;
     setQuiz(null);
+    answersLogRef.current = Array.isArray(saved?.answers) ? saved.answers.slice(-160) : [];
+    setAnswersLog(answersLogRef.current);
     usedIdsRef.current = new Set();
     lastSyncRef.current = 0;
     lastSigRef.current = '';
@@ -450,10 +559,11 @@ export default function EscapeGame({
       correct,
       wrong,
       escaped_ms: finished?.ms || null,
+      answers: answersLogRef.current,
     });
     // ★ level(코스·시드)도 의존성에 넣는다 — 값이 같은 새 판(0/0)을 시작할 때
     //   이전 판의 저장값이 그대로 남아 F5 하면 다른 코스(초등 0/3)로 열리던 문제(뮤즈 검수 FAIL).
-  }, [screen, level, pos, openIds, doorsDone, correct, wrong, finished]);
+  }, [screen, level, pos, openIds, doorsDone, correct, wrong, finished, answersLog]);
 
   /* 진행 시간은 화면을 움직이지 않아도 계속 흘러간다 — 1초마다 저장해
      새로고침 직후 타이머가 3:50 → 3:00 으로 되감기지 않게 한다. */
@@ -475,6 +585,7 @@ export default function EscapeGame({
         correct: correctRef.current,
         wrong: wrongRef.current,
         escaped_ms: finishedRef.current?.ms || null,
+        answers: answersLogRef.current,
       });
     }, 1000);
     return () => clearInterval(id);
@@ -832,7 +943,11 @@ export default function EscapeGame({
     const fallbackOne = () => {
       const pool = deckRef.current || [];
       if (!pool.length) return null;
-      const picked = pool[Math.floor(Math.random() * pool.length)];
+      // 이미 낸 문제는 빼고 뽑는다 — 대결방에서 오답 뒤 재도전했을 때 같은 문제가 또 나오지 않게
+      const fresh = pool.filter((item) => !usedIdsRef.current.has(item.id));
+      const from = fresh.length ? fresh : pool;
+      const picked = from[Math.floor(Math.random() * from.length)];
+      if (picked) usedIdsRef.current.add(picked.id);
       return picked ? { ...picked, type: MISSION_CHOICE } : null;
     };
     if (kind === MISSION_BOSS) {
@@ -890,6 +1005,7 @@ export default function EscapeGame({
     if (ok) {
       correctRef.current += 1;
       setCorrect(correctRef.current);
+      logAnswer(st, choice, true);
       // 보스 미션 — 남은 문제가 있으면 정답 피드백을 잠깐 보여 준 뒤 다음 미션으로 넘어간다(문은 아직 잠김)
       if (st.boss && streak < st.need) {
         const curStep = st.step || 0;
@@ -935,23 +1051,53 @@ export default function EscapeGame({
     } else {
       wrongRef.current += 1;
       setWrong(wrongRef.current);
-      const lockUntil = Date.now() + WRONG_LOCK_MS;
-      cooldownRef.current[st.doorId] = lockUntil;
-      setCooldowns({ ...cooldownRef.current });
+      logAnswer(st, choice, false);
+      // 틀린 문제는 모든 모드에서 오답노트(ts-fsrs 복습 · 마이페이지)에 저장한다.
+      recordEscapeWrong(st.q, choice);
       setWrongFlash(Date.now());
       buzz();
       pushSnapshot(true);
-      setTimeout(() => {
-        // 오답 피드백 창이 닫히는 순간 문 잠금도 같이 풀린다 — 창이 닫히자마자 바로 다시 도전할 수 있다.
-        if (cooldownRef.current[st.doorId] === lockUntil) {
-          cooldownRef.current[st.doorId] = 0;
-          setCooldowns({ ...cooldownRef.current });
-        }
-        quizRef.current = null;
-        setQuiz(null);
-      }, WRONG_LOCK_MS);
+      const inRoom = !!(roomRef.current && roomRef.current.code);
+      if (inRoom) {
+        // 🏆 대회(1:1 대결 · 학원 단체) — 정답·해설 비공개. "틀렸어요!"만 보이고 1.5초 뒤 창이 닫힌다.
+        //    문제를 뽑을 때 이미 usedIds 에 들어가므로, 다시 문을 열면 같은 문제가 아니라 다른 새 문제가 나온다.
+        const next = { ...st, result: 'wrong', choice, streak: 0, hiddenWrong: true, awaitAck: false };
+        quizRef.current = next;
+        setQuiz(next);
+        const lockUntil = Date.now() + WRONG_LOCK_MS;
+        cooldownRef.current[st.doorId] = lockUntil;
+        setCooldowns({ ...cooldownRef.current });
+        setTimeout(() => {
+          // 피드백 창이 닫히는 순간 문 잠금도 같이 풀린다 — 바로 다시 도전할 수 있다.
+          if (cooldownRef.current[st.doorId] === lockUntil) {
+            cooldownRef.current[st.doorId] = 0;
+            setCooldowns({ ...cooldownRef.current });
+          }
+          if (quizRef.current === next) {
+            quizRef.current = null;
+            setQuiz(null);
+          }
+        }, WRONG_LOCK_MS);
+      } else {
+        // 📖 혼자 공부(솔로 연습) — 정답·해설을 읽을 때까지 창을 닫지 않는다. [확인]을 눌러야 닫힌다.
+        cooldownRef.current[st.doorId] = 0;
+        setCooldowns({ ...cooldownRef.current });
+        const next = { ...st, result: 'wrong', choice, streak: 0, hiddenWrong: false, awaitAck: true };
+        quizRef.current = next;
+        setQuiz(next);
+      }
     }
-  }, [endRun, pushSnapshot]);
+  }, [endRun, pushSnapshot, logAnswer, recordEscapeWrong]);
+
+  /** 혼자 공부 모드 — 오답 해설을 다 본 뒤 [확인]을 누르면 창을 닫고 문 잠금을 푼다. */
+  const acknowledgeWrong = useCallback(() => {
+    const st = quizRef.current;
+    if (!st || st.result !== 'wrong' || !st.awaitAck) return;
+    cooldownRef.current[st.doorId] = 0;
+    setCooldowns({ ...cooldownRef.current });
+    quizRef.current = null;
+    setQuiz(null);
+  }, []);
 
   /* ---------------- 이동 ---------------- */
 
@@ -1109,8 +1255,12 @@ export default function EscapeGame({
               need: quizRef.current.need,
               streak: quizRef.current.streak,
               step: quizRef.current.step,
+              // 혼자 공부 오답 = 정답·해설 + [확인] 대기 / 대결 오답 = 정답 숨김 + 1.5초 뒤 닫힘
+              awaitAck: !!quizRef.current.awaitAck,
+              hiddenWrong: !!quizRef.current.hiddenWrong,
             }
           : null,
+        logLength: answersLogRef.current.length,
       }),
       level: () => levelRef.current,
       peers: () => peersListRef.current,
@@ -1458,13 +1608,13 @@ export default function EscapeGame({
             <div className="mt-2 rounded-xl bg-white/[0.03] p-2.5 text-[10.5px] leading-relaxed text-white/45">
               정답 <b className="text-emerald-300">{correct}</b> × +{SCORE_CORRECT}점 · 오답 <b className="text-rose-300">{wrong}</b> × {SCORE_WRONG}점
               <br />= 점수 <b className="text-white/80">{score}점</b>
-              <br />오답 시 1.5초 문 잠금 (시간 계속 흐름)
+              <br />{room?.code ? '오답 시 정답 비공개 · 1.5초 뒤 새 문제 (시간 계속 흐름)' : '오답 시 정답·해설 확인 후 [확인]으로 계속 (시간 계속 흐름)'}
               {myRank ? <><br />현재 <b className="text-white/70">{myRank}위</b></> : null}
             </div>
           </div>
         </div>
 
-        {quiz ? <QuizModal quiz={quiz} onAnswer={answerQuiz} onTimeout={timeoutQuiz} score={score} /> : null}
+        {quiz ? <QuizModal quiz={quiz} onAnswer={answerQuiz} onTimeout={timeoutQuiz} onAck={acknowledgeWrong} score={score} /> : null}
       </Panel>
     );
   }
@@ -1476,6 +1626,7 @@ export default function EscapeGame({
     const faster = escaped.filter((p) => p.pid !== myPid && p.escaped_ms < ms).length;
     const rank = faster + 1;
     const totalDoors = level?.doorTotal ?? 0;
+    const sheet = buildEscapeSheet(answersLog);
     return (
       <Panel>
         <div className="space-y-3">
@@ -1567,6 +1718,95 @@ export default function EscapeGame({
             </div>
           </div>
 
+          {/* 📋 오답지 — 혼자 공부(솔로) 결과 화면에서 이번 판의 틀린 문제·맞힌 문제를 바로 펼쳐 본다 */}
+          {!room?.code ? (
+            <div data-testid="escape-result-sheet-wrap" className="rounded-2xl border border-white/10 bg-[#0b1226] p-4 text-white">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="flex items-center gap-1.5 text-[13px] font-black text-indigo-200">
+                  📋 오답지 <span className="text-[11px] font-bold text-white/45">이번 판에서 푼 문제 · 내 답 · 정답 · 해설</span>
+                </p>
+                <button
+                  type="button"
+                  data-testid="escape-result-sheet-toggle"
+                  onClick={() => setSheetOpen((v) => !v)}
+                  className="rounded-xl bg-white/10 px-3 py-1.5 text-[11.5px] font-bold text-white/80 hover:bg-white/20"
+                >
+                  {sheetOpen ? '오답지 접기' : `오답지 펼쳐 보기 (틀린 ${sheet.wrong.length} · 맞힌 ${sheet.correct.length})`}
+                </button>
+              </div>
+              {sheetOpen ? (
+                <div data-testid="escape-result-sheet" className="mt-3 space-y-3">
+                  {sheet.wrong.length ? (
+                    <section data-testid="escape-sheet-wrong">
+                      <p className="mb-1.5 text-[11.5px] font-black text-rose-300">틀린 문제 {sheet.wrong.length}</p>
+                      <ul className="space-y-2">
+                        {sheet.wrong.map((r, i) => (
+                          <li
+                            key={`w-${i}`}
+                            data-testid="escape-sheet-item"
+                            data-result="wrong"
+                            className="rounded-xl border border-rose-300/25 bg-rose-400/[0.06] px-3 py-2.5"
+                          >
+                            <p className="text-[12.5px] font-bold text-white">Q. {r.prompt}</p>
+                            <p className="mt-1 text-[11.5px] font-semibold text-rose-200">
+                              내 답 · {r.wrongAnswer || '(무응답)'}{r.laterCorrect ? ' (다시 맞힘)' : ''}
+                            </p>
+                            <p className="text-[11.5px] font-semibold text-emerald-200">정답 · {r.answer}</p>
+                            {r.explanation ? <p className="mt-1 text-[11px] leading-relaxed text-white/55">💡 {r.explanation}</p> : null}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ) : null}
+                  {sheet.correct.length ? (
+                    <section data-testid="escape-sheet-correct">
+                      <p className="mb-1.5 text-[11.5px] font-black text-emerald-300">맞힌 문제 {sheet.correct.length}</p>
+                      <ul className="space-y-2">
+                        {sheet.correct.map((r, i) => (
+                          <li
+                            key={`c-${i}`}
+                            data-testid="escape-sheet-item"
+                            data-result="correct"
+                            className="rounded-xl border border-emerald-300/25 bg-emerald-400/[0.06] px-3 py-2.5"
+                          >
+                            <p className="text-[12.5px] font-bold text-white">Q. {r.prompt}</p>
+                            <p className="mt-1 text-[11.5px] font-semibold text-white/65">내 답 · {r.myAnswer}</p>
+                            <p className="text-[11.5px] font-semibold text-emerald-200">정답 · {r.answer}</p>
+                            {r.explanation ? <p className="mt-1 text-[11px] leading-relaxed text-white/55">💡 {r.explanation}</p> : null}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ) : null}
+                  {!sheet.wrong.length && !sheet.correct.length ? (
+                    <p className="text-[11.5px] text-white/45">이번 판에 기록된 문제가 없어요.</p>
+                  ) : null}
+                  <p className="text-[11px] text-white/45">
+                    틀린 문제는 오답노트에 저장돼요.{' '}
+                    {variant === 'student' ? (
+                      <Link to="/wrong-notebook?game=ESCAPE" data-testid="escape-sheet-notebook-link" className="font-bold text-indigo-300 underline">
+                        오답노트에서 복습하기 →
+                      </Link>
+                    ) : (
+                      <span className="font-semibold text-white/60">학생으로 로그인하면 [오답노트]에서도 복습할 수 있어요.</span>
+                    )}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <p data-testid="escape-result-notebook-note" className="rounded-2xl border border-white/10 bg-[#0b1226] px-4 py-3 text-[11.5px] font-semibold text-white/55">
+              틀린 문제의 정답·해설은 오답노트에 저장됐어요.{' '}
+              {variant === 'student' ? (
+                <Link to="/wrong-notebook?game=ESCAPE" className="font-bold text-indigo-300 underline">
+                  오답노트에서 복습하기 →
+                </Link>
+              ) : (
+                <span className="font-semibold text-white/60">학생으로 로그인하면 [오답노트]에서도 복습할 수 있어요.</span>
+              )}
+            </p>
+          )}
+
           {room?.code && (boardOpen || spectatorHost) ? (
             <EscapeStatusBoard
               room={room ? { ...room, players: mergeSelf(room.players || []) } : null}
@@ -1637,7 +1877,9 @@ export default function EscapeGame({
           </h2>
           <p className="mt-1 text-[12px] leading-relaxed text-white/55">
             문에 닿으면 플레이온 문제은행에서 영어 문제(⌨️ 타이핑 · 🧩 문장 나열 · 4지선다)가 열립니다.
-            맞히면 문이 열리고, 틀리면 1.5초 뒤 바로 다시 도전할 수 있습니다. 마지막 문은 3~5문제를 연속으로 맞히는 👑 보스 미션입니다.
+            <b className="text-white/75"> 혼자 공부</b>에서는 틀리면 정답·해설을 천천히 보고 [확인]을 누르면 계속하며, 끝나면 오답지와 오답노트로 다시 공부할 수 있어요.
+            <b className="text-white/75"> 1:1·학원 단체 대결</b>에서는 틀리면 정답을 알려 주지 않고 1.5초 뒤 다른 새 문제가 나옵니다.
+            마지막 문은 3~5문제를 연속으로 맞히는 👑 보스 미션입니다.
             {academyName ? ` ${academyName} 학생도 같은 게임을 합니다.` : ''}
           </p>
         </div>
@@ -1950,9 +2192,13 @@ function Panel({ children }) {
   return <div className="mx-auto w-full max-w-3xl">{children}</div>;
 }
 
-function QuizModal({ quiz, onAnswer, onTimeout, score = 0 }) {
+function QuizModal({ quiz, onAnswer, onTimeout, onAck, score = 0 }) {
   const q = quiz.q;
   const answered = !!quiz.result;
+  // 대회(실시간 대결·학원 단체)에서 틀렸을 때 — 정답·해설을 숨기고 "틀렸어요!"만 보여 준다
+  const hiddenWrong = quiz.result === 'wrong' && !!quiz.hiddenWrong;
+  // 혼자 공부에서 틀렸을 때 — 정답·해설을 읽고 [확인]을 눌러야 창이 닫힌다
+  const awaitAck = quiz.result === 'wrong' && !!quiz.awaitAck;
   const [leftMs, setLeftMs] = useState(() => Math.max(0, quiz.deadline - Date.now()));
   const firedRef = useRef(false);
   const type = q.type || 'choice';
@@ -2174,7 +2420,8 @@ function QuizModal({ quiz, onAnswer, onTimeout, score = 0 }) {
                 const chosen = quiz.choice === opt;
                 const isAnswer = String(opt) === String(q.answer);
                 let tone = 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300';
-                if (answered && isAnswer) tone = 'border-emerald-400 bg-emerald-50 text-emerald-800';
+                // 대회 모드 오답에서는 정답 보기를 표시하지 않는다(정답 노출 방지)
+                if (answered && isAnswer && !hiddenWrong) tone = 'border-emerald-400 bg-emerald-50 text-emerald-800';
                 else if (answered && chosen) tone = 'border-rose-300 bg-rose-50 text-rose-700';
                 return (
                   <button
@@ -2187,7 +2434,7 @@ function QuizModal({ quiz, onAnswer, onTimeout, score = 0 }) {
                   >
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-slate-100 text-[10px] font-black text-slate-500">{(i + 1)}</span>
                     <span className="min-w-0 flex-1">{opt}</span>
-                    {answered && isAnswer ? <Check className="h-4 w-4 shrink-0 text-emerald-600" /> : null}
+                    {answered && isAnswer && !hiddenWrong ? <Check className="h-4 w-4 shrink-0 text-emerald-600" /> : null}
                     {answered && chosen && !isAnswer ? <X className="h-4 w-4 shrink-0 text-rose-500" /> : null}
                   </button>
                 );
@@ -2198,22 +2445,44 @@ function QuizModal({ quiz, onAnswer, onTimeout, score = 0 }) {
           {answered ? (
             <div
               data-testid="escape-quiz-feedback"
+              data-result={quiz.result}
               className={`mt-3 rounded-xl px-3 py-2 text-[11.5px] font-bold ${quiz.result === 'correct' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}
             >
               {quiz.result === 'correct' ? (
+                <>
+                  <span data-testid="escape-quiz-score">
+                    {isBoss
+                      ? (streak >= need ? '보스 미션 성공! 🔑 문이 열립니다' : `정답! 다음 문제로 → ${bossProgress(questionNo, need)}`)
+                      : '정답! 🔑 문이 열립니다'}
+                    {' '}· +100점 (지금 {score}점)
+                  </span>
+                  {(q.why || q.explanation) ? <p className="mt-1 font-semibold text-slate-500">{q.why || q.explanation}</p> : null}
+                </>
+              ) : hiddenWrong ? (
                 <span data-testid="escape-quiz-score">
-                  {isBoss
-                    ? (streak >= need ? '보스 미션 성공! 🔑 문이 열립니다' : `정답! 다음 문제로 → ${bossProgress(questionNo, need)}`)
-                    : '정답! 🔑 문이 열립니다'}
-                  {' '}· +100점 (지금 {score}점)
+                  <b>틀렸어요!</b> 1.5초 뒤 문이 다시 열리고 다른 문제가 나옵니다 · −25점 (지금 {score}점)
                 </span>
               ) : (
-                <span data-testid="escape-quiz-score">
-                  {isBoss ? '보스 미션 실패 — 진행도가 0으로 돌아갑니다. ' : '아쉬워요. '}
-                  정답은 <b>{q.answer}</b> · −25점 (지금 {score}점) · 1.5초 동안 문이 잠깁니다
-                </span>
+                <>
+                  <span data-testid="escape-quiz-score">
+                    {isBoss ? '보스 미션 실패 — 진행도가 0으로 돌아갑니다. ' : '아쉬워요. '}
+                    정답은 <b data-testid="escape-quiz-answer">{q.answer}</b> · −25점 (지금 {score}점)
+                  </span>
+                  {(q.why || q.explanation) ? (
+                    <p data-testid="escape-quiz-explanation" className="mt-1 font-semibold text-slate-500">{q.why || q.explanation}</p>
+                  ) : null}
+                  {awaitAck ? (
+                    <button
+                      type="button"
+                      data-testid="escape-quiz-ack"
+                      onClick={onAck}
+                      className="mt-2 w-full rounded-xl bg-slate-900 px-3 py-2.5 text-[12.5px] font-black text-white shadow hover:bg-slate-800"
+                    >
+                      확인 · 계속하기
+                    </button>
+                  ) : null}
+                </>
               )}
-              {(q.why || q.explanation) ? <p className="mt-1 font-semibold text-slate-500">{q.why || q.explanation}</p> : null}
             </div>
           ) : (
             <p className="mt-2 text-center text-[10.5px] text-slate-400">

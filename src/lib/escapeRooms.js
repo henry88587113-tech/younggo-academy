@@ -147,6 +147,8 @@ export function saveSoloEscape(data) {
       correct: Number(data?.correct) || 0,
       wrong: Number(data?.wrong) || 0,
       escaped_ms: Number(data?.escaped_ms) > 0 ? Number(data.escaped_ms) : null,
+      // 이번 판 응답 기록(오답지) — F5 로 이어하기 해도 결과 화면 오답지가 비지 않게
+      answers: Array.isArray(data?.answers) ? data.answers.slice(-160) : [],
       at: Date.now(),
     }));
   } catch (e) { /* 저장소를 못 써도 게임은 그대로 된다 */ }
