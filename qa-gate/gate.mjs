@@ -1091,4 +1091,83 @@ console.log('== 13) 오타·오류 차단 4대 안전망 (2중 검수 · 신고 
   console.log('   1기기 1계정: 새 기기 ok · 두 번째 계정 차단 · 관리자/공용 기기 예외 ok');
 }
 
+console.log('== 14) 🔑 방탈랭킹 (방탈출 전용 랭킹 · 일반 누적 랭킹과 분리)');
+{
+  const {
+    buildEscapeRanking, validateEscapeRecordInput, normalizeEscapeCourseFilter,
+    ESCAPE_RECORD_COURSES, ESCAPE_COURSE_ALL,
+  } = await import('../src/lib/escapeRanking.js');
+
+  if (ESCAPE_RECORD_COURSES.join(',') !== '초등,중등,고등,수능') {
+    r.fail('방탈랭킹', `코스 목록이 초등·중등·고등·수능이 아님: ${ESCAPE_RECORD_COURSES.join(',')}`);
+  }
+  if (normalizeEscapeCourseFilter(undefined) !== ESCAPE_COURSE_ALL) r.fail('방탈랭킹', '빈 코스 필터가 전체(ALL)로 정리되지 않음');
+  if (normalizeEscapeCourseFilter('없는코스') !== null) r.fail('방탈랭킹', '잘못된 코스 필터가 걸러지지 않음');
+
+  // 저장 입력 검증
+  const goodInput = { course: '초등', escape_ms: 72345, score: 600, doors: 3, correct: 6, wrong: 0, mode: 'solo', run_id: 'run-1' };
+  const vGood = validateEscapeRecordInput(goodInput);
+  if (!vGood.ok || vGood.value.escape_ms !== 72345 || vGood.value.course !== '초등') {
+    r.fail('방탈랭킹', '정상 완주 기록이 검증을 통과하지 못함');
+  }
+  const badInputs = [
+    [{ ...goodInput, course: '대학' }, '없는 코스'],
+    [{ ...goodInput, escape_ms: 10 }, '탈출 시간이 0에 가까움'],
+    [{ ...goodInput, escape_ms: -5 }, '음수 탈출 시간'],
+    [{ ...goodInput, score: -100 }, '음수 점수'],
+    [{ ...goodInput, doors: -1 }, '음수 문 수'],
+  ];
+  for (const [bad, why] of badInputs) {
+    if (validateEscapeRecordInput(bad).ok) r.fail('방탈랭킹', `잘못된 기록이 통과됨: ${why}`);
+  }
+
+  // 집계: 최단 탈출 시간 · 최고 점수 · 탈출 횟수 (코스별)
+  const records = [
+    { student_id: 's1', course: '초등', escape_ms: 90000, score: 500, completed_at: '2026-12-18T01:00:00Z' },
+    { student_id: 's1', course: '초등', escape_ms: 70000, score: 400, completed_at: '2026-12-18T02:00:00Z' },
+    { student_id: 's1', course: '중등', escape_ms: 120000, score: 700, completed_at: '2026-12-18T03:00:00Z' },
+    { student_id: 's2', course: '초등', escape_ms: 70000, score: 600, completed_at: '2026-12-18T04:00:00Z' },
+    { student_id: 's3', course: '중등', escape_ms: 80000, score: 300, completed_at: '2026-12-18T05:00:00Z' },
+    { student_id: 's4', course: '없는코스', escape_ms: 10000, score: 999 }, // 잘못된 코스는 무시
+    { student_id: '', course: '초등', escape_ms: 10000, score: 999 }, // student_id 없음 무시
+  ];
+  const allRank = buildEscapeRanking(records, { course: ESCAPE_COURSE_ALL });
+  if (allRank.length !== 3) r.fail('방탈랭킹', `전체 코스 집계 인원이 3명이 아님: ${allRank.length}`);
+  const s1 = allRank.find((e) => e.student_id === 's1');
+  if (!s1 || s1.best_ms !== 70000) r.fail('방탈랭킹', `s1 최단 탈출 시간이 70초가 아님: ${s1?.best_ms}`);
+  if (!s1 || s1.escape_count !== 3) r.fail('방탈랭킹', `s1 탈출 횟수가 3이 아님: ${s1?.escape_count}`);
+  if (!s1 || s1.best_score !== 700) r.fail('방탈랭킹', `s1 최고 점수가 700이 아님: ${s1?.best_score}`);
+  if (allRank[0]?.student_id !== 's2' && allRank[1]?.student_id !== 's2') r.fail('방탈랭킹', '최단 시간 동점일 때 점수 높은 s2 가 s1 보다 앞서지 않음');
+  for (let i = 1; i < allRank.length; i += 1) {
+    if (allRank[i - 1].best_ms > allRank[i].best_ms) r.fail('방탈랭킹', '최단 탈출 시간 빠른 순 정렬이 아님');
+    if (allRank[i].rank !== i + 1) r.fail('방탈랭킹', '순위 번호가 1..n 으로 이어지지 않음');
+  }
+  const elemRank = buildEscapeRanking(records, { course: '초등' });
+  if (elemRank.length !== 2) r.fail('방탈랭킹', `초등 코스 집계가 2명이 아님: ${elemRank.length}`);
+  if (elemRank[0]?.student_id !== 's2' || elemRank[0]?.best_score !== 600) r.fail('방탈랭킹', '초등 코스 1위가 s2(70초·600점)가 아님');
+  const s1Elem = elemRank.find((e) => e.student_id === 's1');
+  if (!s1Elem || s1Elem.escape_count !== 2 || s1Elem.best_score !== 500) {
+    r.fail('방탈랭킹', `초등 코스 s1 집계가 (2회·500점)이 아님: ${JSON.stringify(s1Elem)}`);
+  }
+  const midRank = buildEscapeRanking(records, { course: '중등' });
+  if (midRank[0]?.student_id !== 's3' || midRank[1]?.student_id !== 's1') r.fail('방탈랭킹', '중등 코스 순위가 s3 → s1 이 아님');
+  console.log(`   집계: 전체 ${allRank.length}명 · 초등 1위 s2(70초·600점) · 탈출 횟수·최단 시간·최고 점수 ok`);
+
+  // 화면·서버 연결 확인 (방탈랭킹 탭 · EscapeRecord 저장 · 일반 GameResult 미사용)
+  const academyRankSrc = readFileSync(new URL('../src/pages/academy/AcademyRanking.jsx', import.meta.url), 'utf8');
+  const studentRankSrc = readFileSync(new URL('../src/pages/student/StudentRanking.jsx', import.meta.url), 'utf8');
+  const escapeSrc = readFileSync(new URL('../src/components/escape/EscapeGame.jsx', import.meta.url), 'utf8');
+  const saveFnSrc = readFileSync(new URL('../src/server/functions/escape_saveRecord/entry.ts', import.meta.url), 'utf8');
+  if (!/🔑 방탈랭킹/.test(academyRankSrc) || !/ranking_getEscapeLeaderboard/.test(academyRankSrc)) {
+    r.fail('방탈랭킹', 'AcademyRanking 화면에 🔑 방탈랭킹 탭/조회가 없음');
+  }
+  if (!/🔑 방탈랭킹/.test(studentRankSrc) || !/ranking_getEscapeMyRank/.test(studentRankSrc)) {
+    r.fail('방탈랭킹', 'StudentRanking 화면에 🔑 방탈랭킹 탭/조회가 없음');
+  }
+  if (!/escape_saveRecord/.test(escapeSrc)) r.fail('방탈랭킹', 'EscapeGame 에 완주 기록 저장(escape_saveRecord) 연결이 없음');
+  if (!/EscapeRecord\.create/.test(saveFnSrc)) r.fail('방탈랭킹', 'escape_saveRecord 가 EscapeRecord 컬렉션에 저장하지 않음');
+  if (/entities\.GameResult|GameResult\.(create|update|bulkCreate)/.test(saveFnSrc)) r.fail('방탈랭킹', 'escape_saveRecord 가 일반 GameResult 랭킹에 섞이게 되어 있음');
+  console.log('   연결: AcademyRanking·StudentRanking 🔑 방탈랭킹 탭 · EscapeGame 저장 · EscapeRecord 분리 컬렉션 ok');
+}
+
 reportAndExit(r, { title: '플레이온(younggo-academy) 배포 전 차단기' });

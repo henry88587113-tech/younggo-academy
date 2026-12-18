@@ -29,6 +29,7 @@ import EscapeStatusBoard from '@/components/escape/EscapeStatusBoard';
 import PictureCard from '@/components/game/PictureCard';
 import { useTypingFocusGate } from '@/lib/typingFocus';
 import { fireEscapeConfetti } from '@/lib/confetti';
+import { escape_saveRecord } from '@/lib/ranking';
 
 const SCORE_CORRECT = 100;
 const SCORE_WRONG = -25;
@@ -122,6 +123,8 @@ export default function EscapeGame({
   const [joinCode, setJoinCode] = useState(initialJoinCode ? String(initialJoinCode).toUpperCase().slice(0, 6) : '');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  // 🔑 방탈랭킹 저장 상태 — 학생 포털에서 탈출 완주하면 방탈출 전용 기록으로 저장한다
+  const [rankSave, setRankSave] = useState(null); // null | {status:'saving'|'saved'|'error', rank, best_ms, escape_count}
   // 방이 닫혔을 때 학생 화면에 띄우는 종료 안내(모달)
   const [closedNotice, setClosedNotice] = useState('');
   const [copied, setCopied] = useState(false);
@@ -339,6 +342,7 @@ export default function EscapeGame({
     setFinished(null);
     quizRef.current = null;
     setQuiz(null);
+    setRankSave(null);
     usedIdsRef.current = new Set();
     lastSyncRef.current = 0;
     lastSigRef.current = '';
@@ -765,22 +769,52 @@ export default function EscapeGame({
     // 🎉 탈출 성공 — 금색 폭죽 팡파레(폭죽이 없어도 결과 화면은 그대로)
     fireEscapeConfetti();
     const code = roomRef.current?.code;
+    const lvl = levelRef.current;
+    const finalScore = Math.max(0, correctRef.current * SCORE_CORRECT + wrongRef.current * SCORE_WRONG);
+    const finalMs = Math.round(ms);
     if (code) {
       finishEscapePlayer(code, myPid, {
         doors: doorsRef.current,
         correct: correctRef.current,
         wrong: wrongRef.current,
-        score: Math.max(0, correctRef.current * SCORE_CORRECT + wrongRef.current * SCORE_WRONG),
-        escaped_ms: Math.round(ms),
+        score: finalScore,
+        escaped_ms: finalMs,
         px: posRef.current.x,
         py: posRef.current.y,
         open: [...openRef.current],
       }).catch(() => {});
-    } else if (openRef.current.size >= (Number(levelRef.current?.doorTotal) || 0)
-      && saveBest(levelRef.current?.course || course, ms)) {
+    } else if (openRef.current.size >= (Number(lvl?.doorTotal) || 0)
+      && saveBest(lvl?.course || course, ms)) {
       setBest(loadBest());
     }
-  }, [course, myPid]);
+    // 🔑 방탈랭킹 — 학생 포털(variant='student')에서 완주하면 방탈출 전용 기록(EscapeRecord)으로 저장한다.
+    //    일반 게임 누적 랭킹(GameResult · ranking_score)에는 넣지 않는다.
+    if (variant === 'student' && lvl?.course) {
+      setRankSave({ status: 'saving' });
+      const roomMode = roomRef.current?.mode;
+      escape_saveRecord({
+        course: lvl.course,
+        escape_ms: finalMs,
+        score: finalScore,
+        doors: doorsRef.current,
+        correct: correctRef.current,
+        wrong: wrongRef.current,
+        mode: roomMode === 'duel' || roomMode === 'class' ? roomMode : 'solo',
+        run_id: `${myPid}-${startRef.current}-${finalMs}`,
+      }).then((res) => {
+        if (res?.success && res?.data) {
+          setRankSave({
+            status: 'saved',
+            rank: res.data.rank ?? null,
+            best_ms: res.data.best_ms ?? finalMs,
+            escape_count: res.data.escape_count ?? 1,
+          });
+        } else {
+          setRankSave({ status: 'error', message: res?.error_message || '' });
+        }
+      }).catch(() => setRankSave({ status: 'error', message: '' }));
+    }
+  }, [course, myPid, variant]);
 
   /* ---------------- 문제(잠긴 문) ---------------- */
 
@@ -1479,7 +1513,28 @@ export default function EscapeGame({
 
             {!room?.code ? (
               <p className="mt-2 text-[11.5px] text-white/50">
-                최고 기록 <b className="text-white/80">{best[level?.course] ? formatEscapeKorean(best[level.course]) : formatEscapeKorean(ms)}</b> · 기록은 이 기기에만 저장됩니다
+                최고 기록 <b className="text-white/80">{best[level?.course] ? formatEscapeKorean(best[level.course]) : formatEscapeKorean(ms)}</b>
+                {' · '}
+                {variant === 'student' ? '이 기기에도 저장되고 방탈랭킹에 기록됩니다' : '기록은 이 기기에만 저장됩니다'}
+              </p>
+            ) : null}
+
+            {/* 🔑 방탈랭킹 저장 결과 — 학생 포털에서 완주한 경우에만 */}
+            {variant === 'student' ? (
+              <p
+                data-testid="escape-result-rank-save"
+                data-status={rankSave?.status || 'idle'}
+                className={`mt-2 rounded-xl px-3 py-2 text-[11.5px] font-bold ${
+                  rankSave?.status === 'error'
+                    ? 'bg-rose-400/10 text-rose-200'
+                    : 'bg-emerald-400/10 text-emerald-200'
+                }`}
+              >
+                {rankSave?.status === 'saved'
+                  ? `🔑 방탈랭킹 저장 완료 · ${level?.course || course} 코스 ${rankSave.rank ? `${rankSave.rank}위` : ''} · 최단 ${formatEscapeKorean(rankSave.best_ms)} · 탈출 ${rankSave.escape_count}회`
+                  : rankSave?.status === 'error'
+                    ? '🔑 방탈랭킹 저장에 실패했습니다 — 잠시 뒤 다시 도전하면 기록이 남습니다'
+                    : '🔑 방탈랭킹에 기록을 저장하는 중…'}
               </p>
             ) : null}
 

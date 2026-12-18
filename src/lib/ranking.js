@@ -26,3 +26,11 @@ export const ranking_getGameLeaderboard = (p) =>
   invoke('ranking_getGameLeaderboard', p);
 export const ranking_getMyRank = (p) =>
   invoke('ranking_getMyRank', p);
+
+/* ── 🔑 방탈랭킹 (방탈출 전용 랭킹 — 일반 게임 누적 랭킹과 분리) ── */
+export const escape_saveRecord = (p) =>
+  invoke('escape_saveRecord', p);
+export const ranking_getEscapeLeaderboard = (p) =>
+  invoke('ranking_getEscapeLeaderboard', p);
+export const ranking_getEscapeMyRank = (p) =>
+  invoke('ranking_getEscapeMyRank', p);

@@ -34,6 +34,8 @@ export const ENTITY_NAMES = [
   'FranchiseInquiry',
   'GameCatalog',
   'GameResult',
+  // 방탈출 전용 완주 기록 (🔑 방탈랭킹) — 일반 GameResult 누적 랭킹과 분리 — 2026-12-18
+  'EscapeRecord',
   'GameSession',
   'GameSessionQuestion',
   'HomeworkReminder',
