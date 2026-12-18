@@ -4,7 +4,7 @@
  * · 시드(seed) 하나로 누구나 똑같은 미로가 나온다. (같은 방 참가자 = 같은 미로 = 공정한 레이스)
  * · 재귀 백트래커로 미로를 만들고, 갈림길(순환로)을 일부 뚫어 지름길/우회로를 만든다.
  * · 출발 → 탈출구 최단 경로 위에 잠긴 문(🔒)을 일정 간격으로 세운다.
- *   문에 닿으면 영어 퀴즈가 열리고, 맞히면 문이 열린다. (틀리면 5초 잠금)
+ *   문에 닿으면 영어 퀴즈가 열리고, 맞히면 문이 열린다. (틀리면 1.5초 잠금 — 피드백 창이 닫히자마자 바로 재도전)
  *
  * 좌표계: cells[y * cols + x], 각 칸은 동서남북 벽 여부(n/e/s/w)를 가진다.
  */
@@ -30,19 +30,19 @@ export function mulberry32(seed) {
  */
 export const ESCAPE_COURSES = [
   {
-    id: '초등', label: '초등', cols: 9, rows: 9, doors: 3, fog: false, braid: 0.3, quizSeconds: 30,
+    id: '초등', label: '초등', cols: 9, rows: 9, doors: 3, fog: false, braid: 0.3, quizSeconds: 50,
     tagline: '밝은 미로 · 잠긴 문 3개', desc: '기초 단어·문법 문제로 문을 열어요',
   },
   {
-    id: '중등', label: '중등', cols: 11, rows: 11, doors: 5, fog: false, braid: 0.5, quizSeconds: 35,
+    id: '중등', label: '중등', cols: 11, rows: 11, doors: 5, fog: false, braid: 0.5, quizSeconds: 60,
     tagline: '갈림길 미로 · 잠긴 문 5개', desc: '갈림길과 지름길 속에서 문 5개를 열어요',
   },
   {
-    id: '고등', label: '고등', cols: 13, rows: 13, doors: 7, fog: true, braid: 0.55, quizSeconds: 40,
+    id: '고등', label: '고등', cols: 13, rows: 13, doors: 7, fog: true, braid: 0.55, quizSeconds: 70,
     tagline: '손전등 시야 · 잠긴 문 7개', desc: '내 주변만 보이는 손전등 미로 · 고등 문제',
   },
   {
-    id: '수능', label: '수능', cols: 15, rows: 15, doors: 9, fog: true, braid: 0.6, quizSeconds: 45,
+    id: '수능', label: '수능', cols: 15, rows: 15, doors: 9, fog: true, braid: 0.6, quizSeconds: 80,
     tagline: '손전등 · 잠긴 문 9개 · 수능 문제', desc: '수능 문제은행으로 문 9개를 뚫는 최고 난도',
   },
 ];
@@ -164,9 +164,18 @@ export function buildEscapeLevel(courseId, seed) {
    * 이제는 시작·출구를 뺀 경로 전체에서 "이미 고른 문들과 가장 멀리 떨어진 칸"을 차례로 골라
    * 초등(3문)·중등(5문)·고등(7문)·수능(9문) 모두 미로 전체에 고르게 퍼지게 한다.
    *  · 문끼리 최소 4칸(고등·수능) / 3칸(초등·중등)을 목표로 하고, 자리가 모자라면 3 → 2 → 1칸으로 낮춘다.
-   *  · 시작·출구 바로 옆 칸(1칸)은 문으로 쓰지 않는다 — 들어가자마자 문제가 나오거나 나가기 직전에 몰리지 않게.
+   *  · 출발점에서 3칸 이상 떨어진 칸에만 문을 세운다 — 들어가자마자 바로 옆 문에 막히지 않게.
+   *    (2026-12-18: 예전에는 path[1]·path[2] 처럼 출발점 바로 옆 칸에도 문이 놓여, 초등 200판 중 146판에서
+   *     시작하자마자 1칸 만에 문을 만났다. 2칸까지는 아주 작은 미로의 안전장치로만 허용한다.)
    */
-  const candidates = path.slice(1, -1);
+  const allCandidates = path.slice(1, -1); // path[i] = 출발점에서 i칸(최단 경로) 떨어진 칸
+  const MIN_DOOR_STEPS_FROM_START = 3;
+  const farCandidates = allCandidates.filter((_, i) => i + 1 >= MIN_DOOR_STEPS_FROM_START);
+  let candidates = farCandidates.length >= meta.doors
+    ? farCandidates
+    : allCandidates.filter((_, i) => i + 1 >= 2);
+  // 그래도 자리가 모자라면(아주 작은 미로) 문 개수를 지키기 위해 1칸 옆 칸까지 허용한다.
+  if (candidates.length < meta.doors) candidates = allCandidates;
   const want = Math.min(meta.doors, candidates.length);
   const picked = [];
   if (want > 0) {
@@ -209,6 +218,41 @@ export function buildEscapeLevel(courseId, seed) {
       candidates.forEach((cell, i) => {
         if (picked.length < want && !picked.includes(i)) picked.push(i);
       });
+    }
+
+    // 출발점 3칸 제약을 넣으면 Farthest-Point Sampling 이 가끔 간격 2칸인 자리를 고른다
+    // (예: 경로가 ㄱ자로 접힌 판). 그럴 때만 간격 3칸 이상을 만족하는 배치를 결정적 탐색으로 찾는다.
+    //  · 탐색 순서는 미로 시드로만 정해지므로 같은 시드 = 같은 미로(공정성 유지).
+    //  · 시작·출구 양쪽에서 먼 칸부터 고르고, 간격 3칸 미만은 건너뛴다.
+    let minGapNow = Infinity;
+    for (let i = 0; i < picked.length; i += 1) {
+      for (let j = i + 1; j < picked.length; j += 1) {
+        minGapNow = Math.min(minGapNow, manhattan(candidates[picked[i]], candidates[picked[j]]));
+      }
+    }
+    if (want > 1 && minGapNow < 3) {
+      const order = candidates
+        .map((cell, i) => ({ i, score: Math.min(manhattan(cell, start), manhattan(cell, exit)) }))
+        .sort((a, b) => (b.score - a.score) || (a.i - b.i))
+        .map((o) => o.i);
+      const chosen = [];
+      const search = (pos) => {
+        if (chosen.length === want) return true;
+        if (order.length - pos < want - chosen.length) return false;
+        for (let k = pos; k < order.length; k += 1) {
+          const ci = order[k];
+          const cell = candidates[ci];
+          if (chosen.every((j) => manhattan(cell, candidates[j]) >= 3)) {
+            chosen.push(ci);
+            if (search(k + 1)) return true;
+            chosen.pop();
+          }
+        }
+        return false;
+      };
+      if (search(0)) {
+        picked.splice(0, picked.length, ...chosen);
+      }
     }
   }
   const doors = [...picked]

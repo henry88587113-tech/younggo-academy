@@ -202,13 +202,13 @@ async function autoEscape(page, { wrongDoor = false, maxSteps = 400, onStep } = 
     const q = await state(page);
     check('퀴즈: 문제 + 4개 보기', /.{5,}/.test(q.quiz.prompt) && q.quiz.options.length === 4, q.quiz.prompt.slice(0, 40));
     const leftSec = Math.round((q.quiz.deadline - Date.now()) / 1000);
-    check('문제 풀이 제한 시간 30초 이상(넉넉하게)', (q.quiz.seconds || 0) >= 30 && leftSec >= 25, `제한=${q.quiz.seconds}초 · 남은 ${leftSec}초`);
+    check('문제 풀이 제한 시간 50초 이상(넉넉하게)', (q.quiz.seconds || 0) >= 50 && leftSec >= 45, `제한=${q.quiz.seconds}초 · 남은 ${leftSec}초`);
     const timerTxt = await page.getByTestId('escape-quiz-timer').innerText().catch(() => '');
     check('퀴즈 화면에 남은 시간 표시', /\d+초/.test(timerTxt), timerTxt.replace(/\s+/g, ' '));
     await shot(page, 'playon-escape-02-quiz-mobile.png');
 
     // 시간 초과 → 오답 처리 없이 다시 도전
-    const timedOut = await page.getByTestId('escape-quiz').waitFor({ state: 'detached', timeout: 45000 }).then(() => true).catch(() => false);
+    const timedOut = await page.getByTestId('escape-quiz').waitFor({ state: 'detached', timeout: 65000 }).then(() => true).catch(() => false);
     const afterTimeout = await state(page);
     check('제한 시간 초과 시 감점·잠금 없음', timedOut && afterTimeout.wrong === 0 && afterTimeout.quiz === null && afterTimeout.doors === 0, `wrong=${afterTimeout.wrong} doors=${afterTimeout.doors}`);
     const timeoutNotice = await page.getByTestId('escape-notice').innerText().catch(() => '');
@@ -347,7 +347,7 @@ let duelRoomCode = '';
   const sameMaze = JSON.stringify((await levelOf(host.page)).doors) === JSON.stringify((await levelOf(guest.page)).doors);
   check('두 참가자가 같은 미로(공정 레이스)', sameMaze);
 
-  // 게스트: 일부러 오답 → 5초 잠금 페널티
+  // 게스트: 일부러 오답 → 1.5초 잠금 페널티
   const gLevel = await levelOf(guest.page);
   const gDoor = gLevel.doors[0];
   const gPath = bfs(gLevel, gs.pos, gDoor);
@@ -358,24 +358,27 @@ let duelRoomCode = '';
   const gQuiz = await guest.page.getByTestId('escape-quiz').waitFor({ timeout: 6000 }).then(() => true).catch(() => false);
   check('게스트: 문에 닿아 퀴즈 열림', gQuiz);
   if (gQuiz) {
-    const wrongQuiz = await answer(guest.page, false);
+    const preWrong = await state(guest.page);
+    const wrongIdx = preWrong.quiz.options.findIndex((o) => String(o) !== String(preWrong.quiz.answer));
+    const wrongAnswer = preWrong.quiz.answer;
+    const wrongAt = Date.now();
+    await guest.page.getByTestId(`escape-quiz-option-${wrongIdx}`).click();
+    await guest.page.waitForTimeout(250);
     const afterWrong = await state(guest.page);
     check('오답 → 오답 수 증가 · 감점', afterWrong.wrong >= 1, `wrong=${afterWrong.wrong} score=${afterWrong.score}`);
     const fb = await guest.page.getByTestId('escape-quiz-feedback').innerText().catch(() => '');
-    check('오답 피드백: 정답 공개 + 5초 잠금 안내', /5초/.test(fb) && String(wrongQuiz.answer).length > 0, fb.replace(/\s+/g, ' ').slice(0, 60));
-    await guest.page.waitForTimeout(600);
-    // 오답 모달이 닫힌 뒤 5초 안에 다시 닿으면 잠금 안내
-    await guest.page.getByTestId('escape-quiz').waitFor({ state: 'detached', timeout: 6000 }).catch(() => {});
+    check('오답 피드백: 정답 공개 + 1.5초 잠금 안내', /1\.5초/.test(fb) && String(wrongAnswer).length > 0, fb.replace(/\s+/g, ' ').slice(0, 60));
+    // 잠금 중(모달이 열려 있는 1.5초)에는 이동해도 퀴즈가 다시 열리지 않고, 모달이 닫히자마자 바로 재도전할 수 있어야 한다.
+    await guest.page.getByTestId('escape-quiz').waitFor({ state: 'detached', timeout: 4000 }).catch(() => {});
+    const lockMs = Date.now() - wrongAt;
+    check('오답 잠금 1.5초(모달 닫힘 ≒ 1.5초)', lockMs >= 1000 && lockMs <= 2600, `${lockMs}ms`);
+    const retryAt = Date.now();
     await guest.page.keyboard.press(KEY[dirToDoor]);
-    await guest.page.waitForTimeout(400);
-    const lockedNotice = await guest.page.getByTestId('escape-notice').innerText().catch(() => '');
-    check('오답 5초 동안 문 잠금(재도전 차단)', /잠겼/.test(lockedNotice) || (await guest.page.getByTestId('escape-quiz').count()) === 0, lockedNotice.replace(/\s+/g, ' ').slice(0, 40) || '퀴즈 안 열림');
-    await guest.page.waitForTimeout(4200);
-    await guest.page.keyboard.press(KEY[dirToDoor]);
-    await guest.page.getByTestId('escape-quiz').waitFor({ timeout: 6000 });
-    await answer(guest.page, true);
+    const reopened = await guest.page.getByTestId('escape-quiz').waitFor({ timeout: 4000 }).then(() => true).catch(() => false);
+    check('1.5초 잠금 풀린 뒤 바로 다시 도전(퀴즈 재오픈)', reopened && Date.now() - retryAt <= 2000, `${Date.now() - retryAt}ms`);
+    if (reopened) await answer(guest.page, true);
     const afterOk = await state(guest.page);
-    check('5초 뒤 다시 도전 → 정답으로 문 열림', afterOk.doors >= 1, `doors=${afterOk.doors}`);
+    check('재도전 정답 → 문 열림', afterOk.doors >= 1, `doors=${afterOk.doors}`);
   }
 
   // 호스트 완주 → 1등

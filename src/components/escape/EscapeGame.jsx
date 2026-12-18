@@ -44,7 +44,7 @@ function saveEscapeName(name) {
     if (v) localStorage.setItem(NAME_KEY, v);
   } catch (e) { /* 저장소를 못 써도 게임은 된다 */ }
 }
-const WRONG_LOCK_MS = 5000; // 오답 시 문 잠금(성헌님 확정: 5초 페널티)
+const WRONG_LOCK_MS = 1500; // 오답 시 문 잠금 1.5초 — 오답 피드백 창이 닫히는 시간과 같게 맞춰 바로 다시 도전할 수 있다
 const STEP_GAP_MS = 55; // 한 칸 이동 사이 간격 (짧을수록 빠르게 걷는다)
 const HOLD_GAP_MS = 80; // 누르고 있는 동안 자동으로 걷는 간격
 const BEST_KEY = 'playon_escape_best_v1';
@@ -85,7 +85,7 @@ function saveBest(course, ms) {
  * EscapeGame — 미로 방탈출 영어 퀴즈 (혼자 · 1:1 · 학원 단체)
  *
  * · 내 아바타로 미로를 걸어 잠긴 문(🔒)에 닿으면 플레이온 문제은행 4지선다 문제가 열린다.
- *   정답 = 열쇠 획득 + 문 열림 + 100점 / 오답 = 5초 문 잠금 + 25점 감점.
+ *   정답 = 열쇠 획득 + 문 열림 + 100점 / 오답 = 1.5초 문 잠금 + 25점 감점.
  * · 방장은 인원수(2~30명)와 코스(초등·중등·고등·수능)를 정해 방 코드를 발급하고,
  *   대기실에서 인원이 모이면 '시작' → 모두 3·2·1 카운트다운 뒤 각자 미로에서 동시 출발.
  * · 선생님(방장이 관전만 하는 경우) 화면은 2분할: 오른쪽 전체 현황판 + 왼쪽 학생 미로 생중계.
@@ -791,8 +791,8 @@ export default function EscapeGame({
    */
   const openQuiz = useCallback((door) => {
     const courseId = levelRef.current?.course || course;
-    // 문제 풀이 시간은 넉넉하게(초등 30초 ~ 수능 45초). 시간이 다 되어도 감점 없이 다시 도전한다.
-    const baseSeconds = levelRef.current?.meta?.quizSeconds || 30;
+    // 문제 풀이 시간은 넉넉하게(초등 50초 ~ 수능 80초). 시간이 다 되어도 감점 없이 다시 도전한다.
+    const baseSeconds = levelRef.current?.meta?.quizSeconds || 60;
     const kind = missionKindForDoor(courseId, door.id);
     /** 문제은행에서 못 당겨도 문이 '그냥 안 열리는' 일은 없게 — 이 코스 묶음에서 하나 뽑는다 */
     const fallbackOne = () => {
@@ -862,7 +862,7 @@ export default function EscapeGame({
         const nextStep = curStep + 1;
         const nextQ = st.mission[nextStep];
         if (nextQ) {
-          const baseSeconds = levelRef.current?.meta?.quizSeconds || 30;
+          const baseSeconds = levelRef.current?.meta?.quizSeconds || 60;
           const seconds = missionSeconds(nextQ.type, baseSeconds);
           // 정답 순간에 다음 문제를 바로 끼워 넣으면 이전 문제의 '정답 표시·해설'(result/choice)이
           // 다음 문제 위에 그대로 겹쳐 답을 미리 알 수 있다(뮤즈 검수) →
@@ -901,15 +901,21 @@ export default function EscapeGame({
     } else {
       wrongRef.current += 1;
       setWrong(wrongRef.current);
-      cooldownRef.current[st.doorId] = Date.now() + WRONG_LOCK_MS;
+      const lockUntil = Date.now() + WRONG_LOCK_MS;
+      cooldownRef.current[st.doorId] = lockUntil;
       setCooldowns({ ...cooldownRef.current });
       setWrongFlash(Date.now());
       buzz();
       pushSnapshot(true);
       setTimeout(() => {
+        // 오답 피드백 창이 닫히는 순간 문 잠금도 같이 풀린다 — 창이 닫히자마자 바로 다시 도전할 수 있다.
+        if (cooldownRef.current[st.doorId] === lockUntil) {
+          cooldownRef.current[st.doorId] = 0;
+          setCooldowns({ ...cooldownRef.current });
+        }
         quizRef.current = null;
         setQuiz(null);
-      }, 2200);
+      }, WRONG_LOCK_MS);
     }
   }, [endRun, pushSnapshot]);
 
@@ -942,7 +948,7 @@ export default function EscapeGame({
       const until = cooldownRef.current[door.id] || 0;
       if (until > Date.now()) {
         const left = until - Date.now();
-        flashNotice(`🔒 문이 잠겼어요 · ${Math.ceil(left / 1000)}초 뒤 다시`, left + 400);
+        flashNotice('🔒 문이 잠겼어요 · 잠시 후 다시 도전하세요', left + 400);
         return;
       }
       lastStepRef.current = Date.now();
@@ -1418,7 +1424,7 @@ export default function EscapeGame({
             <div className="mt-2 rounded-xl bg-white/[0.03] p-2.5 text-[10.5px] leading-relaxed text-white/45">
               정답 <b className="text-emerald-300">{correct}</b> × +{SCORE_CORRECT}점 · 오답 <b className="text-rose-300">{wrong}</b> × {SCORE_WRONG}점
               <br />= 점수 <b className="text-white/80">{score}점</b>
-              <br />오답 시 5초 문 잠금 (시간 계속 흐름)
+              <br />오답 시 1.5초 문 잠금 (시간 계속 흐름)
               {myRank ? <><br />현재 <b className="text-white/70">{myRank}위</b></> : null}
             </div>
           </div>
@@ -1576,7 +1582,7 @@ export default function EscapeGame({
           </h2>
           <p className="mt-1 text-[12px] leading-relaxed text-white/55">
             문에 닿으면 플레이온 문제은행에서 영어 문제(⌨️ 타이핑 · 🧩 문장 나열 · 4지선다)가 열립니다.
-            맞히면 문이 열리고, 틀리면 5초 동안 잠깁니다. 마지막 문은 3~5문제를 연속으로 맞히는 👑 보스 미션입니다.
+            맞히면 문이 열리고, 틀리면 1.5초 뒤 바로 다시 도전할 수 있습니다. 마지막 문은 3~5문제를 연속으로 맞히는 👑 보스 미션입니다.
             {academyName ? ` ${academyName} 학생도 같은 게임을 합니다.` : ''}
           </p>
         </div>
@@ -2149,7 +2155,7 @@ function QuizModal({ quiz, onAnswer, onTimeout, score = 0 }) {
               ) : (
                 <span data-testid="escape-quiz-score">
                   {isBoss ? '보스 미션 실패 — 진행도가 0으로 돌아갑니다. ' : '아쉬워요. '}
-                  정답은 <b>{q.answer}</b> · −25점 (지금 {score}점) · 5초 동안 문이 잠깁니다
+                  정답은 <b>{q.answer}</b> · −25점 (지금 {score}점) · 1.5초 동안 문이 잠깁니다
                 </span>
               )}
               {(q.why || q.explanation) ? <p className="mt-1 font-semibold text-slate-500">{q.why || q.explanation}</p> : null}

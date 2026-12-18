@@ -14,7 +14,7 @@ import { buildLevelQuestionsAll, levelCounts, courseGameMatrix, LEVEL_TAGS } fro
 import { buildEscapeQuizPool, escapeQuizBreakdown } from '../src/lib/escapeQuiz.js';
 import { ESCAPE_TYPING_BANK, ESCAPE_ORDER_BANK } from '../src/lib/escapeMissionBank.js';
 import { isMissionCorrect, normalizeAnswer } from '../src/lib/escapeMissions.js';
-import { ESCAPE_COURSES, buildEscapeLevel, verifyEscapeReachability, escapeCourse } from '../src/lib/escapeMaze.js';
+import { ESCAPE_COURSES, buildEscapeLevel, verifyEscapeReachability, escapeCourse, shortestPath } from '../src/lib/escapeMaze.js';
 import { HONEYCOMB_WORDS } from '../src/data/honeycomb.js';
 import { pickWordMeaningQuestions } from '../src/lib/gameQuestionFilter.js';
 import { readFileSync } from 'node:fs';
@@ -122,6 +122,33 @@ if (!process.env.SKIP_MAZE) {
     courseOf: escapeCourse, seeds: SEEDS,
   });
   console.log(`   ${maze.checked}판 검사 · 길을 뚫어 고친 판 ${maze.repaired}`);
+
+  // 2026-12-18: 첫 문이 출발점 바로 옆(1칸)에 놓이지 않게 — 모든 문은 출발점에서 2칸 이상(목표 3칸) 떨어뜨린다.
+  //  · 예전에는 path[1] 에 문이 놓여 시작하자마자 1칸 만에 문제가 뜨는 판이 많았다(초등 200판 중 146판).
+  {
+    let closest = Infinity;
+    let near = 0;
+    for (const course of ESCAPE_COURSES) {
+      for (let i = 1; i <= SEEDS; i += 1) {
+        const seed = i * 7919 + 13;
+        const level = buildEscapeLevel(course.id, seed);
+        for (const door of level.doors || []) {
+          const p = shortestPath(level.cells, level.cols, level.rows, level.start, door);
+          const steps = p ? p.length - 1 : Infinity;
+          if (steps < closest) closest = steps;
+          if (steps < 2) {
+            near += 1;
+            r.fail(`${course.id}#${seed}`, `문이 출발점 바로 옆(${steps}칸)에 놓였습니다 — 2칸 이상 떨어뜨려야 합니다`);
+          }
+        }
+      }
+    }
+    const shortCourses = ESCAPE_COURSES.filter((c) => Number(c.quizSeconds) < 50);
+    if (shortCourses.length) {
+      r.fail('방탈출 제한시간', `문제 풀이 제한시간이 50초 미만: ${shortCourses.map((c) => `${c.id}=${c.quizSeconds}초`).join(' · ')}`);
+    }
+    console.log(`   출발점과 가장 가까운 문 ${closest}칸(2칸 이상 필수) · 문제 제한시간 ${ESCAPE_COURSES.map((c) => `${c.id} ${c.quizSeconds}초`).join(' · ')}`);
+  }
 }
 
 console.log('== 6) 시험지·QR 생성기 (교재 → 시험지 + 복습게임)');
