@@ -685,6 +685,25 @@ console.log('== 11) 코리언클릭 새 수업 방식 (모집공고 · 레벨테
     if (JSON.stringify(again.map((q) => q.options)) !== JSON.stringify(checks.map((q) => q.options))) r.fail(where, '같은 단원인데 보기 순서가 달라짐');
   }
   console.log(`   단원 ${stats.total}개 · 초급 ${stats.perLevel.beginner.units} · 중급 ${stats.perLevel.intermediate.units} · 이해 확인 3문제씩`);
+  // ①-2 1클릭 수업 대결방의 단원 선택이 초보 1~5 · 중급 1~5 로 보이고, 모든 단계에서 문제가 3개 이상 만들어지는지
+  {
+    const { battleKoreanUnits, buildKoreanBattleQuestions } = await import('../src/lib/classBattleQuestions.js');
+    const beginner = battleKoreanUnits('beginner');
+    const intermediate = battleKoreanUnits('intermediate');
+    const wantB = ['초보 1', '초보 2', '초보 3', '초보 4', '초보 5'];
+    const wantI = ['중급 1', '중급 2', '중급 3', '중급 4', '중급 5'];
+    if (JSON.stringify(beginner.map((u) => u.step)) !== JSON.stringify(wantB)) r.fail('한국어 웹진', `대결방 초급 단계 이름: ${beginner.map((u) => u.step).join(',')}`);
+    if (JSON.stringify(intermediate.map((u) => u.step)) !== JSON.stringify(wantI)) r.fail('한국어 웹진', `대결방 중급 단계 이름: ${intermediate.map((u) => u.step).join(',')}`);
+    for (const unit of [...beginner, ...intermediate]) {
+      const qs = buildKoreanBattleQuestions(unit.id, { count: 10, seed: 7 });
+      if (qs.length < 3) r.fail('한국어 웹진', `${unit.step} 대결 문제 ${qs.length}개 (3개 이상이어야 함)`);
+      for (const q of qs) {
+        if (!q.options.includes(q.answer)) r.fail('한국어 웹진', `${unit.step} 대결 문제 정답이 보기에 없음: ${q.q}`);
+      }
+    }
+    console.log(`   대결방 단원 선택 ${beginner.length + intermediate.length}단계(초보 1~5 · 중급 1~5) · 단계마다 문제 3개 이상`);
+  }
+
 
   // ② 통합 입학진단 → 반 배정 (초급 6 → 기준 통과 시 중급 6)
   const questions = levelTestQuestions();

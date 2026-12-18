@@ -273,7 +273,8 @@ async function main() {
     const after = await restGet(token, code);
     check('테스트 방 삭제', after === null, code);
     await stage.reload({ waitUntil: 'domcontentloaded' });
-    await stage.waitForTimeout(2500);
+    await stage.waitForFunction(() => /찾을 수 없습니다|not found|만료/i.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
+    await stage.waitForTimeout(800);
     const goneText = await stage.evaluate(() => document.body.innerText);
     check('중계화면: 방이 사라짐', /찾을 수 없습니다|not found|만료/i.test(goneText), goneText.slice(0, 50).replace(/\n+/g, ' '));
     const rooms = await restList(token);

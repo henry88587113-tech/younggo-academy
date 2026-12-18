@@ -283,7 +283,7 @@ export function recordGameResult(academyCode, { stageId, score, minutes = 2, wro
 }
 
 /**
- * '하나 썜' 아바타 말하기 연습 한 판 — 주 1회 완료 판정에 쓰인다 (2026-12-18)
+ * '하나 쌤' 아바타 말하기 연습 한 판 — 주 1회 완료 판정에 쓰인다 (2026-12-18)
  *  · kind 'speak' 이벤트로 남긴다. 초급=5문장 자기소개(intro), 중급=5분 대화(talk).
  *  · 이벤트 모양: { at, date, kind:'speak', minutes, score:100, mode }
  */
