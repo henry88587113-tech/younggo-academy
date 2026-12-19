@@ -101,15 +101,19 @@ export default function AcademyQuestionUpload() {
   const stats = useMemo(() => itemStats(items), [items]);
   const escapeSource = useMemo(() => buildEscapeSetSource(items), [items]);
 
+  // items 최신값을 동기로 읽기 위한 ref — React 18 업데이터(prev => …)는 나중에 실행되므로
+  // 업데이터 안에서 계산한 added 는 반환 시점에 0이 된다. (2026-12-20 "새로 추가 0개" 버그)
+  const itemsRef = useRef([]);
+  useEffect(() => { itemsRef.current = items; }, [items]);
+
   const addItems = useCallback((incoming, origin) => {
     if (!incoming || !incoming.length) return 0;
-    let added = 0;
-    setItems((prev) => {
-      const merged = dedupeItems([...prev, ...incoming]);
-      added = merged.length - prev.length;
-      return merged;
-    });
-    setDraft((prev) => ({ ...prev, source: origin || prev.source }));
+    const prev = itemsRef.current;
+    const merged = dedupeItems([...prev, ...incoming]);
+    const added = merged.length - prev.length;
+    itemsRef.current = merged;
+    setItems(merged);
+    setDraft((prevDraft) => ({ ...prevDraft, source: origin || prevDraft.source }));
     return added;
   }, []);
 
@@ -133,7 +137,9 @@ export default function AcademyQuestionUpload() {
       setParseInfo({ fileName: file.name, added, errors, headerFound, read: parsed.length });
       toast({
         title: added ? `${added}문항을 읽었어요` : '새로 넣을 문항이 없습니다',
-        description: added ? `${file.name} 파일에서 ${parsed.length}문항을 읽었고, 겹치는 문항은 건너뛰었습니다.` : '이미 들어 있는 문항과 같아요.',
+        description: added
+          ? `${file.name} 파일에서 ${parsed.length}문항을 읽었고, 겹치는 문항은 건너뛰었습니다.`
+          : parsed.length ? '이미 들어 있는 문항과 같아요.' : '읽을 수 있는 문항이 없어요. 아래 오류를 확인해 주세요.',
       });
     } catch (e) {
       setParseInfo({ fileName: file.name, added: 0, errors: [{ line: 0, message: e?.message || '파일을 읽지 못했어요.' }], headerFound: false, read: 0 });
