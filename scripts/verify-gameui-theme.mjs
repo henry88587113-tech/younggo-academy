@@ -19,7 +19,7 @@ import path from 'node:path';
 
 const BASE = (process.env.BASE || 'http://127.0.0.1:8163/younggo-academy/').replace(/\/?$/, '/');
 const OUT = process.env.OUT || '/workspace/handoffs/🎨-플레이온-a-b-c-테마-기본-a-게임-ui-오답노트-사용법-구현/captures';
-const PIN = process.env.HQ_PIN || '88587113';
+const PIN = process.env.HQ_PIN || '';
 const CB = process.env.CB || '';
 const appUrl = (hash = '') => `${BASE}${CB ? `?cb=${encodeURIComponent(CB)}` : ''}${hash}`;
 const TAG = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);

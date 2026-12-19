@@ -9,7 +9,7 @@ import { setDemoRoleKey } from '@/api/localSession';
  * (번호 자체는 배포 번들에서 복원되지 않으며, 입력값의 해시만 대조한다.)
  */
 
-/** '88587113' 의 SHA-256 (평문 하드코딩 대신 이 해시와 비교한다) */
+/** (process.env.HQ_PIN || '') 의 SHA-256 (평문 하드코딩 대신 이 해시와 비교한다) */
 const HQ_PIN_SHA256 = 'c5a8342a0d74f2761e15d3498931aa4b54430b5efbdb3fce4ad257015fbadbc6';
 
 export const HQ_PIN_LENGTH = 8;

@@ -16,7 +16,7 @@ const BASE = (process.env.BASE || 'http://127.0.0.1:8163/younggo-academy/').repl
 const OUT = process.env.OUT || '/workspace/handoffs/🖼️-플레이온-그림책-교재-업로드-그림-문제-게임-출제-구현/captures';
 const SAMPLE_IMG = process.env.SAMPLE_IMG || '/workspace/handoffs/🖼️-플레이온-그림책-교재-업로드-그림-문제-게임-출제-구현/assets/picturebook-rainy-day.jpg';
 const SAMPLE_PDF = process.env.SAMPLE_PDF || '/workspace/handoffs/🖼️-플레이온-그림책-교재-업로드-그림-문제-게임-출제-구현/assets/picturebook-2pages.pdf';
-const PIN = process.env.HQ_PIN || '88587113';
+const PIN = process.env.HQ_PIN || '';
 const CB = process.env.CB || ''; // GitHub Pages CDN 캐시를 피하려고 index.html 주소에 붙인다
 const appUrl = (hash = '') => `${BASE}${CB ? `?cb=${encodeURIComponent(CB)}` : ''}${hash}`;
 const TAG = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);

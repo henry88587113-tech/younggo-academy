@@ -10,7 +10,7 @@ import path from 'node:path';
 
 const BASE = (process.env.BASE || 'https://henry88587113-tech.github.io/younggo-academy/').replace(/\/?$/, '/');
 const OUT = process.env.OUT || '/workspace/handoffs/🎨-플레이온-a-b-c-테마-기본-a-게임-ui-오답노트-사용법-구현/captures-live';
-const PIN = process.env.HQ_PIN || '88587113';
+const PIN = process.env.HQ_PIN || '';
 const TAG = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
 fs.mkdirSync(OUT, { recursive: true });
 const SHELL = '/workspace/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';

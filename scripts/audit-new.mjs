@@ -99,8 +99,8 @@ await page.waitForTimeout(1200);
 const pinErr = await page.getByTestId('hq-pin-error').innerText().catch(() => '');
 check('데모 배지: 잘못된 번호 거부', /올바르지/.test(pinErr), pinErr);
 
-// PIN 88587113 → 역할 전환 열림 + 본사 세션
-await page.getByTestId('hq-pin-input').fill('88587113');
+// 본사 PIN(HQ_PIN) → 역할 전환 열림 + 본사 세션
+await page.getByTestId('hq-pin-input').fill((process.env.HQ_PIN || ''));
 await page.getByTestId('hq-pin-submit').click();
 await page.waitForTimeout(1500);
 const roleList = await page.locator('text=학원 원장').count();

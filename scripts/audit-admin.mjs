@@ -305,13 +305,13 @@ const pinField = hq.getByTestId('hq-pin-input');
 const pinSeen = await pinField.waitFor({ timeout: 40000 }).then(() => true).catch(() => false);
 check('비로그인: 본사 PIN 요구', pinSeen || /본사 관리자 접속/.test(await hqText()), hq.url().split('#')[1] || '');
 if (pinSeen) {
-  await pinField.fill('88587113');
+  await pinField.fill((process.env.HQ_PIN || ''));
   await hq.getByTestId('hq-pin-submit').click();
   await hq.getByText('Dashboard').first().waitFor({ timeout: 40000 }).catch(() => {});
   await hq.waitForTimeout(4000);
 }
 const dashTxt = await hqText();
-check('PIN 88587113 로그인 → 본사 대시보드', /Dashboard/.test(dashTxt) && /전체 현황/.test(dashTxt), dashTxt.replace(/\s+/g, ' ').slice(0, 60));
+check('PIN 로그인 → 본사 대시보드', /Dashboard/.test(dashTxt) && /전체 현황/.test(dashTxt), dashTxt.replace(/\s+/g, ' ').slice(0, 60));
 await hq.screenshot({ path: path.join(OUT, 'admin-14-hq-dashboard.png') });
 
 const HQ_PAGES = [

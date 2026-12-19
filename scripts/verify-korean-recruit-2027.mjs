@@ -30,7 +30,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const PROJECT = 'playon-academy';
 const KEY = 'AIzaSyC9HzfiqS21HlJfK31lkr7YpIV4HLUTMqQ';
 const FS = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
-const PIN = process.env.HQ_PIN || '88587113';
+const PIN = process.env.HQ_PIN || '';
 const STAMP = String(Date.now()).slice(-5);
 const NAME = `QA2027 ${STAMP}`;
 const EMAIL = `qa2027.${STAMP}@example.com`;

@@ -146,7 +146,7 @@ try {
   await page.screenshot({ path: shot('lock') });
 
   if (lockVisible) {
-    await page.fill('[data-testid="payment-lab-pin"]', '88587113');
+    await page.fill('[data-testid="payment-lab-pin"]', (process.env.HQ_PIN || ''));
     await page.click('[data-testid="payment-lab-pin-submit"]');
   }
   await page.waitForSelector('[data-testid="payment-lab"]', { timeout: 20000 });
@@ -268,7 +268,7 @@ try {
     await m.page.goto(`${BASE}#/hq/payment-lab`);
     await waitApp(m.page);
     if (await m.page.locator('[data-testid="payment-lab-pin"]').count()) {
-      await m.page.fill('[data-testid="payment-lab-pin"]', '88587113');
+      await m.page.fill('[data-testid="payment-lab-pin"]', (process.env.HQ_PIN || ''));
       await m.page.click('[data-testid="payment-lab-pin-submit"]');
     }
     await m.page.waitForSelector('[data-testid="payment-lab"]', { timeout: 25000 });

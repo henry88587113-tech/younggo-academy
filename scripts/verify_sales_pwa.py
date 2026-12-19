@@ -197,7 +197,7 @@ def main():
             ok("캡처 저장", shot)
 
             # ── 로그인 후 상단바 설치 버튼 ──
-            page.fill("#hqPin", "88587113")
+            page.fill("#hqPin", os.environ.get('HQ_PIN', ''))
             page.click("#hqBtn")
             page.wait_for_timeout(2500)
             top_btn = page.evaluate(

@@ -1,6 +1,6 @@
 /**
  * verify-v10-auto-email.mjs — V10 검증
- *   ① 본사 관리자 접속 번호(PIN 88587113)로 권한 없는 상태에서 HQ 진입
+ *   ① 본사 관리자 접속 번호(본사 PIN, 환경변수 HQ_PIN)로 권한 없는 상태에서 HQ 진입
  *   ② 자동 메일(EmailJS) 설정 패널 · 저장 · 테스트 발송
  *   ③ 가맹 승인 → 원장님 이메일로 승인 안내 메일 자동 발송 (EmailJS REST 는 Mock)
  *   ④ 승인 완료 카드의 '승인 메일 재발송' · 실패 시 Gmail 작성 창 폴백
@@ -130,11 +130,11 @@ try {
   await page.waitForTimeout(1200);
   check('① 틀린 번호는 거부', (await page.getByTestId('hq-pin-error').count()) === 1, '11112222');
 
-  await page.getByTestId('hq-pin-input').fill('88587113');
+  await page.getByTestId('hq-pin-input').fill((process.env.HQ_PIN || ''));
   await page.getByTestId('hq-pin-submit').click();
   await page.waitForTimeout(LIVE ? 8000 : 4500);
   const afterPin = await page.innerText('body');
-  check('① 88587113 → 본사 대시보드 열림', !afterPin.includes('접근 권한이 없습니다') && afterPin.includes('Dashboard'), page.url());
+  check('① PIN 입력 → 본사 대시보드 열림', !afterPin.includes('접근 권한이 없습니다') && afterPin.includes('Dashboard'), page.url());
 
   await goto('/hq/franchise-inquiries');
   const hqBody = await page.innerText('body');

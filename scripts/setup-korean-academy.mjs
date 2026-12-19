@@ -30,7 +30,7 @@ const ACADEMY_CODE = 'koreanclick';
 const ACADEMY_NAME = '코리언클릭 국제교육원';
 const OWNER_EMAIL = 'owner@koreanclick.kr';
 const STUDENT_EMAIL = 'student@koreanclick.kr';
-const PASSWORD = 'KoreanClick!2026';
+const PASSWORD = process.env.PLAYON_SEED_PASSWORD || '';
 const WITH_ACCOUNTS = process.argv.includes('--accounts');
 
 function wrap(v) {

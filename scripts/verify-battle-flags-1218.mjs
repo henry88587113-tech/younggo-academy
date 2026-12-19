@@ -15,7 +15,7 @@ import path from 'node:path';
 const EXE = '/workspace/.cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell';
 const BASE = process.argv[2] || 'https://henry88587113-tech.github.io/younggo-academy/';
 const OUT = path.resolve(process.argv[3] || 'captures-battle-flags-1218');
-const PIN = process.argv[4] || process.env.HQ_PIN || '88587113';
+const PIN = process.argv[4] || process.env.HQ_PIN || '';
 fs.mkdirSync(OUT, { recursive: true });
 
 const PROJECT = 'playon-academy';

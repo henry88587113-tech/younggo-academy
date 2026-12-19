@@ -29,7 +29,7 @@ const hp = await hCtx.newPage();
 await hp.goto(BASE + '#/hq/dashboard', { waitUntil: 'domcontentloaded' });
 await hp.getByTestId('hq-pin-input').waitFor({ timeout: 40000 }).catch(() => {});
 if (await hp.getByTestId('hq-pin-input').count()) {
-  await hp.getByTestId('hq-pin-input').fill('88587113');
+  await hp.getByTestId('hq-pin-input').fill((process.env.HQ_PIN || ''));
   await hp.getByTestId('hq-pin-submit').click();
   await hp.waitForTimeout(6000);
 }

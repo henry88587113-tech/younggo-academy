@@ -25,7 +25,7 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const NAME = process.env.QA_NAME || 'Lina QA';
 const NATIONALITY = 'Vietnam';
-const PIN = '88587113';
+const PIN = (process.env.HQ_PIN || '');
 const PROJECT = 'playon-academy';
 const KEY = 'AIzaSyC9HzfiqS21HlJfK31lkr7YpIV4HLUTMqQ';
 
