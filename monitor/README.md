@@ -1,19 +1,233 @@
-# 관제탑 사본 — 실제 원본은 `bmn-monitor` 저장소
+# 배움누리 통합 시스템 관제탑 (bmn-monitor)
 
-이 폴더는 **사본**입니다. 고칠 곳은 `henry88587113-tech/bmn-monitor` 저장소입니다
-(로봇·전 문항 검수 카드가 그쪽에서 먼저 늘어나면서 실제 원본이 옮겨 갔습니다).
+배틀링고 · 영고 · 말문클릭 · 플레이온과 공통 AI·성우·DB 엔진이 지금 작동하는지
+한눈에 보는 관제탑입니다. 폰 홈 화면에 **앱으로 설치**해서 씁니다.
 
 - 앱 주소: <https://henry88587113-tech.github.io/bmn-monitor/>
-- 여기 파일은 `scripts/deploy-bmn-monitor.sh` 가 옛 버전으로 덮어쓰지 않도록
-  2026-12-16 에 최신(v2) 내용으로 맞춰 둔 사본입니다.
+- 설치: 안드로이드 Chrome에서 위 주소를 열고 **📱 앱 설치** 버튼(또는 ⋮ 메뉴 → 앱 설치)
 
-고칠 때:
+## 왜 younggo-academy 안에 두지 않고 따로 두나
 
-```bash
-git clone https://github.com/henry88587113-tech/bmn-monitor.git
-# 수정 후
-git add -A && git commit -m "fix(관제탑): …" && git push origin main
+플레이온 앱(`https://henry88587113-tech.github.io/younggo-academy/`)은
+manifest 의 `scope` 가 `/younggo-academy/` 라서 폰에 설치되면 그 **하위 경로 전체**가
+한 앱의 범위가 됩니다. 그래서 `/younggo-academy/monitor/` 는 Chrome 이
+"이미 설치된 앱의 범위 안"으로 보고 **새 앱 설치를 막았습니다**
+(앱은 깔려 있다는데 홈 화면에는 아이콘이 없는 상태).
+
+관제탑을 이 저장소의 독립 주소(`/bmn-monitor/`)로 옮겨 scope 를 완전히 분리했습니다.
+플레이온 앱과 관제탑 앱은 이제 서로 영향을 주지 않습니다.
+
+## 고치는 곳 (원본)
+
+이 저장소의 파일은 원본을 복사해 배포한 결과입니다.
+**수정은 원본에서** 하고 아래 명령으로 다시 배포하세요.
+
+```
+younggo-academy/public/monitor/      ← 원본 (index.html · manifest.json · sw.js · snapshot.json · 아이콘)
+younggo-academy/scripts/deploy-bmn-monitor.sh   ← 이 저장소로 복사·푸시
 ```
 
-이 사본도 같이 맞춰 두려면 위 저장소의 `index.html` · `sw.js` · `manifest.json` · `snapshot.json` 을
-이 폴더로 복사하면 됩니다.
+```bash
+cd younggo-academy
+bash scripts/deploy-bmn-monitor.sh
+```
+
+`manifest.json` 의 `id` · `start_url` · `scope` 는 이 저장소 기준
+(`/bmn-monitor/`, `./`)입니다. 다른 주소로 옮기면 이 세 값을 함께 바꿔야 합니다.
+
+## 옛 주소
+
+`https://henry88587113-tech.github.io/younggo-academy/monitor/` 로 들어오면
+`younggo-academy` 의 gh-pages 배포가 넣어 두는 안내 페이지가 이 주소로 넘겨 줍니다.
+
+## 실전 플레이 로봇 · 사용자 오류 연동 (2026-12-15 추가)
+
+관제탑은 이제 두 가지를 더 봅니다.
+
+1. **🤖 실전 플레이 로봇** — `play-robot.json` 을 읽어 사이트별 🟢/🔴.
+   로봇은 4개 사이트를 실제로 열어 방을 만들고, 첫 문이 출발 바로 옆이 아닌지·문제 제한시간이 45초 이상인지 확인하고,
+   걷고, 문제를 풀고, 첫 문에서 일부러 틀려 **오답 잠금이 1.5초 안에 풀리고 다시 도전되는지** 확인하고, 새로고침까지 합니다.
+   이어서 QA/데모 계정으로 로그인해 마이페이지·학습/게임 이력·오답노트(망각곡선)·플레이온 학원 포털을 방문해 콘솔 에러 0건을 확인합니다.
+   실패가 1건이라도 있으면 관제탑 상단이 🔴 로 바뀝니다.
+   매일 06:00(KST) 예약 작업이 `robot/play-robot.mjs` 를 돌려 이 파일을 갱신합니다.
+   손으로 돌리려면:
+
+   ```bash
+   node robot/play-robot.mjs            # 4개 사이트 모두 (약 4분)
+   node robot/play-robot.mjs younggo    # 한 사이트만
+   PLAY_ROBOT_MERGE=1 node robot/play-robot.mjs malmun   # 기존 결과에 합치기
+   ```
+
+2. **🐛 실시간 사용자 오류 · 버그 제보** — 4개 사이트가 보낸 오류를 Firestore
+   `playon-academy` 의 `runtime_errors`(자동 수집) · `bug_reports`(사용자 신고)에서 읽어 보여 줍니다.
+   새 건이 있으면 관제탑 상단에 🔴 가 뜨고, `🧹 전체 확인 처리` 를 누르면 그 뒤에 들어온 건만 다시 빨간불이 됩니다(옆의 `확인 취소` 로 되돌릴 수 있습니다).
+   수집 코드는 각 사이트의 `src/lib/errorReporter.js` 입니다(4개 저장소 공용 복사본).
+   단, 고장이 아닌 환경 경고는 빨간불로 세지 않습니다(회색 `무해` 표시).
+   - 푸시(FCM) 미지원 브라우저의 `Messaging: This browser doesn't support…` 같은 메시지
+     (카톡·인스타 인앱, 헤드리스, 일부 웹뷰 — 사이트 사양이지 고장이 아님)
+   - `status` 를 `resolved`·`ignored` 로 정리한 건(해결 처리한 기록)
+
+## v2 (2026-12-16) — 이미 고친 사이트가 계속 빨간불이던 문제 근본 수정
+
+증상: 4개 사이트를 고쳐 배포해도 폰의 관제탑이 계속 🔴 (오류 2건) 을 띄웠습니다.
+원인이 둘이었고 둘 다 고쳤습니다.
+
+1. **서비스워커가 옛 점검 결과를 캐시로 돌려줌** (`sw.js`)
+   - `play-robot.json` · `full-qa.json` · `snapshot.json` 까지 `networkFirst` 캐시에 담겨 있어,
+     느리거나 끊긴 순간에 **옛 빨간불**이 그대로 나왔습니다.
+   - 이제 `*.json`(실시간 상태)은 서비스워커가 아예 가로채지 않습니다 — 캐시에 저장도, 캐시에서 서빙도 안 함.
+   - `VERSION` 을 `bmn-monitor-v2` 로 올려 폰의 앱이 즉시 새 서비스워커로 교체됩니다(옛 껍데기 캐시는 activate 에서 삭제).
+2. **다 고쳐 배포해도 옛 `runtime_errors` 가 계속 빨간불** (`index.html`)
+   - Firestore 의 `runtime_errors` 는 클라이언트가 `status` 를 `resolved` 로 바꾸기 전까지 `new` 로 남습니다.
+     그래서 버그를 고쳐 배포해도 지난 기록이 계속 '새 오류'로 세어졌습니다.
+   - 이제 **각 사이트의 지금 라이브 배포 시각(응답의 `Last-Modified`)보다 먼저 난 오류는
+     '이전 배포에서 이미 해결됨'으로 자동 분류**해 빨간불에서 뺍니다(카드에 `이전배포` 표시).
+     점검할 때마다 배포 시각을 새로 읽으므로, 앞으로는 배포만 하면 옛 오류가 저절로 정리됩니다.
+   - **배포 이후에 새로 난 진짜 오류는 그대로 빨간불**입니다(기준보다 뒤 = 살아 있는 오류).
+   - `Last-Modified` 를 못 읽은 경우를 위해 `index.html` 의 `FIXED_BEFORE` 표에 사이트별 기준 시각을 둡니다.
+   - `🧹 전체 확인 처리` 버튼: 지금까지 쌓인 오류를 한 번에 확인 처리(이 기기 기준, `확인 취소` 로 되돌림).
+
+## 수정·배포 위치 (2026-12-16 기준)
+
+로봇·전 문항 검수 카드가 이 저장소에서 먼저 늘어나면서 **이 저장소(`bmn-monitor`)가 실제 원본**이 됐습니다.
+`younggo-academy/public/monitor/` 는 옛 사본이라 그대로 `deploy-bmn-monitor.sh` 를 돌리면 최신 관제탑이 옛 버전으로 덮입니다.
+이번에 두 곳을 같은 내용으로 맞춰 두었으니, 앞으로는 **여기서 고치고 커밋·푸시**하면 됩니다.
+
+```bash
+git -C bmn-monitor add -A
+git -C bmn-monitor commit -m "fix(관제탑): …"
+git -C bmn-monitor push origin main
+```
+
+## 매일 전 문항 · 1:1·2:2·3:3 자동 검수 (2026-12-16 추가)
+
+같은 새벽 6시 예약 작업에서 두 가지를 더 돌려 `full-qa.json` 에 남기고, 관제탑에
+**🧪 매일 전 문항 · 1:1·2:2·3:3 자동 검수** 카드와 점검 영역으로 보여 줍니다.
+
+1. **전 문항 검수 (`robot/qa-questions-robot.mjs`)** — 4개 사이트 공개 저장소의 문제은행을 얇게 받아 와
+   모든 문항을 검사합니다(빈 보기/빈 정답·보기 중복·정답-보기 일치·id/문장 중복·게임별 규칙·반말/존댓말 혼용).
+   브라우저가 필요 없어 몇 초면 끝나고, 사이트별 검수 문항 수와 PASS/FAIL·문제 예시를 남깁니다.
+2. **실전 모드 (`robot/modes-robot.mjs`)** — 배틀링고 방탈출 개인전(1:1)·2:2·3:3 방을 **로그인한 검수 계정**
+   (`qa-bl-<모드>-<번호>@test.battlelingo.app`, 1기기 1계정 예외 도메인)으로
+   실제로 만들고 정원·팀 분배·시작 가드·정원 초과 차단·시작·중계 연결을 확인한 뒤 **테스트 방을 즉시 삭제**합니다.
+   (2026-12-18부터 방탈출 대회/대결은 로그인·회원가입이 필수라 게스트로는 방을 못 만듭니다. 검수 계정이 없으면 첫 실행에 회원가입으로 만들고, 그 뒤에는 로그인만 합니다.)
+   영고·말문클릭·플레이온은 일반 학습 게임을 1문제씩 실제로 풀어 봅니다.
+   화면 요소는 `data-testid`(영고·플레이온 `fillblank-option-*`·`game-option-*`·`game-feedback`·`game-next`,
+   말문클릭 보기 버튼 클래스)를 먼저 찾고, 옛 화면 클래스도 함께 지원합니다.
+   12/16 밤 A/B/C 테마·GameRunner 교체로 클래스 이름이 바뀌었을 때 로봇이 옛 초록불을 잃지 않도록
+   **실제 화면 구조를 먼저 확인하고** 셀렉터를 맞춥니다(사이트가 진짜로 안 눌리면 사이트를 고칩니다).
+
+```bash
+node robot/qa-questions-robot.mjs          # 4개 사이트 전 문항 (약 5~15초)
+node robot/modes-robot.mjs                 # 방 3모드 + 일반게임 3종 동시 실행 (약 60초)
+node robot/modes-robot.mjs bl-2v2 mc-game  # 일부만 돌 수 있음(기존 full-qa.json 에 합침)
+node robot/merge-play-robot.mjs <폴더>      # 사이트별 play-robot 결과를 play-robot.json 으로 합침
+```
+
+- `full-qa.json` — `{ checked_at, state, questions:{sites[], total_questions, problems}, modes:{items[]} }`.
+  한 사이트·모드라도 실패면 관제탑이 🔴 로 바뀝니다.
+- 테스트 방 말고는 DB를 건드리지 않습니다. 12/19 본 대회 문서(`6b1656b5a577e5fc7dee2f4e`)는 읽지도 쓰지도 않습니다.
+
+
+## 🔍 4대 사이트 문항 품질 검수 탭 (2026-12-17 추가)
+
+관제탑 위쪽 **탭**에서 `🚦 시스템 현황` / `🔍 4대 사이트 문항 검수` 를 오갑니다.
+문항 검수 탭은 `question-audit.json` 을 읽어 사이트별로 **총 문항 수 · 규칙 통과율 · 적발된 문항 카드**를 보여 줍니다.
+카드에는 질문 원문 · 보기 4개(정답 표시) · 적발 사유 · 권장 수정안이 들어가고, 사이트별 필터가 있습니다.
+
+```bash
+node robot/audit-questions.mjs          # ① 규칙 검사 100% + ② AI 의미 검사 → question-audit.json
+GROQ_FREE_API_KEY=$GROQ_FREE_API_KEY node robot/audit-questions.mjs   # AI까지 (Groq 무료 키, vault 명명 비밀)
+AUDIT_AI=0 node robot/audit-questions.mjs        # 규칙만
+AUDIT_AI_MAX=200 node robot/audit-questions.mjs  # AI 검사량 제한
+```
+
+- **규칙 검사(전 문항)** — 보기 중복 · 정답이 보기에 없음/여러 개 · 빈 보기 · 정답 미표기 ·
+  반의어/유의어 동시 등장 · 같은 조사 명사 보기(밥을/빵을/물을) · 조사 불일치(을/를) ·
+  같은 문제 다른 정답 등. `fail` 은 고쳐야 할 오류, `warn` 은 복수정답 의심입니다.
+- **AI 의미 검사** — 빈칸·대화·문법 유형은 전부, 나머지는 10% 표본 + 규칙 적발 문항을
+  무료 Groq(`openai/gpt-oss-120b`)에게 "정답 말고도 자연스러운 보기"로 물어 판정합니다.
+  철자 변형(돼요/되요)과 조사 짝(을/를)은 규칙이 정하므로 AI가 '둘 다 된다'고 해도 제외합니다.
+  AI 판정은 참고용이고, 한도(분당 토큰)에 걸리면 그 실행에서 남은 문항은 다음 실행이 이어서 검사합니다(`tmp/audit-ai-cache.json` 캐시).
+- 결과 파일 `question-audit.json` — `{ checked_at, totals, ai, sites:[{ id, label, total, flagged, rule_fail, rule_warn, ai_checked, ai_pending, pass_rate, items[] }] }`.
+- 이 검수는 **읽기만** 합니다. 다른 사이트 저장소는 얕게 받아 읽기만 하고 수정·배포하지 않습니다.
+
+## 📲 앱 설치(다운로드) 현황 (2026-12-17 추가)
+
+메인 현황 화면 위쪽(빨간 알림 바로 아래)에 **5개 사이트 합계 + 사이트별 + 기기별(안드로이드·아이폰·PC)** 숫자를 큰 글씨로 보여 준다.
+(2026-12-20 `bmn-monitor-v6` 부터 **🎮 PLAY ON 3D** 가 5번째 칸으로 들어간다. 문서 `app_stats/playon3d`, 별칭 `playon-3d`.)
+문구: "2026-12-17 적용 이후 설치·실행 기기 수 (1기기 1회)".
+
+| 무엇 | 어디 | 방식 |
+| --- | --- | --- |
+| 세는 코드 | 4개 저장소 `src/lib/appInstallCounter.js` (같은 파일) | 앱 부팅 때 1번 + `appinstalled` 이벤트 |
+| 세는 기준 | 홈 화면 앱으로 열림(`display-mode: standalone` · iOS `navigator.standalone`) 또는 설치 직후(`appinstalled`) | 앱 부팅 때 1번 |
+| 기기 문서 | Firestore `playon-academy` → `app_installs/{site}_{device_id}` | `exists:false` 로만 생성 → 같은 기기면 409 |
+| 사이트 합계 | 같은 프로젝트 → `app_stats/{site}` (`count`·`android`·`ios`·`desktop`·`updated_at`) | 기기 문서 생성과 **한 커밋**에서 +1 (생성이 409면 합계도 안 오름) |
+| 관제탑 읽기 | `app_stats` 문서 5개만 | 설치 기기가 수천 대가 돼도 읽기 5건 |
+
+- 1기기 1회는 서버에서 보장된다: 문서 ID 가 `{site}_{device_id}` 이고 '없을 때만 만들기'라서, 브라우저 저장소를 지우고 다시 시도해도 두 번 세지 않는다.
+- 일반 브라우저 방문(설치 아님)과 `localhost` 에서는 아무 것도 보내지 않는다.
+- 검증 스크립트: `/workspace/work/shared/verify-installs.mjs`(실브라우저 4개 사이트) · `verify-installs-unit.mjs`(standalone 경로) · `cleanup-installs.mjs`(검증 데이터 삭제).
+- Firestore 규칙은 기존 그대로다(읽기 공개, 쓰기는 로그인 세션 — 방문자에게 보이지 않는 익명 세션 사용). 덕분에 `app_installs` 원본(device_id·UA)도 공개 읽기다. 규칙을 배포할 수 있게 되면 `app_installs` 읽기는 막고 `app_stats` 만 공개하는 게 좋다.
+
+### 🎮 PLAY ON 3D — 실시간 점검 5번째 사이트 카드 (2026-12-20 `bmn-monitor-v6`)
+
+실시간 점검 사이트 카드 목록에 **🎮 PLAY ON 3D** (`https://henry88587113-tech.github.io/playon-3d/`)가 5번째 사이트로 들어갑니다(플레이온 카드 바로 다음).
+헤더 부제도 `배틀링고 · 영고 · 말문클릭 · 플레이온 · PLAY ON 3D` 로 바뀝니다.
+
+| 항목 | 방식 |
+| --- | --- |
+| 메인 화면 (`p3-home`) | `page` — `index.html` HTTP 200 + `PLAY ON 3D` 마커 + 첫 앱 JS 파일 응답 확인 |
+| 대회 (`p3-tournaments`, `#/tournaments`) · 관리자 (`p3-admin`, `#/admin`) | `hash` — 해시는 서버로 안 가므로 앱 셸 HTTP 200 + 마커만 확인하고 정직하게 `연결됨` 으로 표시(ms 그대로) |
+
+앱 설치 숫자는 `app_stats/playon3d` 문서(Firestore `playon-academy`)를 읽습니다. 문서가 없으면 0으로 보이고, 문서가 생기면 자동으로 합산됩니다(별칭 `playon-3d` 도 인식).
+
+## 🌐 3D 월드 (5곳) — 앱 설치 숫자만 (2026-12-20 추가 · 같은 날 심플화)
+
+메인 화면 📲 앱 설치 현황 바로 아래에 **🌐 3D 월드 (5곳)** 카드가 있습니다.
+2026-12-20 성헌님 지시("관제탑에 월드 다운로드 숫자만, 대여방·문항 상세는 월드 사이트 관리자에서")에 따라 카드에는 **월드별 이름 + 앱 설치(다운로드) 숫자만** 보여 줍니다. 각 타일은 해당 3D 월드로 새 탭 이동(`📲 앱 설치`)하고, 상세는 **`대여방·문항 상세는 PLAY ON 3D 관리자에서 →`**(<https://henry88587113-tech.github.io/playon-3d/#/admin>) 링크로 넘깁니다. 긴 설명·문항 breakdown·HTTP/ms·긴 회색 미연결 박스는 없앴습니다.
+
+| # | 3D 월드 | 라이브 주소 | 저장소 |
+| --- | --- | --- | --- |
+| 1 | 🎮 PLAY ON 3D 통합 허브 | <https://henry88587113-tech.github.io/playon-3d/> | `henry88587113-tech/playon-3d` |
+| 2 | ☕ 말문클릭 3D 한국어 타운 | <https://henry88587113-tech.github.io/malmun-3d-town/> | `henry88587113-tech/malmun-3d-town` |
+| 3 | 🏫 영고학원 3D 영어 방탈출 | <https://henry88587113-tech.github.io/younggo-3d-escape/> | `henry88587113-tech/younggo-3d-escape` |
+| 4 | 🏫 한겨레중학교 3D 반탈출 | <https://henry88587113-tech.github.io/hangyeore-3d-school/> | `henry88587113-tech/hangyeore-3d-school` |
+| 5 | 🏛️ 의왕시청소년수련관 3D 체험관 | <https://henry88587113-tech.github.io/uyf-3d-center/> | `henry88587113-tech/uyf-3d-center` |
+
+- **자동 점검 스크립트** `robot/qa-3d-worlds.mjs` — 5곳 라이브 URL HTTP 200·응답 ms, `manifest.webmanifest`(필수 항목·192/512 아이콘) + `sw.js`(200·fetch 처리) PWA 설치 가능 여부, 공개 저장소의 문제은행 소스(얇은 sparse clone → `js/data`)를 읽어 **전 문항**의 빈 보기/빈 정답·중복(id·문제·보기)·단일 정답 여부·보기 개수·해설을 검사합니다.
+- 결과 파일은 **`worlds-3d.json`** (기존 `play-robot.json`·`full-qa.json` 은 건드리지 않음).
+- **앱 설치(다운로드) 수** — 5곳 모두 서버 없는 0원 정적 구조라 실제 설치 카운터가 아직 없습니다. 거짓 숫자를 넣지 않기 위해 `worlds[].installs` 는 `null` 이고, 카드에는 `0` 대신 **`—` + `집계 연결 전`**, 하단에 `설치 카운터: 연결 대기` 라고 짧게 표시합니다. 나중에 Firebase/카운터를 붙여 `installs` 에 숫자(또는 `{ count }`)를 넣으면 타일에 바로 숫자로 뜹니다.
+
+```bash
+node robot/qa-3d-worlds.mjs        # 5곳 라이브 + PWA + 전 문항 검사 → worlds-3d.json (약 10초)
+```
+
+매일 06:00 예약 작업(`🤖-4대-사이트-실전-플레이-로봇-새벽-점검/run-robot.sh`)에 넣으려면 4) 커밋 단계 앞에 두 줄만 추가하면 됩니다:
+
+```bash
+WORLDS_3D_OUT="$TMP/worlds-3d.json" "$NODE" robot/qa-3d-worlds.mjs > "$TMP/.qa-3d.log" 2>&1 || true
+git add worlds-3d.json
+```
+
+## 구성
+
+| 파일 | 역할 |
+| --- | --- |
+| `index.html` | 관제탑 화면 (실시간 점검, 모의 고장 테스트, 📲 앱 설치 현황, 🌐 3D 월드 통합 관리 5곳) |
+| `manifest.json` | PWA 설치 정보 (이름·아이콘·`start_url`·`scope`) |
+| `sw.js` | 서비스워커 — 껍데기만 캐시, 점검 대상 요청과 `*.json` 상태는 가로채지 않음(v4) |
+| `worlds-3d.json` | 3D 월드 5곳 라이브·PWA·문제은행 검사 결과 |
+| `snapshot.json` | 마지막 자동 브라우저 점검 기록 |
+| `play-robot.json` | 실전 플레이 로봇(4개 사이트 실플레이) 마지막 결과 |
+| `full-qa.json` | 매일 전 문항 검수 + 1:1·2:2·3:3 실전 모드 + 일반 학습 게임 결과 |
+| `question-audit.json` | 4대 사이트 문항 품질·복수정답 검수 결과 (🔍 문항 검수 탭) |
+| `robot/audit-questions.mjs` | 문항 품질 검수 — 규칙 100% + AI 의미 검사 |
+| `robot/dump-questions.mjs` | 4개 사이트 객관식 문항을 하나의 모양으로 뽑는 도구 |
+| `robot/play-robot.mjs` | 실전 플레이 로봇 — 코스 선택 → 시작 → 첫 문 거리·제한시간 확인 → 이동 → 문제 풀이 → 오답 1.5초 잠금 → 새로고침 → 로그인 안쪽(마이페이지·이력·오답노트·플레이온 포털) |
+| `robot/qa-questions-robot.mjs` | 4개 사이트 문제은행 전수 검수 로봇(브라우저 없음) |
+| `robot/qa-3d-worlds.mjs` | 3D 월드 5곳 라이브 HTTP·PWA 설치 가능 여부·문제은행 전수 검사 로봇 → `worlds-3d.json` |
+| `robot/modes-robot.mjs` | 배틀링고 방탈출 1:1·2:2·3:3 실전 방 + 일반 학습 게임 3종 실전 풀이 |
+| `robot/merge-play-robot.mjs` | 사이트별로 병렬 실행한 play-robot 결과 합치기 |
+| `icon-*.png`, `icon.svg` | 앱 아이콘 (192·512·maskable) |
