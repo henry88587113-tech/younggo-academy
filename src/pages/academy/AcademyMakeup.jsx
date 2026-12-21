@@ -505,15 +505,15 @@ export default function AcademyMakeup() {
                             {badge.text}
                           </span>
                           {r.inAt && (
-                            <span className="text-[12px] text-emerald-700 inline-flex items-center gap-1">
+                            <span className="text-[12px] font-semibold text-emerald-700 inline-flex items-center gap-1">
                               <LogIn className="w-3.5 h-3.5" />
-                              {kstTimeLabel(r.inAt)}
+                              등원 {kstTimeLabel(r.inAt)}
                             </span>
                           )}
                           {r.outAt && (
-                            <span className="text-[12px] text-amber-700 inline-flex items-center gap-1">
+                            <span className="text-[12px] font-semibold text-amber-700 inline-flex items-center gap-1">
                               <LogOut className="w-3.5 h-3.5" />
-                              {kstTimeLabel(r.outAt)}
+                              하원 {kstTimeLabel(r.outAt)}
                             </span>
                           )}
                         </div>
