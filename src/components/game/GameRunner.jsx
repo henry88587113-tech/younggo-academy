@@ -14,6 +14,7 @@ import { gameNumberLabel } from '@/lib/gameMeta';
 import { clearRunnerState, readRunnerState, writeRunnerState } from '@/lib/demoSession';
 import { fireWinConfetti, fireComboConfetti } from '@/lib/confetti';
 import { recordGameBest } from '@/lib/gameBestRecord';
+import { trackLiveActivity } from '@/lib/liveActivityTracker';
 import { vocabPairsFor } from '@/data/questionBank';
 import {
   recordWrongAnswers, pushWrongAnswersRemote, loadWrongNotebook, gameTypeLabel,
@@ -175,6 +176,10 @@ export default function GameRunner({
   const [submitting, setSubmitting] = useState(false);
   const [results, setResults] = useState(() => (Array.isArray(resumed?.results) ? resumed.results : []));
   const [finished, setFinished] = useState(false);
+  // 👥 관제탑 「실제 사람 실시간 활동」 — 한 판을 끝까지 마치고 결과 화면이 뜨면 완주 1건 (화면당 세션 1번 · QA·로봇 제외)
+  useEffect(() => {
+    if (finished) { try { trackLiveActivity('game_complete'); } catch (e) { /* 무시 */ } }
+  }, [finished]);
   const [error, setError] = useState(null);
   const [spoken, setSpoken] = useState(false);
   const [audioState, setAudioState] = useState('');

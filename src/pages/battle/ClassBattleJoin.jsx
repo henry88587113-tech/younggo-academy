@@ -11,6 +11,7 @@ import { detectKoreanLang } from '@/lib/koreanI18n.jsx';
 import {
   BATTLE_FLAGS, defaultFlag, playerFlag, flagName, saveSavedFlag,
 } from '@/lib/battleFlags.js';
+import { trackLiveActivity } from '@/lib/liveActivityTracker';
 
 /**
  * ClassBattleJoin — 학생 입장 화면 (#/battle/j/:code)
@@ -107,6 +108,11 @@ export default function ClassBattleJoin() {
   const finished = !!me?.finished_ms;
   const isPlaying = room?.status === 'playing';
   const isFinished = room?.status === 'finished';
+
+  // 👥 관제탑 「실제 사람 실시간 활동」 — 반 대결이 끝나고 결과 화면이 뜨면 완주 1건 (화면당 세션 1번 · QA·로봇 제외)
+  useEffect(() => {
+    if (isFinished) { try { trackLiveActivity('game_complete'); } catch (e) { /* 무시 */ } }
+  }, [isFinished]);
 
   // 문제가 바뀌면 내 선택을 비운다
   useEffect(() => {

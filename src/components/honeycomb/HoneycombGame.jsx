@@ -8,6 +8,7 @@ import {
   letterLabel, formatClock, GAME_LIMIT_MS, DEFAULT_LESSON_ID,
 } from '@/data/honeycomb';
 import { speakEnglish } from '@/lib/speech';
+import { trackLiveActivity } from '@/lib/liveActivityTracker';
 import { createRoom, findRoomByCode, getRoom, updateRoom, removeRoom, purgeStaleRooms } from '@/lib/honeycombRooms';
 
 const MODES = [
@@ -163,6 +164,8 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
     const accuracy = Math.max(0, Math.round((total / (total + w)) * 100));
     setResult({ ms, wrong: w, accuracy, total });
     setScreen('result');
+    // 👥 관제탑 「실제 사람 실시간 활동」 — 허니콤 한 판을 마치고 결과 화면이 뜨면 완주 1건 (화면당 세션 1번 · QA·로봇 제외)
+    try { trackLiveActivity('game_complete'); } catch (e) { /* 무시 */ }
     if (mode === 'duo') {
       setDuoResults((prev) => [...prev, { player: duoPlayer + 1, ms, wrong: w, accuracy }]);
     }
