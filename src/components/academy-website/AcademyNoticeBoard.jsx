@@ -265,7 +265,7 @@ export default function AcademyNoticeBoard({ th, academy, academyCode, academyNa
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span
                           className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
-                          style={{ backgroundColor: cat.bg, color: cat.color, border: `1px solid ${catokens.border}` }}
+                          style={{ backgroundColor: cat.bg, color: cat.color, border: `1px solid ${cat.border}` }}
                         >
                           {cat.emoji} {t(cat.label)}
                         </span>
