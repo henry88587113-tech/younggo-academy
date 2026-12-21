@@ -2,7 +2,7 @@
    · 설치형 웹앱(PWA) 요건을 채우고, 지하철·비행기처럼 잠깐 끊겨도 화면이 뜨게 한다.
    · 페이지·파일은 "네트워크 먼저"라서 새 배포가 바로 반영되고, 실패할 때만 캐시를 쓴다.
    · Firebase·외부 도메인 요청은 건드리지 않는다. */
-const CACHE = 'playon-shell-v24';
+const CACHE = 'playon-shell-v25';
 const SHELL = ['./', './index.html', './manifest.json', './playon-icon-192.png', './playon-icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -93,4 +93,27 @@ self.addEventListener('notificationclick', (event) => {
 
 self.addEventListener('notificationclose', () => {
   /* 알림만 닫힌 경우 — 화면의 수신 UI는 45초 뒤 스스로 정리된다. */
+});
+
+/* 학원 공지 웹푸시 — 서버 푸시가 오면(향후 확장) 그대로 알림으로 띄운다.
+   지금은 유료 푸시 서버 없이(0원) 앱을 열 때 페이지가 registration.showNotification 을 직접 호출한다.
+   payload: { title, body, url, icon, tag } */
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (e) {
+    data = { body: event.data ? event.data.text() : '' };
+  }
+  const title = data.title || '학원 공지';
+  const options = {
+    body: data.body || '',
+    data: { url: data.url || './' },
+  };
+  if (data.icon) {
+    options.icon = data.icon;
+    options.badge = data.icon;
+  }
+  if (data.tag) options.tag = data.tag;
+  event.waitUntil(self.registration.showNotification(title, options));
 });
