@@ -62,6 +62,8 @@ export const ENTITY_NAMES = [
   'MakeupClass',
   //  · 신규 상담·레벨테스트 기록
   'AcademyConsultation',
+  // 2026-12-21 학원별 공지사항 (academy_id 로만 조회 · 다른 학원에 섞이지 않음)
+  'AcademyNotice',
 ];
 
 let cache = null;

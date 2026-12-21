@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { publicSiteBase } from './absenceLink';
 
 /**
  * 학원별 동적 Web App Manifest + 설치(beforeinstallprompt) 헬퍼.
@@ -47,34 +48,119 @@ function absoluteUrl(path) {
   }
 }
 
+/** 학원 홈(#/a/<slug>)의 절대 주소 — 설치 링크·QR·공지 공유에 같은 규칙을 쓴다. */
+export function academyAppUrl(academyCode) {
+  try {
+    return `${publicSiteBase()}#/a/${encodeURIComponent(academyCode || '')}`;
+  } catch (e) {
+    return `./#/a/${encodeURIComponent(academyCode || '')}`;
+  }
+}
+
+function hexLuminance(hex) {
+  const h = String(hex || '').replace('#', '');
+  if (h.length !== 6) return 0.5;
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+}
+
+function shadeHex(hex, percent) {
+  const h = String(hex || '').replace('#', '');
+  if (h.length !== 6) return hex;
+  const num = parseInt(h, 16);
+  const t = percent < 0 ? 0 : 255;
+  const p = Math.abs(percent) / 100;
+  const ch = [(num >> 16) & 255, (num >> 8) & 255, num & 255].map((v) => Math.round((t - v) * p) + v);
+  return `#${ch.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
+
+const ICON_CACHE = new Map();
+
+/**
+ * 로고를 올리지 않은 학원도 자기만의 앱 아이콘을 갖도록
+ * 학원 이름 첫 글자 + 대표색으로 192/512px PNG DataURL 아이콘을 만든다.
+ */
+export function buildAcademyIconDataUrl(academyName, primaryColor, size = 192) {
+  if (typeof document === 'undefined') return '';
+  const color = /^#[0-9a-fA-F]{6}$/.test(String(primaryColor || '')) ? primaryColor : '#2563EB';
+  const cleanName = String(academyName || 'PLAYON').replace(/^\[[^\]]*\]\s*/, '').trim() || 'PLAYON';
+  const key = `${cleanName}|${color}|${size}`;
+  if (ICON_CACHE.has(key)) return ICON_CACHE.get(key);
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return '';
+    const grad = ctx.createLinearGradient(0, 0, size, size);
+    grad.addColorStop(0, color);
+    grad.addColorStop(1, shadeHex(color, -28));
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+    // 은은한 원 장식 — 다른 학원 아이콘과도 한눈에 구분된다.
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    ctx.beginPath();
+    ctx.arc(size * 0.82, size * 0.18, size * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(size * 0.12, size * 0.92, size * 0.24, 0, Math.PI * 2);
+    ctx.fill();
+    const initial = Array.from(cleanName)[0] || 'P';
+    ctx.fillStyle = hexLuminance(color) > 0.66 ? '#0B0F14' : '#FFFFFF';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `800 ${Math.round(size * 0.46)}px "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif`;
+    ctx.fillText(initial.toUpperCase(), size / 2, size / 2 + size * 0.02);
+    const url = canvas.toDataURL('image/png');
+    ICON_CACHE.set(key, url);
+    return url;
+  } catch (e) {
+    return '';
+  }
+}
+
 export function buildAcademyManifest({ academyName, academyCode, logoUrl, primaryColor, startPath }) {
-  const name = academyName || 'PLAYON 학원';
-  const shortName = (academyName || 'PLAYON').replace(/\s+/g, '').slice(0, 12) || 'PLAYON';
+  const name = String(academyName || '').trim() || 'PLAYON 학원';
+  const color = primaryColor || '#2563EB';
   const scope = absoluteUrl('./');
-  // 원장님이 올린 로고(256px PNG DataURL)가 있으면 그대로 앱 아이콘이 된다.
-  const icon = logoUrl || absoluteUrl('playon-mark.png');
+  let icons;
+  if (logoUrl) {
+    // 원장님이 올린 로고(256px PNG DataURL)가 있으면 그대로 앱 아이콘이 된다.
+    icons = [
+      { src: logoUrl, sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: logoUrl, sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: logoUrl, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ];
+  } else {
+    const icon192 = buildAcademyIconDataUrl(name, color, 192);
+    const icon512 = buildAcademyIconDataUrl(name, color, 512);
+    icons = [
+      { src: icon192 || absoluteUrl('playon-mark-96.png'), sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: icon512 || absoluteUrl('playon-icon-512.png'), sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: icon512 || absoluteUrl('playon-icon-maskable-512.png'), sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ];
+  }
   return {
     id: `/younggo-academy/#/a/${academyCode || 'academy'}`,
-    name: `${name} 앱`,
-    short_name: shortName,
+    // 홈 화면 앱 이름 = 학원 이름 그대로 (요청: name = 학원명, short_name = 학원명)
+    name,
+    short_name: name,
     description: `${name} 학생 학습·출석·보강 미션 앱 (PLAYON)`,
     lang: 'ko',
-    start_url: absoluteUrl(startPath || `./#/a/${academyCode || ''}`),
+    start_url: absoluteUrl(startPath || `./#/a/${encodeURIComponent(academyCode || '')}`),
     scope,
     display: 'standalone',
     orientation: 'portrait',
     background_color: '#ffffff',
-    theme_color: primaryColor || '#2563EB',
-    icons: [
-      { src: icon, sizes: '256x256', type: 'image/png', purpose: 'any' },
-      { src: icon, sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: icon, sizes: '256x256', type: 'image/png', purpose: 'maskable' },
-    ],
+    theme_color: color,
+    icons,
     categories: ['education'],
   };
 }
 
-/** 학원 정보에 맞춰 매니페스트/테마색을 문서에 주입한다. */
+/** 학원 정보에 맞춰 매니페스트/제목/테마색/애플 아이콘을 문서에 반영한다. */
 export function useAcademyManifest({ academyName, academyCode, logoUrl, primaryColor, startPath, enabled = true }) {
   useEffect(() => {
     if (!enabled || typeof document === 'undefined') return undefined;
@@ -82,13 +168,20 @@ export function useAcademyManifest({ academyName, academyCode, logoUrl, primaryC
       href: null,
       existed: false,
       theme: null,
+      themeExisted: false,
       appleHref: null,
       appleExisted: false,
+      appleTitle: null,
+      appleTitleExisted: false,
       title: document.title,
     };
 
-    let link = document.getElementById(MANIFEST_ID);
+    // ⚠️ index.html 에 이미 <link rel="manifest" href="manifest.json"> 가 있다.
+    //    새 링크를 덧붙이면 브라우저는 문서에서 '첫 번째' 매니페스트(정적 PLAYON)를 쓴다.
+    //    그래서 반드시 기존 링크의 href 를 학원 매니페스트로 바꾼다.
+    let link = document.getElementById(MANIFEST_ID) || document.querySelector('link[rel="manifest"]');
     if (link) {
+      if (!link.id) link.id = MANIFEST_ID;
       prev.existed = true;
       prev.href = link.getAttribute('href');
     } else {
@@ -105,6 +198,7 @@ export function useAcademyManifest({ academyName, academyCode, logoUrl, primaryC
 
     let themeMeta = document.getElementById(THEME_META_ID);
     if (themeMeta) {
+      prev.themeExisted = true;
       prev.theme = themeMeta.getAttribute('content');
     } else {
       themeMeta = document.createElement('meta');
@@ -127,7 +221,20 @@ export function useAcademyManifest({ academyName, academyCode, logoUrl, primaryC
     }
     appleIcon.setAttribute('href', logoUrl || absoluteUrl('playon-mark.png'));
 
-    if (academyName) document.title = `${academyName} | PLAYON`;
+    // iOS 홈 화면에 추가할 때 기본 이름 — <meta name="apple-mobile-web-app-title">
+    let appleTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+    if (appleTitle) {
+      prev.appleTitleExisted = true;
+      prev.appleTitle = appleTitle.getAttribute('content');
+    } else {
+      appleTitle = document.createElement('meta');
+      appleTitle.setAttribute('name', 'apple-mobile-web-app-title');
+      document.head.appendChild(appleTitle);
+    }
+    if (academyName) appleTitle.setAttribute('content', manifest.name);
+
+    // 브라우저 탭·홈 화면 이름 = 학원 이름 그대로
+    if (academyName) document.title = manifest.name;
 
     return () => {
       try {
@@ -141,7 +248,7 @@ export function useAcademyManifest({ academyName, academyCode, logoUrl, primaryC
         link.parentNode.removeChild(link);
       }
       if (themeMeta) {
-        if (prev.theme) themeMeta.setAttribute('content', prev.theme);
+        if (prev.themeExisted && prev.theme) themeMeta.setAttribute('content', prev.theme);
         else if (themeMeta.parentNode) themeMeta.parentNode.removeChild(themeMeta);
       }
       if (appleIcon) {
@@ -149,6 +256,13 @@ export function useAcademyManifest({ academyName, academyCode, logoUrl, primaryC
           if (prev.appleHref) appleIcon.setAttribute('href', prev.appleHref);
         } else if (appleIcon.parentNode) {
           appleIcon.parentNode.removeChild(appleIcon);
+        }
+      }
+      if (appleTitle) {
+        if (prev.appleTitleExisted) {
+          if (prev.appleTitle !== null) appleTitle.setAttribute('content', prev.appleTitle);
+        } else if (appleTitle.parentNode) {
+          appleTitle.parentNode.removeChild(appleTitle);
         }
       }
       document.title = prev.title;
@@ -205,8 +319,10 @@ export function usePlayonManifest({ themeColor = '#4F46E5', logoUrl, enabled = t
       appleExisted: false,
     };
 
-    let link = document.getElementById(PLAYON_MANIFEST_ID);
+    // index.html 의 정적 <link rel="manifest"> 를 그대로 쓴다(링크가 둘이면 첫 번째 정적 값이 쓰임).
+    let link = document.getElementById(PLAYON_MANIFEST_ID) || document.querySelector('link[rel="manifest"]');
     if (link) {
+      if (!link.id) link.id = PLAYON_MANIFEST_ID;
       prev.existed = true;
       prev.href = link.getAttribute('href');
     } else {

@@ -101,6 +101,17 @@ service cloud.firestore {
       allow create, update, delete: if isHQ();
     }
 
+    // 학원 공지사항 (AcademyNotice) — 2026-12-21
+    //  · 읽기는 공개(학원 홈 #/a/<코드>를 보는 학생·학부모), 쓰기는 로그인 세션(원장·관리자).
+    //  · 앱은 academy_id 로만 조회·필터한다 — A학원 공지가 B학원에 섞이지 않는다.
+    match /AcademyNotice/{docId} {
+      allow read: if true;
+      allow create, update: if signedIn()
+        && request.resource.data.academy_id is string
+        && request.resource.data.academy_id.size() > 0;
+      allow delete: if signedIn();
+    }
+
     // 플레이온 앱 컬렉션 전체
     //  User · Academy · AcademyMember · AcademySiteConfig · StudentProfile · Question …
     //  (본사 결제 테스트실·2027 신청서는 위에서 따로 조인다 — 아래 catch-all 의 공개 읽기에서 제외)

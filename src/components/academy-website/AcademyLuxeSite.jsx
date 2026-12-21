@@ -31,6 +31,7 @@ import { useKLang } from '@/lib/koreanI18n.jsx';
 import { KoreanRecruitBanner } from '@/components/korean/KoreanRecruit.jsx';
 import useAiTutorSetting from '@/hooks/useAiTutorSetting';
 import AcademyAppInstall from '@/components/academy/AcademyAppInstall';
+import AcademyNoticeBoard from './AcademyNoticeBoard';
 import PreviewBanner from './shared/PreviewBanner';
 
 /* ------------------------------------------------------------------ */
@@ -256,7 +257,7 @@ function HeroCtas({ th, config, compact = false }) {
         레벨 무료 체험
       </button>
       <AcademyAppInstall
-        academyName={config.site_title || config.__academyName}
+        academyName={config.__academyName || config.site_title}
         academyCode={config.__academyCode}
         logoUrl={config.logo_url}
         primaryColor={th.accent}
@@ -1083,6 +1084,15 @@ export default function AcademyLuxeSite({ academy, config, enabled_games, is_pre
         </div>
       </header>
 
+      {/* 📢 학원 공지사항 — 이 학원(academy_id) 공지만 + [🔔 공지 알림 받기] (맨 위 카드) */}
+      <AcademyNoticeBoard
+        th={th}
+        academy={academy}
+        academyCode={academy.academy_code}
+        academyName={academyName}
+        logoUrl={logo}
+      />
+
       {/* 한국어 트랙(코리언클릭 국제교육원)은 영어 학원용 문구 대신 한국어 히어로를 쓴다 */}
       {koreanTrack ? <KoreanHero th={th} academy={academy} config={siteConfig} /> : <Hero th={th} academy={academy} config={siteConfig} />}
 
@@ -1145,6 +1155,7 @@ export default function AcademyLuxeSite({ academy, config, enabled_games, is_pre
             primaryColor={accent}
             textColor={readableInk(accent)}
             variant="button"
+            shortLabel
             className="!px-3 !py-2 !text-xs"
           />
           {tel ? (

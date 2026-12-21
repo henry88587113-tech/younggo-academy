@@ -84,6 +84,9 @@ import AcademyReports from '@/pages/academy/AcademyReports';
 import AcademyCheckin from '@/pages/academy/AcademyCheckin';
 import AcademyMakeup from '@/pages/academy/AcademyMakeup';
 import AcademyInquiries from '@/pages/academy/AcademyInquiries';
+// 2026-12-21 학원별 전용 앱 설정 · 공지·알림 (모두 0원)
+import AcademyNotices from '@/pages/academy/AcademyNotices';
+import AcademyApp from '@/pages/academy/AcademyApp';
 import ParentReportPublic from '@/pages/public/ParentReportPublic';
 import KioskCheckin from '@/pages/public/KioskCheckin';
 import WrongNotebook from '@/pages/WrongNotebook';
@@ -257,6 +260,10 @@ const AuthenticatedApp = () => {
           <Route path="/academy/makeup" element={<AcademyMakeup />} />
           {/* 신규 상담 · 레벨테스트 · 학생/반 등록 전환 */}
           <Route path="/academy/inquiries" element={<AcademyInquiries />} />
+          {/* 학원 공지사항 · 알림 (AcademyNotice — academy_id 로만 범위 제한) */}
+          <Route path="/academy/notices" element={<AcademyNotices />} />
+          {/* 학원 전용 앱 설정 — 아이콘 미리보기 · 설치 링크 · QR · 설치 안내 복사 */}
+          <Route path="/academy/app" element={<AcademyApp />} />
           <Route path="/academy/assignments" element={<AcademyAssignments />} />
           <Route path="/academy/homework" element={<AcademyHomework />} />
           <Route path="/academy/growth" element={<AcademyGrowth />} />
