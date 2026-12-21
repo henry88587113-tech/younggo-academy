@@ -53,6 +53,15 @@ export const ENTITY_NAMES = [
   'HoneycombRoom',
   'hq_payment_test_orders',
   'hq_payment_test_logs',
+  // 2026-12-21 원장님 필수 기능 3종 (모두 0원)
+  //  · 학부모 주간/월간 학습 리포트 공유 스냅샷 (id = 공유 토큰)
+  'ParentReport',
+  //  · 등·하원 키패드 기록 (type: IN | OUT | ABSENT)
+  'attendance_logs',
+  //  · 결석 보강 일정
+  'MakeupClass',
+  //  · 신규 상담·레벨테스트 기록
+  'AcademyConsultation',
 ];
 
 let cache = null;

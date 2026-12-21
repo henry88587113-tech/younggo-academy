@@ -31,6 +31,7 @@ export default function StudentFormDialog({ open, onOpenChange, initial, classes
         class_id: initial?.class_id || '',
         level: initial?.level || '',
         status: initial?.status || 'ACTIVE',
+        checkin_pin: initial?.checkin_pin || '',
       });
     }
   }, [open, initial]);
@@ -92,6 +93,17 @@ export default function StudentFormDialog({ open, onOpenChange, initial, classes
           <div>
             <Label>레벨</Label>
             <Input value={form.level} onChange={(e) => set('level', e.target.value)} />
+          </div>
+          <div>
+            <Label>등하원 PIN (4자리 · 선택)</Label>
+            <Input
+              value={form.checkin_pin}
+              inputMode="numeric"
+              maxLength={4}
+              onChange={(e) => set('checkin_pin', e.target.value.replace(/\D/g, '').slice(0, 4))}
+              placeholder="비우면 학생 번호 끝 4자리 자동"
+              className="font-mono tracking-widest"
+            />
           </div>
           <div>
             <Label>상태</Label>

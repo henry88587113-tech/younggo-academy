@@ -26,6 +26,10 @@ import {
   Palette,
   NotebookPen,
   Languages,
+  FileBarChart,
+  QrCode,
+  CalendarClock,
+  UserPlus,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import AcademyLogo from './AcademyLogo';
@@ -44,7 +48,8 @@ const ACTIVE_MENU = [
   { to: '/academy/profile', label: '학원정보', icon: Settings },
   { to: '/academy/students', label: '학생관리', icon: Users },
   { to: '/academy/teachers', label: '강사관리', icon: UserCog },
-  { to: '/academy/classes', label: '반관리', icon: Layers },
+  { to: '/academy/classes', label: '반관리 · 시간표', icon: Layers },
+  { to: '/academy/inquiries', label: '신규 상담·레벨테스트', icon: UserPlus },
   { to: '/academy/assignments', label: '숙제관리', icon: ClipboardList },
   { to: '/academy/homework', label: '게임 숙제 현황', icon: ClipboardCheck },
   // 오늘 배운 단원 1클릭 수업 대결방 + 16:9 중계화면 (2026-12-17)
@@ -52,6 +57,9 @@ const ACTIVE_MENU = [
   { to: '/academy/growth', label: '성장 그래프', icon: TrendingUp },
   { to: '/academy/worksheet', label: '시험지·QR 생성기', icon: FileText },
   { to: '/academy/attendance', label: '출석관리', icon: CalendarCheck },
+  { to: '/academy/makeup', label: '등하원·보강', icon: CalendarClock },
+  { to: '/academy/checkin', label: '등하원 키패드', icon: QrCode },
+  { to: '/academy/reports', label: '학부모 리포트', icon: FileBarChart },
   { to: '/academy/games', label: '게임관리', icon: Gamepad2 },
   { to: '/academy/ai-tutor', label: 'AI 튜터', icon: Sparkles },
   { to: '/academy/website', label: '홈페이지 관리', icon: Globe },
@@ -84,6 +92,7 @@ const DISABLED_MENU = [];
 const TEACHER_MENU_PATHS = [
   '/academy/assignments',
   '/academy/attendance',
+  '/academy/makeup',
   '/academy/question-upload',
   '/academy/wrong-notebook',
   '/academy/battle',

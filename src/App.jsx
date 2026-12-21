@@ -79,6 +79,13 @@ import AcademyWorksheet from '@/pages/academy/AcademyWorksheet';
 import AcademyTheme from '@/pages/academy/AcademyTheme';
 import AcademyWrongNotebook from '@/pages/academy/AcademyWrongNotebook';
 import AcademyKoreanProgress from '@/pages/academy/AcademyKoreanProgress';
+// 2026-12-21 원장님 필수 기능 3종 (리포트 · 등하원 · 반/상담 — 모두 0원)
+import AcademyReports from '@/pages/academy/AcademyReports';
+import AcademyCheckin from '@/pages/academy/AcademyCheckin';
+import AcademyMakeup from '@/pages/academy/AcademyMakeup';
+import AcademyInquiries from '@/pages/academy/AcademyInquiries';
+import ParentReportPublic from '@/pages/public/ParentReportPublic';
+import KioskCheckin from '@/pages/public/KioskCheckin';
 import WrongNotebook from '@/pages/WrongNotebook';
 import HQCsvImport from '@/pages/hq/HQCsvImport';
 import StudentLayout from '@/components/student/StudentLayout';
@@ -122,6 +129,9 @@ function DemoSwitcherGate() {
   // 코리언클릭 2027 모집공고·게임 체험(/demo)은 외부에 그대로 공유하는 공개 페이지 — 좌하단 데모 배지가 본문·푸터·카드를 가리지 않게 숨긴다.
   if (location.pathname.startsWith('/a/koreanclick/recruit')) return null;
   if (location.pathname === '/demo') return null;
+  // 학부모 학습 리포트(#/r/<토큰>) · 등하원 키패드(#/kiosk/<학원코드>)는 학부모·태블릿에 그대로 띄우는 공개 화면 — 데모 배지를 숨긴다.
+  if (location.pathname.startsWith('/r/')) return null;
+  if (location.pathname.startsWith('/kiosk/')) return null;
   return <DemoRoleSwitcher />;
 }
 
@@ -191,6 +201,11 @@ const AuthenticatedApp = () => {
       {/* PARENT ABSENCE REPLY - 인증 불필요, 학부모 1초 결석 사유 응답 */}
       <Route path="/p/absence" element={<ParentAbsenceReply />} />
 
+      {/* 학부모 주간/월간 학습 리포트 — 로그인 없이 공유 링크(#/r/<토큰>)만 누르면 열린다 (0원) */}
+      <Route path="/r/:token" element={<ParentReportPublic />} />
+      {/* 등·하원 키패드 — 학원 입구 태블릿·폰에 띄워 두는 공개 화면 (#/kiosk/<학원코드>) */}
+      <Route path="/kiosk/:academyCode" element={<KioskCheckin />} />
+
       {/* 수업 대결방 — 방 코드로 입구 / 학생 입장(로그인 없이 이름만) / 16:9 실시간 중계화면(줌 화면 공유) */}
       <Route path="/battle" element={<BattleStageOpen />} />
       <Route path="/battle/j/:code" element={<ClassBattleJoin />} />
@@ -234,6 +249,14 @@ const AuthenticatedApp = () => {
           <Route path="/academy/students" element={<AcademyStudents />} />
           <Route path="/academy/teachers" element={<AcademyTeachers />} />
           <Route path="/academy/classes" element={<AcademyClasses />} />
+          {/* 학부모 학습 리포트 (주간/월간 · 0원 공유 링크) */}
+          <Route path="/academy/reports" element={<AcademyReports />} />
+          {/* 등·하원 키패드 설정 (PIN · 키오스크 링크) */}
+          <Route path="/academy/checkin" element={<AcademyCheckin />} />
+          {/* 등하원 현황 · 결석 보강 캘린더 */}
+          <Route path="/academy/makeup" element={<AcademyMakeup />} />
+          {/* 신규 상담 · 레벨테스트 · 학생/반 등록 전환 */}
+          <Route path="/academy/inquiries" element={<AcademyInquiries />} />
           <Route path="/academy/assignments" element={<AcademyAssignments />} />
           <Route path="/academy/homework" element={<AcademyHomework />} />
           <Route path="/academy/growth" element={<AcademyGrowth />} />
