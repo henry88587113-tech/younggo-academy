@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { base44 } from '@/api/base44Client';
 import { isFirestore, refreshCollections } from '@/api/firestoreDb';
 import { Megaphone, Bell, BellRing, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
+import { useKLang } from '@/lib/koreanI18n.jsx';
 import {
   ACADEMY_NOTICE_COLLECTION,
   noticeCategory,
@@ -33,9 +34,10 @@ const COLLAPSED_COUNT = 3;
  *    (유료 푸시 서버 없이 0원 — 앱을 열거나 다시 볼 때 새 공지를 확인하는 방식)
  */
 export default function AcademyNoticeBoard({ th, academy, academyCode, academyName, logoUrl }) {
+  const { t } = useKLang();
   const academyId = academy?.id;
   const accent = th?.accent || '#2563EB';
-  const t = th?.t || {};
+  const tokens = th?.t || {};
   const [notices, setNotices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState(false);
@@ -71,7 +73,7 @@ export default function AcademyNoticeBoard({ th, academy, academyCode, academyNa
             const top = sortNotices(fresh)[0] || latest;
             const cat = noticeCategory(top?.category);
             await showAcademyNotification({
-              title: `📢 [${academyName || '학원'}] ${cat.label} 공지`,
+              title: t('📢 [{name}] {category} 공지', { name: academyName || t('학원'), category: t(cat.label) }),
               body: top?.title || '',
               url: academyHomeUrl(academyCode),
               icon: logoUrl || undefined,
@@ -86,7 +88,7 @@ export default function AcademyNoticeBoard({ th, academy, academyCode, academyNa
         setLoading(false);
       }
     },
-    [academyId, academyCode, academyName, logoUrl],
+    [academyId, academyCode, academyName, logoUrl, t],
   );
 
   useEffect(() => {
@@ -119,19 +121,19 @@ export default function AcademyNoticeBoard({ th, academy, academyCode, academyNa
     if (!noticePushSupported()) {
       setMessage(
         iosPushNeedsHomeScreen()
-          ? IOS_PUSH_NOTE
-          : '이 브라우저에서는 공지 알림을 지원하지 않아요.',
+          ? t(IOS_PUSH_NOTE)
+          : t('이 브라우저에서는 공지 알림을 지원하지 않아요.'),
       );
       return;
     }
     if (iosPushNeedsHomeScreen()) {
-      setMessage(IOS_PUSH_NOTE);
+      setMessage(t(IOS_PUSH_NOTE));
       return;
     }
     const cur = noticePermission();
     if (cur === 'denied') {
       setPerm('denied');
-      setMessage('알림이 차단되어 있어요. 주소창 왼쪽 자물쇠(사이트 설정)에서 알림을 허용으로 바꿔 주세요.');
+      setMessage(t('알림이 차단되어 있어요. 주소창 왼쪽 자물쇠(사이트 설정)에서 알림을 허용으로 바꿔 주세요.'));
       return;
     }
     setBusy(true);
@@ -142,22 +144,22 @@ export default function AcademyNoticeBoard({ th, academy, academyCode, academyNa
       const latest = noticesRef.current[0] || null;
       if (latest && noticeTime(latest)) setNoticeSeenAt(academyCode, noticeTime(latest));
       await showAcademyNotification({
-        title: `🔔 ${academyName || '학원'} 공지 알림이 켜졌어요`,
-        body: '새 공지가 올라오면 이 폰으로 바로 알려드릴게요.',
+        title: t('🔔 {name} 공지 알림이 켜졌어요', { name: academyName || t('학원') }),
+        body: t('새 공지가 올라오면 이 폰으로 바로 알려드릴게요.'),
         url: academyHomeUrl(academyCode),
         icon: logoUrl || undefined,
         tag: `academy-notice-on-${academyCode || ''}`,
       });
-      setMessage('공지 알림이 켜졌어요! 새 공지가 올라오면 알려드릴게요.');
+      setMessage(t('공지 알림이 켜졌어요! 새 공지가 올라오면 알려드릴게요.'));
     } else if (res === 'denied') {
-      setMessage('알림이 차단되어 있어요. 주소창 왼쪽 자물쇠(사이트 설정)에서 알림을 허용으로 바꿔 주세요.');
+      setMessage(t('알림이 차단되어 있어요. 주소창 왼쪽 자물쇠(사이트 설정)에서 알림을 허용으로 바꿔 주세요.'));
     } else if (res === 'default') {
-      setMessage('알림을 허용하면 새 공지가 올라올 때 바로 알려드려요.');
+      setMessage(t('알림을 허용하면 새 공지가 올라올 때 바로 알려드려요.'));
     } else {
       setMessage(
         iosPushNeedsHomeScreen()
-          ? IOS_PUSH_NOTE
-          : '이 브라우저에서는 공지 알림을 지원하지 않아요.',
+          ? t(IOS_PUSH_NOTE)
+          : t('이 브라우저에서는 공지 알림을 지원하지 않아요.'),
       );
     }
     setBusy(false);
@@ -166,16 +168,16 @@ export default function AcademyNoticeBoard({ th, academy, academyCode, academyNa
   if (!academy) return null;
 
   const bellOn = perm === 'granted';
-  const ink = t.ink || '#0F172A';
-  const muted = t.muted || '#64748B';
-  const borderColor = t.border || '#E2E8F0';
+  const ink = tokens.ink || '#0F172A';
+  const muted = tokens.muted || '#64748B';
+  const borderColor = tokens.border || '#E2E8F0';
 
   return (
     <section
       id="notices"
       data-testid="academy-notice-board"
       className="relative"
-      style={{ backgroundColor: t.page || 'transparent' }}
+      style={{ backgroundColor: tokens.page || 'transparent' }}
     >
       <div className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-8">
         <div
@@ -195,10 +197,10 @@ export default function AcademyNoticeBoard({ th, academy, academyCode, academyNa
               </span>
               <div className="min-w-0">
                 <h2 className="text-sm font-extrabold sm:text-base" style={{ color: ink }}>
-                  📢 학원 공지사항
+                  📢 {t('학원 공지사항')}
                 </h2>
                 <p className="truncate text-[10.5px] sm:text-[11px]" style={{ color: muted }}>
-                  {academyName}의 새 소식만 모아서 보여드려요.
+                  {t('{name}의 새 소식만 모아서 보여드려요.', { name: academyName })}
                 </p>
               </div>
             </div>
@@ -222,7 +224,7 @@ export default function AcademyNoticeBoard({ th, academy, academyCode, academyNa
               ) : (
                 <Bell className="h-3.5 w-3.5" />
               )}
-              {bellOn ? '공지 알림 켜짐' : '🔔 공지 알림 받기'}
+              {bellOn ? t('공지 알림 켜짐') : t('🔔 공지 알림 받기')}
             </button>
           </div>
 
@@ -237,7 +239,7 @@ export default function AcademyNoticeBoard({ th, academy, academyCode, academyNa
 
           {loading ? (
             <div className="flex items-center gap-2 py-3 text-[12px] text-slate-400">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" /> 공지 불러오는 중…
+              <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t('공지 불러오는 중…')}
             </div>
           ) : notices.length === 0 ? (
             <p
@@ -245,7 +247,7 @@ export default function AcademyNoticeBoard({ th, academy, academyCode, academyNa
               className="mt-3 rounded-xl border border-dashed px-3 py-3 text-center text-[12px]"
               style={{ color: muted, borderColor }}
             >
-              아직 등록된 공지가 없어요.
+              {t('아직 등록된 공지가 없어요.')}
             </p>
           ) : (
             <>
@@ -263,13 +265,13 @@ export default function AcademyNoticeBoard({ th, academy, academyCode, academyNa
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span
                           className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
-                          style={{ backgroundColor: cat.bg, color: cat.color, border: `1px solid ${cat.border}` }}
+                          style={{ backgroundColor: cat.bg, color: cat.color, border: `1px solid ${catokens.border}` }}
                         >
-                          {cat.emoji} {cat.label}
+                          {cat.emoji} {t(cat.label)}
                         </span>
                         {n.pinned ? (
                           <span className="inline-flex items-center rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-white">
-                            📌 상단 고정
+                            📌 {t('상단 고정')}
                           </span>
                         ) : null}
                         <span className="ml-auto text-[10px] tabular-nums" style={{ color: muted }}>
@@ -301,11 +303,11 @@ export default function AcademyNoticeBoard({ th, academy, academyCode, academyNa
                 >
                   {expanded ? (
                     <>
-                      접기 <ChevronUp className="h-3.5 w-3.5" />
+                      {t('접기')} <ChevronUp className="h-3.5 w-3.5" />
                     </>
                   ) : (
                     <>
-                      공지 {notices.length - COLLAPSED_COUNT}개 더보기 <ChevronDown className="h-3.5 w-3.5" />
+                      {t('공지 {n}개 더보기', { n: notices.length - COLLAPSED_COUNT })} <ChevronDown className="h-3.5 w-3.5" />
                     </>
                   )}
                 </button>

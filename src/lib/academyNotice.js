@@ -92,37 +92,46 @@ export function academyHomeUrl(academyCode) {
   return academyAppUrl(academyCode);
 }
 
-/** 카톡·문자에 붙여넣을 공지 문구 */
-export function buildNoticeShareMessage({ academyName, academyCode, notice }) {
+/** 번역 함수(t)가 없을 때도 {변수} 치환만이라도 되게 하는 기본값 */
+function fallbackTr(key, vars) {
+  const source = String(key ?? '');
+  if (!vars) return source;
+  return source.replace(/\{(\w+)\}/g, (m, name) => (vars[name] === undefined || vars[name] === null ? m : String(vars[name])));
+}
+
+/** 카톡·문자에 붙여넣을 공지 문구 (t 를 넘기면 보고 있는 언어로 번역) */
+export function buildNoticeShareMessage({ academyName, academyCode, notice, t }) {
+  const tr = typeof t === 'function' ? t : fallbackTr;
   const cat = noticeCategory(notice?.category);
   const lines = [];
-  lines.push(`📢 [${academyName || '학원'}] 공지사항`);
+  lines.push(tr('📢 [{name}] 공지사항', { name: academyName || tr('학원') }));
   lines.push('');
-  lines.push(`${cat.emoji} [${cat.label}]${notice?.pinned ? ' 📌 상단 고정' : ''}`);
-  lines.push(notice?.title || '(제목 없음)');
+  lines.push(`${cat.emoji} [${tr(cat.label)}]${notice?.pinned ? ` ${tr('📌 상단 고정')}` : ''}`);
+  lines.push(notice?.title || tr('(제목 없음)'));
   if (notice?.body) {
     lines.push('');
     lines.push(String(notice.body).trim());
   }
   lines.push('');
-  lines.push(`▶ 학원 홈에서 확인하기: ${academyHomeUrl(academyCode)}`);
+  lines.push(tr('▶ 학원 홈에서 확인하기: {url}', { url: academyHomeUrl(academyCode) }));
   return lines.join('\n');
 }
 
-/** 카톡·문자로 보낼 학원 전용 앱 설치 안내 문구 */
-export function buildAppInstallMessage({ academyName, academyCode, installUrl }) {
-  const name = academyName || '우리 학원';
+/** 카톡·문자로 보낼 학원 전용 앱 설치 안내 문구 (t 를 넘기면 보고 있는 언어로 번역) */
+export function buildAppInstallMessage({ academyName, academyCode, installUrl, t }) {
+  const tr = typeof t === 'function' ? t : fallbackTr;
+  const name = academyName || tr('우리 학원');
   const url = installUrl || academyHomeUrl(academyCode);
   return [
-    `📱 ${name} 전용 앱 설치 안내`,
+    tr('📱 {name} 전용 앱 설치 안내', { name }),
     '',
-    '아래 링크를 폰에서 열고 홈 화면에 추가하면 우리 학원 전용 앱이 생겨요.',
+    tr('아래 링크를 폰에서 열고 홈 화면에 추가하면 우리 학원 전용 앱이 생겨요.'),
     url,
     '',
-    '· 안드로이드(크롬): 페이지의 [📱 전용 앱 설치] 버튼을 누르면 한 번에 설치돼요.',
-    '· 아이폰(사파리): 아래 공유 버튼(⬆️) → [홈 화면에 추가] → [추가]',
+    tr('· 안드로이드(크롬): 페이지의 [📱 전용 앱 설치] 버튼을 누르면 한 번에 설치돼요.'),
+    tr('· 아이폰(사파리): 아래 공유 버튼(⬆️) → [홈 화면에 추가] → [추가]'),
     '',
-    '* 앱스토어 없이 홈 화면에 바로 설치하는 무료 웹앱(PWA)이라 비용이 0원이에요.',
+    tr('* 앱스토어 없이 홈 화면에 바로 설치하는 무료 웹앱(PWA)이라 비용이 0원이에요.'),
   ].join('\n');
 }
 

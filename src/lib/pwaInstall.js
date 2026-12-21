@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { publicSiteBase } from './absenceLink';
+import { useKLang } from './koreanI18n.jsx';
 
 /**
  * 학원별 동적 Web App Manifest + 설치(beforeinstallprompt) 헬퍼.
@@ -121,7 +122,7 @@ export function buildAcademyIconDataUrl(academyName, primaryColor, size = 192) {
   }
 }
 
-export function buildAcademyManifest({ academyName, academyCode, logoUrl, primaryColor, startPath }) {
+export function buildAcademyManifest({ academyName, academyCode, logoUrl, primaryColor, startPath, description }) {
   const name = String(academyName || '').trim() || 'PLAYON 학원';
   const color = primaryColor || '#2563EB';
   const scope = absoluteUrl('./');
@@ -147,7 +148,7 @@ export function buildAcademyManifest({ academyName, academyCode, logoUrl, primar
     // 홈 화면 앱 이름 = 학원 이름 그대로 (요청: name = 학원명, short_name = 학원명)
     name,
     short_name: name,
-    description: `${name} 학생 학습·출석·보강 미션 앱 (PLAYON)`,
+    description: description || `${name} 학생 학습·출석·보강 미션 앱 (PLAYON)`,
     lang: 'ko',
     start_url: absoluteUrl(startPath || `./#/a/${encodeURIComponent(academyCode || '')}`),
     scope,
@@ -162,6 +163,7 @@ export function buildAcademyManifest({ academyName, academyCode, logoUrl, primar
 
 /** 학원 정보에 맞춰 매니페스트/제목/테마색/애플 아이콘을 문서에 반영한다. */
 export function useAcademyManifest({ academyName, academyCode, logoUrl, primaryColor, startPath, enabled = true }) {
+  const { t } = useKLang();
   useEffect(() => {
     if (!enabled || typeof document === 'undefined') return undefined;
     const prev = {
@@ -191,7 +193,14 @@ export function useAcademyManifest({ academyName, academyCode, logoUrl, primaryC
       document.head.appendChild(link);
     }
 
-    const manifest = buildAcademyManifest({ academyName, academyCode, logoUrl, primaryColor, startPath });
+    const manifest = buildAcademyManifest({
+      academyName,
+      academyCode,
+      logoUrl,
+      primaryColor,
+      startPath,
+      description: t('{name} 학생 학습·출석·보강 미션 앱 (PLAYON)', { name: String(academyName || '').trim() || t('PLAYON 학원') }),
+    });
     const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
     const url = URL.createObjectURL(blob);
     link.setAttribute('href', url);
@@ -267,7 +276,7 @@ export function useAcademyManifest({ academyName, academyCode, logoUrl, primaryC
       }
       document.title = prev.title;
     };
-  }, [academyName, academyCode, logoUrl, primaryColor, startPath, enabled]);
+  }, [academyName, academyCode, logoUrl, primaryColor, startPath, enabled, t]);
 }
 
 /**

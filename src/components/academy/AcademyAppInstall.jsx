@@ -21,6 +21,7 @@ import { copyText } from '@/lib/parentReport';
  *     (프롬프트가 없으면 Chrome 메뉴 ⋮ → '앱 설치 / 홈 화면에 추가' 단계를 안내)
  *   · iPhone Safari: 공유(⬆️) → '홈 화면에 추가' → '추가' 단계를 안내
  *   · 앱스토어 없이 홈 화면에 바로 추가하는 무료 웹앱(PWA)이라는 점을 솔직하게 한 줄로 적어 둔다.
+ * - 모든 화면 문구는 useKLang().t() 로 6개국어(ko·en·ja·vi·id·zh) 번역한다.
  */
 export default function AcademyAppInstall({
   academyName,
@@ -51,11 +52,12 @@ export default function AcademyAppInstall({
         academyCode,
         logoUrl,
         primaryColor,
+        description: t('{name} 학생 학습·출석·보강 미션 앱 (PLAYON)', { name: displayName }),
       }),
-    [displayName, academyCode, logoUrl, primaryColor],
+    [displayName, academyCode, logoUrl, primaryColor, t],
   );
   const iconSrc = logoUrl || manifest.icons?.[0]?.src || '';
-  const modalLabel = `📱 ${displayName} ${t('전용 앱 설치')}`;
+  const installLabel = t('📱 {name} 전용 앱 설치', { name: displayName });
 
   const openInstall = () => {
     setManualHint(false);
@@ -68,7 +70,7 @@ export default function AcademyAppInstall({
     if (canPrompt) {
       const result = await promptInstall();
       if (result.outcome === 'accepted') {
-        toast({ title: `${displayName} 전용 앱 설치를 시작했어요.` });
+        toast({ title: t('{name} 전용 앱 설치를 시작했어요.', { name: displayName }) });
         setOpen(false);
       }
       return;
@@ -80,7 +82,7 @@ export default function AcademyAppInstall({
   async function handleCopyLink() {
     const ok = await copyText(installUrl);
     setCopied(ok);
-    if (ok) toast({ title: `${displayName} 전용 앱 설치 링크를 복사했어요.` });
+    if (ok) toast({ title: t('{name} 전용 앱 설치 링크를 복사했어요.', { name: displayName }) });
     setTimeout(() => setCopied(false), 2000);
   }
 
@@ -102,12 +104,12 @@ export default function AcademyAppInstall({
               )}
             </div>
             <div className="min-w-0">
-              <h3 className="text-base font-bold text-slate-900 break-keep">📱 {displayName} 전용 앱 설치</h3>
+              <h3 className="text-base font-bold text-slate-900 break-keep">{installLabel}</h3>
               <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                홈 화면에 <b className="text-slate-700">{manifest.short_name}</b> 아이콘이 생겨요. 오늘의 학습·보강 미션을 앱처럼 바로 엽니다.
+                {t('홈 화면에 {name} 아이콘이 생겨요. 오늘의 학습·보강 미션을 앱처럼 바로 엽니다.', { name: manifest.short_name })}
               </p>
               <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold" style={{ color: primaryColor }}>
-                설치 안내 보기
+                {t('설치 안내 보기')}
               </span>
             </div>
           </div>
@@ -122,8 +124,7 @@ export default function AcademyAppInstall({
           data-testid="academy-app-install-open"
           className={`inline-flex max-w-full items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 border border-white/30 text-white text-sm font-semibold hover:bg-white/20 transition-colors ${className}`}
         >
-          <span aria-hidden className="shrink-0">📱</span>
-          <span className="truncate">{shortLabel ? t('앱 설치') : `${displayName} 전용 앱 설치`}</span>
+          <span className="truncate">{shortLabel ? t('앱 설치') : installLabel}</span>
         </button>
       );
     }
@@ -143,8 +144,7 @@ export default function AcademyAppInstall({
             backgroundColor: light ? 'rgba(255,255,255,0.65)' : 'rgba(255,255,255,0.10)',
           }}
         >
-          <span aria-hidden className="shrink-0">📱</span>
-          <span className="truncate">{shortLabel ? t('앱 설치') : `${displayName} 전용 앱 설치`}</span>
+          <span className="truncate">{shortLabel ? t('앱 설치') : installLabel}</span>
         </button>
       );
     }
@@ -171,8 +171,7 @@ export default function AcademyAppInstall({
         className={`inline-flex max-w-full items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold shadow-sm hover:opacity-90 transition-opacity ${className}`}
         style={{ backgroundColor: primaryColor, color: textColor }}
       >
-        <span aria-hidden className="shrink-0">📱</span>
-        <span className="truncate">{shortLabel ? t('앱 설치') : `${displayName} 전용 앱 설치`}</span>
+        <span className="truncate">{shortLabel ? t('앱 설치') : installLabel}</span>
       </button>
     );
   })();
@@ -187,10 +186,10 @@ export default function AcademyAppInstall({
         >
           <DialogHeader>
             <DialogTitle className="text-base leading-snug break-keep">
-              {modalLabel}
+              {installLabel}
             </DialogTitle>
             <DialogDescription className="text-[11.5px] text-slate-500">
-              앱스토어 없이 홈 화면에 바로 추가하는 전용 앱이에요.
+              {t('앱스토어 없이 홈 화면에 바로 추가하는 전용 앱이에요.')}
             </DialogDescription>
           </DialogHeader>
 
@@ -207,8 +206,8 @@ export default function AcademyAppInstall({
               </div>
               <div className="min-w-0 text-white/80">
                 <p className="text-sm font-bold text-white break-words">{manifest.name}</p>
-                <p className="mt-1 text-xs leading-relaxed">홈 화면에 이 아이콘이 생겨요.</p>
-                <p className="mt-0.5 text-[10.5px] text-white/50">주소창 없는 앱 화면으로 열립니다.</p>
+                <p className="mt-1 text-xs leading-relaxed">{t('홈 화면에 이 아이콘이 생겨요.')}</p>
+                <p className="mt-0.5 text-[10.5px] text-white/50">{t('주소창 없는 앱 화면으로 열립니다.')}</p>
               </div>
             </div>
           </div>
@@ -216,7 +215,7 @@ export default function AcademyAppInstall({
           {standalone || installed ? (
             <div className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-              이미 {displayName} 전용 앱으로 실행 중이에요.
+              {t('이미 {name} 전용 앱으로 실행 중이에요.', { name: displayName })}
             </div>
           ) : null}
 
@@ -228,7 +227,7 @@ export default function AcademyAppInstall({
               style={{ backgroundColor: primaryColor }}
               data-testid="academy-install-direct-btn"
             >
-              📲 지금 1탭으로 설치하기
+              {t('📲 지금 1탭으로 설치하기')}
             </Button>
           ) : null}
 
@@ -239,7 +238,7 @@ export default function AcademyAppInstall({
               data-testid="academy-install-tab-android"
               className={`flex-1 rounded-lg border px-3 py-1.5 text-xs font-medium ${platform === 'android' ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600'}`}
             >
-              🤖 안드로이드
+              {t('🤖 안드로이드')}
             </button>
             <button
               type="button"
@@ -247,50 +246,53 @@ export default function AcademyAppInstall({
               data-testid="academy-install-tab-ios"
               className={`flex-1 rounded-lg border px-3 py-1.5 text-xs font-medium ${platform === 'ios' ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600'}`}
             >
-              🍎 아이폰
+              {t('🍎 아이폰')}
             </button>
           </div>
 
           {platform === 'android' ? (
             <ol className="space-y-1.5 text-[12.5px] leading-relaxed text-slate-600" data-testid="academy-install-steps-android">
               <li>
-                <b>1.</b> 크롬에서 이 페이지를 엽니다. {canPrompt ? '위의 [📲 지금 1탭으로 설치하기] 버튼을 누르면 바로 설치돼요.' : ''}
+                <b>1.</b>{' '}
+                {canPrompt
+                  ? t('크롬에서 이 페이지를 엽니다. 위의 [📲 지금 1탭으로 설치하기] 버튼을 누르면 바로 설치돼요.')
+                  : t('크롬에서 이 페이지를 엽니다.')}
               </li>
               <li>
-                <b>2.</b> 버튼이 안 보이면 오른쪽 위 <b>⋮ 메뉴</b> → <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누릅니다.
+                <b>2.</b> {t('버튼이 안 보이면 오른쪽 위 ⋮ 메뉴 → 앱 설치 또는 홈 화면에 추가를 누릅니다.')}
               </li>
               <li>
-                <b>3.</b> <b>설치</b>를 누르면 홈 화면에 <b>{manifest.short_name}</b> 아이콘이 생깁니다.
+                <b>3.</b> {t('설치를 누르면 홈 화면에 {name} 아이콘이 생깁니다.', { name: manifest.short_name })}
               </li>
               <li>
-                <b>4.</b> 홈 화면의 아이콘으로 열면 주소창 없는 앱 화면으로 시작합니다.
+                <b>4.</b> {t('홈 화면의 아이콘으로 열면 주소창 없는 앱 화면으로 시작합니다.')}
               </li>
             </ol>
           ) : (
             <div data-testid="academy-install-steps-ios">
               <ol className="space-y-1.5 text-[12.5px] leading-relaxed text-slate-600">
                 <li>
-                  <b>1.</b> <b>사파리(Safari)</b>에서 이 페이지를 엽니다. (카톡 안이면 오른쪽 위 ⋯ → 'Safari로 열기')
+                  <b>1.</b> {t('사파리(Safari)에서 이 페이지를 엽니다. (카톡 안이면 오른쪽 위 ⋯ → Safari로 열기)')}
                 </li>
                 <li>
-                  <b>2.</b> 아래쪽 <b>공유</b> 버튼 <Share className="inline h-3.5 w-3.5 align-text-bottom" /> 을 누릅니다.
+                  <b>2.</b> {t('아래쪽 공유 버튼(⬆️)을 누릅니다.')} <Share className="inline h-3.5 w-3.5 align-text-bottom" />
                 </li>
                 <li>
-                  <b>3.</b> <b>홈 화면에 추가</b> → 오른쪽 위 <b>추가</b>를 누릅니다.
+                  <b>3.</b> {t('홈 화면에 추가 → 오른쪽 위 추가를 누릅니다.')}
                 </li>
                 <li>
-                  <b>4.</b> 홈 화면에 <b>{manifest.short_name}</b> 아이콘이 생깁니다.
+                  <b>4.</b> {t('홈 화면에 {name} 아이콘이 생깁니다.', { name: manifest.short_name })}
                 </li>
               </ol>
               <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11.5px] leading-relaxed text-amber-800">
-                아이폰은 홈 화면에 앱을 추가한 뒤 알림을 허용해야 푸시를 받을 수 있어요.
+                {t('아이폰은 홈 화면에 앱을 추가한 뒤 알림을 허용해야 푸시를 받을 수 있어요.')}
               </p>
             </div>
           )}
 
           {manualHint && !canPrompt && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11.5px] text-amber-800">
-              이 브라우저에서는 설치 팝업이 자동으로 뜨지 않아 위 단계로 안내해요. (설치 파일은 브라우저가 만들어요)
+              {t('이 브라우저에서는 설치 팝업이 자동으로 뜨지 않아 위 단계로 안내해요. (설치 파일은 브라우저가 만들어요)')}
             </div>
           )}
 
@@ -299,23 +301,23 @@ export default function AcademyAppInstall({
             className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-500"
             data-testid="academy-install-note"
           >
-            앱스토어에 출시하지 않고 홈 화면에 바로 추가하는 무료 웹앱(PWA)이라 설치·이용 추가 비용이 <b>0원</b>이에요.
+            {t('앱스토어에 출시하지 않고 홈 화면에 바로 추가하는 무료 웹앱(PWA)이라 설치·이용 추가 비용이 0원이에요.')}
           </p>
 
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button variant="outline" className="flex-1" onClick={handleCopyLink} data-testid="academy-install-copy-btn">
               <Copy className="mr-1.5 h-4 w-4" />
-              {copied ? '복사됨' : '설치 링크 복사'}
+              {copied ? t('복사됨') : t('설치 링크 복사')}
             </Button>
             <Button className="flex-1" onClick={handleDirectInstall} data-testid="academy-install-confirm-btn">
               <Download className="mr-1.5 h-4 w-4" />
-              {canPrompt ? '지금 설치' : '설치 방법 확인'}
+              {canPrompt ? t('지금 설치') : t('설치 방법 확인')}
             </Button>
           </div>
 
           <p className="flex items-center gap-1 text-[10.5px] text-slate-400">
             <ShieldCheck className="h-3 w-3 shrink-0" />
-            {displayName} 전용 이름·아이콘으로 설치되며, PLAYON 계정으로 로그인해 사용합니다.
+            {t('{name} 전용 이름·아이콘으로 설치되며, PLAYON 계정으로 로그인해 사용합니다.', { name: displayName })}
           </p>
         </DialogContent>
       </Dialog>

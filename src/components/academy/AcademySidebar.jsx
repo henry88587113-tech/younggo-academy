@@ -36,6 +36,7 @@ import {
 import { cn } from '@/lib/utils';
 import AcademyLogo from './AcademyLogo';
 import { useCurrentAcademy } from '@/contexts/CurrentAcademyContext';
+import { useKLang } from '@/lib/koreanI18n.jsx';
 import { isKoreanTrack } from '@/lib/koreanCourse';
 import { Button } from '@/components/ui/button';
 import {
@@ -66,8 +67,8 @@ const ACTIVE_MENU = [
   { to: '/academy/ai-tutor', label: 'AI 튜터', icon: Sparkles },
   { to: '/academy/website', label: '홈페이지 관리', icon: Globe },
   // 학원 공지사항 · 알림 (학원별 AcademyNotice) + 학원 전용 앱 설정 (아이콘·QR·설치 링크) — 2026-12-21
-  { to: '/academy/notices', label: '공지·알림', icon: Megaphone },
-  { to: '/academy/app', label: '전용 앱 설정', icon: Smartphone },
+  { to: '/academy/notices', label: '공지·알림', icon: Megaphone, i18n: true },
+  { to: '/academy/app', label: '전용 앱 설정', icon: Smartphone, i18n: true },
   { to: '/academy/analytics', label: '학습통계', icon: BarChart3 },
   { to: '/academy/ranking', label: '랭킹', icon: Trophy },
   { to: '/academy/csv-import', label: 'CSV 업로드', icon: Upload },
@@ -110,6 +111,7 @@ const TEACHER_MENU_PATHS = [
  */
 function SidebarContent({ onNavigate }) {
   const { academy_name, academy_code, academy_role, academy } = useCurrentAcademy();
+  const { t } = useKLang();
   const koreanTrack = isKoreanTrack(academy);
   const battlelingoHref = battlelingoUrl({ academyName: academy_name, academyCode: academy_code, medium: 'academy_menu' });
   const visible = ACTIVE_MENU.filter((item) => !item.koreanOnly || koreanTrack);
@@ -156,7 +158,7 @@ function SidebarContent({ onNavigate }) {
               }
             >
               <Icon className="w-4 h-4" />
-              {item.label}
+              {item.i18n ? t(item.label) : item.label}
             </NavLink>
           );
         })}

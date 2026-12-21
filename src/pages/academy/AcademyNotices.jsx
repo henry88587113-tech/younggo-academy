@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
 import { useCurrentAcademy } from '@/contexts/CurrentAcademyContext';
+import { useKLang } from '@/lib/koreanI18n.jsx';
 import { copyText } from '@/lib/parentReport';
 import { useLiveRefresh } from '@/lib/useLiveRefresh';
 import { buildAcademyManifest } from '@/lib/pwaInstall';
@@ -56,9 +57,11 @@ const EMPTY_FORM = { id: null, category: 'normal', pinned: false, title: '', bod
  *  3. [앱 알림 보내기] → 브라우저 Notification(서비스워커 showNotification)으로 이 기기에 바로 알림.
  *     → 학생·학부모는 학원 홈(#/a/<학원코드>)의 [🔔 공지 알림 받기]를 누르면 새 공지를 알림으로 받는다.
  *     → 아이폰은 홈 화면에 앱을 추가한 뒤 알림을 허용해야 푸시를 받을 수 있다.
+ *  4. 모든 화면 문구는 useKLang().t() 로 6개국어(ko·en·ja·vi·id·zh) 번역한다.
  */
 export default function AcademyNotices() {
   const { academy, academy_id, academy_name, academy_code, logo_url, primary_color } = useCurrentAcademy();
+  const { t } = useKLang();
   const { toast } = useToast();
 
   const [notices, setNotices] = useState([]);
@@ -119,7 +122,7 @@ export default function AcademyNotices() {
     if (saving) return;
     const title = form.title.trim();
     if (!title) {
-      toast({ variant: 'destructive', title: '공지 제목을 입력해 주세요.' });
+      toast({ variant: 'destructive', title: t('공지 제목을 입력해 주세요.') });
       return;
     }
     if (!academy_id) return;
@@ -137,31 +140,31 @@ export default function AcademyNotices() {
       if (form.id) {
         const updated = await base44.entities.AcademyNotice.update(form.id, { ...payload, updated_at: nowIso });
         setNotices((prev) => sortNotices(prev.map((n) => (n.id === form.id ? { ...n, ...payload, ...updated } : n))));
-        toast({ title: '공지를 수정했습니다.' });
+        toast({ title: t('공지를 수정했습니다.') });
       } else {
         const created = await base44.entities.AcademyNotice.create({ ...payload, created_at: nowIso });
         setNotices((prev) => sortNotices([...prev, created]));
         toast({
-          title: form.pinned ? '상단 고정 공지를 등록했습니다.' : '공지를 등록했습니다.',
-          description: '학원 홈페이지 맨 위 [📢 학원 공지사항]에 바로 보입니다.',
+          title: form.pinned ? t('상단 고정 공지를 등록했습니다.') : t('공지를 등록했습니다.'),
+          description: t('학원 홈페이지 맨 위 [📢 학원 공지사항]에 바로 보입니다.'),
         });
       }
       resetForm();
     } catch (e) {
-      toast({ variant: 'destructive', title: e?.message || '공지 저장에 실패했습니다.' });
+      toast({ variant: 'destructive', title: e?.message || t('공지 저장에 실패했습니다.') });
     }
     setSaving(false);
   };
 
   const deleteNotice = async (n) => {
-    if (typeof window !== 'undefined' && !window.confirm(`'${n.title}' 공지를 삭제할까요?`)) return;
+    if (typeof window !== 'undefined' && !window.confirm(t('{title} 공지를 삭제할까요?', { title: n.title }))) return;
     try {
       await base44.entities.AcademyNotice.delete(n.id);
       setNotices((prev) => prev.filter((x) => x.id !== n.id));
       if (form.id === n.id) resetForm();
-      toast({ title: '공지를 삭제했습니다.' });
+      toast({ title: t('공지를 삭제했습니다.') });
     } catch (e) {
-      toast({ variant: 'destructive', title: e?.message || '공지 삭제에 실패했습니다.' });
+      toast({ variant: 'destructive', title: e?.message || t('공지 삭제에 실패했습니다.') });
     }
   };
 
@@ -170,47 +173,47 @@ export default function AcademyNotices() {
     try {
       const updated = await base44.entities.AcademyNotice.update(n.id, { pinned: next });
       setNotices((prev) => sortNotices(prev.map((x) => (x.id === n.id ? { ...x, ...updated, pinned: next } : x))));
-      toast({ title: next ? '상단에 고정했습니다.' : '상단 고정을 해제했습니다.' });
+      toast({ title: next ? t('상단에 고정했습니다.') : t('상단 고정을 해제했습니다.') });
     } catch (e) {
-      toast({ variant: 'destructive', title: e?.message || '고정 변경에 실패했습니다.' });
+      toast({ variant: 'destructive', title: e?.message || t('고정 변경에 실패했습니다.') });
     }
   };
 
   const copyNotice = async (n) => {
-    const text = buildNoticeShareMessage({ academyName: academy_name, academyCode: academy_code, notice: n });
+    const text = buildNoticeShareMessage({ academyName: academy_name, academyCode: academy_code, notice: n, t });
     const ok = await copyText(text);
     if (ok) {
       setCopiedId(n.id);
       setTimeout(() => setCopiedId(''), 2000);
       toast({
-        title: '카톡·문자에 붙여넣을 공지 문구를 복사했어요.',
-        description: '학부모·학생 단체방에 그대로 붙여넣어 주세요. (알림톡 비용 0원)',
+        title: t('카톡·문자에 붙여넣을 공지 문구를 복사했어요.'),
+        description: t('학부모·학생 단체방에 그대로 붙여넣어 주세요. (알림톡 비용 0원)'),
       });
     } else {
-      toast({ variant: 'destructive', title: '복사하지 못했습니다. 다시 눌러 주세요.' });
+      toast({ variant: 'destructive', title: t('복사하지 못했습니다. 다시 눌러 주세요.') });
     }
   };
 
   const enablePush = async () => {
     if (!noticePushSupported()) {
       toast({
-        title: iosPushNeedsHomeScreen() ? '아이폰은 홈 화면 앱에서 알림을 켤 수 있어요' : '이 브라우저는 알림을 지원하지 않아요',
-        description: iosPushNeedsHomeScreen() ? IOS_PUSH_NOTE : undefined,
+        title: iosPushNeedsHomeScreen() ? t('아이폰은 홈 화면 앱에서 알림을 켤 수 있어요') : t('이 브라우저는 알림을 지원하지 않아요'),
+        description: iosPushNeedsHomeScreen() ? t(IOS_PUSH_NOTE) : undefined,
       });
       return;
     }
     if (iosPushNeedsHomeScreen()) {
-      toast({ title: '아이폰은 홈 화면에 앱을 추가한 뒤 알림을 허용해야 푸시를 받을 수 있어요', description: IOS_PUSH_NOTE });
+      toast({ title: t('아이폰은 홈 화면에 앱을 추가한 뒤 알림을 허용해야 푸시를 받을 수 있어요'), description: t(IOS_PUSH_NOTE) });
       return;
     }
     const res = await requestNoticePermission();
     setPerm(res);
     if (res === 'granted') {
-      toast({ title: '알림이 켜졌어요.', description: '이제 공지를 알림으로 보낼 수 있어요.' });
+      toast({ title: t('알림이 켜졌어요.'), description: t('이제 공지를 알림으로 보낼 수 있어요.') });
     } else if (res === 'denied') {
-      toast({ variant: 'destructive', title: '알림이 차단되어 있어요.', description: '주소창 왼쪽 자물쇠(사이트 설정)에서 알림을 허용으로 바꿔 주세요.' });
+      toast({ variant: 'destructive', title: t('알림이 차단되어 있어요.'), description: t('주소창 왼쪽 자물쇠(사이트 설정)에서 알림을 허용으로 바꿔 주세요.') });
     } else if (res === 'default') {
-      toast({ title: '알림 권한을 허용해야 보낼 수 있어요.' });
+      toast({ title: t('알림 권한을 허용해야 보낼 수 있어요.') });
     }
   };
 
@@ -218,13 +221,13 @@ export default function AcademyNotices() {
     if (pushBusyId) return;
     if (!noticePushSupported()) {
       toast({
-        title: iosPushNeedsHomeScreen() ? '아이폰은 홈 화면 앱에서 알림을 켤 수 있어요' : '이 브라우저는 알림을 지원하지 않아요',
-        description: iosPushNeedsHomeScreen() ? IOS_PUSH_NOTE : undefined,
+        title: iosPushNeedsHomeScreen() ? t('아이폰은 홈 화면 앱에서 알림을 켤 수 있어요') : t('이 브라우저는 알림을 지원하지 않아요'),
+        description: iosPushNeedsHomeScreen() ? t(IOS_PUSH_NOTE) : undefined,
       });
       return;
     }
     if (iosPushNeedsHomeScreen()) {
-      toast({ title: '아이폰은 홈 화면에 앱을 추가한 뒤 알림을 허용해야 푸시를 받을 수 있어요', description: IOS_PUSH_NOTE });
+      toast({ title: t('아이폰은 홈 화면에 앱을 추가한 뒤 알림을 허용해야 푸시를 받을 수 있어요'), description: t(IOS_PUSH_NOTE) });
       return;
     }
     setPushBusyId(n.id);
@@ -239,7 +242,7 @@ export default function AcademyNotices() {
         primaryColor: primary_color || academy?.primary_color,
       });
       const ok = await showAcademyNotification({
-        title: `📢 [${academy_name || '학원'}] ${cat.label} 공지`,
+        title: t('📢 [{name}] {category} 공지', { name: academy_name || t('학원'), category: t(cat.label) }),
         body: `${n.title}${n.body ? `\n${String(n.body).slice(0, 120)}` : ''}`,
         url: academyHomeUrl(academy_code),
         icon: logo_url || manifest.icons?.[0]?.src || undefined,
@@ -253,22 +256,28 @@ export default function AcademyNotices() {
         } catch (e) {
           /* 알림 발송 기록은 실패해도 알림 자체는 이미 떴다 */
         }
-        toast({ title: '이 기기로 공지 알림을 보냈어요.', description: NOTICE_PUSH_LIMIT_NOTE });
+        toast({ title: t('이 기기로 공지 알림을 보냈어요.'), description: t(NOTICE_PUSH_LIMIT_NOTE) });
       } else {
-        toast({ variant: 'destructive', title: '알림을 띄우지 못했습니다.', description: '브라우저 알림 설정을 확인해 주세요.' });
+        toast({ variant: 'destructive', title: t('알림을 띄우지 못했습니다.'), description: t('브라우저 알림 설정을 확인해 주세요.') });
       }
     } else if (res === 'denied') {
-      toast({ variant: 'destructive', title: '알림이 차단되어 있어요.', description: '주소창 왼쪽 자물쇠(사이트 설정)에서 알림을 허용으로 바꿔 주세요.' });
+      toast({ variant: 'destructive', title: t('알림이 차단되어 있어요.'), description: t('주소창 왼쪽 자물쇠(사이트 설정)에서 알림을 허용으로 바꿔 주세요.') });
     } else if (res === 'default') {
-      toast({ title: '알림 권한이 필요해요.', description: '알림을 허용하면 공지를 알림으로 보낼 수 있어요.' });
+      toast({ title: t('알림 권한이 필요해요.'), description: t('알림을 허용하면 공지를 알림으로 보낼 수 있어요.') });
     } else {
-      toast({ variant: 'destructive', title: '이 브라우저는 알림을 지원하지 않아요.' });
+      toast({ variant: 'destructive', title: t('이 브라우저는 알림을 지원하지 않아요.') });
     }
     setPushBusyId('');
   };
 
   const permLabel =
-    perm === 'granted' ? '켜짐' : perm === 'denied' ? '차단됨' : perm === 'unsupported' ? '지원 안 함' : '꺼짐';
+    perm === 'granted'
+      ? t('켜짐')
+      : perm === 'denied'
+        ? t('차단됨')
+        : perm === 'unsupported'
+          ? t('지원 안 함')
+          : t('꺼짐');
   const homeUrl = academyHomeUrl(academy_code);
 
   return (
@@ -279,13 +288,12 @@ export default function AcademyNotices() {
             <ArrowLeft className="h-4 w-4" /> Dashboard
           </Link>
           <h1 className="mt-2 flex flex-wrap items-center gap-2 text-[20px] font-extrabold tracking-tight text-slate-900 sm:text-[22px]">
-            📢 공지·알림
-            <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700">원장·관리자</span>
-            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">0원</span>
+            📢 {t('공지·알림')}
+            <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700">{t('원장·관리자')}</span>
+            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">{t('0원')}</span>
           </h1>
           <p className="mt-1.5 max-w-2xl text-[12.5px] leading-relaxed text-slate-500">
-            학원 공지를 쓰면 우리 학원 홈페이지(<b className="text-slate-700">#/a/{academy_code || '학원코드'}</b>) 맨 위{' '}
-            <b className="text-slate-700">📢 학원 공지사항</b>에 바로 보여요. 이 학원 공지사항만 따로 저장되어 다른 학원에는 절대 보이지 않아요.
+            {t('학원 공지를 쓰면 우리 학원 홈페이지(#/a/{code}) 맨 위 📢 학원 공지사항에 바로 보여요. 이 학원 공지사항만 따로 저장되어 다른 학원에는 절대 보이지 않아요.', { code: academy_code || t('학원 코드') })}
           </p>
         </div>
         <div>
@@ -296,7 +304,7 @@ export default function AcademyNotices() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600 ring-1 ring-inset ring-slate-200 hover:bg-slate-50"
             >
-              {academy_name || '학원'} 홈페이지 보기 <ExternalLink className="h-3 w-3" />
+              {t('{name} 홈페이지 보기', { name: academy_name || t('학원') })} <ExternalLink className="h-3 w-3" />
             </a>
           ) : null}
         </div>
@@ -306,7 +314,7 @@ export default function AcademyNotices() {
       <div className="rounded-2xl border border-slate-200 bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="flex items-center gap-1.5 text-[12.5px] font-bold text-slate-800">
-            <Bell className="h-4 w-4 text-indigo-500" /> 공지 알림 상태
+            <Bell className="h-4 w-4 text-indigo-500" /> {t('공지 알림 상태')}
             <span
               className={`ml-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                 perm === 'granted' ? 'bg-emerald-50 text-emerald-700' : perm === 'denied' ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-600'
@@ -318,20 +326,20 @@ export default function AcademyNotices() {
           </p>
           {perm !== 'granted' ? (
             <Button size="sm" variant="outline" onClick={enablePush} data-testid="notice-enable-push">
-              <Bell className="mr-1.5 h-3.5 w-3.5" /> 이 기기 알림 허용
+              <Bell className="mr-1.5 h-3.5 w-3.5" /> {t('이 기기 알림 허용')}
             </Button>
           ) : (
             <span className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-emerald-700">
-              <CheckCircle2 className="h-3.5 w-3.5" /> 이 기기에서 알림을 보낼 수 있어요
+              <CheckCircle2 className="h-3.5 w-3.5" /> {t('이 기기에서 알림을 보낼 수 있어요')}
             </span>
           )}
         </div>
         <ul className="mt-2 space-y-1 text-[11.5px] leading-relaxed text-slate-500">
-          <li>· 학생·학부모는 학원 홈의 <b className="text-slate-700">[🔔 공지 알림 받기]</b>를 누르면 새 공지를 알림으로 받아요.</li>
-          <li>· <b className="text-slate-700">아이폰은 홈 화면에 앱을 추가한 뒤 알림을 허용해야 푸시를 받을 수 있어요.</b></li>
+          <li>· {t('학생·학부모는 학원 홈의 [🔔 공지 알림 받기]를 누르면 새 공지를 알림으로 받아요.')}</li>
+          <li>· <b className="text-slate-700">{t(IOS_PUSH_NOTE)}</b></li>
           <li className="flex items-start gap-1">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-            <span>{NOTICE_PUSH_LIMIT_NOTE}</span>
+            <span>{t(NOTICE_PUSH_LIMIT_NOTE)}</span>
           </li>
         </ul>
       </div>
@@ -341,7 +349,7 @@ export default function AcademyNotices() {
         <div className="flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-1.5 text-[14px] font-bold text-slate-900">
             {form.id ? <Pencil className="h-4 w-4 text-indigo-500" /> : <Plus className="h-4 w-4 text-indigo-500" />}
-            {form.id ? '공지 수정' : '새 공지 쓰기'}
+            {form.id ? t('공지 수정') : t('새 공지 쓰기')}
           </h2>
           {form.id ? (
             <button
@@ -350,14 +358,14 @@ export default function AcademyNotices() {
               className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-slate-500 hover:text-slate-800"
               data-testid="notice-form-cancel"
             >
-              <X className="h-3.5 w-3.5" /> 수정 취소
+              <X className="h-3.5 w-3.5" /> {t('수정 취소')}
             </button>
           ) : null}
         </div>
 
         <div className="mt-3 space-y-3">
           <div>
-            <Label className="text-[12px] font-semibold text-slate-700">분류</Label>
+            <Label className="text-[12px] font-semibold text-slate-700">{t('분류')}</Label>
             <div className="mt-1.5 flex flex-wrap gap-1.5" data-testid="notice-form-categories">
               {NOTICE_CATEGORIES.map((c) => {
                 const active = form.category === c.key;
@@ -375,7 +383,7 @@ export default function AcademyNotices() {
                         : { backgroundColor: c.bg, borderColor: c.border, color: c.color }
                     }
                   >
-                    {c.emoji} {c.label}
+                    {c.emoji} {t(c.label)}
                   </button>
                 );
               })}
@@ -383,26 +391,26 @@ export default function AcademyNotices() {
           </div>
 
           <div>
-            <Label htmlFor="notice-title" className="text-[12px] font-semibold text-slate-700">제목</Label>
+            <Label htmlFor="notice-title" className="text-[12px] font-semibold text-slate-700">{t('제목')}</Label>
             <Input
               id="notice-title"
               data-testid="notice-form-title"
               value={form.title}
               onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-              placeholder="예) 내일(수) 폭설로 오후 수업 휴원합니다"
+              placeholder={t('예) 내일(수) 폭설로 오후 수업 휴원합니다')}
               maxLength={80}
               className="mt-1"
             />
           </div>
 
           <div>
-            <Label htmlFor="notice-body" className="text-[12px] font-semibold text-slate-700">내용</Label>
+            <Label htmlFor="notice-body" className="text-[12px] font-semibold text-slate-700">{t('내용')}</Label>
             <Textarea
               id="notice-body"
               data-testid="notice-form-body"
               value={form.body}
               onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))}
-              placeholder="학부모·학생에게 전할 내용을 편하게 적어 주세요. (줄바꿈 그대로 보여요)"
+              placeholder={t('학부모·학생에게 전할 내용을 편하게 적어 주세요. (줄바꿈 그대로 보여요)')}
               rows={4}
               maxLength={2000}
               className="mt-1"
@@ -421,17 +429,17 @@ export default function AcademyNotices() {
                   : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
               }`}
             >
-              <Pin className="h-3.5 w-3.5" /> 상단 고정 {form.pinned ? 'ON' : 'OFF'}
+              <Pin className="h-3.5 w-3.5" /> {t('상단 고정')} {form.pinned ? 'ON' : 'OFF'}
             </button>
             <div className="flex items-center gap-2">
               {form.id ? (
                 <Button variant="outline" onClick={resetForm}>
-                  취소
+                  {t('취소')}
                 </Button>
               ) : null}
               <Button onClick={saveNotice} disabled={saving} data-testid="notice-form-save">
                 {saving ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Megaphone className="mr-1.5 h-4 w-4" />}
-                {form.id ? '수정 저장' : '공지 등록'}
+                {form.id ? t('수정 저장') : t('공지 등록')}
               </Button>
             </div>
           </div>
@@ -442,12 +450,12 @@ export default function AcademyNotices() {
       <div className="rounded-2xl border border-slate-200 bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-1.5 text-[14px] font-bold text-slate-900">
-            <Megaphone className="h-4 w-4 text-rose-500" /> 등록된 공지
+            <Megaphone className="h-4 w-4 text-rose-500" /> {t('등록된 공지')}
             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600" data-testid="notice-count">
-              {notices.length}개
+              {t('{n}개', { n: notices.length })}
             </span>
           </h2>
-          <p className="text-[11px] text-slate-400">상단 고정 📌 먼저, 그다음 최신순으로 보여요.</p>
+          <p className="text-[11px] text-slate-400">{t('상단 고정 📌 먼저, 그다음 최신순으로 보여요.')}</p>
         </div>
 
         {loading ? (
@@ -456,7 +464,7 @@ export default function AcademyNotices() {
           </div>
         ) : notices.length === 0 ? (
           <p className="mt-4 rounded-xl border border-dashed border-slate-200 py-8 text-center text-[12.5px] text-slate-400" data-testid="notice-empty">
-            아직 등록된 공지가 없어요. 위에서 첫 공지를 써 보세요!
+            {t('아직 등록된 공지가 없어요. 위에서 첫 공지를 써 보세요!')}
           </p>
         ) : (
           <ul className="mt-4 space-y-3" data-testid="notice-list">
@@ -474,15 +482,15 @@ export default function AcademyNotices() {
                       className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold"
                       style={{ backgroundColor: cat.bg, color: cat.color, border: `1px solid ${cat.border}` }}
                     >
-                      {cat.emoji} {cat.label}
+                      {cat.emoji} {t(cat.label)}
                     </span>
                     {n.pinned ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-2 py-0.5 text-[10.5px] font-bold text-white">
-                        <Pin className="h-3 w-3" /> 상단 고정
+                        <Pin className="h-3 w-3" /> {t('상단 고정')}
                       </span>
                     ) : null}
                     {n.notified_at ? (
-                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">알림 보냄</span>
+                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">{t('알림 보냄')}</span>
                     ) : null}
                     <span className="ml-auto text-[10.5px] tabular-nums text-slate-400">{noticeTimeLabel(n)}</span>
                   </div>
@@ -499,7 +507,7 @@ export default function AcademyNotices() {
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     <Button size="sm" onClick={() => copyNotice(n)} data-testid={`notice-copy-${n.id}`} className="h-8 text-[11.5px]">
                       {copiedId === n.id ? <CheckCircle2 className="mr-1 h-3.5 w-3.5" /> : <Copy className="mr-1 h-3.5 w-3.5" />}
-                      {copiedId === n.id ? '복사됨' : '카톡·문자 공지 복사'}
+                      {copiedId === n.id ? t('복사됨') : t('카톡·문자 공지 복사')}
                     </Button>
                     <Button
                       size="sm"
@@ -510,13 +518,13 @@ export default function AcademyNotices() {
                       className="h-8 text-[11.5px]"
                     >
                       {pushBusyId === n.id ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <BellRing className="mr-1 h-3.5 w-3.5" />}
-                      앱 알림 보내기
+                      {t('앱 알림 보내기')}
                     </Button>
                     <Button size="sm" variant="outline" onClick={() => togglePin(n)} data-testid={`notice-pin-${n.id}`} className="h-8 text-[11.5px]">
-                      <Pin className="mr-1 h-3.5 w-3.5" /> {n.pinned ? '고정 해제' : '상단 고정'}
+                      <Pin className="mr-1 h-3.5 w-3.5" /> {n.pinned ? t('고정 해제') : t('상단 고정')}
                     </Button>
                     <Button size="sm" variant="outline" onClick={() => startEdit(n)} data-testid={`notice-edit-${n.id}`} className="h-8 text-[11.5px]">
-                      <Pencil className="mr-1 h-3.5 w-3.5" /> 수정
+                      <Pencil className="mr-1 h-3.5 w-3.5" /> {t('수정')}
                     </Button>
                     <Button
                       size="sm"
@@ -525,7 +533,7 @@ export default function AcademyNotices() {
                       data-testid={`notice-delete-${n.id}`}
                       className="h-8 text-[11.5px] text-rose-600 hover:bg-rose-50 hover:text-rose-700"
                     >
-                      <Trash2 className="mr-1 h-3.5 w-3.5" /> 삭제
+                      <Trash2 className="mr-1 h-3.5 w-3.5" /> {t('삭제')}
                     </Button>
                   </div>
                 </li>
