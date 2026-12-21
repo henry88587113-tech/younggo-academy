@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
+import { isFirestore, refreshCollections } from '@/api/firestoreDb';
 import {
   ATTENDANCE_LOGS_COLLECTION,
   kstToday,
@@ -74,6 +75,7 @@ export default function KioskCheckin() {
         return;
       }
       setAcademy(found);
+      if (isFirestore()) await refreshCollections(['StudentProfile', ATTENDANCE_LOGS_COLLECTION, 'AcademyClass']);
       const day = kstToday();
       setToday(day);
       const [stu, cls, dayLogs] = await Promise.all([

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
+import { isFirestore, refreshCollections } from '@/api/firestoreDb';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -97,6 +98,7 @@ export default function AcademyInquiries() {
   const load = useCallback(async () => {
     if (!academy_id) return;
     try {
+      if (isFirestore()) await refreshCollections([CONSULT_COLLECTION]);
       const [list, cRes, sRes] = await Promise.all([
         base44.entities[CONSULT_COLLECTION].filter({ academy_id }, '-created_date'),
         people.class_list(),

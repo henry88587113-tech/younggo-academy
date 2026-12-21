@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
+import { isFirestore, refreshCollections } from '@/api/firestoreDb';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -102,6 +103,8 @@ export default function AcademyMakeup() {
   const loadLogs = useCallback(async () => {
     if (!academy_id) return;
     try {
+      // 다른 기기(키오스크)에서 방금 찍은 기록이 바로 보이게 최신으로 당겨온다
+      if (isFirestore()) await refreshCollections([ATTENDANCE_LOGS_COLLECTION]);
       const rows = await base44.entities[ATTENDANCE_LOGS_COLLECTION].filter({ academy_id, date });
       setLogs(rows || []);
     } catch (e) {
@@ -113,6 +116,7 @@ export default function AcademyMakeup() {
   const loadMakeups = useCallback(async () => {
     if (!academy_id) return;
     try {
+      if (isFirestore()) await refreshCollections([MAKEUP_COLLECTION]);
       const rows = await base44.entities[MAKEUP_COLLECTION].filter({ academy_id });
       setMakeups(rows || []);
     } catch (e) {

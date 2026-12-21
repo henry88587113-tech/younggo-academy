@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { base44 } from '@/api/base44Client';
+import { isFirestore, refreshCollections } from '@/api/firestoreDb';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -118,6 +119,7 @@ export default function AcademyReports() {
     setStatsLoading(true);
     (async () => {
       try {
+        if (isFirestore()) await refreshCollections(['GameResult', 'AttendanceRecord', ATTENDANCE_LOGS_COLLECTION]);
         const [results, records, logs] = await Promise.all([
           base44.entities.GameResult.filter({ academy_id, student_id: student.id }),
           base44.entities.AttendanceRecord.filter({ academy_id, student_id: student.id }),

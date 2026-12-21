@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { useCurrentAcademy } from '@/contexts/CurrentAcademyContext';
 import { base44 } from '@/api/base44Client';
+import { isFirestore, refreshCollections } from '@/api/firestoreDb';
 import * as people from '@/lib/academyPeople';
 import { publicSiteBase } from '@/lib/absenceLink';
 import {
@@ -70,6 +71,7 @@ export default function AcademyCheckin() {
   const loadLogs = useCallback(async () => {
     if (!academy_id) return;
     try {
+      if (isFirestore()) await refreshCollections([ATTENDANCE_LOGS_COLLECTION]);
       const rows = await base44.entities[ATTENDANCE_LOGS_COLLECTION].filter({ academy_id, date: kstToday() });
       setTodayLogs(rows || []);
     } catch (e) {
