@@ -10,7 +10,8 @@
 import {
   makeReporter, scanText, checkChoice, makeUniqueGuard, gateMazeCells, reportAndExit,
 } from './lib-gate.mjs';
-import { buildLevelQuestionsAll, levelCounts, courseGameMatrix, LEVEL_TAGS } from '../src/data/questionBank.js';
+import { buildLevelQuestionsAll, buildLevelQuestions, levelCounts, courseGameMatrix, LEVEL_TAGS, GAME_CODES } from '../src/data/questionBank.js';
+import { buildDemoRound } from '../src/lib/demoTrial.js';
 import { buildEscapeQuizPool, escapeQuizBreakdown } from '../src/lib/escapeQuiz.js';
 import { ESCAPE_TYPING_BANK, ESCAPE_ORDER_BANK } from '../src/lib/escapeMissionBank.js';
 import { isMissionCorrect, normalizeAnswer } from '../src/lib/escapeMissions.js';
@@ -53,6 +54,48 @@ for (const row of all) {
   if (row.explanation) scanText(r, `${where} 해설`, String(row.explanation));
 }
 console.log(`   ${all.length}문항 · ${JSON.stringify(levelCounts())}`);
+
+console.log('== 1-b) 체험 채점·문제↔정답 짝 전수 (밀림/섞임 0)');
+{
+  let graded = 0;
+  for (const tag of LEVEL_TAGS) {
+    const rows = buildLevelQuestions(tag);
+    for (const code of GAME_CODES) {
+      // GAME-006 체험은 지문(독해) 문항을 빼고 뜻 객관식만 낸다(lib/gameQuestionFilter)
+      const bank = code === 'GAME-006'
+        ? rows.filter((q) => q.game_code === code && !q.extra_data?.passage)
+        : rows.filter((q) => q.game_code === code);
+      if (!bank.length) continue;
+      const byId = new Map(bank.map((q) => [q.id, q]));
+      const round = buildDemoRound({ level: tag, gameCode: code, count: bank.length + 5 });
+      if (round.questions.length !== bank.length) {
+        r.fail(`${tag}/${code}`, `체험 회차 ${round.questions.length}문항 ≠ ${bank.length}문항`);
+      }
+      for (const q of round.questions) {
+        const src = byId.get(q.id);
+        if (!src) { r.fail(`${tag}/${code}`, `체험 회차 문항 ${q.id} 가 문제은행에 없음`); continue; }
+        if (String(q.question_text) !== String(src.question_text)) {
+          r.fail(`체험 ${q.id}`, `화면 문제 "${q.question_text}" ≠ "${src.question_text}"`);
+        }
+        const res = round.grade(q, src.answer);
+        graded += 1;
+        if (!res.is_correct) r.fail(`체험 ${q.id}`, `정답 "${src.answer}" 를 넣었는데 오답 처리`);
+        if (res.correct_answer !== src.answer) {
+          r.fail(`체험 ${q.id}`, `표시 정답 "${res.correct_answer}" ≠ 이 문항 정답 "${src.answer}" (${src.question_text})`);
+        }
+        if (String(res.explanation || '') !== String(src.explanation || '')) {
+          r.fail(`체험 ${q.id}`, `체험 해설 "${res.explanation}" ≠ 문제은행 "${src.explanation}"`);
+        }
+      }
+    }
+  }
+  // 대표 기호 문항 — 초등 타이핑 '물' → water · 정답 'cold' 문항 0건 (뮤즈 FAIL #9)
+  const water = all.find((q) => q.level_tag === '초등' && q.game_code === 'GAME-001' && q.question_text === '물');
+  if (!water || water.answer !== 'water') r.fail('체험 기호문항', `초등 타이핑 '물' 정답이 ${water?.answer || '없음'} (water 여야 함)`);
+  const cold = all.filter((q) => String(q.answer).toLowerCase() === 'cold');
+  if (cold.length) r.fail('체험 기호문항', `정답이 'cold' 인 문항 ${cold.length}건 — 문제↔정답 밀림 의심`);
+  console.log(`   ${graded}문항 채점 · 정답 인정·표시 정답·해설 일치 · '물'→${water?.answer || '없음'} · 정답 'cold' ${cold.length}건`);
+}
 
 console.log('== 2) 방탈출 4지선다 풀(코스별)');
 for (const course of ESCAPE_COURSES) {

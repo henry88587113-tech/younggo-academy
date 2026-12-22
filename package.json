@@ -11,6 +11,7 @@
     "typecheck": "tsc -p ./jsconfig.json",
     "preview": "vite preview",
     "gate": "node qa-gate/gate.mjs",
+    "audit:pairs": "node scripts/audit-qa-pairs.mjs",
     "review": "node scripts/question-review.mjs",
     "import:korean": "node scripts/import-korean-bank.mjs",
     "lint:undef": "eslint -c qa-gate/eslint-undef.config.mjs src --quiet"

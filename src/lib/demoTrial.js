@@ -10,10 +10,11 @@
  *     (정답은 이 모듈의 클로저 안에만 있다).
  *  4) 서버 채점(academySite_checkTrialAnswer)과 같은 기준: 대소문자·문장부호·중복 공백 무시.
  */
-import { buildLevelQuestions, LEVEL_TAGS } from '@/data/questionBank';
-import { GAME_CODES, GAME_META } from '@/lib/gameMeta';
-import { isAnswerAccepted, normalizeForCompare } from '@/lib/answerCheck';
-import { pickWordMeaningQuestions } from '@/lib/gameQuestionFilter';
+// 상대 경로로 불러온다 — 이 모듈은 노드 검수 스크립트(전수 점검·게이트)에서도 직접 import 한다.
+import { buildLevelQuestions, LEVEL_TAGS } from '../data/questionBank.js';
+import { GAME_CODES, GAME_META } from './gameMeta.js';
+import { isAnswerAccepted, normalizeForCompare } from './answerCheck.js';
+import { pickWordMeaningQuestions } from './gameQuestionFilter.js';
 
 /** 한 판 체험 문항 수 (기본 5문항) */
 export const DEMO_QUESTIONS_PER_ROUND = 5;
@@ -90,21 +91,31 @@ export function buildDemoRound({ level = '중등', gameCode = 'GAME-001', count 
     : null;
   const picked = restored && restored.length ? restored : shuffle(bank).slice(0, Math.min(count, bank.length));
 
-  // 정답은 이 클로저 안에만 산다. (허용 정답 포함)
-  const answers = new Map(picked.map((q) => [q.id, {
-    answer: q.answer,
-    acceptedAnswers: q.extra_data?.accepted_answers || [],
-    questionType: q.question_type,
-  }]));
-
   const questions = picked.map(toPlayableQuestion);
+
+  // 정답은 이 클로저 안에만 산다. (허용 정답 포함)
+  //  · 채점표를 문항 id 가 아니라 '화면에 넘긴 문제 객체 그 자체'에 묶는다(WeakMap).
+  //    id 가 비어 있거나 같은 id 가 두 문항에 붙는 순간 <Map> 은 뒤 문항의 정답으로 덮여
+  //    "'물' 문제에 다른 단어 정답이 표시"되는 밀림이 생긴다(뮤즈 FAIL #9 재발 방지).
+  //    id 맵은 GameRunner 가 객체를 복제해 넘겨주는 경우를 위한 폴백으로만 둔다.
+  const answerByQuestion = new WeakMap();
+  const answers = new Map();
+  picked.forEach((q, i) => {
+    const key = {
+      answer: q.answer,
+      acceptedAnswers: q.extra_data?.accepted_answers || [],
+      questionType: q.question_type,
+    };
+    answerByQuestion.set(questions[i], key);
+    if (q.id != null) answers.set(q.id, key);
+  });
 
   /**
    * GameRunner 의 onAnswer(question, submitted) 계약을 그대로 따른다.
    * @returns {{is_correct:boolean, correct_answer:string, explanation:string}}
    */
   const grade = (question, submitted) => {
-    const key = answers.get(question?.id) || {};
+    const key = (question && answerByQuestion.get(question)) || answers.get(question?.id) || {};
     return {
       is_correct: isAnswerAccepted(submitted, key),
       correct_answer: key.answer || '',

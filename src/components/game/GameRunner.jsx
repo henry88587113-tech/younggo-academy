@@ -553,6 +553,10 @@ export default function GameRunner({
       }
       if (onFinish) await onFinish(summary);
     } else {
+      // 다음 문제로 넘어가는 순간 이전 문항의 피드백(내 답·정답 배너)·입력값을 같은 렌더에서 바로 비운다.
+      // (idx 가 바뀐 뒤 effect 로 비우면, 새 문제 위에 이전 문항의 '정답: …' 배너가 한 프레임 겹쳐 보여
+      //  문제↔정답이 어긋나 보일 수 있다 — 뮤즈 FAIL #9 재발 방지)
+      resetForQuestion();
       setIdx((i) => i + 1);
     }
   }
