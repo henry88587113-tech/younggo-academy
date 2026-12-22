@@ -1,8 +1,9 @@
 /* PLAYON(플레이온) 서비스워커
    · 설치형 웹앱(PWA) 요건을 채우고, 지하철·비행기처럼 잠깐 끊겨도 화면이 뜨게 한다.
    · 페이지·파일은 "네트워크 먼저"라서 새 배포가 바로 반영되고, 실패할 때만 캐시를 쓴다.
-   · Firebase·외부 도메인 요청은 건드리지 않는다. */
-const CACHE = 'playon-shell-v25';
+   · Firebase·외부 도메인 요청은 건드리지 않는다.
+   · 2026-12-22 (v26) — ?from=/?ref= 유입 꼬리표 추적: 방문(site_visits)·실시간 활동(live_activity)·앱 설치(app_installs) 문서에 from 필드(90일 기억) 추가 */
+const CACHE = 'playon-shell-v26';
 const SHELL = ['./', './index.html', './manifest.json', './playon-icon-192.png', './playon-icon-512.png'];
 
 self.addEventListener('install', (event) => {
