@@ -14,6 +14,7 @@
  *   2) 로컬 모드 (폴백): Firebase 에 연결할 수 없을 때만 localStorage 데모 DB 사용.
  */
 import { createEntityProxy, resetDb } from './demoDb.js';
+import { reportUserBlock } from '@/lib/errorReporter';
 import {
   createFirestoreEntityProxy,
   firebaseAuthActions,
@@ -110,7 +111,9 @@ function createLocalClient() {
           const user = await firebaseAuthActions.signInEmailPassword(email, password);
           return user || currentUser();
         } catch (error) {
-          throw friendlyAuthError(error);
+          const fe = friendlyAuthError(error);
+          reportUserBlock({ site: 'playon', action: 'login', code: error?.code || fe?.code || 'login-failed', message: fe?.message || '로그인 실패' });
+          throw fe;
         }
       }
       await sleep(60);
@@ -131,7 +134,9 @@ function createLocalClient() {
         try {
           await firebaseAuthActions.signInGoogle();
         } catch (error) {
-          throw friendlyAuthError(error);
+          const fe = friendlyAuthError(error);
+          reportUserBlock({ site: 'playon', action: 'login', code: error?.code || fe?.code || 'google-login-failed', message: fe?.message || 'Google 로그인 실패' });
+          throw fe;
         }
         const target = returnTo && returnTo !== '/' ? returnTo : '/hq/dashboard';
         navigate(target);
@@ -161,7 +166,9 @@ function createLocalClient() {
         try {
           return await firebaseAuthActions.registerEmailPassword(email, password, full_name);
         } catch (error) {
-          throw friendlyAuthError(error);
+          const fe = friendlyAuthError(error);
+          reportUserBlock({ site: 'playon', action: 'signup', code: error?.code || fe?.code || 'signup-failed', message: fe?.message || '회원가입 실패' });
+          throw fe;
         }
       }
       throw new Error('데모 버전에서는 회원가입이 비활성화되어 있습니다. 우측 하단 데모 역할 전환을 이용해 주세요.');

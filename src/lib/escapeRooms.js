@@ -26,6 +26,7 @@ import {
 } from 'firebase/firestore';
 import { FIREBASE_ENABLED, getFbDb } from '../api/firebase.js';
 import { isFirestore } from '../api/firestoreDb.js';
+import { reportUserBlock } from '@/lib/errorReporter';
 
 export const ESCAPE_ROOM_COLLECTION = 'EscapeRoom';
 export const ESCAPE_CODE_LENGTH = 6;
@@ -304,7 +305,12 @@ export async function createEscapeRoom({ course, capacity, mode = 'class', nickn
     const payload = newRoomPayload({
       code, course, capacity: cap, mode, hostName: nickname, pid, doorTotal, seed, nickname, hostPlays, setId,
     });
-    await setDoc(ref, { ...payload, created_at: serverTimestamp() });
+    try {
+      await setDoc(ref, { ...payload, created_at: serverTimestamp() });
+    } catch (e) {
+      reportUserBlock({ site: 'playon', action: 'room_create', code: e?.code || 'room-create-failed', message: e?.message || '방탈출 방을 만들지 못했어요.' });
+      throw e;
+    }
     const skewMs = await probeEscapeClock(code);
     return { ...normalizeRoom({ ...payload, id: code, created_at: Date.now() }), skewMs };
   }
@@ -331,6 +337,7 @@ export async function joinEscapeRoom(code, nickname) {
   const db = getFbDb();
   const ref = doc(db, ESCAPE_ROOM_COLLECTION, clean);
   let result = null;
+  try {
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists()) {
@@ -371,7 +378,18 @@ export async function joinEscapeRoom(code, nickname) {
     tx.update(ref, { players: nextPlayers });
     result = { room: { ...room, players: nextPlayers }, skewMs: 0 };
   });
-  if (result?.error) return result;
+  } catch (e) {
+    reportUserBlock({ site: 'playon', action: 'room_join', code: e?.code || 'join-failed', message: e?.message || '방탈출 방 입장 실패' });
+    throw e;
+  }
+  if (result?.error) {
+    reportUserBlock({
+      site: 'playon', action: 'room_join',
+      code: result.error === 'not_found' ? 'not-found' : result.error === 'full' ? 'room-full' : result.error === 'already_started' ? 'already-started' : String(result.error),
+      message: '방탈출 입장 실패 (' + result.error + ')',
+    });
+    return result;
+  }
 
   const skewMs = await probeEscapeClock(clean);
   // rejoined 를 여기서 잃으면 게임 중 새로고침이 로비로 튕긴다 — 반드시 함께 돌려준다.
@@ -387,13 +405,18 @@ export async function startEscapeRoom(code) {
   if (!canUseRemote()) return localStart(clean);
   const db = getFbDb();
   const ref = doc(db, ESCAPE_ROOM_COLLECTION, clean);
-  await updateDoc(ref, {
-    status: 'playing',
-    start_at: serverTimestamp(),
-    // 서버 시각이 아직 안 내려온 화면이 읽어도 카운트다운이 바로 뜨도록 보조값을 함께 남긴다.
-    start_ms_pending: Date.now(),
-    start_delay_ms: ESCAPE_START_DELAY_MS,
-  });
+  try {
+    await updateDoc(ref, {
+      status: 'playing',
+      start_at: serverTimestamp(),
+      // 서버 시각이 아직 안 내려온 화면이 읽어도 카운트다운이 바로 뜨도록 보조값을 함께 남긴다.
+      start_ms_pending: Date.now(),
+      start_delay_ms: ESCAPE_START_DELAY_MS,
+    });
+  } catch (e) {
+    reportUserBlock({ site: 'playon', action: 'game_start', code: e?.code || 'start-failed', message: e?.message || '방탈출 시작 저장 실패' });
+    throw e;
+  }
   return true;
 }
 
@@ -403,13 +426,18 @@ export async function updateEscapeProgress(code, pid, patch) {
   if (!canUseRemote()) return localPatchPlayer(clean, pid, patch);
   const db = getFbDb();
   const ref = doc(db, ESCAPE_ROOM_COLLECTION, clean);
-  await runTransaction(db, async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) return;
-    const room = normalizeRoom({ ...snap.data(), id: snap.id });
-    const players = (room.players || []).map((p) => (p.pid === pid ? { ...p, ...patch } : p));
-    tx.update(ref, { players });
-  });
+  try {
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) return;
+      const room = normalizeRoom({ ...snap.data(), id: snap.id });
+      const players = (room.players || []).map((p) => (p.pid === pid ? { ...p, ...patch } : p));
+      tx.update(ref, { players });
+    });
+  } catch (e) {
+    reportUserBlock({ site: 'playon', action: 'score_save', code: e?.code || 'progress-save-failed', message: e?.message || '방탈출 진행·점수 저장 실패' });
+    throw e;
+  }
   return true;
 }
 
@@ -419,13 +447,18 @@ export async function finishEscapePlayer(code, pid, patch) {
   if (!canUseRemote()) return localPatchPlayer(clean, pid, { ...patch, finished: true });
   const db = getFbDb();
   const ref = doc(db, ESCAPE_ROOM_COLLECTION, clean);
-  await runTransaction(db, async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) return;
-    const room = normalizeRoom({ ...snap.data(), id: snap.id });
-    const players = (room.players || []).map((p) => (p.pid === pid ? { ...p, ...patch } : p));
-    tx.update(ref, { players });
-  });
+  try {
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) return;
+      const room = normalizeRoom({ ...snap.data(), id: snap.id });
+      const players = (room.players || []).map((p) => (p.pid === pid ? { ...p, ...patch } : p));
+      tx.update(ref, { players });
+    });
+  } catch (e) {
+    reportUserBlock({ site: 'playon', action: 'score_save', code: e?.code || 'finish-save-failed', message: e?.message || '방탈출 탈출 결과 저장 실패' });
+    throw e;
+  }
   return true;
 }
 
