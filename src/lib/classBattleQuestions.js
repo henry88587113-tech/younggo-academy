@@ -35,6 +35,68 @@ function shuffled(list, rng) {
   return arr;
 }
 
+/* ── 🎲 정답 셔플(2026-12-24): 대결방 보기가 늘 ①(영어 레벨 통합 80.3~91.4%)에 몰려 있었다 ── */
+const POSITIONAL_OPTION_RE = /^(위\s*(의\s*)?모두|모두\s*(맞|옳|해당|정답|고르)|앞의\s*(모두|것)|보기\s*모두|전부\s*(맞|옳|해당)|①|②|③|④|ㄱ|ㄴ|ㄷ|ㄹ)\s*.{0,12}(모두|맞|옳)/;
+
+function hasRunLongerThan(seq, maxRun) {
+  let run = 1;
+  for (let i = 1; i < seq.length; i += 1) {
+    if (seq[i] === seq[i - 1]) { run += 1; if (run > maxRun) return true; } else { run = 1; }
+  }
+  return false;
+}
+
+/** 정답 위치 목록 — ①~④ 횟수를 최대한 같게 나누고 같은 번호가 maxRun 개를 넘어 연달아 나오지 않게 섞는다 */
+function balancedAnswerPositions(count, slotCount, rng, maxRun = 4) {
+  const n = Math.max(0, Math.floor(Number(count) || 0));
+  if (n <= 0) return [];
+  const k = Math.max(2, Math.min(4, Math.floor(Number(slotCount) || 4)));
+  const base = Math.floor(n / k);
+  const rem = n % k;
+  const make = () => {
+    const counts = Array(k).fill(base);
+    const pick = shuffled([...Array(k).keys()], rng);
+    pick.slice(0, rem).forEach((i) => { counts[i] += 1; });
+    const bag = [];
+    counts.forEach((c, i) => { for (let j = 0; j < c; j += 1) bag.push(i); });
+    return shuffled(bag, rng);
+  };
+  let seq = make();
+  for (let tries = 0; tries < 80 && hasRunLongerThan(seq, maxRun); tries += 1) seq = make();
+  if (hasRunLongerThan(seq, maxRun)) {
+    for (let i = 1; i < seq.length; i += 1) {
+      if (seq[i] === seq[i - 1]) {
+        const j = seq.findIndex((v, x) => x > i && v !== seq[i]);
+        if (j > i) [seq[i], seq[j]] = [seq[j], seq[i]];
+      }
+    }
+  }
+  return seq;
+}
+
+/** 문항마다 보기를 셔플하고 정답(q.answer) 위치를 ①~④에 고르게 배치한다(문자열 정답은 그대로) */
+function spreadOptions(questions, rng) {
+  const out = questions.map((q) => ({ ...q }));
+  const targets = [];
+  out.forEach((q, i) => {
+    if (!Array.isArray(q.options) || q.options.length < 2) return;
+    if (q.options.some((o) => POSITIONAL_OPTION_RE.test(String(o || '').trim()))) return;
+    targets.push(i);
+  });
+  if (!targets.length) return out;
+  const maxSlots = Math.min(4, Math.max(...targets.map((i) => out[i].options.length)));
+  const positions = balancedAnswerPositions(targets.length, maxSlots, rng);
+  targets.forEach((qi, n) => {
+    const q = out[qi];
+    const opts = shuffled(q.options, rng);
+    const target = Math.min(positions[n], opts.length - 1);
+    const ai = opts.indexOf(q.answer);
+    if (ai >= 0 && ai !== target) [opts[ai], opts[target]] = [opts[target], opts[ai]];
+    q.options = opts;
+  });
+  return out;
+}
+
 function pickDistractors(pool, answer, rng, count = 3) {
   const out = [];
   for (const value of shuffled(pool, rng)) {
@@ -132,7 +194,7 @@ export function buildKoreanBattleQuestions(unitId, opts = {}) {
     }
   }
 
-  return shuffled(out, rng).slice(0, count);
+  return spreadOptions(shuffled(out, rng).slice(0, count), rng);
 }
 
 /** 원장 화면의 단원 선택 목록 — 반(level)별 */
@@ -182,7 +244,7 @@ export function buildEnglishBattleQuestions(levelTag, opts = {}) {
     .filter((r) => r.option_1 && r.option_2 && r.option_3 && r.option_4)
     .map(mcqFromRow)
     .filter(Boolean);
-  return shuffled(pool, rng).slice(0, count);
+  return spreadOptions(shuffled(pool, rng).slice(0, count), rng);
 }
 
 /** 방 만들기 전에 "문제가 몇 개 준비됐는지" 보여 준다 */
