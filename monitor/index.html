@@ -5,13 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="theme-color" content="#0b1220" />
 <meta name="robots" content="noindex, nofollow" />
-<meta name="monitor-version" content="bmn-monitor-v7" />
+<meta name="monitor-version" content="bmn-monitor-v14" />
 <title>배움누리 통합 관제탑 · 🟢/🔴 실시간 점검</title>
 
+<!-- bmn-monitor-v14 (2026-12-24): 🚨 사용자 실시간 막힘(로그인·게임·저장 실패) 카드 — runtime_errors category:'user_block' 전용 요약 · 단순 사용자 취소/입력 오류는 노란 참고/접힘으로 분리 -->
+<!-- bmn-monitor-v13 (2026-12-24): 🧭 유입 경로 꼬리표에 와디즈 베타(wadiz_beta)·교실/학원(classroom) 추가 — 12/23 실측 4·3방문이 카드에 안 보이던 것 -->
+<!-- bmn-monitor-v12 (2026-12-22): 🧭 유입 경로 (?from=) 카드 — QR·링크 꼬리표별 방문 세션·앱 설치 집계(live_activity·app_installs) + 최근 유입(site_visits.from) · 최근 활동 피드에 🧭 from 칩 -->
+<!-- bmn-monitor-v11 (2026-12-22): 📊 「한영 입트임」(drive_tikitaka) 방문·설치 카운터 추가 — 방문자·가입자 현황 6개 사이트 + 앱 설치 현황 6번째 칸(🚗) · 문서가 아직 없으면 0명/0설치 · 실시간 활동 표에는 넣지 않음(이벤트 모양이 달라 최근 활동 피드에만 노출) -->
+<!-- bmn-monitor-v10 (2026-12-21): 👥 실제 사람 실시간 활동 — 비로그인 포함 익명 세션 추적(live_activity) · QA·로봇 자동 제외 · 사이트별 입장→시작→완주→전환 · 최근 15건 실시간 피드 -->
+<!-- bmn-monitor-v9 (2026-12-20): 🧹 해결된 오류 검수·정리 — 3D 월드 10곳 배포 시각 자동 판정 · 3D WebGL 2D 대체(봇/QA) 구분 · 기본 화면은 살아 있는 진짜 오류만 · 해결됨·무해 경고 접힘 토글 -->
+<!-- bmn-monitor-v8 (2026-12-20): 📊 방문자·가입자 현황 안내 문구 정리 — PLAY ON 3D 방문 집계 5/5 연결 완료 반영 -->
 <!-- bmn-monitor-v7 (2026-12-20): 📊 5대 사이트 방문자 · 가입자 현황 카드(오늘·누적 방문 + 가입자) — 앱 설치 현황 카드 바로 아래 · 방문 카운터 site_visits(4개 사이트) · 가입자 계정 수(공개 집계) -->
 <!-- bmn-monitor-v6 (2026-12-20): 📲 앱 설치 현황 PLAY ON 3D 5번째 칸 + 🎮 PLAY ON 3D 실시간 점검 5번째 사이트 카드 · 헤더 5개 사이트 · 3D 월드 카드 심플화 · 캐시 즉시 갱신 -->
 <!-- 폰 홈 화면 설치(PWA) — 영업센터 앱과 별개로 설치된다 -->
-<link rel="manifest" href="./manifest.json?v=7" />
+<link rel="manifest" href="./manifest.json?v=12" />
 <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
 <meta name="application-name" content="배움누리 관제탑" />
@@ -202,6 +209,16 @@
   .chip.ok{background:var(--green-bg);color:#047857;border-color:var(--green-line)}
   .chip.ng{background:var(--red-bg);color:#be123c;border-color:var(--red-line)}
   .snap-note{font-size:11.5px;color:var(--ink2);font-weight:700;line-height:1.6;margin:0}
+  .snap-note.live-clear{margin:2px 0 0;padding:10px 12px;border-radius:11px;background:var(--green-bg);border:1.5px solid var(--green-line);color:#047857;font-weight:900}
+  .skip-details{margin-top:10px;border-top:1px dashed var(--line);padding-top:9px}
+  .skip-details summary{cursor:pointer;font-size:11.5px;font-weight:900;color:#55657c;list-style:none;display:flex;align-items:center;gap:5px;padding:3px 0;user-select:none}
+  .skip-details summary::-webkit-details-marker{display:none}
+  .skip-details summary::before{content:'▸';font-size:10px;color:#94a3b8}
+  .skip-details[open] summary::before{content:'▾'}
+  .skip-details summary b{color:var(--ink)}
+  .skip-list{margin-top:6px}
+  .skip-list li{opacity:.92}
+  .skip-chip{font-size:10px !important;padding:1px 6px !important;margin-left:4px}
   .snap-list{list-style:none;margin:9px 0 0;padding:0;display:grid;gap:5px;min-width:0}
   .snap-list li{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:11.5px;font-weight:700;color:var(--ink2);min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
   .snap-list li > span{min-width:0;max-width:100%;overflow-wrap:anywhere}
@@ -214,13 +231,12 @@
   .inst-total .it-l{font-size:11.5px;font-weight:900;color:#0e6e54;letter-spacing:-.2px}
   .inst-total b{font-size:46px;line-height:1.08;font-weight:900;letter-spacing:-2.4px;color:var(--ink);font-variant-numeric:tabular-nums}
   .inst-total .it-u{font-size:11.5px;font-weight:900;color:var(--ink2);margin-top:1px}
-  .inst-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;padding:10px 12px 4px}
+  .inst-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;padding:10px 12px 4px}
   .it-cell{background:#fff;border:1.5px solid #eaf0f7;border-radius:13px;padding:9px 3px 8px;text-align:center;min-width:0}
-  /* 좁은 폭(폰)에서는 5개 타일을 3+2 로 — 첫 줄 3개, 둘째 줄 2개가 폭을 꽉 채운다 */
+  /* 좁은 폭(폰)에서는 6개 타일을 3+3 으로 — 한 줄에 3개씩 두 줄이 폭을 꽉 채운다 */
   @media(max-width:600px){
     .inst-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
     .it-cell{grid-column:span 2}
-    .it-cell:nth-child(4),.it-cell:nth-child(5){grid-column:span 3}
   }
   .it-cell .ic{font-size:15px;line-height:1}
   .it-cell b{display:block;font-size:23px;font-weight:900;letter-spacing:-1.1px;color:var(--ink);font-variant-numeric:tabular-nums;margin:1px 0 1px}
@@ -245,7 +261,7 @@
     #instCard .c-name small{font-size:9.5px}
   }
 
-  /* ── 📊 5대 사이트 방문자 · 가입자 현황 ─────────── */
+  /* ── 📊 6개 사이트 방문자 · 가입자 현황 ─────────── */
   #visCard .c-name b,#visCard .c-name small{word-break:keep-all}
   .vis-table{padding:10px 12px 0;display:flex;flex-direction:column;gap:6px;min-width:0}
   .vis-head,.vis-row{display:grid;grid-template-columns:minmax(0,1.45fr) repeat(3,minmax(0,1fr));gap:4px;align-items:center;min-width:0}
@@ -284,6 +300,101 @@
     #visCard .c-head{gap:7px;padding:12px 10px}
     #visCard .c-name b{font-size:12.5px;letter-spacing:-.3px}
     #visCard .c-name small{font-size:9.5px}
+  }
+
+  /* ── 🧭 유입 경로 (?from=) ─────────── */
+  #fromCard .c-name b,#fromCard .c-name small{word-break:keep-all}
+  .from-list{padding:10px 12px 0;display:flex;flex-direction:column;gap:6px;min-width:0}
+  .from-head,.fr-row{display:grid;grid-template-columns:minmax(0,1.7fr) repeat(2,minmax(0,1fr));gap:4px;align-items:center;min-width:0}
+  .from-head{padding:0 8px 1px;font-size:10px;font-weight:900;color:var(--ink2);letter-spacing:-.2px}
+  .from-head span{text-align:right}
+  .from-head span:first-child{text-align:left}
+  .fr-row{padding:8px;border:1.5px solid #eaf0f7;border-radius:12px;background:#fff;min-width:0}
+  .fr-tag{display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap}
+  .fr-tag .fr-ic{font-size:15px;line-height:1;flex:none}
+  .fr-tag b{font-size:11.5px;font-weight:900;color:var(--ink);letter-spacing:-.3px;overflow-wrap:anywhere;min-width:0}
+  .fr-tag code{font-size:9.5px;font-weight:800;color:#5b45b8;background:#f2f0ff;border:1px solid #ded8fa;border-radius:6px;padding:1px 5px;white-space:nowrap}
+  .fr-num{text-align:right;min-width:0}
+  .fr-num b{display:block;font-size:15px;font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.5px;line-height:1.15}
+  .fr-num[data-zero="1"] b{color:#94a3b8}
+  .fr-num small{display:block;font-size:8.5px;font-weight:800;color:#8a99ad;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fr-empty{border:1.5px dashed var(--line);border-radius:12px;background:#fff;padding:14px 12px;text-align:center;font-size:11.5px;font-weight:800;color:var(--ink2);line-height:1.6;word-break:keep-all}
+  .fr-zero{font-size:10px;font-weight:800;color:#8a99ad;line-height:1.55;padding:1px 4px 0;word-break:keep-all}
+  .fr-zero code{font-size:9.5px;font-weight:800;color:#55657c;background:var(--gray-bg);border:1px solid #dbe3ec;border-radius:6px;padding:1px 4px;white-space:nowrap}
+  .fr-recent{font-size:10px;font-weight:800;color:#5a6b82;line-height:1.55;padding:1px 4px 0;word-break:keep-all}
+  .fr-recent code{font-size:9.5px;font-weight:800;color:#047857;background:var(--green-bg);border:1px solid var(--green-line);border-radius:6px;padding:1px 4px;white-space:nowrap}
+  .from-note{font-size:10.5px;color:var(--ink2);font-weight:700;line-height:1.55;margin:9px 12px 0}
+  .from-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px 12px}
+  .from-foot button{border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--navy);font-weight:900;font-size:11.5px;padding:8px 11px;cursor:pointer}
+  .from-foot span{font-size:10.5px;color:#94a3b8;font-weight:700}
+  @media(max-width:360px){
+    .fr-tag b{font-size:10.5px}
+    .fr-num b{font-size:13.5px}
+    .from-head{font-size:9px}
+  }
+  @media(max-width:300px){
+    .from-list{padding:9px 8px 0;gap:5px}
+    .fr-row{padding:7px 6px}
+    .fr-tag{gap:4px}
+    .fr-tag .fr-ic{font-size:13px}
+    .fr-tag b{font-size:10px}
+    .fr-num b{font-size:12.5px}
+    .fr-num small{font-size:7.5px}
+    .from-head{font-size:8.5px;padding:0 6px 1px}
+    #fromCard .c-head{gap:7px;padding:12px 10px}
+    #fromCard .c-name b{font-size:12.5px;letter-spacing:-.3px}
+    #fromCard .c-name small{font-size:9.5px}
+  }
+
+  /* ── 👥 실제 사람 실시간 활동 ─────────── */  #liveCard .c-name b,#liveCard .c-name small{word-break:keep-all}
+  .live-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:11px 12px 4px;min-width:0}
+  .lk{border:1.5px solid #eaf0f7;border-radius:13px;background:#fff;padding:10px 5px 8px;text-align:center;min-width:0}
+  .lk b{display:block;font-size:25px;font-weight:900;letter-spacing:-1px;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.1}
+  .lk span{display:block;margin-top:2px;font-size:9.5px;font-weight:800;color:#8a99ad;line-height:1.35;word-break:keep-all}
+  .lk[data-zero="1"] b{color:#94a3b8}
+  .live-head,.lf-row{display:grid;grid-template-columns:minmax(0,1.25fr) repeat(4,minmax(0,1fr));gap:3px;align-items:center;min-width:0}
+  .live-funnel{padding:6px 12px 0;display:flex;flex-direction:column;gap:6px;min-width:0}
+  .live-head{padding:0 8px 1px;font-size:10px;font-weight:900;color:var(--ink2);letter-spacing:-.2px}
+  .live-head span{text-align:center}
+  .live-head span:first-child{text-align:left}
+  .lf-row{padding:7px 8px;border:1.5px solid #eaf0f7;border-radius:12px;background:#fff}
+  .lf-site{display:flex;align-items:center;gap:5px;min-width:0}
+  .lf-site span{font-size:14px;line-height:1;flex:none}
+  .lf-site b{display:block;font-size:11.5px;font-weight:900;color:var(--ink);line-height:1.25;letter-spacing:-.3px;overflow-wrap:anywhere;min-width:0}
+  .lf-n{text-align:center;font-size:14px;font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.4px;min-width:0}
+  .lf-n[data-off="1"]{color:#94a3b8;font-size:11px}
+  .live-feed-h{padding:11px 14px 2px;font-size:11.5px;font-weight:900;color:var(--navy);letter-spacing:-.2px}
+  .live-feed{display:flex;flex-direction:column;gap:5px;padding:5px 12px 0;min-width:0}
+  .fe{display:flex;align-items:center;gap:5px;padding:7px 8px;border:1.5px solid #eaf0f7;border-radius:11px;background:#fff;min-width:0;font-size:10.5px;font-weight:800}
+  .fe .t{flex:none;min-width:36px;color:#8a99ad;font-weight:800;font-variant-numeric:tabular-nums;font-size:10px}
+  .fe .sb{flex:none;font-size:10px;font-weight:900;color:#2a4c7d;background:#eef4ff;border:1px solid #d4e2f8;border-radius:6px;padding:2px 5px;white-space:nowrap}
+  .fe .eb{flex:none;font-size:10px;font-weight:900;border-radius:6px;padding:2px 5px;white-space:nowrap;border:1px solid #dbe3ec;background:var(--gray-bg);color:#55657c}
+  .fe .eb[data-col="blue"]{background:#eef4ff;color:#2a4c7d;border-color:#d4e2f8}
+  .fe .eb[data-col="green"]{background:var(--green-bg);color:#047857;border-color:var(--green-line)}
+  .fe .eb[data-col="gold"]{background:var(--amber-bg);color:#8a5300;border-color:var(--amber-line)}
+  .fe .eb[data-col="purple"]{background:#f2f0ff;color:#5b45b8;border-color:#ded8fa}
+  .fe .eb[data-col="teal"]{background:#e6fbfa;color:#0e6e6b;border-color:#9fe3df}
+  .fe .rt{flex:1;min-width:0;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.2px;font-weight:800}
+  .fe .dv{flex:none;font-size:10px;color:#5a6b82;font-weight:800;white-space:nowrap}
+  .fe .fr{flex:none;font-size:9.5px;font-weight:900;color:#047857;background:var(--green-bg);border:1px solid var(--green-line);border-radius:6px;padding:2px 5px;white-space:nowrap;max-width:96px;overflow:hidden;text-overflow:ellipsis}
+  .live-empty{border:1.5px dashed var(--line);border-radius:12px;background:#fff;padding:14px 12px;text-align:center;font-size:11.5px;font-weight:800;color:var(--ink2);line-height:1.6;word-break:keep-all}
+  .live-note{font-size:10.5px;color:var(--ink2);font-weight:700;line-height:1.55;margin:9px 12px 0}
+  .live-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px 12px}
+  .live-foot button{border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--navy);font-weight:900;font-size:11.5px;padding:8px 11px;cursor:pointer}
+  .live-foot span{font-size:10.5px;color:#94a3b8;font-weight:700}
+  @media(max-width:420px){
+    .live-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media(max-width:360px){
+    .lk b{font-size:22px}
+    .lf-site b{font-size:10.5px}
+    .lf-n{font-size:12.5px}
+    .live-head{font-size:8.5px}
+    .fe{gap:4px;padding:6px 6px;font-size:10px}
+    .fe .t{min-width:32px;font-size:9.5px}
+    .fe .sb,.fe .eb{font-size:9px;padding:2px 4px}
+    .fe .fr{font-size:9px;padding:2px 4px;max-width:76px}
+    .fe .dv{font-size:9px}
   }
 
   /* ── 🌐 3D 월드 (5곳) — 앱 설치 숫자만 심플하게 ─────────── */
@@ -418,6 +529,34 @@
   .more{width:100%;border:1.5px dashed var(--line);background:#fff;color:var(--ink2);border-radius:12px;padding:12px;font-size:12.5px;font-weight:900;margin:2px 0 10px;cursor:pointer}
   .aq-empty{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:18px 14px;text-align:center;font-size:12.5px;font-weight:800;color:var(--ink2);line-height:1.6}
 
+  /* ── 🚨 사용자 실시간 막힘 (로그인·게임·저장 실패) ─────────── */
+  #ublockCard .c-name b,#ublockCard .c-name small{word-break:keep-all}
+  #ublockCard[data-state="red"]{border-color:var(--red-line);background:linear-gradient(180deg,#fff8fa,#fff)}
+  .ub-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;min-width:0}
+  .ub-list li{display:flex;gap:8px;align-items:flex-start;padding:9px 10px;border:1.5px solid var(--red-line);background:var(--red-bg);border-radius:12px;min-width:0;flex-wrap:wrap}
+  .ub-list li.info{border-color:var(--amber-line);background:var(--amber-bg)}
+  .ub-main{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:11.5px;font-weight:800;color:#9f1239;overflow-wrap:anywhere}
+  .ub-list li.info .ub-main{color:#8a5300}
+  .ub-main b{font-size:12.5px;font-weight:900;color:#be123c}
+  .ub-list li.info .ub-main b{color:#8a5300}
+  .ub-act{font-size:10.5px;font-weight:900;padding:2px 7px;border-radius:7px;background:#fff;border:1px solid var(--red-line);color:#be123c;white-space:nowrap}
+  .ub-list li.info .ub-act{border-color:var(--amber-line);color:#8a5300}
+  .ub-code{font-size:10px;font-weight:900;padding:2px 6px;border-radius:6px;background:#0f172a;color:#fff;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .ub-dev{font-size:10.5px;font-weight:900;color:#55657c;background:#fff;border:1px solid var(--line);border-radius:6px;padding:2px 6px;white-space:nowrap}
+  .ub-when{font-size:10.5px;font-weight:800;color:#94a3b8;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ub-msg{flex-basis:100%;font-size:11px;font-weight:700;color:#7f1d3a;line-height:1.5;word-break:break-word}
+  .ub-list li.info .ub-msg{color:#8a5300}
+  .ub-clear{margin:0;padding:10px 12px;border-radius:11px;background:var(--green-bg);border:1.5px solid var(--green-line);color:#047857;font-weight:900;font-size:11.5px}
+  .ub-foot{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+  .ub-foot button{border:0;border-radius:10px;background:#0f172a;color:#fff;font-weight:900;font-size:12px;padding:9px 12px;cursor:pointer}
+  .ub-foot button.ghost{border:1.5px solid #dbe3ec;background:#fff;color:#5a6b82}
+  .ub-soft{margin-top:10px;border-top:1px dashed var(--line);padding-top:9px}
+  .ub-soft summary{cursor:pointer;font-size:11.5px;font-weight:900;color:#8a5300;list-style:none;display:flex;align-items:center;gap:5px;padding:3px 0;user-select:none}
+  .ub-soft summary::-webkit-details-marker{display:none}
+  .ub-soft summary::before{content:'▸';font-size:10px;color:#b45309}
+  .ub-soft[open] summary::before{content:'▾'}
+  .ub-soft .ub-list{margin-top:6px}
+
   @media(max-width:420px){
     .filters{flex-wrap:wrap;overflow-x:visible}
     .filters button{padding:7px 10px;font-size:11px}
@@ -467,18 +606,61 @@
 
     <div class="alerts hidden" id="alertList"></div>
 
-    <!-- 📲 앱 설치(다운로드) 현황 — 5개 사이트(배틀링고·영고·말문클릭·플레이온·PLAY ON 3D) 홈 화면 설치·설치형 앱 실행 -->
+    <!-- 🚨 사용자 실시간 막힘 (로그인·게임·저장 실패) — 조용히 막힌 사용자 실패(runtime_errors · category:'user_block') 전용 요약 카드 -->
+    <section class="card ublock" id="ublockCard" data-state="pending">
+      <div class="c-head">
+        <span class="c-ico" aria-hidden="true">🚨</span>
+        <div class="c-name">
+          <b>사용자 실시간 막힘 (로그인·게임·저장 실패)</b>
+          <small>빨간 오류 창 없이 조용히 막힌 사용자 실패 — 사이트 · 기능 · 에러 코드 · 기종 · 시각</small>
+        </div>
+        <span class="pill" data-state="gray" id="ublockPill">불러오는 중</span>
+      </div>
+      <div class="snap-body" id="ublockBody">
+        <p class="snap-note">사용자 막힘 신고를 불러오고 있어요…</p>
+      </div>
+    </section>
+
+    <!-- 👥 실제 사람 실시간 활동 — 비로그인 포함 익명 세션(개인정보 0) · QA·로봇 자동 제외 · 입장 → 시작 → 완주 → 전환 -->
+    <section class="card live" id="liveCard">
+      <div class="c-head">
+        <span class="c-ico" aria-hidden="true">👥</span>
+        <div class="c-name">
+          <b>실제 사람 실시간 활동</b>
+          <small>로그인 없이도 익명으로 집계 · 로봇·QA 자동 제외 · 개인정보 0</small>
+        </div>
+        <span class="pill" data-state="gray" id="livePill">불러오는 중</span>
+      </div>
+      <div class="live-kpi" id="liveKpi">
+        <div class="lk" id="lkVisitBox"><b id="lkVisit">—</b><span>오늘 방문 세션<br/>(비로그인 포함)</span></div>
+        <div class="lk" id="lkStartBox"><b id="lkStart">—</b><span>게임 시작</span></div>
+        <div class="lk" id="lkDoneBox"><b id="lkDone">—</b><span>완주</span></div>
+        <div class="lk" id="lkConvBox"><b id="lkConv">—</b><span>로그인·설치 클릭</span></div>
+      </div>
+      <div class="live-funnel" id="liveFunnel">
+        <p class="snap-note" style="padding:4px 2px">실시간 활동을 불러오고 있어요…</p>
+      </div>
+      <div class="live-feed-h">최근 활동 (최신 15건)</div>
+      <div class="live-feed" id="liveFeed"><p class="snap-note" style="padding:2px">최근 활동을 불러오고 있어요…</p></div>
+      <p class="live-note" id="liveNote">무작위 익명 세션 ID(탭을 닫으면 사라짐) + 기기 구분(📱 모바일 / 💻 PC)만 셉니다 · QA 로봇·헤드리스·개발(localhost)·내 기기(?me=1)는 자동 제외 · 15초마다 새 활동</p>
+      <div class="live-foot">
+        <button type="button" id="liveRefresh">↻ 지금 새로고침</button>
+        <span id="liveWhen">—</span>
+      </div>
+    </section>
+
+    <!-- 📲 앱 설치(다운로드) 현황 — 6개 사이트(배틀링고·영고·말문클릭·플레이온·PLAY ON 3D·한영 입트임) 홈 화면 설치·설치형 앱 실행 -->
     <section class="card inst" id="instCard">
       <div class="c-head">
         <span class="c-ico" aria-hidden="true">📲</span>
         <div class="c-name">
           <b>앱 설치(다운로드) 현황</b>
-          <small>홈 화면에 깔아서 연 기기 수 · 5개 사이트</small>
+          <small>홈 화면에 깔아서 연 기기 수 · 6개 사이트</small>
         </div>
         <span class="pill" data-state="gray" id="instPill">불러오는 중</span>
       </div>
       <div class="inst-total">
-        <span class="it-l">5개 사이트 합계</span>
+        <span class="it-l">6개 사이트 합계</span>
         <b id="instTotal">—</b>
         <span class="it-u">대 (기기)</span>
       </div>
@@ -488,6 +670,7 @@
         <div class="it-cell"><span class="ic">👆</span><b id="inst-malmun">—</b><small>말문클릭</small></div>
         <div class="it-cell"><span class="ic">🏫</span><b id="inst-playon">—</b><small>플레이온</small></div>
         <div class="it-cell"><span class="ic">🎮</span><b id="inst-playon3d">—</b><small>PLAY ON 3D</small></div>
+        <div class="it-cell"><span class="ic">🚗</span><b id="inst-drive_tikitaka">—</b><small>한영 입트임</small></div>
       </div>
       <div class="inst-plat" id="instPlat"><span class="chip">기기별 집계 준비 중…</span></div>
       <p class="inst-note">"2026-12-17 적용 이후 설치·실행 기기 수 (1기기 1회)" — 같은 기기에서 여러 번 열어도 사이트마다 1번만 셉니다.</p>
@@ -497,23 +680,43 @@
       </div>
     </section>
 
-    <!-- 📊 5대 사이트 방문자 · 가입자 현황 — 오늘·누적 방문자(1기기 1일 1회) + 가입자(계정 수) 조회 전용 -->
+    <!-- 📊 6개 사이트 방문자 · 가입자 현황 — 오늘·누적 방문자(1기기 1일 1회) + 가입자(계정 수) 조회 전용 -->
     <section class="card vis" id="visCard">
       <div class="c-head">
         <span class="c-ico" aria-hidden="true">📊</span>
         <div class="c-name">
-          <b>5대 사이트 방문자 · 가입자 현황</b>
-          <small>오늘 방문 · 누적 방문 · 가입자 — 5개 사이트 한눈에</small>
+          <b>6개 사이트 방문자 · 가입자 현황</b>
+          <small>오늘 방문 · 누적 방문 · 가입자 — 6개 사이트 한눈에</small>
         </div>
         <span class="pill" data-state="gray" id="visPill">불러오는 중</span>
       </div>
       <div class="vis-table" id="visTable">
         <p class="snap-note" style="padding:4px 2px">방문자·가입자 현황을 불러오고 있어요…</p>
       </div>
-      <p class="vis-note" id="visNote">방문자 = 2026-12-20부터 1기기 1일 1회 집계 · 가입자 = 각 사이트에 저장된 계정 수 · PLAY ON 3D는 비로그인 체험(가입 없음·방문 집계 연결 전)</p>
+      <p class="vis-note" id="visNote">방문자 = 2026-12-20부터 1기기 1일 1회 집계 · 가입자 = 각 사이트에 저장된 계정 수 · PLAY ON 3D·한영 입트임은 비로그인 체험(가입 없음)</p>
       <div class="vis-foot">
         <button type="button" id="visRefresh">↻ 숫자 새로고침</button>
         <span id="visWhen">—</span>
+      </div>
+    </section>
+
+    <!-- 🧭 유입 경로 (?from=) — QR·링크에 붙인 꼬리표별 방문 세션·앱 설치 요약 -->
+    <section class="card froms" id="fromCard">
+      <div class="c-head">
+        <span class="c-ico" aria-hidden="true">🧭</span>
+        <div class="c-name">
+          <b>유입 경로 (?from=)</b>
+          <small>QR · 링크에 붙인 꼬리표별 방문 세션 · 앱 설치 — 6개 사이트</small>
+        </div>
+        <span class="pill" data-state="gray" id="fromPill">불러오는 중</span>
+      </div>
+      <div class="from-list" id="fromList">
+        <p class="snap-note" style="padding:4px 2px">유입 경로를 불러오고 있어요…</p>
+      </div>
+      <p class="from-note" id="fromNote">사이트 주소에 <b>?from=qr_yt</b> 처럼 꼬리표를 붙이면 그 방문·설치가 여기에 집계됩니다(브라우저에 90일 기억 · 로봇·QA 자동 제외)</p>
+      <div class="from-foot">
+        <button type="button" id="fromRefresh">↻ 숫자 새로고침</button>
+        <span id="fromWhen">—</span>
       </div>
     </section>
 
@@ -774,6 +977,7 @@
     {
       id: 'issues', icon: '🐛', name: '사용자 오류 · 버그 제보', sub: '4개 사이트 자동 수집 · 미해결 신규',
       checks: [
+        { id: 'issue-userblock', label: '사용자 실시간 막힘 (로그인·게임·저장)', type: 'issues', kind: 'userblock' },
         { id: 'issue-runtime', label: '자동 수집된 실행 오류 (신규)', type: 'issues', kind: 'runtime' },
         { id: 'issue-reports', label: '사용자 버그 신고 (미해결)', type: 'issues', kind: 'report' }
       ]
@@ -805,6 +1009,8 @@
     issues: { loaded: false, runtime: [], reports: [], error: '' },
     installs: { loaded: false, total: 0, bySite: {}, byPlat: {}, last: 0, at: 0, error: '', capped: false },
     visits: { loaded: false, visitsOk: false, at: 0, bySite: {}, members: {}, error: '' },
+    sources: { loaded: false, at: 0, tags: {}, error: '' },  // 유입 경로 (?from=) 꼬리표별 방문·설치
+    live: { loaded: false, at: 0, day: '', feed: [], feedErr: '', counts: {}, countsOk: true, error: '' },
     audit: null,      // question-audit.json (4대 사이트 문항 품질 검수)
     worlds3d: null,   // worlds-3d.json (3D 월드 5곳 통합 관리)
     auditFilter: 'all',
@@ -1101,22 +1307,69 @@
   var HARMLESS_MSG = /Messaging:\s*This browser doesn't support the API's required|messaging\/unsupported-browser|messaging\/indexeddb-unsupported|Service workers are not supported|Notification is not defined|push service error/i;
 
   /*
-   * 어떤 오류까지 빨간불로 볼 것인가 — 3가지를 뺀다.
+   * 3D 월드 10곳 — 사이트 키와 라이브 주소(배포 시각 Last-Modified 를 읽을 곳).
+   * 3D 월드를 못 여는 기기·검색봇·QA 헤드리스 브라우저는 각 월드의 webgl-fallback.js 가
+   * 2D 대체 화면(문제 풀이 바로 열기)으로 정상 전환하며, 그때 source:'webgl' 로 기록이 남는다.
+   * 이 '처리된 3D 폴백'은 고장이 아니므로 빨간불 대신 '3D QA·봇' / '2D 대체' 로 접어 보여 준다.
+   * (source 가 없거나 auto/promise 인 WebGL 오류는 처리되지 않은 진짜 크래시이므로 숨기지 않는다)
+   */
+  var SITE_3D = {
+    playon3d: 'https://henry88587113-tech.github.io/playon-3d/',
+    malmun3d: 'https://henry88587113-tech.github.io/malmun-3d-town/',
+    younggo3d: 'https://henry88587113-tech.github.io/younggo-3d-escape/',
+    hangyeore3d: 'https://henry88587113-tech.github.io/hangyeore-3d-school/',
+    uyf3d: 'https://henry88587113-tech.github.io/uyf-3d-center/',
+    'dokdo-exhibit3d': 'https://henry88587113-tech.github.io/dokdo-uiwang-exhibit-3d/',
+    animalhunter3d: 'https://henry88587113-tech.github.io/animal-hunter-3d/',
+    reallife3d: 'https://henry88587113-tech.github.io/real-life-3d-town/',
+    myhome3d: 'https://henry88587113-tech.github.io/my-home-3d/',
+    aidrive3d: 'https://henry88587113-tech.github.io/ai-drive-3d/'
+  };
+  var BOT_UA = /HeadlessChrome|Google-Agent|Googlebot|bingbot|bot\/|crawler|spider|Playwright|Lighthouse/i;
+  var WEBGL_MSG = /Error creating WebGL context|WebGL context (creation|creation failed|could not)|could not create WebGL/i;
+
+  function webglFallbackReason(x) {
+    if (!x || !SITE_3D[x.site]) return '';
+    var msg = String(x.message || '');
+    if (!WEBGL_MSG.test(msg)) return '';
+    var src = String(x.source || '').toLowerCase();
+    /* source:'webgl' = 3D 월드의 2D 대체 화면(webgl-fallback.js)이 정상 처리하며 보낸 기록.
+       source 가 auto/promise 인데 WebGL 오류가 났다면 대체 화면을 못 거치고 터진 진짜 크래시이므로 숨기지 않는다.
+       (source 필드가 없던 아주 옛 기록만 정확히 같은 메시지일 때 3D 폴백으로 인정) */
+    if (src !== 'webgl' && !(src === '' && /^Error creating WebGL context\.?$/i.test(msg.trim()))) return '';
+    return BOT_UA.test(String(x.ua || '')) ? 'webgl_qa' : 'webgl_2d';
+  }
+
+  /*
+   * 어떤 오류까지 빨간불로 볼 것인가 — 4가지를 뺀다(접힌 '정리됨' 목록에만 표시).
    *  1) resolved/ignored/done : 이미 정리한 건
    *  2) 무해 경고 : 카톡 인앱·헤드리스·사생활 보호 모드의 푸시(SW·FCM) 미지원
-   *  3) 이전 배포에서 이미 해결 : 오류가 난 시각이 그 사이트의 '지금 라이브 배포 시각'보다 이전이면,
+   *  3) 3D 폴백 : 3D 월드가 2D 대체 화면으로 정상 처리한 WebGL 미지원(봇·QA·구형 기기) 안내
+   *  4) 이전 배포에서 이미 해결 : 오류가 난 시각이 그 사이트의 '지금 라이브 배포 시각'보다 이전이면,
    *     그 오류는 이미 사라진 옛 버전의 것이다. 버그를 고쳐 배포해도 Firestore 의 runtime_errors 는
    *     status:'new' 로 남아 관제탑이 계속 빨간불을 띄우던 문제를 여기서 끊는다.
    *     반대로 배포 이후에 새로 난 진짜 오류는 반드시 빨간불로 잡힌다.
    *
    * 배포 시각은 각 사이트 index.html 응답의 Last-Modified 를 그대로 쓴다(점검할 때마다 자동 갱신).
+   * 3D 월드 10곳은 오류 기록에 나온 사이트만 그 월드 주소에서 Last-Modified 를 읽어 온다.
    * 헤더를 못 읽은 경우에만 아래 표를 쓴다. 새로 배포하면 표도 그 시각으로 올려 둔다.
    */
   var FIXED_BEFORE = {
-    younggo: '2026-12-16T10:39:00Z',    // 게임 타이머 TDZ 3종 수정 배포 (19:39 KST)
-    malmun: '2026-12-16T10:06:00Z',     // 19:06 KST 배포
-    playon: '2026-12-16T10:12:00Z',     // 19:12 KST 배포
-    battlelingo: '2026-12-16T03:45:00Z' // battlelingo-learn 배포
+    younggo: '2026-12-20T05:27:31Z',
+    malmun: '2026-12-20T05:28:11Z',
+    playon: '2026-12-20T03:19:16Z',
+    battlelingo: '2026-12-19T01:58:58Z',
+    // 3D 월드 10곳 — 2026-12-20 라이브 Last-Modified 기준(못 읽었을 때만 쓰는 보조 기준)
+    playon3d: '2026-12-20T11:37:20Z',
+    malmun3d: '2026-12-20T11:37:17Z',
+    younggo3d: '2026-12-20T11:36:57Z',
+    hangyeore3d: '2026-12-20T10:56:30Z',
+    uyf3d: '2026-12-20T10:56:10Z',
+    'dokdo-exhibit3d': '2026-12-20T04:48:32Z',
+    animalhunter3d: '2026-12-20T10:54:46Z',
+    reallife3d: '2026-12-20T10:54:44Z',
+    myhome3d: '2026-12-20T10:54:45Z',
+    aidrive3d: '2026-12-20T12:12:12Z'
   };
 
   function deployBaseline(site) {
@@ -1130,28 +1383,99 @@
   /* '' = 아직 살아 있는 오류 / 그 밖의 값 = 빨간불에서 빼는 이유 */
   function issueSkipReason(x) {
     if (!x) return 'noise';
+    if (HARMLESS_MSG.test(String(x.message || ''))) return 'noise';
+    var w = webglFallbackReason(x);
+    if (w) return w; // 3D 폴백은 resolved 로 정리된 뒤에도 라벨이 보이도록 먼저 판정
     var st = String(x.status || 'new').toLowerCase();
     if (st === 'resolved' || st === 'ignored' || st === 'done') return 'resolved';
-    if (HARMLESS_MSG.test(String(x.message || ''))) return 'noise';
     var b = deployBaseline(x.site);
     if (b > 0 && x.ts > 0 && x.ts < b) return 'deploy';
     return '';
   }
   function isNoiseIssue(x) { return issueSkipReason(x) !== ''; }
-  var SKIP_LABEL = { noise: '무해', resolved: '해결', deploy: '이전배포' };
+  var SKIP_LABEL = { noise: '무해', resolved: '해결', deploy: '이전배포', webgl_qa: '3D QA·봇', webgl_2d: '2D 대체' };
+
+  /* ── 🚨 사용자 실시간 막힘 (로그인·게임·저장 실패) ───────────────
+   * 각 사이트가 reportUserBlock({ site, action, code, message }) 으로 runtime_errors 에
+   * category:'user_block' 1줄을 보낸다(개인정보 0 · 30초 중복 차단 · QA/localhost 제외).
+   *   · action : login · signup · game_start · score_save · room_join · room_create ·
+   *              door · voice · mic · tikitaka · broadcast
+   *   · code   : auth/network-request-failed · permission-denied · not-allowed …
+   *   · device : mobile | pc (UA 로 계산해 저장)
+   * 단순 사용자 취소·입력 오류(popup-closed-by-user · wrong-password · room not found …)는
+   * 진짜 막힘이 아니므로 여기서는 노란 참고/접힘으로 분리한다. */
+  var UB_ACTION = {
+    login: '로그인', signup: '회원가입', game_start: '게임 시작', score_save: '점수 저장',
+    result_save: '결과 저장', room_join: '방 입장', room_create: '방 만들기', door: '문제·문',
+    voice: '음성', mic: '마이크', tikitaka: 'AI 대화', broadcast: '16:9 중계', save: '저장'
+  };
+  /* 진짜 막힘이 아닌 '사용자 취소·입력 오류' 코드 — 노란 참고/접힘으로 */
+  var UB_SOFT_RE = /(^|[\/_:])(popup-closed-by-user|popup_closed_by_user|cancelled-popup-request|popup_closed|popup-blocked|wrong-password|user-not-found|invalid-credential|invalid-login-credentials|invalid-email|missing-password|missing-email|weak-password|email-already-in-use|email-exists|error-credential-already-in-use|not-found|not_found|room-not-found|invalid-code|auth-required|auth-requires-login|room-full|full|already-started|already_started|expired|not-host|not_host|need-players|not-enough|not_enough)$/i;
+
+  function isUserBlock(x) {
+    if (!x) return false;
+    return String(x.category || '') === 'user_block' || String(x.source || '') === 'user_block';
+  }
+  function userBlockSoft(x) {
+    var code = String((x && x.code) || '').trim();
+    if (code && UB_SOFT_RE.test(code)) return true;
+    return false;
+  }
+  function userBlockDevice(x) {
+    var d = String((x && x.device) || '').toLowerCase();
+    if (d === 'mobile' || d === 'pc') return d;
+    var ua = String((x && x.ua) || '');
+    return /Mobile|Android|iPhone|iPad|iPod/i.test(ua) ? 'mobile' : 'pc';
+  }
+  function userBlockAction(x) {
+    var a = String((x && x.action) || '').trim();
+    return UB_ACTION[a] || a || '기능';
+  }
+  function userBlockWhen(x) {
+    if (!x || !x.ts) return '—';
+    try {
+      var d = new Date(x.ts);
+      var p = function (n) { return (n < 10 ? '0' : '') + n; };
+      return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+    } catch (e) { return '—'; }
+  }
+
+  /* 사용자 막힘 기록을 '진짜 막힘'과 '참고(사용자 취소·입력 오류)'로 나눔 */
+  function userBlockSets() {
+    var it = state.issues;
+    var blocks = ((it && it.runtime) || []).filter(isUserBlock).filter(function (x) { return !issueSkipReason(x); });
+    var real = [], info = [];
+    blocks.forEach(function (x) { if (userBlockSoft(x)) info.push(x); else real.push(x); });
+    real.sort(function (a, b) { return b.ts - a.ts; });
+    info.sort(function (a, b) { return b.ts - a.ts; });
+    return { real: real, info: info };
+  }
 
   function issueResult(kind) {
     var it = state.issues;
     if (!it.loaded) return unknown('오류 수집 기록을 불러오지 못했습니다' + (it.error ? ' — ' + it.error : ''), null);
-    var list = kind === 'report' ? it.reports : it.runtime;
+    if (kind === 'userblock') {
+      var sets = userBlockSets();
+      var freshB = sets.real.filter(function (x) { return x.ts > state.issueAck; });
+      if (freshB.length) {
+        var hb = freshB[0];
+        return bad('사용자 막힘 ' + freshB.length + '건 — ' + (hb.site_label || hb.site) + ' · ' + userBlockAction(hb) + (hb.code ? ' (' + String(hb.code).slice(0, 30) + ')' : ''), null);
+      }
+      if (sets.real.length) return ok('사용자 막힘 ' + sets.real.length + '건 확인 처리됨', null);
+      if (sets.info.length) return warn('사용자 취소·입력 오류 참고 ' + sets.info.length + '건 (진짜 막힘 없음)', null);
+      return ok('사용자 막힘 없음', null);
+    }
+    /* user_block 은 전용 카드에서 따로 보므로 일반 실행 오류 목록에서는 뺀다 */
+    var list = kind === 'report' ? it.reports : it.runtime.filter(function (x) { return !isUserBlock(x); });
     var live = list.filter(function (x) { return !isNoiseIssue(x); });
     var fresh = live.filter(function (x) { return x.ts > state.issueAck; });
     if (fresh.length) {
       var head = fresh[0];
-      return bad('새 ' + fresh.length + '건 — ' + (head.site_label || head.site) + ' · ' + String(head.message || '').slice(0, 40), null);
+      return bad('살아 있는 오류 ' + fresh.length + '건 — ' + (head.site_label || head.site) + ' · ' + String(head.message || '').slice(0, 40), null);
     }
     var muted = list.length - live.length;
-    return ok((kind === 'report' ? '신고' : '오류') + ' 신규 없음(전체 ' + list.length + '건' + (muted ? ' · 이전배포·무해·해결 ' + muted + '건 제외' : '') + ')', null);
+    if (live.length) return ok('살아 있는 ' + (kind === 'report' ? '신고 ' : '오류 ') + live.length + '건 확인 처리됨', null);
+    return ok((kind === 'report' ? '신고' : '오류') + ' 없음(전체 ' + list.length + '건' + (muted ? ' · 해결·이전배포·무해·3D폴백 ' + muted + '건 정리' : '') + ')', null);
   }
 
   function allChecks() {
@@ -1554,6 +1878,100 @@
   }
 
   /* ── 🐛 사용자 오류 · 버그 제보 카드 ─────────── */
+  function issueIcon(x) { return x.kind === 'report' ? '📮' : '⚠️'; }
+  function issueWhen(x) { return x.ts ? mmddhhmm(new Date(x.ts).toISOString()) : '—'; }
+
+  /* ── 🚨 사용자 실시간 막힘 카드 그리기 ─────────── */
+  function renderUblock() {
+    var it = state.issues, pill = $('ublockPill'), body = $('ublockBody'), card = $('ublockCard');
+    if (!pill || !body || !card) return;
+    if (!it.loaded) {
+      pill.setAttribute('data-state', 'gray');
+      pill.textContent = '불러오지 못함';
+      body.innerHTML = '<p class="snap-note">사용자 막힘 기록을 불러오지 못했습니다. ' + esc(it.error || '') + '</p>';
+      card.setAttribute('data-state', 'pending');
+      return;
+    }
+    var sets = userBlockSets();
+    var real = sets.real, info = sets.info;
+    var fresh = real.filter(function (x) { return x.ts > state.issueAck; });
+
+    if (fresh.length) {
+      pill.setAttribute('data-state', 'red');
+      pill.textContent = '🚨 막힘 ' + fresh.length + '건';
+      card.setAttribute('data-state', 'red');
+    } else if (real.length) {
+      pill.setAttribute('data-state', 'amber');
+      pill.textContent = '확인됨 ' + real.length + '건';
+      card.setAttribute('data-state', 'amber');
+    } else if (info.length) {
+      pill.setAttribute('data-state', 'amber');
+      pill.textContent = '참고 ' + info.length + '건';
+      card.setAttribute('data-state', 'green');
+    } else {
+      pill.setAttribute('data-state', 'green');
+      pill.textContent = '막힘 0건';
+      card.setAttribute('data-state', 'green');
+    }
+
+    function ubRow(x, cls) {
+      var dev = userBlockDevice(x);
+      var devTxt = dev === 'mobile' ? '📱 모바일' : '💻 PC';
+      var code = String(x.code || '').trim();
+      var msg = String(x.message || '').trim();
+      return '<li' + (cls ? ' class="' + cls + '"' : '') + '>' +
+        '<span class="dot" data-state="' + (cls === 'info' ? 'amber' : (x.ts > state.issueAck ? 'red' : 'gray')) + '"></span>' +
+        '<span class="ub-main">' +
+          '<b>' + esc(x.site_label || x.site || '—') + '</b>' +
+          '<span class="ub-act">' + esc(userBlockAction(x)) + '</span>' +
+          (code ? '<span class="ub-code" title="에러 코드">' + esc(code.slice(0, 60)) + '</span>' : '') +
+          '<span class="ub-dev">' + devTxt + '</span>' +
+          '<span class="ub-when">' + esc(userBlockWhen(x)) + '</span>' +
+          (msg ? '<span class="ub-msg">' + esc(msg.slice(0, 200)) + '</span>' : '') +
+        '</span></li>';
+    }
+
+    var realRows = real.slice(0, 20).map(function (x) { return ubRow(x, ''); }).join('');
+    var infoRows = info.slice(0, 20).map(function (x) { return ubRow(x, 'info'); }).join('');
+    var softTxt = real.length === 0 && info.length
+      ? '<p class="snap-note">노란 참고 ' + info.length + '건은 사용자 취소·입력 오류(팝업 닫힘·비밀번호 오타·없는 방 코드 등)로, 진짜 막힘이 아니라 빨간불을 켜지 않습니다.</p>'
+      : '';
+
+    body.innerHTML =
+      (realRows
+        ? '<ul class="ub-list">' + realRows + '</ul>'
+        : '<p class="ub-clear">✅ 지금 사용자 막힘 0건 — 로그인·게임·저장 모두 정상입니다.</p>') +
+      softTxt +
+      (real.length
+        ? '<div class="ub-foot">' +
+            (fresh.length ? '<button type="button" id="ubAckBtn">🧹 막힘 확인 처리</button>' : '') +
+            (state.issueAck ? '<button type="button" class="ghost" id="ubAckUndo">확인 취소</button>' : '') +
+          '</div>'
+        : (state.issueAck ? '<div class="ub-foot"><button type="button" class="ghost" id="ubAckUndo">확인 취소</button></div>' : '')) +
+      (info.length
+        ? '<details class="ub-soft" id="ubSoftDetails">' +
+            '<summary>사용자 취소·입력 오류 (노란 참고) <b>' + info.length + '건</b> 보기</summary>' +
+            '<ul class="ub-list">' + infoRows + '</ul>' +
+          '</details>'
+        : '') +
+      '<p class="snap-note" style="margin-top:8px">각 사이트가 조용히 막힘을 보고할 때마다 <b>runtime_errors(category: user_block)</b>에 1줄로 자동 신고됩니다 — 이메일·이름·비번·토큰 없음(개인정보 0), 같은 오류 30초 중복 차단, QA·localhost 제외.</p>';
+
+    var ackBtn = $('ubAckBtn');
+    if (ackBtn) ackBtn.addEventListener('click', function () {
+      state.issueAck = Date.now();
+      try { localStorage.setItem('bmn-issue-ack', String(state.issueAck)); } catch (e) {}
+      renderUblock(); renderIssues(); refreshDerivedChecks();
+      toast('🧹 사용자 막힘을 모두 확인 처리했습니다. 이 뒤에 새로 생기는 것만 빨간불입니다.');
+    });
+    var ubUndo = $('ubAckUndo');
+    if (ubUndo) ubUndo.addEventListener('click', function () {
+      state.issueAck = 0;
+      try { localStorage.removeItem('bmn-issue-ack'); } catch (e) {}
+      renderUblock(); renderIssues(); refreshDerivedChecks();
+      toast('확인 처리를 되돌렸습니다.');
+    });
+  }
+
   function renderIssues() {
     var it = state.issues, pill = $('issuePill'), body = $('issueBody');
     if (!pill || !body) return;
@@ -1561,31 +1979,47 @@
       pill.setAttribute('data-state', 'gray');
       pill.textContent = '불러오지 못함';
       body.innerHTML = '<p class="snap-note">오류 수집함(Firestore)을 읽지 못했습니다. ' + esc(it.error || '') + '</p>';
+      renderUblock();
       return;
     }
-    var all = (it.runtime || []).map(function (x) { x.kind = 'runtime'; return x; })
+    var all = (it.runtime || []).filter(function (x) { return !isUserBlock(x); }).map(function (x) { x.kind = 'runtime'; return x; })
       .concat((it.reports || []).map(function (x) { x.kind = 'report'; return x; }))
       .sort(function (a, b) { return b.ts - a.ts; });
-    var fresh = all.filter(function (x) { return x.ts > state.issueAck && !isNoiseIssue(x); });
-    pill.setAttribute('data-state', fresh.length ? 'red' : 'green');
-    pill.textContent = fresh.length ? ('새 ' + fresh.length + '건') : '새 건 없음';
+    var live = all.filter(function (x) { return !isNoiseIssue(x); });   // 살아 있는 진짜 오류/신고
+    var fresh = live.filter(function (x) { return x.ts > state.issueAck; });
+    var skipped = all.filter(function (x) { return isNoiseIssue(x); }); // 해결·이전배포·무해·3D 폴백
 
-    var rows = all.slice(0, 10).map(function (x) {
-      var icon = x.kind === 'report' ? '📮' : '⚠️';
-      var skip = issueSkipReason(x);
-      var dot = (!skip && x.ts > state.issueAck) ? 'red' : 'gray';
+    pill.setAttribute('data-state', fresh.length ? 'red' : (live.length ? 'amber' : 'green'));
+    pill.textContent = live.length ? ('진짜 오류 ' + live.length + '건') : '진짜 오류 0건';
+
+    /* 기본 화면에는 살아 있는 오류만 보여 준다 */
+    var liveRows = live.slice(0, 20).map(function (x) {
+      var dot = x.ts > state.issueAck ? 'red' : 'gray';
       return '<li><span class="dot" data-state="' + dot + '"></span>' +
-        '<span style="min-width:0"><b>' + esc(icon + ' ' + (x.site_label || x.site)) + '</b> ' +
-        esc(String(x.message || '').slice(0, 70)) +
-        (skip ? ' <span class="chip" style="font-size:10px;padding:1px 6px">' + esc(SKIP_LABEL[skip] || '제외') + '</span>' : '') +
-        '<span style="color:#94a3b8"> · ' + esc(mmddhhmm(new Date(x.ts).toISOString())) + '</span></span></li>';
+        '<span style="min-width:0"><b>' + esc(issueIcon(x) + ' ' + (x.site_label || x.site)) + '</b> ' +
+        esc(String(x.message || '').slice(0, 90)) +
+        (x.kind === 'report' ? '<span class="chip skip-chip">신고</span>' : '') +
+        '<span style="color:#94a3b8"> · ' + esc(issueWhen(x)) + '</span></span></li>';
     }).join('');
 
-    var byReason = { noise: 0, resolved: 0, deploy: 0 };
-    all.forEach(function (x) { var r = issueSkipReason(x); if (r) byReason[r]++; });
+    var byReason = { noise: 0, resolved: 0, deploy: 0, webgl_qa: 0, webgl_2d: 0 };
+    skipped.forEach(function (x) { var r = issueSkipReason(x); byReason[r] = (byReason[r] || 0) + 1; });
+    var reasonTxt = [];
+    if (byReason.resolved) reasonTxt.push('해결 ' + byReason.resolved);
+    if (byReason.deploy) reasonTxt.push('이전배포 ' + byReason.deploy);
+    if (byReason.webgl_qa) reasonTxt.push('3D QA·봇 ' + byReason.webgl_qa);
+    if (byReason.webgl_2d) reasonTxt.push('2D 대체 ' + byReason.webgl_2d);
+    if (byReason.noise) reasonTxt.push('무해 ' + byReason.noise);
 
-    /* 지금 빨간불로 볼 수 있는 것(배포 기준 이후 · 미해결 · 무해 아님) */
-    var liveCount = all.filter(function (x) { return !isNoiseIssue(x); }).length;
+    /* 정리된 경고는 접힌 토글 안에만 */
+    var skipRows = skipped.map(function (x) {
+      var skip = issueSkipReason(x);
+      return '<li><span class="dot" data-state="gray"></span>' +
+        '<span style="min-width:0"><b>' + esc(issueIcon(x) + ' ' + (x.site_label || x.site)) + '</b> ' +
+        esc(String(x.message || '').slice(0, 70)) +
+        '<span class="chip skip-chip">' + esc(SKIP_LABEL[skip] || '제외') + '</span>' +
+        '<span style="color:#94a3b8"> · ' + esc(issueWhen(x)) + '</span></span></li>';
+    }).join('');
 
     var basis = [];
     ['younggo', 'malmun', 'playon', 'battlelingo'].forEach(function (s) {
@@ -1597,24 +2031,33 @@
 
     body.innerHTML =
       '<div class="snap-sum">' +
-        '<span class="chip' + (fresh.length ? ' ng' : ' ok') + '">신규 ' + fresh.length + '건</span>' +
-        '<span class="chip">자동 오류 ' + (it.runtime || []).length +
-          (byReason.deploy ? ' · 이전배포 ' + byReason.deploy : '') +
-          (byReason.noise ? ' · 무해 ' + byReason.noise : '') +
-          (byReason.resolved ? ' · 해결 ' + byReason.resolved : '') + '</span>' +
-        '<span class="chip">사용자 신고 ' + (it.reports || []).length + '</span>' +
+        '<span class="chip' + (fresh.length ? ' ng' : (live.length ? '' : ' ok')) + '">살아 있는 오류 ' + live.length + '건</span>' +
+        '<span class="chip">자동 오류 ' + (it.runtime || []).length + '건</span>' +
+        '<span class="chip">사용자 신고 ' + (it.reports || []).length + '건</span>' +
+        (skipped.length ? '<span class="chip">정리됨 ' + skipped.length + '건</span>' : '') +
         (state.issueAck ? '<span class="chip">확인 시각 ' + esc(mmddhhmm(new Date(state.issueAck).toISOString())) + '</span>' : '') +
       '</div>' +
-      (rows ? '<ul class="snap-list">' + rows + '</ul>' : '<p class="snap-note">최근 7일 새 오류·신고가 없습니다.</p>') +
-      '<div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">' +
-        '<button type="button" id="issueAckBtn" style="border:0;border-radius:10px;background:#0f172a;color:#fff;font-weight:900;font-size:12.5px;padding:10px 13px;cursor:pointer">🧹 전체 확인 처리</button>' +
-        (state.issueAck ? '<button type="button" id="issueAckUndo" style="border:1.5px solid #dbe3ec;border-radius:10px;background:#fff;color:#5a6b82;font-weight:800;font-size:11.5px;padding:9px 11px;cursor:pointer">확인 취소</button>' : '') +
-        '<span style="font-size:11px;color:#94a3b8;font-weight:700">살아 있는 오류 ' + liveCount + '건</span>' +
-      '</div>' +
-      '<p class="snap-note" style="margin-top:8px">4개 사이트가 보낸 실행 오류(runtime_errors)와 사용자가 남긴 신고(bug_reports)입니다.' +
-        ' <b>지금 라이브 배포 시각보다 먼저 난 오류는 이미 고친 버전의 것으로 보고 자동으로 초록불 처리</b>합니다(이전배포 표시).' +
-        ' 배포 뒤에 새로 난 진짜 오류는 그대로 빨간불로 잡힙니다. 푸시 미지원(카톡 인앱·헤드리스) 같은 무해 경고와 해결 처리한 건도 빨간불로 세지 않습니다.' +
-        (basis.length ? '<br/>배포 기준 — ' + esc(basis.join(' · ')) : '') +
+      (liveRows
+        ? '<ul class="snap-list">' + liveRows + '</ul>'
+        : '<p class="snap-note live-clear">✅ 지금 살아 있는 진짜 오류 0건 — 모두 정상입니다.</p>') +
+      (live.length
+        ? '<div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">' +
+            '<button type="button" id="issueAckBtn" style="border:0;border-radius:10px;background:#0f172a;color:#fff;font-weight:900;font-size:12.5px;padding:10px 13px;cursor:pointer">🧹 전체 확인 처리</button>' +
+            (state.issueAck ? '<button type="button" id="issueAckUndo" style="border:1.5px solid #dbe3ec;border-radius:10px;background:#fff;color:#5a6b82;font-weight:800;font-size:11.5px;padding:9px 11px;cursor:pointer">확인 취소</button>' : '') +
+          '</div>'
+        : (state.issueAck ? '<div style="margin-top:10px"><button type="button" id="issueAckUndo" style="border:1.5px solid #dbe3ec;border-radius:10px;background:#fff;color:#5a6b82;font-weight:800;font-size:11.5px;padding:9px 11px;cursor:pointer">확인 취소</button></div>' : '')) +
+      (skipped.length
+        ? '<details class="skip-details" id="issueSkipDetails">' +
+            '<summary>해결됨·무해 경고 <b>' + skipped.length + '건</b> 보기</summary>' +
+            '<p class="snap-note" style="margin-top:2px">' + esc(reasonTxt.join(' · ')) + '</p>' +
+            '<ul class="snap-list skip-list">' + skipRows + '</ul>' +
+            '<p class="snap-note" style="margin-top:8px">해결·이전배포·무해·3D 폴백으로 정리된 기록입니다. 3D를 못 여는 기기·검색봇·QA 테스트는 2D 대체 화면으로 정상 전환되며(3D QA·봇 / 2D 대체), 처리되지 않은 WebGL 크래시는 숨기지 않고 빨간불로 잡습니다.</p>' +
+          '</details>'
+        : '') +
+      '<p class="snap-note" style="margin-top:8px">4개 사이트 + 3D 월드 10곳이 보낸 실행 오류(runtime_errors)와 사용자가 남긴 신고(bug_reports)입니다.' +
+        ' <b>살아 있는 진짜 오류만 위에 빨간불로</b> 보이고, 이미 해결·이전배포·무해 경고·3D 폴백은 접어 둡니다.' +
+        ' 지금 라이브 배포 시각보다 먼저 난 오류는 이미 고친 버전의 것으로 자동 판정합니다.' +
+        (basis.length ? '<br/>배포 기준 — ' + esc(basis.join(' · ')) + ' · 3D 월드 10곳 자동 판정' : '') +
       '</p>';
 
     var btn = $('issueAckBtn');
@@ -1633,6 +2076,7 @@
       refreshDerivedChecks();
       toast('확인 처리를 되돌렸습니다.');
     });
+    renderUblock();
   }
 
   /* ── 모의 고장 ────────────────────────── */
@@ -1784,12 +2228,12 @@
 
   /* 사용자 오류·버그 제보 — Firestore(playon-academy) 공개 읽기 */
   var ISSUE_BASE = 'https://firestore.googleapis.com/v1/projects/playon-academy/databases/(default)/documents';
-  function fetchCollection(name) {
+  function fetchCollection(name, limit) {
     var body = {
       structuredQuery: {
         from: [{ collectionId: name }],
         orderBy: [{ field: { fieldPath: 'ts' }, direction: 'DESCENDING' }],
-        limit: 20
+        limit: limit || 20
       }
     };
     return req(ISSUE_BASE + ':runQuery?key=' + FB.playon.key, {
@@ -1805,18 +2249,49 @@
             id: String(doc.name || '').split('/').pop(),
             site: get('site'), site_label: get('site_label'), route: get('route'),
             message: get('message'), contact: get('contact'), status: get('status') || 'new',
+            source: get('source'), ua: get('ua'), stack_top: get('stack_top'),
+            category: get('category'), action: get('action'), code: get('code'), device: get('device'),
             ts: Date.parse(get('ts')) || 0
           };
         });
       });
     }, function () { return []; });
   }
+
+  /* 3D 월드 오류 기록이 있으면 그 월드의 라이브 배포 시각(Last-Modified)을 읽어 온다.
+     한 번 읽은 사이트는 이 화면 세션 동안 다시 읽지 않는다. */
+  var deploy3dFetch = {};
+  function refresh3dDeployTimes(list) {
+    var jobs = [];
+    (list || []).forEach(function (x) {
+      var site = x && x.site;
+      if (!site || !SITE_3D[site] || state.deployAt[site] > 0) return;
+      if (deploy3dFetch[site]) { jobs.push(deploy3dFetch[site]); return; }
+      deploy3dFetch[site] = req(SITE_3D[site], { cache: 'no-store', mode: 'cors', credentials: 'omit' }, TIMEOUT).then(function (r) {
+        try {
+          if (r && r.res) {
+            var lm = r.res.headers.get('last-modified');
+            var ms = lm ? Date.parse(lm) : NaN;
+            if (ms > 0 && !(state.deployAt[site] > ms)) state.deployAt[site] = ms;
+            if (r.res.body && r.res.body.cancel) r.res.body.cancel().catch(function () {});
+          }
+        } catch (e) {}
+      }).then(function () { delete deploy3dFetch[site]; });
+      jobs.push(deploy3dFetch[site]);
+    });
+    return Promise.all(jobs);
+  }
+
   function loadIssues() {
-    return Promise.all([fetchCollection('runtime_errors'), fetchCollection('bug_reports')]).then(function (arr) {
+    return Promise.all([fetchCollection('runtime_errors', 60), fetchCollection('bug_reports')]).then(function (arr) {
       state.issues = { loaded: true, runtime: arr[0] || [], reports: arr[1] || [], error: '' };
       renderIssues();
       refreshDerivedChecks();
-      return state.issues;
+      return refresh3dDeployTimes(arr[0] || []).then(function () {
+        renderIssues();
+        refreshDerivedChecks();
+        return state.issues;
+      });
     }, function (e) {
       state.issues = { loaded: false, runtime: [], reports: [], error: String((e && e.message) || e) };
       renderIssues();
@@ -1825,7 +2300,7 @@
   }
 
   /* ── 📲 앱 설치(다운로드) 현황 (Firestore playon-academy · app_installs) ──
-     5개 사이트가 설치 1건마다 남기는 문서를 읽어 사이트별·기기별로 센다.
+     6개 사이트가 설치 1건마다 남기는 문서를 읽어 사이트별·기기별로 센다.
      문서 ID 가 `{site}_{device_id}` 라서 서버에서 1기기 1회가 이미 보장된다.
      합계 문서는 `app_stats/{site}` — PLAY ON 3D 는 `app_stats/playon3d` (별칭 `playon-3d` 도 같이 인식).
      문서가 아직 없으면 0 으로 보인다(거짓 숫자를 지어내지 않는다). */
@@ -1834,7 +2309,9 @@
     { id: 'younggo', label: '영고' },
     { id: 'malmun', label: '말문클릭' },
     { id: 'playon', label: '플레이온' },
-    { id: 'playon3d', label: 'PLAY ON 3D', aliases: ['playon-3d'] }
+    { id: 'playon3d', label: 'PLAY ON 3D', aliases: ['playon-3d'] },
+    /* 2026-12-22 — 운전 티키타카 앱이 이름을 「한영 입트임」으로 바꿨다. 사이트 키(id)는 drive_tikitaka 그대로 */
+    { id: 'drive_tikitaka', label: '한영 입트임' }
   ];
   /* app_stats 문서 ID → 사이트 id (별칭 포함) */
   function instSiteOfDoc(docId) {
@@ -1930,8 +2407,8 @@
     }
   }
 
-  /* ── 📊 5대 사이트 방문자 · 가입자 현황 ──────────────────────────
-     방문자: 4개 사이트가 1기기 1일 1회 기록하는 playon-academy `site_visits/{site}`
+  /* ── 📊 6개 사이트 방문자 · 가입자 현황 ──────────────────────────
+     방문자: 6개 사이트가 1기기 1일 1회 기록하는 playon-academy `site_visits/{site}`
              문서(today · todayDate · total)를 읽는다. PLAY ON 3D는 지금 다른 작업 중인
              저장소라 카운터를 심지 않았다 → 문서가 없으면 '집계 연결 전'으로 정직하게 표시.
      가입자: 각 사이트 Firebase 에 저장된 계정 수 — 공개 읽기 가능한 집계 쿼리만 쓴다.
@@ -1941,12 +2418,20 @@
              · 플레이온 playon-academy    → User (공개)
              · PLAY ON 3D → 비로그인 체험(계정 없음) */
   var VIS_SITES = [
-    { id: 'battlelingo', icon: '🥊', label: '배틀링고', member: { project: 'battlelingo-app-gh', key: 'AIzaSyC8pjfIjxip0xc-PY9Dl-HSU4YHv-raXGM', collection: 'User' } },
+    /* 2026-12-21 배틀링고 보안 규칙 강화(User = 실제 로그인 회원만 읽기) → 익명으로는 계정 수를 셀 수 없어 요청하지 않고 '비공개'로 정직 표시 */
+    { id: 'battlelingo', icon: '🥊', label: '배틀링고', member: { project: 'battlelingo-app-gh', key: 'AIzaSyC8pjfIjxip0xc-PY9Dl-HSU4YHv-raXGM', collection: 'User', skip: true } },
     { id: 'younggo', icon: '🎓', label: '영고', member: { project: 'speak-young-go-live', key: 'AIzaSyBUDg34BilICTAVUHBr4NTVMwHUXSP9mRI', collection: 'records', filter: { field: '__entity', value: 'User' }, anon: true } },
     { id: 'malmun', icon: '👆', label: '말문클릭', member: { project: 'korean-click-flow', key: 'AIzaSyClwPnSFcLPbn3-urvwyhShoa_hBb-QlRQ', collection: 'users' } },
     { id: 'playon', icon: '🏫', label: '플레이온', member: { project: 'playon-academy', key: FB.playon.key, collection: 'User' } },
-    { id: 'playon3d', icon: '🎮', label: 'PLAY ON 3D', noJoin: true }
+    { id: 'playon3d', icon: '🎮', label: 'PLAY ON 3D', noJoin: true },
+    /* 2026-12-22 — 운전 티키타카 앱(이름 「한영 입트임」, 키는 drive_tikitaka 그대로) · 비로그인 체험(noJoin)
+       · zeroIfMissing: 카운터는 살아 있지만 아직 방문 0건이라 site_visits 문서가 없을 때도 '집계 연결 전' 대신 0명
+       · noLive: 실시간 활동(입장→시작→완주→전환) 이벤트 모양이 달라(visit·start_click·install_click·share_click·leave)
+         실시간 활동 표에는 넣지 않고 최근 활동 피드에만 그대로 보인다 */
+    { id: 'drive_tikitaka', icon: '🚗', label: '한영 입트임', noJoin: true, noLive: true, zeroIfMissing: true }
   ];
+  /* 👥 실시간 활동 표·집계에 넣는 사이트(기존 5곳 그대로) — noLive 표시한 사이트는 뺀다 */
+  var LIVE_SITES = VIS_SITES.filter(function (s) { return !s.noLive; });
   var VIS_COLLECTION = 'site_visits';
 
   /** 한국 날짜 YYYY-MM-DD (KST) */
@@ -2020,6 +2505,7 @@
             today: visInt(f.today),
             todayDate: (f.todayDate && f.todayDate.stringValue) || '',
             total: visInt(f.total),
+            from: (f.from && f.from.stringValue) || '',
             updatedAt: Date.parse((f.updated_at && f.updated_at.timestampValue) || '') || 0
           };
         });
@@ -2027,7 +2513,7 @@
       });
 
     /* ② 가입자 — 사이트별 계정 수(집계 쿼리) */
-    var pMembers = Promise.all(VIS_SITES.filter(function (s) { return s.member; }).map(function (s) {
+    var pMembers = Promise.all(VIS_SITES.filter(function (s) { return s.member && !s.member.skip; }).map(function (s) {
       var m = s.member;
       var pTok = m.anon ? visToken(m) : Promise.resolve('');
       return pTok.then(function (tok) {
@@ -2075,6 +2561,11 @@
         connected += 1;
         tToday = (v.todayDate === todayK) ? v.today : 0;
         tTotal = v.total;
+      } else if (s.zeroIfMissing && st.visitsOk) {
+        /* 문서가 아직 없으면(첫 방문 전) = 방문 0명 — 오류 아님 */
+        connected += 1;
+        tToday = 0;
+        tTotal = 0;
       }
       var mem = (st.members || {})[s.id];
       var cToday = tToday === null
@@ -2086,6 +2577,8 @@
       var cMem;
       if (s.noJoin) {
         cMem = '<div class="v-num" data-col="member" data-off="1"><b>—</b><small>비로그인 체험</small></div>';
+      } else if (s.member && s.member.skip) {
+        cMem = '<div class="v-num" data-col="member" data-off="1"><b>—</b><small>비공개(회원 전용)</small></div>';
       } else if (mem && mem.ok) {
         cMem = '<div class="v-num" data-col="member"><b>' + instNum(mem.count) + '</b><small>계정</small></div>';
       } else {
@@ -2101,7 +2594,7 @@
       pill.textContent = '방문 읽지 못함';
     } else if (connected >= VIS_SITES.length) {
       pill.setAttribute('data-state', 'green');
-      pill.textContent = '5/5 연결';
+      pill.textContent = VIS_SITES.length + '/' + VIS_SITES.length + ' 연결';
     } else if (connected > 0) {
       pill.setAttribute('data-state', 'gray');
       pill.textContent = '방문 ' + connected + '/' + VIS_SITES.length + ' 연결';
@@ -2113,6 +2606,356 @@
       whenEl.textContent = (st.at ? '마지막 확인 ' + hhmmss(new Date(st.at)) : '') +
         (st.error ? ' · ' + st.error : '');
     }
+  }
+
+  /* ── 🧭 유입 경로 (?from=) ──────────────────────────────────────
+     QR·링크 주소에 붙인 ?from= 꼬리표를 사이트들이 visit·activity·install 문서의 from 필드로 남긴다.
+     여기서는 꼬리표별로:
+       · 방문 세션 = live_activity 에서 from == tag 이고 event == 'visit' 인 문서 수 (세션당 1번)
+       · 앱 설치   = app_installs 에서 from == tag 인 문서 수 (기기당 1번)
+     를 집계 쿼리(count)로 센다. 알려진 꼬리표 + 최근 활동 피드·site_visits.from 에서 발견한 꼬리표를 함께 본다.
+     문서가 없으면 0 — 숫자를 지어내지 않는다. */
+  var FROM_TAGS = [
+    { id: 'qr_yt', label: '유튜브 QR', icon: '▶️' },
+    { id: 'qr_reels', label: '릴스 QR', icon: '🎬' },
+    { id: 'qr_tiktok', label: '틱톡 QR', icon: '🎵' },
+    { id: 'qr_fb', label: '페이스북 QR', icon: '📘' },
+    { id: 'qr_pdf', label: 'PDF QR', icon: '📄' },
+    { id: 'yt_shorts', label: '유튜브 쇼츠', icon: '📺' },
+    { id: 'ig_reels', label: '인스타 릴스', icon: '📸' },
+    { id: 'tt_bio', label: '틱톡 프로필', icon: '🔗' },
+    { id: 'share', label: '친구 공유', icon: '📤' },
+    { id: 'wadiz_qr', label: '와디즈 QR', icon: '💚' },
+    { id: 'wadiz_beta', label: '와디즈 베타 QR', icon: '💚' },
+    { id: 'classroom', label: '교실·학원', icon: '🏫' }
+  ];
+  var FROM_MAX_TAGS = 24;
+  function fromMeta(id) {
+    for (var i = 0; i < FROM_TAGS.length; i++) if (FROM_TAGS[i].id === id) return FROM_TAGS[i];
+    return { id: id, label: id, icon: '🧭' };
+  }
+  function fromTagList() {
+    var seen = {};
+    FROM_TAGS.forEach(function (t) { seen[t.id] = 1; });
+    ((state.live && state.live.feed) || []).forEach(function (e) { if (e && e.from) seen[e.from] = 1; });
+    var bySite = (state.visits && state.visits.bySite) || {};
+    Object.keys(bySite).forEach(function (id) { if (bySite[id] && bySite[id].from) seen[bySite[id].from] = 1; });
+    Object.keys((state.sources && state.sources.tags) || {}).forEach(function (t) { seen[t] = 1; });
+    return Object.keys(seen).slice(0, FROM_MAX_TAGS);
+  }
+  function fromCount(collection, tag, event) {
+    var filters = [
+      { fieldFilter: { field: { fieldPath: 'from' }, op: 'EQUAL', value: { stringValue: tag } } }
+    ];
+    if (event) filters.push({ fieldFilter: { field: { fieldPath: 'event' }, op: 'EQUAL', value: { stringValue: event } } });
+    var where = filters.length > 1 ? { compositeFilter: { op: 'AND', filters: filters } } : filters[0];
+    var body = {
+      structuredAggregationQuery: {
+        structuredQuery: { from: [{ collectionId: collection }], where: where },
+        aggregations: [{ alias: 'n', count: {} }]
+      }
+    };
+    return req(LIVE_BASE + ':runAggregationQuery?key=' + encodeURIComponent(FB.playon.key), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store', credentials: 'omit'
+    }).then(function (r) {
+      if (!r.res || !r.res.ok) return null;
+      return r.res.json().catch(function () { return null; }).then(function (rows) {
+        var row = Array.isArray(rows) ? rows[0] : null;
+        var af = row && row.result && row.result.aggregateFields;
+        if (!af || !af.n) return null;
+        var v = af.n.integerValue != null ? af.n.integerValue : af.n.doubleValue;
+        var n = Number(v);
+        return isFinite(n) ? n : null;
+      });
+    }, function () { return null; });
+  }
+  function loadFromSources() {
+    var tags = fromTagList();
+    var jobs = [];
+    tags.forEach(function (tag) {
+      jobs.push(fromCount(LIVE_COLLECTION, tag, 'visit').then(function (n) { return { tag: tag, kind: 'visits', n: n }; }));
+      jobs.push(fromCount('app_installs', tag, '').then(function (n) { return { tag: tag, kind: 'installs', n: n }; }));
+    });
+    return Promise.all(jobs).then(function (arr) {
+      var out = {}, anyOk = false, anyErr = false;
+      arr.forEach(function (x) {
+        if (!out[x.tag]) out[x.tag] = { visits: null, installs: null };
+        out[x.tag][x.kind] = x.n;
+        if (x.n === null) anyErr = true; else anyOk = true;
+      });
+      state.sources = { loaded: true, at: Date.now(), tags: out, error: (anyErr && !anyOk) ? '유입 경로를 읽지 못했습니다' : '' };
+      renderFromSources();
+      return state.sources;
+    }, function (e) {
+      state.sources = { loaded: true, at: Date.now(), tags: {}, error: String((e && e.message) || e) };
+      renderFromSources();
+      return state.sources;
+    });
+  }
+  function renderFromSources() {
+    var st = state.sources || {}, pill = $('fromPill'), box = $('fromList'), whenEl = $('fromWhen');
+    if (!pill || !box) return;
+    if (!st.loaded) {
+      pill.setAttribute('data-state', st.error ? 'red' : 'gray');
+      pill.textContent = st.error ? '읽지 못함' : '불러오는 중';
+      return;
+    }
+    if (st.error) {
+      pill.setAttribute('data-state', 'red');
+      pill.textContent = '읽지 못함';
+      box.innerHTML = '<div class="fr-empty">유입 경로 집계를 읽지 못했어요.<br/>' + esc(st.error) + '</div>';
+      if (whenEl) whenEl.textContent = '오류: ' + esc(st.error);
+      return;
+    }
+    var tags = Object.keys(st.tags || {});
+    var rows = [];
+    var sumVisits = 0, sumInstalls = 0;
+    tags.forEach(function (tag) {
+      var c = st.tags[tag] || {};
+      var v = Number(c.visits) || 0;
+      var ins = Number(c.installs) || 0;
+      sumVisits += v;
+      sumInstalls += ins;
+      if (v > 0 || ins > 0) rows.push({ tag: tag, visits: v, installs: ins, hasVisit: c.visits != null, hasInstall: c.installs != null });
+    });
+    rows.sort(function (a, b) { return (b.visits + b.installs) - (a.visits + a.installs) || (a.tag < b.tag ? -1 : 1); });
+    var h = '';
+    if (rows.length) {
+      h += '<div class="from-head"><span>유입 꼬리표</span><span>방문 세션</span><span>앱 설치</span></div>';
+      rows.forEach(function (r) {
+        var m = fromMeta(r.tag);
+        h += '<div class="fr-row" data-tag="' + esc(r.tag) + '">' +
+          '<div class="fr-tag"><span class="fr-ic" aria-hidden="true">' + m.icon + '</span><b>' + esc(m.label) + '</b><code>' + esc(r.tag) + '</code></div>' +
+          '<div class="fr-num"' + (r.visits ? '' : ' data-zero="1"') + '><b>' + (r.hasVisit ? instNum(r.visits) : '—') + '</b><small>방문 세션</small></div>' +
+          '<div class="fr-num"' + (r.installs ? '' : ' data-zero="1"') + '><b>' + (r.hasInstall ? instNum(r.installs) : '—') + '</b><small>앱 설치</small></div>' +
+          '</div>';
+      });
+    } else {
+      h += '<div class="fr-empty">아직 <b>?from=</b> 꼬리표로 들어온 방문이 없어요.<br/>QR·링크 뒤에 <b>?from=qr_yt</b> 처럼 붙이면 여기에 바로 집계됩니다.</div>';
+    }
+    var zero = tags.filter(function (t) { var c = st.tags[t] || {}; return !(Number(c.visits) || 0) && !(Number(c.installs) || 0); }).map(function (t) { return '<code>' + esc(t) + '</code>'; });
+    if (rows.length && zero.length) h += '<div class="fr-zero">아직 0건인 꼬리표: ' + zero.join(' ') + '</div>';
+    var bySite = (state.visits && state.visits.bySite) || {};
+    var recent = [];
+    VIS_SITES.forEach(function (s) {
+      var f = bySite[s.id] && bySite[s.id].from;
+      if (f) recent.push(s.icon + ' ' + esc(s.label) + ' <code>' + esc(f) + '</code>');
+    });
+    if (recent.length) h += '<div class="fr-recent">최근 유입(site_visits): ' + recent.join(' · ') + '</div>';
+    box.innerHTML = h;
+    var total = sumVisits + sumInstalls;
+    if (total > 0) {
+      pill.setAttribute('data-state', 'green');
+      pill.textContent = '방문 ' + instNum(sumVisits) + ' · 설치 ' + instNum(sumInstalls);
+    } else {
+      pill.setAttribute('data-state', 'gray');
+      pill.textContent = '아직 0건';
+    }
+    if (whenEl) whenEl.textContent = st.at ? ('마지막 확인 ' + hhmmss(new Date(st.at))) : '';
+  }
+
+  /* ── 👥 실제 사람 실시간 활동 (Firestore playon-academy · live_activity) ────────
+     5개 사이트가 게임 시작·완주·로그인/설치 클릭마다 남기는 익명 활동 문서 1건을 읽는다.
+     · 개인정보 0 — 무작위 익명 세션 ID + 기기 구분(mobile/desktop)만 있다.
+     · QA 로봇·헤드리스·개발 기기·?me=1 기기는 사이트 쪽 제외 가드가 아예 쓰지 않는다 → 진짜 사람만 보인다.
+     · 활동 문서가 없으면 정직하게 0 (숫자를 지어내지 않는다).
+     · 최근 15건(feed) + 오늘 사이트·이벤트별 집계(bucket 단일 필드 색인)만 읽는다 — 가볍다. */
+  var LIVE_COLLECTION = 'live_activity';
+  var LIVE_FEED_LIMIT = 15;
+  var LIVE_COUNT_EVENTS = ['visit', 'game_start', 'game_complete', 'login_click', 'install_click'];
+  var LIVE_EVENTS = [
+    { id: 'visit', label: '입장', icon: '👋', col: 'blue' },
+    /* 한영 입트임(drive_tikitaka)이 보내는 이벤트 — 최근 활동 피드에 이름 그대로 보여 준다 */
+    { id: 'start_click', label: '시작 클릭', icon: '▶️', col: 'green' },
+    { id: 'share_click', label: '공유 클릭', icon: '📤', col: 'purple' },
+    { id: 'game_start', label: '게임 시작', icon: '🎮', col: 'green' },
+    { id: 'game_complete', label: '완주', icon: '🏁', col: 'gold' },
+    { id: 'login_click', label: '로그인 클릭', icon: '🔑', col: 'purple' },
+    { id: 'install_click', label: '설치 클릭', icon: '📲', col: 'teal' },
+    { id: 'leave', label: '나감', icon: '🚪', col: 'gray' }
+  ];
+  var LIVE_BASE = 'https://firestore.googleapis.com/v1/projects/' + FB.playon.pid + '/databases/(default)/documents';
+  function liveEvMeta(id) {
+    for (var i = 0; i < LIVE_EVENTS.length; i++) if (LIVE_EVENTS[i].id === id) return LIVE_EVENTS[i];
+    return { id: id, label: id || '활동', icon: '•', col: 'gray' };
+  }
+  function liveSiteMeta(id) {
+    for (var i = 0; i < VIS_SITES.length; i++) if (VIS_SITES[i].id === id) return VIS_SITES[i];
+    return null;
+  }
+  function liveStr(f) { return (f && f.stringValue) || ''; }
+  function liveAgo(ts) {
+    if (!ts) return '—';
+    var diff = Math.max(0, Date.now() - ts);
+    if (diff < 60000) return '방금 전';
+    var d = new Date(ts);
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function loadLiveFeed() {
+    var q = {
+      structuredQuery: {
+        from: [{ collectionId: LIVE_COLLECTION }],
+        orderBy: [{ field: { fieldPath: 'ts' }, direction: 'DESCENDING' }],
+        limit: LIVE_FEED_LIMIT
+      }
+    };
+    return req(LIVE_BASE + ':runQuery?key=' + encodeURIComponent(FB.playon.key), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(q), cache: 'no-store', credentials: 'omit'
+    }).then(function (r) {
+      if (!r.res) throw new Error(errText(r));
+      if (!r.res.ok) throw new Error('HTTP ' + r.res.status);
+      return r.res.json().catch(function () { return []; });
+    }).then(function (rows) {
+      var feed = [];
+      (Array.isArray(rows) ? rows : []).forEach(function (row) {
+        var d = row && row.document;
+        if (!d) return;
+        var f = d.fields || {};
+        feed.push({
+          id: String(d.name || '').split('/').pop(),
+          site: liveStr(f.site), event: liveStr(f.event), route: liveStr(f.route),
+          device: liveStr(f.device), day: liveStr(f.day), from: liveStr(f.from),
+          ts: Date.parse((f.ts && f.ts.timestampValue) || d.createTime || '') || 0
+        });
+      });
+      return feed;
+    });
+  }
+  function liveCountOne(site, day, event) {
+    var body = {
+      structuredAggregationQuery: {
+        structuredQuery: {
+          from: [{ collectionId: LIVE_COLLECTION }],
+          where: { fieldFilter: { field: { fieldPath: 'bucket' }, op: 'EQUAL', value: { stringValue: site + '|' + day + '|' + event } } }
+        },
+        aggregations: [{ alias: 'n', count: {} }]
+      }
+    };
+    return req(LIVE_BASE + ':runAggregationQuery?key=' + encodeURIComponent(FB.playon.key), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store', credentials: 'omit'
+    }).then(function (r) {
+      if (!r.res || !r.res.ok) return null;
+      return r.res.json().catch(function () { return null; }).then(function (rows) {
+        var row = Array.isArray(rows) ? rows[0] : null;
+        var af = row && row.result && row.result.aggregateFields;
+        if (!af || !af.n) return null;
+        var v = af.n.integerValue != null ? af.n.integerValue : af.n.doubleValue;
+        var n = Number(v);
+        return isFinite(n) ? n : null;
+      });
+    }, function () { return null; });
+  }
+  function loadLiveCounts(day) {
+    var jobs = [];
+    LIVE_SITES.forEach(function (s) {
+      LIVE_COUNT_EVENTS.forEach(function (ev) {
+        jobs.push(liveCountOne(s.id, day, ev).then(function (n) { return { site: s.id, event: ev, n: n }; }));
+      });
+    });
+    return Promise.all(jobs).then(function (arr) {
+      var counts = {}, ok = true;
+      arr.forEach(function (x) {
+        if (!counts[x.site]) counts[x.site] = {};
+        counts[x.site][x.event] = x.n;
+        if (x.n === null) ok = false;
+      });
+      return { counts: counts, ok: ok };
+    });
+  }
+  function loadLiveActivity(withCounts) {
+    var day = kstYmd();
+    var pFeed = loadLiveFeed().catch(function (e) { return { error: String((e && e.message) || e) }; });
+    var pCounts = withCounts === false
+      ? Promise.resolve(null)
+      : loadLiveCounts(day).catch(function () { return null; });
+    return Promise.all([pFeed, pCounts]).then(function (arr) {
+      var feed = arr[0], cnt = arr[1];
+      var prev = state.live || {};
+      var feedErr = (feed && feed.error) || '';
+      state.live = {
+        loaded: true, at: Date.now(), day: day,
+        feed: Array.isArray(feed) ? feed : (prev.feed || []),
+        feedErr: feedErr,
+        counts: cnt && cnt.counts ? cnt.counts : (prev.counts || {}),
+        countsOk: cnt ? !!cnt.ok : (prev.countsOk !== false),
+        error: feedErr
+      };
+      renderLive();
+      return state.live;
+    });
+  }
+  function renderLive() {
+    var st = state.live || {}, pill = $('livePill'), kpi = $('liveKpi'), funnel = $('liveFunnel'), feedEl = $('liveFeed'), whenEl = $('liveWhen');
+    if (!pill || !kpi || !funnel || !feedEl) return;
+    if (!st.loaded) {
+      pill.setAttribute('data-state', st.error ? 'red' : 'gray');
+      pill.textContent = st.error ? '읽지 못함' : '불러오는 중';
+      return;
+    }
+    var counts = st.counts || {};
+    var sum = { visit: 0, start: 0, done: 0, conv: 0 };
+    var anyNull = false;
+    LIVE_SITES.forEach(function (s) {
+      var c = counts[s.id] || {};
+      if (c.visit == null || c.game_start == null || c.game_complete == null || c.login_click == null || c.install_click == null) anyNull = true;
+      sum.visit += Number(c.visit) || 0;
+      sum.start += Number(c.game_start) || 0;
+      sum.done += Number(c.game_complete) || 0;
+      sum.conv += (Number(c.login_click) || 0) + (Number(c.install_click) || 0);
+    });
+    function setKpi(id, boxId, val, off) {
+      var el = $(id), box = $(boxId);
+      if (el) el.textContent = off && anyNull ? '—' : instNum(val);
+      if (box) box.setAttribute('data-zero', off && anyNull ? '0' : (val ? '0' : '1'));
+    }
+    setKpi('lkVisit', 'lkVisitBox', sum.visit);
+    setKpi('lkStart', 'lkStartBox', sum.start);
+    setKpi('lkDone', 'lkDoneBox', sum.done);
+    setKpi('lkConv', 'lkConvBox', sum.conv);
+    function cell(c, ev) { return c[ev] == null ? '<span class="lf-n" data-off="1">—</span>' : '<span class="lf-n">' + instNum(Number(c[ev]) || 0) + '</span>'; }
+    var f = '<div class="live-head"><span>사이트</span><span>입장</span><span>시작</span><span>완주</span><span>전환</span></div>';
+    LIVE_SITES.forEach(function (s) {
+      var c = counts[s.id] || {};
+      var conv = (c.login_click == null || c.install_click == null) ? null : (Number(c.login_click) || 0) + (Number(c.install_click) || 0);
+      f += '<div class="lf-row" data-site="' + s.id + '">' +
+        '<div class="lf-site"><span aria-hidden="true">' + s.icon + '</span><b>' + esc(s.label) + '</b></div>' +
+        cell(c, 'visit') + cell(c, 'game_start') + cell(c, 'game_complete') +
+        (conv == null ? '<span class="lf-n" data-off="1">—</span>' : '<span class="lf-n">' + instNum(conv) + '</span>') +
+        '</div>';
+    });
+    funnel.innerHTML = f;
+    var feed = st.feed || [];
+    var fh = '';
+    if (!feed.length) {
+      fh = '<div class="live-empty">' + (st.feedErr ? '최근 활동을 읽지 못했어요.' : '아직 실제 사람 활동이 0건이에요.<br/>진짜 손님이 사이트에 들어오면 여기에 바로 나타납니다.<br/>(로봇·QA·내 기기는 세지 않아요)') + '</div>';
+    } else {
+      feed.forEach(function (e) {
+        var sm = liveSiteMeta(e.site) || { icon: '🌐', label: e.site || '사이트' };
+        var em = liveEvMeta(e.event);
+        var dev = e.device === 'mobile' ? '📱 모바일' : '💻 PC';
+        fh += '<div class="fe" data-event="' + esc(e.event) + '">' +
+          '<span class="t">' + esc(liveAgo(e.ts)) + '</span>' +
+          '<span class="sb">' + sm.icon + ' ' + esc(sm.label) + '</span>' +
+          '<span class="eb" data-col="' + em.col + '">' + em.icon + ' ' + esc(em.label) + '</span>' +
+          (e.from ? '<span class="fr" title="유입 경로 (?from=)">🧭 ' + esc(e.from) + '</span>' : '') +
+          '<span class="rt" title="' + esc(e.route) + '">' + esc(e.route || '/') + '</span>' +
+          '<span class="dv">' + dev + '</span></div>';
+      });
+    }
+    feedEl.innerHTML = fh;
+    var totalToday = sum.visit + sum.start + sum.done + sum.conv;
+    if (st.feedErr && anyNull) {
+      pill.setAttribute('data-state', 'red');
+      pill.textContent = '읽지 못함';
+    } else if (totalToday > 0) {
+      pill.setAttribute('data-state', 'green');
+      pill.textContent = '실시간 · 오늘 ' + instNum(sum.visit) + '명';
+    } else {
+      pill.setAttribute('data-state', 'gray');
+      pill.textContent = '오늘 0건';
+    }
+    if (whenEl) whenEl.textContent = (st.at ? '마지막 확인 ' + hhmmss(new Date(st.at)) : '') + (st.feedErr ? ' · ' + st.feedErr : '');
   }
 
   /** JSON·Firestore 를 읽은 뒤 해당 카드 항목만 다시 계산해 화면에 반영한다 */
@@ -2363,6 +3206,8 @@
   $('installBtnTop').addEventListener('click', handleInstallClick);
   if ($('instRefresh')) $('instRefresh').addEventListener('click', function () { loadInstalls().then(function () { toast('📲 설치 숫자를 새로 읽었습니다.'); }); });
   if ($('visRefresh')) $('visRefresh').addEventListener('click', function () { loadVisits().then(function () { toast('📊 방문자·가입자 숫자를 새로 읽었습니다.'); }); });
+  if ($('fromRefresh')) $('fromRefresh').addEventListener('click', function () { loadFromSources().then(function () { toast('🧭 유입 경로 숫자를 새로 읽었습니다.'); }); });
+  if ($('liveRefresh')) $('liveRefresh').addEventListener('click', function () { loadLiveActivity(true).then(function () { toast('👥 실제 사람 활동을 새로 읽었습니다.'); }); });
   $('ihOk').addEventListener('click', closeInstallHelp);
   $('ihBack').addEventListener('click', closeInstallHelp);
   document.addEventListener('keydown', function (e) {
@@ -2387,7 +3232,9 @@
     if (ack > 0) state.issueAck = ack;
   } catch (e) {}
   // 로봇 결과·사용자 오류를 먼저 읽어 두고, 스냅샷 → 실시간 점검 순서로 진행한다.
-  Promise.all([loadPlayRobot(), loadFullQa(), loadIssues(), loadInstalls(), loadVisits(), loadAudit(), loadWorlds3d()]).then(function () {
+  Promise.all([loadPlayRobot(), loadFullQa(), loadIssues(), loadInstalls(), loadVisits(), loadAudit(), loadWorlds3d(), loadLiveActivity(true)]).then(function () {
+    return loadFromSources();
+  }).then(function () {
     return loadSnapshot();
   }).then(function () {
     return runAll();
@@ -2402,7 +3249,16 @@
     loadInstalls();
     loadVisits();
     loadWorlds3d();
+    loadFromSources();
   }, 90 * 1000);
+
+  // 👥 실제 사람 실시간 활동 — 화면을 보고 있을 때만 15초마다 새 활동 · 숫자 집계는 45초마다
+  var liveTick = 0;
+  setInterval(function () {
+    if (document.visibilityState !== 'visible') return;
+    liveTick += 1;
+    loadLiveActivity(liveTick % 3 === 0);
+  }, 15 * 1000);
 
   // 5분마다 자동 점검 (화면을 보고 있을 때만)
   setInterval(function () {
