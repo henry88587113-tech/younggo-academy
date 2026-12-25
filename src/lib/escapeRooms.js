@@ -32,6 +32,11 @@ export const ESCAPE_ROOM_COLLECTION = 'EscapeRoom';
 export const ESCAPE_CODE_LENGTH = 6;
 export const ESCAPE_MAX_PLAYERS = 30;
 export const ESCAPE_START_DELAY_MS = 3000; // 3·2·1 — 3초 뒤 출발(예전 15초·4.5초 방도 3초로 맞춘다)
+// 60초 넘게 신호(seen_ms)가 없는 참가자는 나간 것으로 본다.
+//  · 탭을 그냥 닫으면 leaveEscapeRoom 이 안 불려 players 에 left:false 로 남는다(유령 참가자).
+//  · 그 유령이 정원을 차지해 살아 있는 사람이 '방이 가득 찼어요'로 막히던 문제(2026-12-25 /escape 08:06 실측)를 막는다.
+//  · 대기실 하트비트 20초 · 게임 중 위치 저장 15초 이내라 살아 있는 참가자는 절대 만료되지 않는다.
+export const ESCAPE_PRESENCE_STALE_MS = 60 * 1000;
 
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // O/0, I/1 같은 헷갈리는 글자 제외
 const PID_KEY = 'playon_escape_pid';
@@ -186,6 +191,19 @@ export function normalizeEscapeCode(input) {
   return String(input || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, ESCAPE_CODE_LENGTH);
 }
 
+/** 진행도·하트비트가 끊긴 참가자인가 — 탭을 닫고 나간 사람(유령)으로 본다. */
+export function isEscapePlayerStale(p, now = Date.now()) {
+  if (!p || p.left) return true;
+  const seen = Number(p.seen_ms) || Number(p.joined_ms) || 0;
+  if (!seen) return false;
+  return now - seen > ESCAPE_PRESENCE_STALE_MS;
+}
+
+/** 지금 방 안에 실제로 있는 참가자만 */
+export function activeEscapePlayers(players, now = Date.now()) {
+  return (players || []).filter((p) => !isEscapePlayerStale(p, now));
+}
+
 /* ---------------- 공통 형식 ---------------- */
 
 function toMs(value) {
@@ -245,6 +263,7 @@ function newRoomPayload({ code, course, capacity, mode, hostName, pid, doorTotal
             score: 0,
             escaped_ms: null,
             joined_ms: now,
+            seen_ms: now,
             left: false,
             px: 0,
             py: 0,
@@ -361,20 +380,34 @@ export async function joinEscapeRoom(code, nickname) {
       result = { room: { ...room, players: nextPlayers }, skewMs: 0, rejoined: true };
       return;
     }
-    const existing = players.find((p) => p.pid === pid && !p.left);
+    // 탭을 닫고 나간 사람(신호 끊김)은 나간 것으로 치고, 정원은 '살아 있는 참가자'로만 센다.
+    const now = Date.now();
+    const cleaned = players.map((p) => ((!p.left && isEscapePlayerStale(p, now)) ? { ...p, left: true } : p));
+    const active = cleaned.filter((p) => !p.left);
+    const existing = active.find((p) => p.pid === pid);
     if (existing) {
-      result = { room: { ...room, players }, skewMs: 0 };
+      // 같은 브라우저로 다시 들어옴 — 내 자리 신호만 새로 찍는다
+      const touched = cleaned.map((p) => (p.pid === pid ? { ...p, seen_ms: now } : p));
+      tx.update(ref, { players: touched });
+      result = { room: { ...room, players: touched }, skewMs: 0 };
       return;
     }
-    if (players.filter((p) => !p.left).length >= (room.capacity || 2)) {
-      result = { error: 'full' };
+    const cap = room.capacity || 2;
+    if (active.length >= cap) {
+      result = { error: 'full', capacity: cap, active: active.length };
       return;
     }
-    const entry = {
-      pid, name, doors: 0, wrong: 0, correct: 0, score: 0, escaped_ms: null,
-      joined_ms: Date.now(), left: false, px: 0, py: 0, open: [],
-    };
-    const nextPlayers = [...players, entry];
+    // 앱 전환·새로고침 뒤 같은 사람(pid)이 돌아오면 예전 내 자리를 되살린다 — 자리 두 개를 차지하지 않게
+    const revive = cleaned.some((p) => p.pid === pid && p.left);
+    const nextPlayers = revive
+      ? cleaned.map((p) => (p.pid === pid ? { ...p, left: false, seen_ms: now } : p))
+      : [
+          ...cleaned,
+          {
+            pid, name, doors: 0, wrong: 0, correct: 0, score: 0, escaped_ms: null,
+            joined_ms: now, seen_ms: now, left: false, px: 0, py: 0, open: [],
+          },
+        ];
     tx.update(ref, { players: nextPlayers });
     result = { room: { ...room, players: nextPlayers }, skewMs: 0 };
   });
@@ -396,11 +429,39 @@ export async function joinEscapeRoom(code, nickname) {
   return { room: result.room, skewMs, rejoined: !!result.rejoined };
 }
 
+/**
+ * 대기실 하트비트 — 아직 방에 있다는 신호(seen_ms)만 갱신한다.
+ *  · 20초마다 1회 쓰기. 끊기면(탭 닫힘) 60초 뒤 유령 참가자로 정리된다.
+ */
+export async function touchEscapePresence(code, pid) {
+  const clean = normalizeEscapeCode(code);
+  if (!clean || !pid) return false;
+  if (!canUseRemote()) return true;
+  try {
+    const db = getFbDb();
+    const ref = doc(db, ESCAPE_ROOM_COLLECTION, clean);
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) return;
+      const room = normalizeRoom({ ...snap.data(), id: snap.id });
+      if (room.status !== 'waiting') return;
+      const now = Date.now();
+      let changed = false;
+      const players = (room.players || []).map((p) => {
+        if (p.pid === pid && !p.left) { changed = true; return { ...p, seen_ms: now }; }
+        return p;
+      });
+      if (changed) tx.update(ref, { players });
+    });
+  } catch (e) { /* 신호 갱신 실패는 무시 — 다음 주기에 다시 시도한다 */ }
+  return true;
+}
+
 export async function startEscapeRoom(code) {
   const clean = normalizeEscapeCode(code);
   // 혼자서는 시작하지 않는다 — 최소 2명이 모여야 한다(뮤즈 검수 FAIL: 1/2인 방에서 '시작하기 (1명)'으로 혼자 시작).
   const snapshot = canUseRemote() ? await getEscapeRoom(clean).catch(() => null) : localRead(clean);
-  const activeCount = (snapshot?.players || []).filter((p) => !p.left).length;
+  const activeCount = activeEscapePlayers(snapshot?.players || []).length;
   if (activeCount < 2) return false;
   if (!canUseRemote()) return localStart(clean);
   const db = getFbDb();
@@ -426,12 +487,13 @@ export async function updateEscapeProgress(code, pid, patch) {
   if (!canUseRemote()) return localPatchPlayer(clean, pid, patch);
   const db = getFbDb();
   const ref = doc(db, ESCAPE_ROOM_COLLECTION, clean);
+  const now = Date.now();
   try {
     await runTransaction(db, async (tx) => {
       const snap = await tx.get(ref);
       if (!snap.exists()) return;
       const room = normalizeRoom({ ...snap.data(), id: snap.id });
-      const players = (room.players || []).map((p) => (p.pid === pid ? { ...p, ...patch } : p));
+      const players = (room.players || []).map((p) => (p.pid === pid ? { ...p, ...patch, seen_ms: now } : p));
       tx.update(ref, { players });
     });
   } catch (e) {
@@ -447,12 +509,13 @@ export async function finishEscapePlayer(code, pid, patch) {
   if (!canUseRemote()) return localPatchPlayer(clean, pid, { ...patch, finished: true });
   const db = getFbDb();
   const ref = doc(db, ESCAPE_ROOM_COLLECTION, clean);
+  const now = Date.now();
   try {
     await runTransaction(db, async (tx) => {
       const snap = await tx.get(ref);
       if (!snap.exists()) return;
       const room = normalizeRoom({ ...snap.data(), id: snap.id });
-      const players = (room.players || []).map((p) => (p.pid === pid ? { ...p, ...patch } : p));
+      const players = (room.players || []).map((p) => (p.pid === pid ? { ...p, ...patch, seen_ms: now } : p));
       tx.update(ref, { players });
     });
   } catch (e) {

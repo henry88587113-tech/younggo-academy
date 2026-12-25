@@ -20,9 +20,10 @@ import {
   bossProgress, isMissionCorrect, missionSeconds,
 } from '@/lib/escapeMissions';
 import {
-  ESCAPE_MAX_PLAYERS, clearEscapeProgress, createEscapeRoom, finishEscapePlayer,
+  ESCAPE_MAX_PLAYERS, activeEscapePlayers, clearEscapeProgress, createEscapeRoom, finishEscapePlayer,
   getEscapePid, getEscapeRoom, joinEscapeRoom, leaveEscapeRoom, loadEscapeProgress,
   normalizeEscapeCode, purgeStaleEscapeRooms, saveEscapeProgress, setEscapeWatch, startEscapeRoom,
+  touchEscapePresence,
   updateEscapeProgress, clearSoloEscape, loadSoloEscape, saveSoloEscape, closeEscapeRoom,
 } from '@/lib/escapeRooms';
 import { isFirestore } from '@/api/firestoreDb';
@@ -647,9 +648,16 @@ export default function EscapeGame({
     setNotice('');
     try {
       const res = await joinEscapeRoom(code, nickname.trim() || '학생');
-      if (res?.error === 'not_found') { setNotice('그 코드의 방을 찾지 못했어요. 코드를 다시 확인해 주세요.'); setBusy(false); return; }
-      if (res?.error === 'already_started') { setNotice('이미 시작된 방이에요.'); setBusy(false); return; }
-      if (res?.error === 'full') { setNotice('방이 가득 찼어요.'); setBusy(false); return; }
+      if (res?.error === 'not_found') {
+        setNotice(`‘${code}’ 코드의 방을 찾지 못했어요. 코드를 다시 확인하거나, 방이 이미 닫혔는지 방장에게 물어봐 주세요.`);
+        setBusy(false); return;
+      }
+      if (res?.error === 'already_started') { setNotice('이미 시작된 방이에요. 방장에게 새 방을 열어 달라고 해주세요.'); setBusy(false); return; }
+      if (res?.error === 'full') {
+        const capTxt = res.capacity ? ` (${res.active || res.capacity}/${res.capacity}명)` : '';
+        setNotice(`방이 가득 찼어요${capTxt}. 방장에게 인원을 늘려 달라고 하거나, 새 방을 만들어 주세요.`);
+        setBusy(false); return;
+      }
       const fresh = res.room;
       const lvl = buildEscapeLevel(fresh.course, fresh.seed);
       levelRef.current = lvl;
@@ -826,6 +834,17 @@ export default function EscapeGame({
     const t = setInterval(tick, gap);
     return () => { stop = true; clearInterval(t); };
   }, [room?.code, screen]);
+
+  /* 대기실 하트비트 — 20초마다 '아직 여기 있음'(seen_ms)만 찍는다.
+     탭을 닫고 나가면 60초 뒤 유령 참가자로 정리돼 정원을 잘못 차지하지 않는다. */
+  useEffect(() => {
+    if (screen !== 'lobby' || !room?.code) return undefined;
+    touchEscapePresence(room.code, myPid).catch(() => {});
+    const id = window.setInterval(() => {
+      touchEscapePresence(roomRef.current?.code || room.code, myPid).catch(() => {});
+    }, 20000);
+    return () => window.clearInterval(id);
+  }, [screen, room?.code, myPid]);
 
   /* ---------------- 위치·진행도 가벼운 동기화 (요금 폭탄 방지) ---------------- */
 
@@ -1286,7 +1305,8 @@ export default function EscapeGame({
   /* ---------------- 화면 ---------------- */
 
   if (screen === 'lobby') {
-    const players = (room?.players || []).filter((p) => !p.left);
+    // 신호가 60초 넘게 끊긴 참가자(탭을 닫고 나간 유령)는 로비 인원에서 뺀다
+    const players = activeEscapePlayers(room?.players);
     const cap = room?.capacity || capacity;
     // 1:1 이든 학원 단체든 혼자서는 시작하지 않는다 — 최소 2명이 모여야 한다(뮤즈 검수 FAIL).
     const minPlayers = 2;
@@ -2108,17 +2128,17 @@ export default function EscapeGame({
             </label>
           ) : null}
 
-          {mode === 'solo' ? (
-            <button
-              type="button"
-              data-testid="escape-solo-start"
-              onClick={startSolo}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-4 py-3 text-[14px] font-black shadow-lg shadow-indigo-900/40"
-            >
-              <Play className="h-4 w-4" /> {course} 미로 탈출 시작
-            </button>
-          ) : (
-            <div className="space-y-3">
+          <div className="space-y-3">
+            {mode === 'solo' ? (
+              <button
+                type="button"
+                data-testid="escape-solo-start"
+                onClick={startSolo}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-4 py-3 text-[14px] font-black shadow-lg shadow-indigo-900/40"
+              >
+                <Play className="h-4 w-4" /> {course} 미로 탈출 시작
+              </button>
+            ) : (
               <button
                 type="button"
                 data-testid="escape-create-room"
@@ -2129,43 +2149,44 @@ export default function EscapeGame({
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Users className="h-4 w-4" />} 방 만들기
                 <span className="text-[11px] font-bold text-white/70">({mode === 'duel' ? '2명' : `${capacity}명`} · {course})</span>
               </button>
+            )}
 
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-white/40">방 코드로 입장</p>
-                <div className="mt-1.5 flex gap-2">
-                  <input
-                    data-testid="escape-join-code"
-                    value={joinCode}
-                    onChange={(e) => setJoinCode(e.target.value.toUpperCase().slice(0, 6))}
-                    placeholder="6자리 코드"
-                    className="w-full rounded-lg border border-white/10 bg-white/[0.06] px-3 py-2.5 font-mono text-[15px] font-black tracking-[0.2em] text-white placeholder:font-sans placeholder:tracking-normal placeholder:text-white/25 focus:border-indigo-400 focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    data-testid="escape-join"
-                    disabled={busy}
-                    onClick={() => joinRoom()}
-                    className="shrink-0 rounded-lg bg-white/15 px-4 py-2.5 text-[12.5px] font-black hover:bg-white/25 disabled:opacity-50"
-                  >
-                    입장
-                  </button>
-                </div>
-                <p className="mt-2 text-[10.5px] leading-relaxed text-white/40">
-                  같은 기기에서 두 사람(1:1)로 시험하려면{' '}
-                  <a
-                    data-testid="escape-new-player-link"
-                    className="font-bold text-indigo-300 underline"
-                    href={`${window.location.origin}${window.location.pathname}#/escape?newPlayer=1${joinCode.length === 6 ? `&room=${joinCode}` : ''}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    두 번째 참가자로 열기
-                  </a>
-                  {' '}— 이 탭만 새 참가자가 됩니다.
-                </p>
+            {/* 방 코드 입장은 모드와 상관없이 항상 보인다 — 친구가 준 코드가 있을 때 모드를 먼저 고르느라 헤매지 않게 */}
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-white/40">방 코드로 입장</p>
+              <div className="mt-1.5 flex gap-2">
+                <input
+                  data-testid="escape-join-code"
+                  value={joinCode}
+                  onChange={(e) => setJoinCode(e.target.value.toUpperCase().slice(0, 6))}
+                  placeholder="6자리 코드"
+                  className="w-full rounded-lg border border-white/10 bg-white/[0.06] px-3 py-2.5 font-mono text-[15px] font-black tracking-[0.2em] text-white placeholder:font-sans placeholder:tracking-normal placeholder:text-white/25 focus:border-indigo-400 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  data-testid="escape-join"
+                  disabled={busy}
+                  onClick={() => joinRoom()}
+                  className="shrink-0 rounded-lg bg-white/15 px-4 py-2.5 text-[12.5px] font-black hover:bg-white/25 disabled:opacity-50"
+                >
+                  입장
+                </button>
               </div>
+              <p className="mt-2 text-[10.5px] leading-relaxed text-white/40">
+                같은 기기에서 두 사람(1:1)로 시험하려면{' '}
+                <a
+                  data-testid="escape-new-player-link"
+                  className="font-bold text-indigo-300 underline"
+                  href={`${window.location.origin}${window.location.pathname}#/escape?newPlayer=1${joinCode.length === 6 ? `&room=${joinCode}` : ''}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  두 번째 참가자로 열기
+                </a>
+                {' '}— 이 탭만 새 참가자가 됩니다.
+              </p>
             </div>
-          )}
+          </div>
 
           {notice ? (
             <p data-testid="escape-notice" className="flex items-center gap-1 rounded-lg bg-rose-500/10 px-2.5 py-2 text-[11.5px] font-bold text-rose-200">

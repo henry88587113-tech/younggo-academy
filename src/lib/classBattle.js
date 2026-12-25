@@ -32,6 +32,7 @@ import {
 import { FIREBASE_ENABLED, getFbDb } from '../api/firebase.js';
 import { isFirestore } from '../api/firestoreDb.js';
 import { normalizeFlag, flagCode } from './battleFlags.js';
+import { reportUserBlock } from '@/lib/errorReporter';
 
 export const CLASS_BATTLE_COLLECTION = 'ClassBattleRoom';
 export const CLASS_BATTLE_CODE_LENGTH = 6;
@@ -234,6 +235,7 @@ export async function joinClassBattleRoom(code, { name, learnerId = '', flag = '
   const db = getFbDb();
   const ref = doc(db, CLASS_BATTLE_COLLECTION, clean);
   let result = null;
+  try {
   await runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists()) {
@@ -278,6 +280,18 @@ export async function joinClassBattleRoom(code, { name, learnerId = '', flag = '
     tx.update(ref, { players: next });
     result = { room: { ...room, players: next }, rejoined: false };
   });
+  } catch (e) {
+    reportUserBlock({ site: 'playon', action: 'room_join', code: e?.code || 'battle-join-failed', message: e?.message || '수업 대결방 입장 실패' });
+    throw e;
+  }
+  if (result?.error) {
+    // 🚨 수업 대결방 입장 실패도 관제탑 「사용자 실시간 막힘」에 남긴다(없는 방·만원·이미 시작 — 노란 참고)
+    reportUserBlock({
+      site: 'playon', action: 'room_join',
+      code: result.error === 'not_found' ? 'not-found' : result.error === 'full' ? 'room-full' : result.error === 'already_started' ? 'already-started' : String(result.error),
+      message: '수업 대결방 입장 실패 (' + result.error + ')',
+    });
+  }
   return result;
 }
 
@@ -287,11 +301,16 @@ export async function startClassBattle(code) {
     localWrite(clean, { status: 'playing', started_ms: Date.now() });
     return true;
   }
-  await updateDoc(doc(getFbDb(), CLASS_BATTLE_COLLECTION, clean), {
-    status: 'playing',
-    started_at: serverTimestamp(),
-    started_ms: Date.now(),
-  });
+  try {
+    await updateDoc(doc(getFbDb(), CLASS_BATTLE_COLLECTION, clean), {
+      status: 'playing',
+      started_at: serverTimestamp(),
+      started_ms: Date.now(),
+    });
+  } catch (e) {
+    reportUserBlock({ site: 'playon', action: 'game_start', code: e?.code || 'battle-start-failed', message: e?.message || '수업 대결방 시작 저장 실패' });
+    throw e;
+  }
   return true;
 }
 
@@ -321,13 +340,18 @@ export async function submitClassBattleAnswer(code, pid, {
   if (!canUseRemote()) return localPatchPlayer(clean, pid, patch);
   const db = getFbDb();
   const ref = doc(db, CLASS_BATTLE_COLLECTION, clean);
-  await runTransaction(db, async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) return;
-    const room = normalizeRoom({ ...snap.data(), id: snap.id });
-    const players = (room.players || []).map((p) => (p.pid === pid ? { ...p, ...patch } : p));
-    tx.update(ref, { players });
-  });
+  try {
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) return;
+      const room = normalizeRoom({ ...snap.data(), id: snap.id });
+      const players = (room.players || []).map((p) => (p.pid === pid ? { ...p, ...patch } : p));
+      tx.update(ref, { players });
+    });
+  } catch (e) {
+    reportUserBlock({ site: 'playon', action: 'score_save', code: e?.code || 'battle-answer-failed', message: e?.message || '수업 대결방 답안 저장 실패' });
+    throw e;
+  }
   return true;
 }
 
@@ -338,13 +362,18 @@ export async function finishClassBattlePlayer(code, pid) {
   if (!canUseRemote()) return localPatchPlayer(clean, pid, patch);
   const db = getFbDb();
   const ref = doc(db, CLASS_BATTLE_COLLECTION, clean);
-  await runTransaction(db, async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) return;
-    const room = normalizeRoom({ ...snap.data(), id: snap.id });
-    const players = (room.players || []).map((p) => (p.pid === pid ? { ...p, ...patch } : p));
-    tx.update(ref, { players });
-  });
+  try {
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists()) return;
+      const room = normalizeRoom({ ...snap.data(), id: snap.id });
+      const players = (room.players || []).map((p) => (p.pid === pid ? { ...p, ...patch } : p));
+      tx.update(ref, { players });
+    });
+  } catch (e) {
+    reportUserBlock({ site: 'playon', action: 'score_save', code: e?.code || 'battle-finish-failed', message: e?.message || '수업 대결방 완주 저장 실패' });
+    throw e;
+  }
   return true;
 }
 
