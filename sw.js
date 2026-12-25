@@ -6,7 +6,7 @@
    · 2026-12-24 (v28) — 수업 대결방(영·한) 보기 셔플 수리: 방 seed 기반 Fisher–Yates + 정답 위치 균등 배치(정답 ① 몰림 80~91% → 균등, 참가자 전원 동일 순서)
    · 2026-12-24 (v27) — 🚨 사용자 실시간 막힘(user_block) 신고 연동: 로그인/가입·게임/방탈출 시작·결과 저장 실패를 관제탑에 1줄 자동 신고(개인정보 0)
    · 2026-12-22 (v26) — ?from=/?ref= 유입 꼬리표 추적: 방문(site_visits)·실시간 활동(live_activity)·앱 설치(app_installs) 문서에 from 필드(90일 기억) 추가 */
-const CACHE = 'playon-shell-v29';
+const CACHE = 'playon-shell-v30';
 const SHELL = ['./', './index.html', './manifest.json', './playon-icon-192.png', './playon-icon-512.png'];
 
 self.addEventListener('install', (event) => {
