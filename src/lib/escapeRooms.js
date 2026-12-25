@@ -194,6 +194,8 @@ export function normalizeEscapeCode(input) {
 /** 진행도·하트비트가 끊긴 참가자인가 — 탭을 닫고 나간 사람(유령)으로 본다. */
 export function isEscapePlayerStale(p, now = Date.now()) {
   if (!p || p.left) return true;
+  // 데모(로컬) 모드에는 하트비트가 없으니 만료시키지 않는다 — 60초 뒤 방이 스스로 비면 안 된다
+  if (!canUseRemote()) return false;
   const seen = Number(p.seen_ms) || Number(p.joined_ms) || 0;
   if (!seen) return false;
   return now - seen > ESCAPE_PRESENCE_STALE_MS;
