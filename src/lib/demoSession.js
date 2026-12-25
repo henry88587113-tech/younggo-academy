@@ -90,3 +90,25 @@ export function clearRunnerState(resumeKey) {
   if (!resumeKey) return;
   removeKey(runnerKeyOf(resumeKey));
 }
+
+/* ── 마지막으로 시작한 게임 ──────────────────────────
+ * 🃏 2026-12-26 gostop1: '▶ 바로 한 판' 버튼이 "마지막 플레이 게임이 있으면 그것"을
+ *   즉시 시작할 수 있게 마지막으로 시작한 배움 값을 30일 기억한다(이 브라우저에만). */
+const LAST_KEY = "playon_demo_last_v1";
+const LAST_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+export function readDemoLast() {
+  const value = readJson(LAST_KEY);
+  if (!value) return null;
+  if (!value.at || Date.now() - Number(value.at) > LAST_TTL_MS) {
+    removeKey(LAST_KEY);
+    return null;
+  }
+  if (!value.level || !value.gameCode) return null;
+  return { level: value.level, gameCode: value.gameCode };
+}
+
+export function writeDemoLast({ level, gameCode }) {
+  if (!level || !gameCode) return;
+  writeJson(LAST_KEY, { level, gameCode });
+}

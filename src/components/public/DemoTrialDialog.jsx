@@ -30,7 +30,7 @@ import { copyText } from '@/lib/parentReport';
 import { LEVEL_TAGS, LEVEL_META } from '@/data/questionBank/levels.js';
 import { GAME_META } from '@/lib/gameMeta';
 import { buildDemoRound, demoGameList, DEMO_QUESTIONS_PER_ROUND } from '@/lib/demoTrial';
-import { clearDemoSession, clearRunnerState, readDemoSession, writeDemoSession } from '@/lib/demoSession';
+import { clearDemoSession, clearRunnerState, readDemoSession, writeDemoSession, writeDemoLast } from '@/lib/demoSession';
 
 /**
  * DemoTrialDialog — 로그인 없는 18종 게임 1판(5문항) 체험.
@@ -49,6 +49,7 @@ export default function DemoTrialDialog({
   academyName = 'PLAYON',
   brandColor = '#4F46E5',
   showConsult = false,
+  autoStart = false,
 }) {
   const games = useMemo(() => demoGameList(), []);
   const primaryBg = { backgroundColor: brandColor };
@@ -94,8 +95,14 @@ export default function DemoTrialDialog({
     setForm({ name: '', phone: '', note: '' });
     setFormError(null);
     setSubmitting(false);
+    // 🃏 2026-12-26 gostop1: '▶ 바로 한 판'·게임 카드 클릭 → 선택 화면을 건너뛰고 바로 1판 시작
+    if (autoStart) {
+      const safeLevel = LEVEL_TAGS.includes(initialLevel) ? initialLevel : '중등';
+      const safeGame = games.some((g) => g.code === initialGameCode) ? initialGameCode : 'GAME-001';
+      startRound(safeLevel, safeGame);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, initialLevel, initialGameCode]);
+  }, [open, initialLevel, initialGameCode, autoStart]);
 
   // 새로고침 이어하기 — 저장된 체험 판이 있으면 창을 다시 열고 같은 문제로 이어 간다.
   // (뮤즈 검수 FAIL: 단어 뜻 객관식 Q2/5·20점에서 F5 하면 홈으로 돌아가 진행이 사라졌다)
@@ -143,6 +150,8 @@ export default function DemoTrialDialog({
     // 시작하는 판의 키도 지운다 — 예전에는 "이전 판" 키만 지워서, 같은 난이도·게임을 다시 열면
     // 지난 판의 5/5·6/6 이 그대로 열렸다(뮤즈 검수 FAIL).
     clearRunnerState(`demo:${built.level}:${built.gameCode}`);
+    // '▶ 바로 한 판' 이 다음에 같은 게임을 바로 열 수 있게 마지막 플레이를 기억한다(이 브라우저에만)
+    try { writeDemoLast({ level: built.level, gameCode: built.gameCode }); } catch (_) { /* noop */ }
     setLevel(built.level);
     setGameCode(built.gameCode);
     setRound(built);

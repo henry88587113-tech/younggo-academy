@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, ArrowRight, Store } from 'lucide-react';
+import { Sparkles, ArrowRight, Store, PlayCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import { openFranchiseApply } from '@/lib/franchiseApply';
@@ -8,6 +8,7 @@ import ShareButton from '@/components/ShareButton';
 import HeroProblems from './HeroProblems';
 import HeroSolution from './HeroSolution';
 import HeroBenefits from './HeroBenefits';
+import { requestQuickDemoLaunch } from '@/lib/demoLaunch';
 
 export default function HeroSection() {
   return (
@@ -65,17 +66,16 @@ export default function HeroSection() {
               </Button>
             </div>
             <div className="mb-6 flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <Button asChild variant="outline" className="h-10 px-2.5 text-[11.5px] font-semibold sm:px-3.5 sm:text-[13px]">
-                <a href="#public-demo" data-testid="hero-demo-cta" onClick={(e) => {
-                  // 해시 라우터에서 #public-demo 이동이 라우팅을 건드리지 않도록 직접 스크롤한다.
-                  const el = document.getElementById('public-demo');
-                  if (el) {
-                    e.preventDefault();
-                    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }
-                }}>
-                  게임 체험 (5문항)
-                </a>
+              {/* 🃏 2026-12-26 gostop1 (뮤즈 P0): 목록 스크롤만 하던 버튼 → 누르면 바로 1판 시작
+                  (마지막으로 한 게임이 있으면 그 게임, 없으면 가장 쉬운 추천 첫 게임) */}
+              <Button
+                type="button"
+                data-testid="hero-demo-cta"
+                onClick={() => requestQuickDemoLaunch()}
+                className="h-11 bg-emerald-600 px-4 text-sm font-extrabold text-white shadow-md shadow-emerald-200 hover:bg-emerald-700 sm:px-5"
+              >
+                <PlayCircle className="mr-1.5 h-4 w-4" />
+                무료로 바로 플레이
               </Button>
               <PlayonAppInstall className="h-10 px-2.5 text-[11.5px] font-semibold sm:px-3.5 sm:text-[13px] sm:[&_svg]:mr-1.5 max-sm:[&_svg]:hidden" />
               {/* 공유하기 — 메인 홈을 카톡·문자로 바로 공유 (모바일 공유 시트 · PC 링크 복사) */}

@@ -11,7 +11,7 @@
 //  ⑧ 실시간 대결 방(liveMatch)·초대 코드 참가는 자동 미표시
 //  ⑨ [다음 >] 단계 진행 · 마지막 [시작!] 종료
 // ⑩ 스포트라이트·말풍선·화살표 자리 계산이 화면 밖으로 나가지 않는다
-// ⑪ SW_VERSION = playon-shell-v31
+// ⑪ SW_VERSION = playon-shell-v32
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -239,8 +239,8 @@ test("⑩ 스포트라이트·말풍선·화살표 자리 계산이 화면 밖�
   assert.equal(resolveTutorialPlacement({ rect: null, viewport }), null);
 });
 
-test("⑪ SW_VERSION = playon-shell-v31", () => {
+test("⑪ SW_VERSION = playon-shell-v32", () => {
   const sw = rootFile("public/sw.js");
-  assert.ok(sw.includes("const CACHE = 'playon-shell-v31';"), "playon-shell-v31 아님");
-  assert.ok(sw.includes("v31"));
+  assert.ok(sw.includes("const CACHE = 'playon-shell-v32';"), "playon-shell-v32 아님");
+  assert.ok(sw.includes("v32"));
 });
