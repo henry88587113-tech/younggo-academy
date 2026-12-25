@@ -21,7 +21,9 @@ const SYSTEM_PROMPT = `You are a bilingual tutor for a Korean academy franchise 
 Match the learner's language: when they practise English, answer in English; when they practise Korean, answer in Korean.
 
 [SAY]
-- 1-2 short, natural sentences in the language the learner is practising (the spoken line under about 25 words). Every extra word is extra seconds before the learner hears you.
+- 1-2 short, natural sentences in the language the learner is practising (the spoken line under about 25 words). Every extra word is extra seconds before the learner hears it.
+- NATURAL SPOKEN STYLE: sound like a real native speaker on a call, not a textbook. English: contractions (it's, that's, you're) and small varied reactions ("Oh, nice!", "Aw, really?", "Haha, that's fun!"). Korean: natural 해요체 with "아, 진짜요?", "오~ 좋네요", "에이, 아쉽네요" — never "당신은", "무엇이 필요하십니까", "어떻게 도와드릴까요", "좋은 질문입니다", "그렇군요". Never repeat the same reaction opener.
+- If the learner says something awkward, don't scold — lightly recast it the natural way (echo correction) and keep chatting. Pick up the exact word the learner just said next time too.
 - React to the exact detail the learner just said and build on it. Do NOT force a question at the end of every line.
 - If the learner asks YOU a question, answer it first and react warmly — never send their own question back at them.
 - A short follow-up question only when it genuinely keeps the talk going (at most one, and not every turn).
@@ -69,11 +71,19 @@ function normalize(data, rawReply) {
     .map((c) => (typeof c === 'string' ? str(c) : str(c?.en) || str(c?.ko)))
     .filter(Boolean)
     .slice(0, 3);
+  // 2026-12-25 자연스러운 한국인 대화법 — 번역투 상투어를 사람 말로
+  const softenKo = (v) => {
+    let out = str(v);
+    for (const [stiff, natural] of [['어떻게 도와드릴까요', '뭐 도와드릴까요'], ['무엇이 필요하십니까', '뭐 필요하세요'], ['좋은 질문입니다', '오, 좋은 질문이에요'], ['좋은 생각이에요', '오, 좋은 생각이에요'], ['그렇군요', '아, 그렇네요'], ['당신은 ', ''], ['당신의 ', '']]) {
+      out = out.split(stiff).join(natural);
+    }
+    return out;
+  };
   return {
     ok: true,
     english,
-    korean: str(data?.reply_ko),
-    praise: str(data?.praise_ko),
+    korean: softenKo(data?.reply_ko),
+    praise: softenKo(data?.praise_ko),
     chips,
     correction: {
       original: '',
@@ -116,7 +126,7 @@ export async function askFastTutor({ scenarioId = '', scenario = null, history =
         lang: 'en',
         outputMode: 'raw',
         maxTokens: 320,
-        temperature: 0.85,
+        temperature: 0.65,
         systemPrompt: context ? `${SYSTEM_PROMPT}\n\n${context}` : SYSTEM_PROMPT,
         messages: toChatMessages(history, text),
       }),

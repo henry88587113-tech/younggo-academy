@@ -636,17 +636,17 @@ function respondIntro(text, turn) {
 
   const fallback = [
     {
-      english: 'Good! Tell me more. What did you do after school today?',
+      english: 'Oh, cool! What did you do after school today?',
       korean: '좋아! 더 말해 줘. 오늘 방과 후에 뭐 했어?',
       chips: ['I did my homework.', 'I played with my friends.', 'I went to the academy.'],
     },
     {
-      english: 'I see! Who do you usually spend time with?',
+      english: 'Oh, I see! Who do you usually hang out with?',
       korean: '그렇구나! 보통 누구와 시간을 보내?',
       chips: ['I spend time with my best friend.', 'I stay with my family.', 'I am usually alone.'],
     },
     {
-      english: 'Nice. What makes you happy these days?',
+      english: 'Aww, nice. What makes you happy these days?',
       korean: '좋아. 요즘 너를 행복하게 하는 건 뭐야?',
       chips: ['Music makes me happy.', 'My friends make me happy.', 'Playing games makes me happy.'],
     },
@@ -732,12 +732,12 @@ function respondCafe(text, turn) {
       chips: ['A sandwich, please.', 'No, just the drink.', 'What do you recommend?'],
     },
     {
-      english: 'Great. Could you tell me your name for the order?',
+      english: 'Okay! What name should I put on the order?',
       korean: '좋아요. 주문하실 이름을 말씀해 주시겠어요?',
       chips: ['It is Jueun.', 'You can write "J".', 'My name is Minho.'],
     },
     {
-      english: 'Perfect. Is this your first time in this cafe?',
+      english: 'Awesome. Is this your first time in this cafe?',
       korean: '완벽해요. 이 카페는 처음이신가요?',
       chips: ['Yes, it is my first time.', 'No, I come here often.', 'I heard the coffee is good here.'],
     },
@@ -853,7 +853,7 @@ function respondFree(text, turn) {
 
   const fallback = [
     {
-      english: 'Interesting! Why do you think so?',
+      english: 'Ooh, interesting! Why do you think so?',
       korean: '흥미롭다! 왜 그렇게 생각해?',
       chips: ['Because it is fun.', 'Because it helps me learn.', 'I think it is important.'],
     },
@@ -863,7 +863,7 @@ function respondFree(text, turn) {
       chips: ['Then we went home.', 'My friend called me.', 'I do not remember well.'],
     },
     {
-      english: 'I like your idea. How would you say that in a longer sentence?',
+      english: 'Ooh, I like your idea. Can you say that in a longer sentence?',
       korean: '좋은 생각이야. 그걸 조금 더 긴 문장으로 말해 볼까?',
       chips: ['I think it is a good idea because it is fun.', 'In my opinion, it is useful.', 'I feel the same way.'],
     },

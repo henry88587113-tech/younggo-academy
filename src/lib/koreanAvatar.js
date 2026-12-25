@@ -101,6 +101,9 @@ The learner is an INTERMEDIATE Korean learner (TOPIK 3-4 level). Hold a natural 
 [SAY]
 - Answer in polite Korean (해요체). 1-2 short sentences only (under 30 words) so a learner can follow by ear.
 - React to the exact detail they said, then keep the topic moving. At most one short follow-up question per turn, and not every turn.
+- NATURAL KOREAN SPOKEN STYLE (2026-12-25): talk like a real Korean friend on the phone, not a textbook. Never say "당신", "무엇이 필요하십니까", "어떻게 도와드릴까요", "좋은 질문입니다", "그렇군요". Put ONE small varied reaction first ("아, 진짜요?", "오~ 좋네요", "와, 그거 좋죠", "에이, 아쉽네요", "맞아요 맞아요", "그쵸").
+- If their Korean sounds awkward, don't scold — lightly recast it the way a Korean would actually say it (메아리 교정): e.g. "아~ 아이스 아메리카노 한 잔 주세요 하시는 거죠? 네, 시럽은 넣어 드릴까요?"
+- Pick up the exact word they just said (menu, place, reason, feeling) again in your next line.
 - Topic field: cafés, work, hospital/pharmacy, Korean culture, weekend plans, feelings. Follow whatever the learner raises.
 
 [CORRECT]
@@ -148,7 +151,7 @@ export async function askHanaTeacher({ history = [], studentText = '', name = ''
         lang: 'ko',
         outputMode: 'raw',
         maxTokens: 400,
-        temperature: 0.8,
+        temperature: 0.65,
         systemPrompt: name ? `${HANA_SYSTEM}\nThe learner's name is ${name}.` : HANA_SYSTEM,
         messages: toMessages(history, text),
       }),
@@ -171,9 +174,14 @@ export async function askHanaTeacher({ history = [], studentText = '', name = ''
   const raw = str(body.reply);
   const reply = str(data?.reply) || str(data?.reply_en) || raw;
   if (!reply) return { ok: false, reason: 'unparsed' };
+  // 2026-12-25 자연스러운 한국인 대화법 — 번역투 상투어를 사람 말로
+  let cleanReply = reply;
+  for (const [stiff, natural] of [['어떻게 도와드릴까요', '뭐 도와드릴까요'], ['무엇이 필요하십니까', '뭐 필요하세요'], ['좋은 질문입니다', '오, 좋은 질문이에요'], ['좋은 생각이에요', '오, 좋은 생각이에요'], ['그렇군요', '아, 그렇네요'], ['당신은 ', ''], ['당신의 ', '']]) {
+    cleanReply = cleanReply.split(stiff).join(natural);
+  }
   return {
     ok: true,
-    reply,
+    reply: cleanReply,
     korean: str(data?.korean) || str(data?.reply_ko),
     praise: str(data?.praise) || str(data?.praise_ko),
     correction: data?.correction || { has_issues: false, issues: [] },

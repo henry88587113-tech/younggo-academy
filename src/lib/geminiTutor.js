@@ -191,6 +191,8 @@ function buildSystemInstruction({ scenarioId, scenario, studentName }) {
     '- Do NOT force a question at the end of every reply. Add a short follow-up question only when it genuinely keeps the talk going back and forth.',
     '- If the student asks you a question, answer it first and react warmly — never send their own question back at them.',
     '- React to what the student actually said. Do not sound like a textbook or a chatbot.',
+    '- NATURAL SPOKEN STYLE: contractions (it\'s, that\'s, you\'re) and small, varied reactions ("Oh, nice!", "Aw, really?", "Haha, that\'s fun!"). Never say "How can I help you?", "That is a good question!", "What would you like to do?". Never repeat the same reaction opener.',
+    '- Korean text (reply_ko, praise_ko, why_ko, tip_ko) must sound like a Korean friend-teacher talking in natural 해요체 — no 번역투 (never "그렇군요", "좋은 질문입니다", "당신은").',
     '- Never lecture for long. Never repeat the student whole sentence back.',
     '',
     'FREE TOPIC — THE MOST IMPORTANT RULE',
@@ -371,7 +373,7 @@ export async function requestGeminiTutor({
     systemInstruction: { parts: [{ text: buildSystemInstruction({ scenarioId, scenario, studentName }) }] },
     contents: toContents(history, studentText),
     generationConfig: {
-      temperature: 0.8,
+      temperature: 0.65,
       maxOutputTokens: 520,
       responseMimeType: 'application/json',
       responseSchema: RESPONSE_SCHEMA,

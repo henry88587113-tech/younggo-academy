@@ -451,7 +451,7 @@ export default function AiTutorPanel({
       onEnd: () => {
         energyRef.current = 0;
         setAiSpeaking(false);
-        aiSpeechEndAtRef.current = Date.now() + 280; // 잔향이 사라질 때까지 인식 결과를 버린다
+        aiSpeechEndAtRef.current = Date.now() + 550; // 잔향이 사라질 때까지 인식 결과를 버린다 (2026-12-25 최신 표준 550ms)
         setPlayingId(null);
         if (onDone) onDone();
       },
@@ -473,7 +473,7 @@ export default function AiTutorPanel({
       onEnd: () => {
         energyRef.current = 0;
         setAiSpeaking(false);
-        aiSpeechEndAtRef.current = Date.now() + 280; // 잔향이 사라질 때까지 인식 결과를 버린다
+        aiSpeechEndAtRef.current = Date.now() + 550; // 잔향이 사라질 때까지 인식 결과를 버린다 (2026-12-25 최신 표준 550ms)
         if (onDone) onDone();
       },
     });
@@ -483,7 +483,7 @@ export default function AiTutorPanel({
     if (speechRef.current) speechRef.current.cancel();
     stopTutorSpeech();
     energyRef.current = 0;
-    aiSpeechEndAtRef.current = Date.now() + 200;
+    aiSpeechEndAtRef.current = Date.now() + 550;
     setAiSpeaking(false);
     setPlayingId(null);
   }, [setAiSpeaking]);
