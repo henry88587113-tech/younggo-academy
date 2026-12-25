@@ -10,6 +10,9 @@ import {
 import { speakEnglish } from '@/lib/speech';
 import { trackLiveActivity } from '@/lib/liveActivityTracker';
 import { createRoom, findRoomByCode, getRoom, updateRoom, removeRoom, purgeStaleRooms } from '@/lib/honeycombRooms';
+import { useKLang } from '@/lib/koreanI18n.jsx';
+import GameTutorialOverlay from '@/components/tutorial/GameTutorialOverlay';
+import { tutorialUi } from '@/lib/gameTutorials';
 
 const MODES = [
   { id: 'solo', label: '혼자 연습', icon: User, desc: '내 기록에 도전' },
@@ -41,6 +44,9 @@ function buzz() {
  */
 export default function HoneycombGame({ variant = 'student', academyName = '' }) {
   const [screen, setScreen] = useState('setup'); // setup | board | result | lobby | join
+  // 🎮 벌집 대결은 실시간 1:1 대결 게임 → 자동 팝업 없이 [?] 버튼으로만 게임 방법을 연다
+  const { lang: hcLang } = useKLang();
+  const [tutOpen, setTutOpen] = useState(false);
   const [mode, setMode] = useState('solo');
   const [roundType, setRoundType] = useState('alphabet'); // alphabet | word
   const [lessonId, setLessonId] = useState(DEFAULT_LESSON_ID); // 기본 A~Z 26칸
@@ -381,6 +387,7 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
         .hc-wrong { animation: hc-shake .4s ease; }
       `}</style>
 
+      {tutOpen && <GameTutorialOverlay gameKey="HONEYCOMB" open={tutOpen} onClose={() => setTutOpen(false)} />}
       {screen === 'setup' && (
         <div className="space-y-4">
           <div className="rounded-3xl bg-[#0b1020] p-5 text-white shadow-[0_20px_60px_-30px_rgba(30,64,175,0.8)] ring-1 ring-white/10">
@@ -390,6 +397,15 @@ export default function HoneycombGame({ variant = 'student', academyName = '' })
                   <Zap className="h-3.5 w-3.5" /> HONEYCOMB ALPHABET BATTLE
                 </p>
                 <h2 className="mt-1 text-xl font-extrabold sm:text-2xl">벌집 알파벳 1:1 대결</h2>
+                <button
+                  type="button"
+                  data-testid="tutorial-help-btn"
+                  aria-label={tutorialUi('help', hcLang)}
+                  onClick={() => setTutOpen(true)}
+                  className="mt-1 rounded-full border border-amber-300/60 bg-amber-400/15 px-3 py-0.5 text-[11.5px] font-extrabold text-amber-200 hover:bg-amber-400/25"
+                >
+                  ? {tutorialUi('help', hcLang)}
+                </button>
                 <p className="mt-1 text-xs leading-relaxed text-white/60">
                   원형 판에 흩어진 벌집 조각을 순서대로 톡톡! 기본은 A~Z 26칸이고, 누를 때마다 원어민 발음이 나요.
                 </p>

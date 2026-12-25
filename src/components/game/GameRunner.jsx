@@ -20,6 +20,10 @@ import {
   recordWrongAnswers, pushWrongAnswersRemote, loadWrongNotebook, gameTypeLabel,
 } from '@/lib/wrongAnswerNotebook';
 import { useStudentPlayOptional } from '@/contexts/StudentPlayContext';
+import { useKLang } from '@/lib/koreanI18n.jsx';
+import GameTutorialOverlay from '@/components/tutorial/GameTutorialOverlay';
+import { TutorialContext } from '@/components/tutorial/TutorialContext';
+import { hasGameTutorial, shouldAutoShowTutorial, tutorialUi } from '@/lib/gameTutorials';
 
 const GAME_EMOJI = {
   'KG-001': '🎯',
@@ -159,6 +163,11 @@ export default function GameRunner({
   const resumed = resumedRef.current;
   // 게임 문항 — [틀린 문제만 다시 풀기]에서 이 목록만 바꿔 다시 시작한다.
   const [queue, setQueue] = useState(() => (Array.isArray(questions) ? questions : []));
+  // 🎮 처음 1번만 자동 실행 (localStorage playon.tutorial.v1.{gameCode}) — [건너뛰기]·완료 시 저장
+  useEffect(() => {
+    if (!hasGameTutorial(gameCode)) return;
+    if (shouldAutoShowTutorial({ gameKey: gameCode })) setTutorialOpen(true);
+  }, [gameCode]);
   useEffect(() => {
     setQueue(Array.isArray(questions) ? questions : []);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -200,6 +209,17 @@ export default function GameRunner({
   const inputRef = useRef(null);
   const recordedRef = useRef(false);
   const studentPlay = useStudentPlayOptional();
+  const { lang: uiLang } = useKLang();
+  // 🎮 인터랙티브 튜토리얼 — 이 게임을 처음 하는 사람에게만 1번 자동으로 띄운다.
+  const hasTutorial = hasGameTutorial(gameCode);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
+  const secondsLeftRef = useRef(null);
+  secondsLeftRef.current = secondsLeft;
+  const timerRemainRef = useRef({ key: '', ms: null });
+  const tutorialValue = useMemo(
+    () => (hasTutorial ? { hasTutorial, openTutorial: () => setTutorialOpen(true), helpLabel: tutorialUi('help', uiLang) } : null),
+    [hasTutorial, uiLang],
+  );
 
   const current = queue[idx];
   const total = queue.length;
@@ -400,10 +420,23 @@ export default function GameRunner({
   useEffect(() => {
     if (!timedSeconds || finished) {
       setSecondsLeft(null);
+      timerRemainRef.current = { key: '', ms: null };
       return undefined;
     }
-    const deadline = Date.now() + timedSeconds * 1000;
-    setSecondsLeft(timedSeconds);
+    const tkey = `${retryRound}:${idx}:${timedSeconds}`;
+    // 🎮 튜토리얼이 열려 있는 동안에는 제한 시간 타이머를 멈춰 둔다 — 남은 시간을 기억해 두고, 닫히면 이어서 센다.
+    if (tutorialOpen) {
+      if (timerRemainRef.current.key !== tkey) {
+        const leftSec = secondsLeftRef.current == null ? timedSeconds : secondsLeftRef.current;
+        timerRemainRef.current = { key: tkey, ms: Math.max(0, leftSec) * 1000 };
+      }
+      return undefined;
+    }
+    const saved = timerRemainRef.current.key === tkey && timerRemainRef.current.ms != null ? timerRemainRef.current.ms : null;
+    const remainMs = saved != null ? saved : timedSeconds * 1000;
+    timerRemainRef.current = { key: '', ms: null };
+    const deadline = Date.now() + remainMs;
+    setSecondsLeft(Math.max(0, Math.ceil(remainMs / 1000)));
     const timer = setInterval(() => {
       const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       setSecondsLeft(left);
@@ -411,7 +444,7 @@ export default function GameRunner({
     }, 200);
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idx, timedSeconds, finished, feedback, retryRound]);
+  }, [idx, timedSeconds, finished, feedback, retryRound, tutorialOpen]);
 
   useEffect(() => {
     if (secondsLeft !== 0 || !timedSeconds || feedback || finished) return;
@@ -758,6 +791,19 @@ export default function GameRunner({
         </span>
       ) : null}
       <UsageGuideButton guideId="games" testId="game-usage-guide" />
+      {hasTutorial && (
+        <button
+          type="button"
+          className="gsh-pill"
+          data-testid="tutorial-help-btn"
+          aria-label={tutorialUi('help', uiLang)}
+          title={tutorialUi('help', uiLang)}
+          onClick={() => setTutorialOpen(true)}
+          style={{ cursor: 'pointer', fontWeight: 900 }}
+        >
+          ? {tutorialUi('help', uiLang)}
+        </button>
+      )}
       {/* 🐛 1초 문항 신고 — 지금 풀고 있는 문항 그대로 관제탑에 보낸다 */}
       <QuestionReportButton
         question={current}
@@ -772,6 +818,7 @@ export default function GameRunner({
   );
 
   return (
+    <TutorialContext.Provider value={tutorialValue}>
     <GameStageShell
       title={gameName}
       emoji={GAME_EMOJI[gameCode] || '🎮'}
@@ -810,6 +857,7 @@ export default function GameRunner({
         </GameFeedbackBanner>
       ) : null}
     >
+      <div data-tutorial="question-card">
       <GameQuestionCard
         chip={KOREAN_GAME_TYPE_LABEL[gameCode] || (type ? gameTypeLabel(type) : undefined)}
         chips={[
@@ -860,6 +908,7 @@ export default function GameRunner({
                   onClick={replayListening}
                   disabled={!!feedback}
                   data-testid="listening-play"
+                  data-tutorial="listen-btn"
                   aria-label="영어 음성 재생"
                   style={{
                     width: 76, height: 76, borderRadius: 999, border: 'none',
@@ -986,6 +1035,7 @@ export default function GameRunner({
           </div>
         </div>
       </GameQuestionCard>
+      </div>
 
       {/* ── 입력 영역 ── */}
       {!feedback && (
@@ -1012,6 +1062,7 @@ export default function GameRunner({
                 autoCapitalize="off"
                 spellCheck="false"
                 data-testid="game-input"
+                data-tutorial="answer-input"
               />
               <GameStageButton
                 variant="primary"
@@ -1020,6 +1071,7 @@ export default function GameRunner({
                 onClick={() => submitAnswer(typed)}
                 disabled={submitting || !typed.trim()}
                 data-testid="game-submit"
+                data-tutorial="submit-btn"
               >
                 {submitting ? <Loader2 size={18} className="animate-spin" /> : '정답 제출'}
               </GameStageButton>
@@ -1031,6 +1083,7 @@ export default function GameRunner({
               className="gopt-grid"
               style={type === 'GRAMMAR_FILL' && !compact ? { gridTemplateColumns: 'minmax(0, 1fr)' } : undefined}
               data-testid="game-options"
+              data-tutorial="choices"
             >
               {options.map((opt, i) => (
                 <GameOptionButton
@@ -1048,7 +1101,7 @@ export default function GameRunner({
 
           {isOrder && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div style={{
+              <div data-tutorial="placed-area" style={{
                 minHeight: 70, borderRadius: 16, border: '2px dashed var(--g-accent)',
                 background: 'var(--g-accent-soft)', padding: 12,
                 display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center',
@@ -1067,7 +1120,7 @@ export default function GameRunner({
                   </button>
                 ))}
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }} data-testid="order-cards">
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }} data-testid="order-cards" data-tutorial="word-bank">
                 {tokenCards.map((card) => {
                   const used = built.includes(card.key);
                   return (
@@ -1093,6 +1146,7 @@ export default function GameRunner({
                   onClick={handleOrderSubmit}
                   disabled={submitting || !built.length}
                   data-testid="order-submit"
+                  data-tutorial="order-submit"
                 >
                   {submitting ? <Loader2 size={18} className="animate-spin" /> : '정답 제출'}
                 </GameStageButton>
@@ -1104,7 +1158,7 @@ export default function GameRunner({
 
       {/* 카드 뒤집기 바둑판은 피드백 뒤에도 그대로 둔다 — 네 쌍이 모두 초록으로 남은 완성 화면을 보여 준다 */}
       {isCard && (
-            <div className="gflip-grid" data-testid="flip-cards">
+            <div className="gflip-grid" data-testid="flip-cards" data-tutorial="flip-cards">
               {flipCards.map((card) => {
                 const open = picked.includes(card.key) || matchedPairs.includes(card.key);
                 const isMatched = matchedPairs.includes(card.key);
@@ -1143,6 +1197,7 @@ export default function GameRunner({
                   onClick={startListening}
                   disabled={speak.listening}
                   data-testid="speak-mic"
+                  data-tutorial="speak-mic"
                 >
                   {speak.listening ? <Loader2 size={18} className="animate-spin" /> : <Mic size={18} />}
                   말하기
@@ -1174,6 +1229,7 @@ export default function GameRunner({
                   onClick={() => submitAnswer(current.question_text)}
                   disabled={submitting}
                   data-testid="speak-done"
+                  data-tutorial="speak-done"
                 >
                   정확히 말했어요
                 </GameStageButton>
@@ -1209,5 +1265,9 @@ export default function GameRunner({
         </div>
       )}
     </GameStageShell>
+    {hasTutorial && tutorialOpen && (
+      <GameTutorialOverlay gameKey={gameCode} open={tutorialOpen} onClose={() => setTutorialOpen(false)} />
+    )}
+    </TutorialContext.Provider>
   );
 }

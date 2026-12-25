@@ -35,6 +35,9 @@ import { fireEscapeConfetti } from '@/lib/confetti';
 import { escape_saveRecord } from '@/lib/ranking';
 import { recordWrongAnswers, pushWrongAnswersRemote } from '@/lib/wrongAnswerNotebook';
 import { useStudentPlayOptional } from '@/contexts/StudentPlayContext';
+import { useKLang } from '@/lib/koreanI18n.jsx';
+import GameTutorialOverlay from '@/components/tutorial/GameTutorialOverlay';
+import { shouldAutoShowTutorial, tutorialUi } from '@/lib/gameTutorials';
 
 const SCORE_CORRECT = 100;
 const SCORE_WRONG = -25;
@@ -189,6 +192,13 @@ export default function EscapeGame({
   const [closedNotice, setClosedNotice] = useState('');
   const [copied, setCopied] = useState(false);
   const [best, setBest] = useState(() => loadBest());
+  // 🎮 미로 방탈출 튜토리얼 — 이 브라우저에서 처음 열 때 1번 자동([?] 로 다시보기). 초대 코드로 바로 들어온 대결 참가는 자동 OFF
+  const { lang: uiLang } = useKLang();
+  const [tutOpen, setTutOpen] = useState(false);
+  useEffect(() => {
+    if (initialJoinCode) return;
+    if (shouldAutoShowTutorial({ gameKey: 'ESCAPE' })) setTutOpen(true);
+  }, [initialJoinCode]);
 
   const [room, setRoom] = useState(null);
   const roomRef = useRef(null);
@@ -1894,6 +1904,15 @@ export default function EscapeGame({
         <div className="border-b border-white/5 bg-gradient-to-br from-indigo-600/20 to-violet-600/10 px-4 py-4 sm:px-6">
           <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-indigo-300">
             <Compass className="h-3.5 w-3.5" /> MAZE ESCAPE · 영어 퀴즈 방탈출
+            <button
+              type="button"
+              data-testid="tutorial-help-btn"
+              aria-label={tutorialUi('help', uiLang)}
+              onClick={() => setTutOpen(true)}
+              className="ml-auto rounded-full border border-amber-300/60 bg-amber-400/15 px-3 py-1 text-[11.5px] font-extrabold text-amber-200 hover:bg-amber-400/25"
+            >
+              ? {tutorialUi('help', uiLang)}
+            </button>
           </p>
           <h2 className="mt-1 text-[20px] font-black tracking-tight sm:text-[24px]">
             미로를 걸어 잠긴 문을 열고 탈출하세요 🗝️
@@ -2208,6 +2227,7 @@ export default function EscapeGame({
           </div>
         </div>
       </div>
+      {tutOpen && <GameTutorialOverlay gameKey="ESCAPE" open={tutOpen} onClose={() => setTutOpen(false)} />}
     </Panel>
   );
 }
