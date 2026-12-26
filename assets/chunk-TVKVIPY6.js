@@ -1,0 +1,1 @@
+import{a,b,c,d,e}from"/younggo-academy/assets/chunk-XVIKRKK4.js";import"/younggo-academy/assets/chunk-SOACINB6.js";import"/younggo-academy/assets/chunk-LAWHPW4P.js";import"/younggo-academy/assets/chunk-3EFPQ42I.js";import"/younggo-academy/assets/chunk-274FURPW.js";export{b as FIREBASE_ENABLED,a as firebaseConfig,c as getFbApp,d as getFbAuth,e as getFbDb};
