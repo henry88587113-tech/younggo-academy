@@ -1219,6 +1219,21 @@ function faqAnswer(text) {
     : 'Could you add a little detail? For example: "How is the payout calculated?", "How do I get my link?", "Can I apply with a small audience?"\nOr leave the application below and HQ will contact you directly.';
 }
 
+/* 현재 한국 시각(Asia/Seoul · UTC+9) — "오늘 무슨 요일이야?"에 날짜·요일을 정확히 답하게 (2026-12-26) */
+function kstPromptBlock() {
+  const d = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  const wdKo = ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'][d.getUTCDay()];
+  const wdEn = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getUTCDay()];
+  const monEn = ['January','February','March','April','May','June','July','August','September','October','November','December'][d.getUTCMonth()];
+  const y = d.getUTCFullYear(), m = d.getUTCMonth() + 1, day = d.getUTCDate();
+  const iso = `${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  const hh = String(d.getUTCHours()).padStart(2, '0'), mi = String(d.getUTCMinutes()).padStart(2, '0');
+  return ['[CURRENT TIME — 현재 한국 시각 · Asia/Seoul, UTC+9]',
+    `오늘은 ${y}년 ${m}월 ${day}일 ${wdKo} (${iso}), 지금 시각은 ${hh}:${mi} KST입니다.`,
+    `English: today is ${wdEn}, ${monEn} ${day}, ${y}.`,
+    `- If the visitor asks today's date, day of the week, or the time, answer with exactly this value in the visitor's language: 한국어 '오늘은 ${y}년 ${m}월 ${day}일 ${wdKo}이에요' / English 'Today is ${wdEn}, ${monEn} ${day}, ${y}.' Never say you do not know the date.`].join('\n');
+}
+
 const SYSTEM_PROMPT = `You are the partner support AI for YOUNGGO ENGLISH STUDY (영고), a Korean English-learning academy using games, an AI avatar, live classes and phone speaking.
 You answer prospective partners (affiliates, sales reps, influencers) on the partner recruitment page, in Korean or English — always reply in the language the visitor used.
 
@@ -1258,7 +1273,7 @@ async function askGemini(question) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        systemInstruction: { parts: [{ text: SYSTEM_PROMPT + '\n\n' + kstPromptBlock() }] },
         contents,
         generationConfig: { temperature: 0.6, maxOutputTokens: 600 },
       }),
