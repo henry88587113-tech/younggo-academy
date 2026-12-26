@@ -13,6 +13,7 @@
  *  3) 교정 결과에 맞춘 튜터의 다음 영어 질문 + 추천 답변 칩
  *  4) 원장님 ON/OFF 설정(브라우저 저장) — 학생 메뉴·공개 사이트 체험에 함께 반영
  */
+import { isDateQuestion, buildDateReply } from './kstTime.js';
 
 /* ────────────────────────────── 1. 시나리오 ────────────────────────────── */
 
@@ -990,6 +991,17 @@ export function buildTutorTurn({ scenarioId = 'intro', turnIndex = 0, studentTex
   const corrected = correction?.corrected || studentText;
   const issues = correction?.issues || [];
   const tips = correction?.tips || [];
+
+  // 오늘/내일/어제 날짜·요일·시각 질문 — LLM 실패로 내장 엔진까지 왔을 때도 정확히 답한다 (2026-12-26)
+  if (isDateQuestion(studentText)) {
+    return {
+      english: buildDateReply(studentText, 'en'),
+      korean: buildDateReply(studentText, 'ko'),
+      chips: (scenario.chips || []).slice(0, 3),
+      praise: '',
+      coachTip: '한국 시간(Asia/Seoul) 기준 오늘이에요.',
+    };
+  }
 
   if (correction?.isKorean) {
     return respondKoreanCoach(studentText, turnIndex);

@@ -19,6 +19,7 @@ import { base44 } from '@/api/base44Client';
 import { FIREBASE_ENABLED, getFbDb } from '@/api/firebase.js';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { cleanKoreanMixed } from './textClean.js';
+import { kstPromptBlock } from './kstTime.js';
 
 export const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 export const GEMINI_MODEL_PATH = `models/${GEMINI_MODEL}`;
@@ -225,6 +226,7 @@ function buildSystemInstruction({ scenarioId, scenario, studentName }) {
     `SCENARIO (${scenarioId}): ${scenario?.title || ''} — ${scenario?.goal || ''}`,
     scenario?.opener ? `Opening line you already said: "${scenario.opener}"` : '',
     studentName ? `The student name is ${studentName}.` : '',
+    kstPromptBlock(),
   ].filter(Boolean).join('\n');
 }
 
