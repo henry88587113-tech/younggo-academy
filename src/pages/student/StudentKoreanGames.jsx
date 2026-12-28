@@ -8,6 +8,7 @@ import { isAnswerAccepted } from '@/lib/answerCheck';
 import { useStudentPlayOptional } from '@/contexts/StudentPlayContext';
 import { trackOfAcademy, TRACK } from '@/lib/trackGuard';
 import { recordGameResult } from '@/lib/koreanStudy';
+import BgmToggle from '@/components/public/BgmToggle';
 
 /** 한국어 문제은행은 따로 떨어진 파일이라 처음 열 때만 내려받는다(영어 학생은 이 파일을 받지 않는다). */
 const KOREAN_BANK_MODULE = () => import('@/data/koreanBank/index.js');
@@ -156,9 +157,12 @@ export default function StudentKoreanGames({ embed = false, academyCode = '', ac
         >
           <ArrowLeft className="h-3.5 w-3.5" /> {embed ? '한국어 수업' : '홈'}
         </Link>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-500">
-          <Languages className="h-3.5 w-3.5" /> {(academy_name || '한국어 학원')}{student_name ? ` · ${student_name}` : ''}
-        </span>
+        <div className="flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-500">
+            <Languages className="h-3.5 w-3.5" /> {(academy_name || '한국어 학원')}{student_name ? ` · ${student_name}` : ''}
+          </span>
+          <BgmToggle size="sm" />
+        </div>
       </div>
 
       <div className="rounded-2xl border border-rose-100 bg-gradient-to-br from-rose-50 via-white to-amber-50 p-5">

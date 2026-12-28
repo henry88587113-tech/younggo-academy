@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Sparkles, ShieldCheck, PhoneCall } from 'lucide-react';
 import PlayonLogo from '@/components/brand/PlayonLogo';
+import BgmToggle from '@/components/public/BgmToggle';
 import AiTutorPanel from '@/components/tutor/AiTutorPanel';
 
 /**
@@ -28,9 +29,12 @@ export default function IntroTutorPage() {
             <ArrowLeft className="h-4 w-4" />
             {backLabel}
           </Link>
-          <Link to="/" aria-label="PLAYON 본사 홈">
-            <PlayonLogo size={26} compact />
-          </Link>
+          <div className="flex items-center gap-2">
+            <BgmToggle />
+            <Link to="/" aria-label="PLAYON 본사 홈">
+              <PlayonLogo size={26} compact />
+            </Link>
+          </div>
         </div>
       </header>
 

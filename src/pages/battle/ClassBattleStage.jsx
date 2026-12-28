@@ -39,6 +39,8 @@ function readOwnerCache() {
 /** 팡파레 — 오디오 파일 없이 WebAudio 로 만든다(비용 0원) */
 function playFanfare() {
   try {
+    // 🎵 팡파레(효과음) 동안 배경음악을 살짝 낮춘다(자동 덕킹)
+    window.__bgm?.holdTts?.(1800);
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
     const ctx = new Ctx();

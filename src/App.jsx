@@ -9,6 +9,7 @@ import { registerNavigator } from '@/api/localSession';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { KoreanLangProvider } from '@/lib/koreanI18n.jsx';
+import { setMood as setBgmMood } from '@/lib/bgmEngine.js';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
 import ScheduledCallWatcher from '@/components/tutor/ScheduledCallWatcher';
@@ -108,6 +109,27 @@ import ClassBattleJoin from '@/pages/battle/ClassBattleJoin';
 import ClassBattleStage from '@/pages/battle/ClassBattleStage';
 import BattleStageOpen from '@/pages/battle/BattleStageOpen';
 // Add page imports here
+
+/**
+ * 🎵 화면 길에 따른 BGM 분위기
+ *   · 방탈출(escape) → 미스터리(0.08)  · 읽기 훈련(reading)·한국어 수업(korean) → 잔잔한 앰비언트(0.08)
+ *   · 그 외 모든 게임·퀴즈·홈 → 밝고 경쾌한 아케이드(0.12)
+ */
+export function bgmMoodForPath(pathname) {
+  const p = String(pathname || '/');
+  if (/(^|\/)escape(\/|$)/.test(p)) return 'mystery';
+  if (/(^|\/)reading(\/|$)/.test(p)) return 'calm';
+  if (/(^|\/)korean(\/|$)/.test(p)) return 'calm';
+  return 'bright';
+}
+
+function BgmMoodSync() {
+  const location = useLocation();
+  useEffect(() => {
+    setBgmMood(bgmMoodForPath(location.pathname));
+  }, [location.pathname]);
+  return null;
+}
 
 /** 로컬 세션(로그아웃/로그인 이동)에서 react-router navigate 를 쓸 수 있게 연결 */
 function NavigatorBridge() {
@@ -330,6 +352,7 @@ function App() {
             <NavigatorBridge />
             <DemoAcademyLinkBridge />
             <ScrollToTop />
+            <BgmMoodSync />
             <ScheduledCallWatcher />
             <AuthenticatedApp />
             <DemoSwitcherGate />

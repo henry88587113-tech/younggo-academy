@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { HQMobileNav } from './HQSidebar';
 import { Badge } from '@/components/ui/badge';
 import HqAiAssistant from './HqAiAssistant';
+import BgmToggle from '@/components/public/BgmToggle';
 
 function roleLabel(role) {
   const map = {
@@ -63,6 +64,9 @@ export default function HQHeader() {
             </>
           )}
         </div>
+
+        {/* 🎵 배경음악 ON/OFF — 모든 게임 공통 · localStorage(playon_bgm_v1) 기억 */}
+        <BgmToggle />
 
         {/* 본사 AI 비서 — 원장님 화면과 동일한 위치·스타일 */}
         <HqAiAssistant />

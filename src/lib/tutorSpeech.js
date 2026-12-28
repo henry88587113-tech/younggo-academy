@@ -365,6 +365,19 @@ export function createRecognizer({ onResult, onEnd, onError, continuous = false,
   if (!recognitionSupported()) return null;
   const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
   const rec = new Ctor();
+  // 🎵 마이크(음성 인식) 활성 중 → 배경음악 0% (완전 음소거 · 에코/오인식 방지), 끝나면 부드럽게 복귀
+  const stopMicDuck = () => { try { window.__bgm?.setMicActive?.(false); } catch (e) { /* noop */ } };
+  try {
+    const bgm = typeof window !== 'undefined' ? window.__bgm : null;
+    if (bgm && typeof bgm.setMicActive === 'function') {
+      const _start = rec.start.bind(rec);
+      rec.start = (...a) => { bgm.setMicActive(true); try { return _start(...a); } catch (e) { bgm.setMicActive(false); throw e; } };
+      const _stop = rec.stop.bind(rec);
+      rec.stop = (...a) => { try { return _stop(...a); } finally { bgm.setMicActive(false); } };
+      const _abort = rec.abort.bind(rec);
+      rec.abort = (...a) => { try { return _abort(...a); } finally { bgm.setMicActive(false); } };
+    }
+  } catch (e) { /* noop */ }
   rec.lang = 'en-US';
   rec.interimResults = true;
   rec.continuous = continuous;
@@ -389,6 +402,7 @@ export function createRecognizer({ onResult, onEnd, onError, continuous = false,
     onResult?.(text.trim(), isFinal, fullSession ? whole.trim() : undefined);
   };
   rec.onerror = (event) => {
+    stopMicDuck();
     const code = event?.error || 'unknown';
     const message = code === 'not-allowed' || code === 'service-not-allowed'
       ? '마이크 권한이 꺼져 있어요. 주소창의 자물쇠(사이트 설정) → 마이크 → 허용으로 바꾼 뒤 다시 시도해 주세요.'
@@ -401,7 +415,7 @@ export function createRecognizer({ onResult, onEnd, onError, continuous = false,
             : '음성 인식이 잠시 멈췄어요. 텍스트로 입력해도 됩니다.';
     onError?.(message, code);
   };
-  rec.onend = () => onEnd?.();
+  rec.onend = () => { stopMicDuck(); onEnd?.(); };
 
   return rec;
 }

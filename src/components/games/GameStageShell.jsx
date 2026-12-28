@@ -15,6 +15,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Trophy, Clock } from 'lucide-react';
 import { useGameUiTheme } from '@/lib/gameUiTheme';
+import BgmToggle from '@/components/public/BgmToggle';
 
 export const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
@@ -157,6 +158,7 @@ export default function GameStageShell({
                 </div>
               </div>
               <div className="gsh-pills">
+                <BgmToggle size="sm" />
                 {headerExtra}
                 {timer !== undefined && timer !== null && (
                   <span className={`gsh-pill ${urgent ? 'is-danger' : 'is-strong'}`} data-testid="game-timer">

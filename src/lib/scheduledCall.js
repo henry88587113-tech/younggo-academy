@@ -326,6 +326,8 @@ export function primeRingtone() {
 }
 
 function chime(ctx) {
+  // 🎵 벨소리(효과음) 동안 배경음악을 살짝 낮춘다(자동 덕킹)
+  try { window.__bgm?.holdTts?.(1800); } catch (e) { /* noop */ }
   const notes = [
     { f: 659.25, at: 0 }, // E5
     { f: 830.61, at: 0.2 }, // G#5

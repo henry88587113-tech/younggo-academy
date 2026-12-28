@@ -13,6 +13,10 @@ import { installLiveActivity } from '@/lib/liveActivityTracker.js';
 import { installAiHelp } from '@/lib/aiHelpWidget.js';
 import { initGameUiThemeSync } from '@/lib/gameUiTheme.jsx';
 import { AI_HELP_SITE } from '@/lib/aiHelpSite.js';
+// 🎵 무료 배경음악(Web Audio 합성 · ₩0) — 모든 게임 공통 · 첫 제스처에서 시작 · TTS/MP3/효과음 덕킹 · 마이크 음소거
+import { initBgm } from '@/lib/bgmEngine.js';
+
+initBgm({ storageKey: 'playon_bgm_v1', defaultMood: 'bright' });
 
 /**
  * 부팅 순서

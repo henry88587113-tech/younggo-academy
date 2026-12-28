@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Check, X, RotateCcw, Trophy, AlertTriangle, Hand, Keyboard } from 'lucide-react';
 import PlayonLogo from '@/components/brand/PlayonLogo';
+import BgmToggle from '@/components/public/BgmToggle';
 import { decodeQuizPayload, rebuildRegenQuiz, fromBase64Url, itemContext } from '@/lib/worksheetQuiz';
 
 /**
@@ -295,8 +296,11 @@ export default function QuizQrPage() {
             <p className="truncate text-[12.5px] font-bold text-slate-900">{quiz.title || '오늘의 복습 퀴즈'}</p>
             <p className="text-[10.5px] text-slate-400">PLAYON 복습 게임 · 로그인 없이</p>
           </div>
-          <div className="flex items-center gap-1.5 rounded-full bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-white">
-            <Trophy className="h-3.5 w-3.5" /> {score}
+          <div className="flex items-center gap-1.5">
+            <BgmToggle size="sm" />
+            <div className="flex items-center gap-1.5 rounded-full bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-white">
+              <Trophy className="h-3.5 w-3.5" /> {score}
+            </div>
           </div>
         </div>
         <div className="mx-auto max-w-xl px-4 pb-2">

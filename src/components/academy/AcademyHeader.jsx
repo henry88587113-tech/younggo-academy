@@ -9,6 +9,7 @@ import { isHqAdminEmail } from '@/lib/hqEmails';
 import AcademyLogo from './AcademyLogo';
 import AcademyAppInstall from './AcademyAppInstall';
 import AcademyAiAssistant from './AcademyAiAssistant';
+import BgmToggle from '@/components/public/BgmToggle';
 import { AcademyMobileNav } from './AcademySidebar';
 
 const ROLE_LABEL = {
@@ -45,6 +46,7 @@ export default function AcademyHeader() {
       </div>
 
       <div className="flex items-center gap-1.5 sm:gap-2">
+        <BgmToggle />
         {isHqAdmin && (
           <Button asChild variant="outline" size="sm" className="shrink-0 text-slate-600" data-testid="academy-back-to-hq">
             <Link to="/hq/korean">

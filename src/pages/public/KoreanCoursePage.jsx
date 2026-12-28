@@ -5,6 +5,7 @@ import { academySite_getPublic } from '@/lib/academySite';
 import KoreanStudyHub from '@/components/korean/KoreanStudyHub.jsx';
 import { useKLang, KoreanLangPicker } from '@/lib/koreanI18n.jsx';
 import KoreanBrandBadge from '@/components/korean/KoreanBrandBadge.jsx';
+import BgmToggle from '@/components/public/BgmToggle';
 
 /**
  * KoreanCoursePage — 코리언클릭 국제교육원 학생 학습 홈 (로그인 없이 바로)
@@ -64,6 +65,7 @@ export default function KoreanCoursePage() {
           <ArrowLeft className="h-3.5 w-3.5" /> {t('학원 홈')}
         </Link>
         <div className="flex items-center gap-2">
+          <BgmToggle />
           <Link
             to={`/a/${academyCode}/korean-games`}
             data-testid="korean-games-link"

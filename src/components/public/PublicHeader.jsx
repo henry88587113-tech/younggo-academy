@@ -8,6 +8,7 @@ import { resolveLoginDestination } from '@/lib/authRedirect';
 import { openFranchiseApply } from '@/lib/franchiseApply';
 import PlayonLogo from '@/components/brand/PlayonLogo';
 import PlayonAppInstall from '@/components/public/PlayonAppInstall';
+import BgmToggle from '@/components/public/BgmToggle';
 
 const NAV = [
   { to: '/features', label: '기능소개' },
@@ -72,6 +73,8 @@ export default function PublicHeader() {
         </nav>
 
         <div className="hidden md:flex items-center gap-2">
+          {/* 🎵 배경음악 ON/OFF — 모든 게임 공통 · localStorage(playon_bgm_v1) 기억 */}
+          <BgmToggle />
           <PlayonAppInstall variant="header" />
           <Button
             size="sm"
@@ -113,13 +116,16 @@ export default function PublicHeader() {
           )}
         </div>
 
-        <button
-          className="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
-          onClick={() => setOpen((o) => !o)}
-          aria-label="메뉴"
-        >
-          {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+        <div className="md:hidden flex items-center gap-1.5">
+          <BgmToggle />
+          <button
+            className="p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+            onClick={() => setOpen((o) => !o)}
+            aria-label="메뉴"
+          >
+            {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
       </div>
 
       {open && (

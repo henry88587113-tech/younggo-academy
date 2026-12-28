@@ -20,6 +20,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import PlayonLogo from '@/components/brand/PlayonLogo';
+import BgmToggle from '@/components/public/BgmToggle';
 import NewLearningSection from '@/components/public/home/NewLearningSection';
 import EscapeSpotlightSection from '@/components/public/home/EscapeSpotlightSection';
 import FranchiseApplyDialog from '@/components/public/FranchiseApplyDialog';
@@ -182,6 +183,7 @@ export default function IntroPage() {
             학원 관계자용 소개서
           </span>
           <div className="flex items-center gap-1.5">
+            <BgmToggle />
             <Link
               to="/"
               className="hidden rounded-lg px-3 py-2 text-[13px] font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 sm:inline-flex"

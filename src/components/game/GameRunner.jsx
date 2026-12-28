@@ -373,10 +373,16 @@ export default function GameRunner({
         setSpeak({ listening: false, transcript: text, similarity, error: '' });
       };
       rec.onerror = () => {
+        try { window.__bgm?.setMicActive?.(false); } catch (e) { /* noop */ }
         setSpeak({ listening: false, transcript: '', similarity: 0, error: '음성을 듣지 못했어요. 마이크를 확인하고 다시 시도해 주세요.' });
       };
-      rec.onend = () => setSpeak((prev) => ({ ...prev, listening: false }));
+      rec.onend = () => {
+        try { window.__bgm?.setMicActive?.(false); } catch (e) { /* noop */ }
+        setSpeak((prev) => ({ ...prev, listening: false }));
+      };
       rec.start();
+      // 🎵 마이크(음성 인식) 활성 중 → 배경음악 0% (완전 음소거)
+      try { window.__bgm?.setMicActive?.(true); } catch (e) { /* noop */ }
     } catch (e) {
       setSpeak({ listening: false, transcript: '', similarity: 0, error: '음성 인식을 시작하지 못했어요.' });
     }

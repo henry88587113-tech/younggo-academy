@@ -5,6 +5,7 @@ import { LogOut, Menu } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import AcademyAppInstall from '@/components/academy/AcademyAppInstall';
 import StudentHomeworkBell from './StudentHomeworkBell';
+import BgmToggle from '@/components/public/BgmToggle';
 
 /**
  * StudentHeader
@@ -39,6 +40,7 @@ export default function StudentHeader({ onMenuClick }) {
         </div>
       </div>
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <BgmToggle />
         <StudentHomeworkBell />
         <AcademyAppInstall
           academyName={academy_name}
