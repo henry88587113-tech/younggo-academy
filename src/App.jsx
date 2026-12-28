@@ -112,8 +112,8 @@ import BattleStageOpen from '@/pages/battle/BattleStageOpen';
 
 /**
  * 🎵 화면 길에 따른 BGM 분위기
- *   · 방탈출(escape) → 미스터리(0.08)  · 읽기 훈련(reading)·한국어 수업(korean) → 잔잔한 앰비언트(0.08)
- *   · 그 외 모든 게임·퀴즈·홈 → 밝고 경쾌한 아케이드(0.12)
+ *   · 방탈출(escape) → 미스터리(0.28)  · 읽기 훈련(reading)·한국어 수업(korean) → 잔잔한 앰비언트(0.26)
+ *   · 그 외 모든 게임·퀴즈·홈 → 밝고 경쾌한 아케이드(0.36)
  */
 export function bgmMoodForPath(pathname) {
   const p = String(pathname || '/');

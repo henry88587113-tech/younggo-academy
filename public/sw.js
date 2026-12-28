@@ -2,7 +2,8 @@
    · 설치형 웹앱(PWA) 요건을 채우고, 지하철·비행기처럼 잠깐 끊겨도 화면이 뜨게 한다.
    · 페이지·파일은 "네트워크 먼저"라서 새 배포가 바로 반영되고, 실패할 때만 캐시를 쓴다.
    · Firebase·외부 도메인 요청은 건드리지 않는다.
-   · 2026-12-28 (v36) — 🎵 전 게임 무료 배경음악(BGM): Web Audio 합성 루프(bright·calm·mystery · ₩0) + TTS/MP3/효과음 자동 덕킹(0.03) + 마이크 음소거(0) + 상단 🎵/🔇 토글(localStorage playon_bgm_v1)
+   · 2026-12-28 (v37) — 🔊 BGM 3배 증폭(bright 0.36 · calm 0.26 · mystery 0.28 · duck 0.06) + DynamicsCompressor 리미터 + 고음 배음 보강 · 첫 탭이 🎵 토글 버튼일 때 곧바로 🔇(음소거)로 꺼지던 버그 수리(첫 탭은 켜기만) · click·touchend 제스처 추가
+   · 2026-12-28 (v36) — 🎵 전 게임 무료 배경음악(BGM): Web Audio 합성 루프(bright·calm·mystery · ₩0) + TTS/MP3/효과음 자동 덕킹(0.06) + 마이크 음소거(0) + 상단 🎵/🔇 토글(localStorage playon_bgm_v1)
    · 2026-12-26 (v34) — 🖼️ PLAYON 로고 이미지 404 수리: esbuild 빌드(v29~v33)가 로고를 `./asset-XXXX.png`(→ /younggo-academy/asset-XXXX.png, 404) 로 요청하던 문제 — 자산 경로를 `/younggo-academy/assets/asset-XXXX.png` 절대 경로로 수정(빌드 스크립트)
    · 2026-12-26 (v33) — 📅 AI 대화·AI 안내 도우미·AI 선생님: 현재 한국 시각(Asia/Seoul) 날짜·요일 자동 반영 — "오늘 무슨 요일이야?"에 날짜·요일을 모른다고 답하던 문제 수리 (Gemini 지시문 [CURRENT TIME] 블록 + 내장 엔진·안내 도우미 로컬 즉답)
    · 2026-12-26 (v32) — 🃏 고스톱 UX P0: 히어로 '무료로 바로 플레이'·'▶ 바로 한 판'·게임 카드 클릭 → 목록 스크롤/선택 화면 없이 바로 5문항 시작(마지막 플레이 → 없으면 추천 첫 게임) · 첫 화면 추천 TOP 3 + '18종 전체 보기' 접기(18종 모두 접근 유지)
@@ -11,7 +12,7 @@
    · 2026-12-24 (v28) — 수업 대결방(영·한) 보기 셔플 수리: 방 seed 기반 Fisher–Yates + 정답 위치 균등 배치(정답 ① 몰림 80~91% → 균등, 참가자 전원 동일 순서)
    · 2026-12-24 (v27) — 🚨 사용자 실시간 막힘(user_block) 신고 연동: 로그인/가입·게임/방탈출 시작·결과 저장 실패를 관제탑에 1줄 자동 신고(개인정보 0)
    · 2026-12-22 (v26) — ?from=/?ref= 유입 꼬리표 추적: 방문(site_visits)·실시간 활동(live_activity)·앱 설치(app_installs) 문서에 from 필드(90일 기억) 추가 */
-const CACHE = 'playon-shell-v36';
+const CACHE = 'playon-shell-v37';
 const SHELL = ['./', './index.html', './manifest.json', './playon-icon-192.png', './playon-icon-512.png'];
 
 self.addEventListener('install', (event) => {
