@@ -158,7 +158,9 @@ export default function GameRunner({
     // 그대로 쓰면 첫 진입부터 5/5·✓5·500 으로 열린다(뮤즈 검수 FAIL).
     const savedResults = Array.isArray(saved.results) ? saved.results : [];
     const questionCount = Array.isArray(questions) ? questions.length : 0;
-    resumedRef.current = questionCount > 0 && savedResults.length >= questionCount ? {} : saved;
+    // 2026-12-31 뮤즈 FAIL: 5/5까지 답한 뒤 [결과 보기] 전에 새로고침하면 1/5·0점으로 초기화됐다 →
+    // 마지막 문항 피드백까지 저장해 두고 같은 상태로 되살린다(결과 보기 한 번이면 결과 화면).
+    resumedRef.current = questionCount > 0 && savedResults.length > questionCount ? {} : saved;
   }
   const resumed = resumedRef.current;
   // 게임 문항 — [틀린 문제만 다시 풀기]에서 이 목록만 바꿔 다시 시작한다.
@@ -181,7 +183,14 @@ export default function GameRunner({
   const [typed, setTyped] = useState('');
   const [built, setBuilt] = useState([]);
   const [selected, setSelected] = useState(null);
-  const [feedback, setFeedback] = useState(null);
+  const [feedback, setFeedback] = useState(() => {
+    if (resumed?.feedback) return resumed.feedback;
+    const list = Array.isArray(resumed?.results) ? resumed.results : [];
+    const qn = Array.isArray(questions) ? questions.length : 0;
+    // 문항 수만큼 이미 답한 저장본(5/5 결과 보기 직전 새로고침)은 마지막 문항 피드백을 그대로 되살린다.
+    if (qn > 0 && list.length >= qn) return list[list.length - 1] || null;
+    return null;
+  });
   const [submitting, setSubmitting] = useState(false);
   const [results, setResults] = useState(() => (Array.isArray(resumed?.results) ? resumed.results : []));
   const [finished, setFinished] = useState(false);
@@ -645,8 +654,8 @@ export default function GameRunner({
       clearRunnerState(resumeKey);
       return;
     }
-    writeRunnerState(resumeKey, { idx, results, startedAt: startRef.current });
-  }, [resumeKey, finished, idx, results, queue.length]);
+    writeRunnerState(resumeKey, { idx, results, feedback, startedAt: startRef.current });
+  }, [resumeKey, finished, idx, results, feedback, queue.length]);
 
   if (!queue.length) {
     return (
