@@ -21,6 +21,8 @@ assert.match(runner, /savedResults\.length > questionCount \? \{\} : saved;/, "5
 assert.match(runner, /const \[feedback, setFeedback\] = useState\(\(\) => \{/);
 assert.match(runner, /writeRunnerState\(resumeKey, \{ idx, results, feedback, startedAt: startRef\.current \}\);/);
 assert.match(runner, /\[resumeKey, finished, idx, results, feedback, queue\.length\]/);
+// 첫 마운트에서 되살린 피드백을 resetForQuestion 이 지우지 않는다
+assert.match(runner, /if \(!didMountResetRef\.current\) \{\s*didMountResetRef\.current = true;\s*if \(feedback\) return;\s*\}/);
 
 // #2 유의어 5문항
 const all = buildLevelQuestionsAll();

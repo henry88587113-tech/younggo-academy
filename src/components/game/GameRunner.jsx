@@ -414,7 +414,13 @@ export default function GameRunner({
     questionStartRef.current = Date.now();
   }, []);
 
+  const didMountResetRef = useRef(false);
   useEffect(() => {
+    // 첫 마운트에서 이어하기로 되살린 마지막 문항 피드백(5/5 → [결과 보기])은 지우지 않는다.
+    if (!didMountResetRef.current) {
+      didMountResetRef.current = true;
+      if (feedback) return;
+    }
     resetForQuestion();
     stopEnglishAudio();
     setAudioState('');
