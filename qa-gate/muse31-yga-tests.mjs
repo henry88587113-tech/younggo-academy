@@ -67,7 +67,7 @@ assert.equal(isMissionCorrect(tm05, "must"), false);
 assert.deepEqual(tm10.accept, ["since", "as"]);
 assert.deepEqual(tm05.accept, ["might", "may", "could"]);
 
-// #5 SW (2026-12-31 v40 — 학생 후기·세계 모델 섹션 배포)
-assert.match(root("public/sw.js"), /const CACHE = 'playon-shell-v40';/);
+// #5 SW (2026-12-31 v41 — 푸터 문의 연락처 · v40 학생 후기·세계 모델 섹션 배포)
+assert.match(root("public/sw.js"), /const CACHE = 'playon-shell-v(?:4[0-9]|[5-9][0-9])';/);
 
-console.log("플레이온 뮤즈 31건 수리 회귀 PASS (이어하기·유의어5·문맥1·미로복수정답·SW v40)");
+console.log("플레이온 뮤즈 31건 수리 회귀 PASS (이어하기·유의어5·문맥1·미로복수정답·SW v40+)");

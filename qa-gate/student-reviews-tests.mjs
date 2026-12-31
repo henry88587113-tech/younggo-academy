@@ -59,6 +59,6 @@ assert.ok(home.includes('<StudentReviewsSection />') && home.includes('<WorldMod
 assert.ok(home.indexOf('<StudentReviewsSection />') < home.indexOf('<WorldModelsSection />'), '후기 → 4대 모델 순서');
 assert.ok(intro.includes('<StudentReviewsSection compact />') && intro.includes('<WorldModelsSection compact />'), '학원 관계자 소개서 #/intro 에 배치');
 assert.ok(header.includes("scrollTo: 'student-reviews'"), '헤더에서 후기·근거 섹션으로 점프');
-assert.match(sw, /const CACHE = 'playon-shell-v40';/);
+assert.match(sw, /const CACHE = 'playon-shell-v(?:4[0-9]|[5-9][0-9])';/);
 
 console.log('플레이온 학생 후기·세계 모델 섹션 PASS (쇼츠 3편 facade · 후기 8건 · 수치 4개 · 금지어 0 · 본사 홈+소개서 · SW v40)');

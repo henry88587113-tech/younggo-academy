@@ -15,6 +15,9 @@ export default function PublicFooter() {
             <p className="text-sm text-slate-500 leading-relaxed">
               게임으로 배우고, 학원을 연결하다.
             </p>
+            <p className="mt-2 text-xs font-semibold text-slate-600">
+              배움누리 · 코리언클릭 국제교육원
+            </p>
           </div>
 
           <div>
@@ -34,6 +37,14 @@ export default function PublicFooter() {
             </p>
             <ul className="space-y-2 text-sm text-slate-600">
               <li><Link to="/contact" className="hover:text-indigo-600">도입 문의하기</Link></li>
+              <li>
+                <span className="text-slate-400">문의 전화</span>{" "}
+                <a href="tel:+821033378858" className="font-semibold hover:text-indigo-600">010-3337-8858</a>
+              </li>
+              <li>
+                <span className="text-slate-400">문의 메일</span>{" "}
+                <a href="mailto:henry88587113@gmail.com" className="break-all font-semibold hover:text-indigo-600">henry88587113@gmail.com</a>
+              </li>
               <li><Link to="/login" className="hover:text-indigo-600">로그인</Link></li>
             </ul>
           </div>

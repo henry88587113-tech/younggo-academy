@@ -601,6 +601,21 @@ export default function IntroPage() {
             </button>
           </div>
         </div>
+        {/* 📞 문의 전화·메일 + 배움누리 · 코리언클릭 국제교육원 */}
+        <div className="mx-auto w-full max-w-5xl border-t border-slate-100 px-4 pb-8 pt-4 text-[12px] sm:px-6">
+          <p className="font-semibold text-slate-600">배움누리 · 코리언클릭 국제교육원</p>
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-500">
+            <span>
+              문의 전화{" "}
+              <a href="tel:+821033378858" className="font-semibold hover:text-indigo-600">010-3337-8858</a>
+            </span>
+            <span className="text-slate-300" aria-hidden="true">|</span>
+            <span>
+              문의 메일{" "}
+              <a href="mailto:henry88587113@gmail.com" className="break-all font-semibold hover:text-indigo-600">henry88587113@gmail.com</a>
+            </span>
+          </p>
+        </div>
       </footer>
 
       {/* 가맹 신청 창 — 이 페이지 안에서 바로 열린다 */}
