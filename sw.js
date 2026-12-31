@@ -2,6 +2,7 @@
    · 설치형 웹앱(PWA) 요건을 채우고, 지하철·비행기처럼 잠깐 끊겨도 화면이 뜨게 한다.
    · 페이지·파일은 "네트워크 먼저"라서 새 배포가 바로 반영되고, 실패할 때만 캐시를 쓴다.
    · Firebase·외부 도메인 요청은 건드리지 않는다.
+   · 2026-12-31 (v40) — 🎬 실제 학생 후기 · 향상 증거 섹션 + 🌍 세계가 검증한 4가지 모델(듀오링고·카훗·스펠링 비·지오게서) 비교표: 본사 공개 홈·학원 관계자 소개서에 추가(YouTube 썸네일 + 클릭 재생 facade · 공개 별점 후기 8건 · 실측 숫자 4개 · 정직한 연구 표기)
    · 2026-12-31 (v39) — 🛠️ 뮤즈 자동검수 FAIL 31건 중 플레이온 9건: 01 단어 타이핑 5/5 결과 보기 직전 새로고침 이어하기(마지막 피드백 복원 · GameRunner) · 11 유의어 빈칸·12 문맥 단어 6문항 맥락 단서 보강 · 미로 타이핑 because(since·as)·will(might·may·could) 복수 정답 인정
    · 2026-12-30 (v38) — 🌍 live_activity 익명 3칸: 시간대 tz(국가 추정) · 언어 lang · 유입경로 src(?from=/?utm_source= · 탭 첫 진입 1회 기억) — IP 저장 0%
    · 2026-12-28 (v37) — 🔊 BGM 3배 증폭(bright 0.36 · calm 0.26 · mystery 0.28 · duck 0.06) + DynamicsCompressor 리미터 + 고음 배음 보강 · 첫 탭이 🎵 토글 버튼일 때 곧바로 🔇(음소거)로 꺼지던 버그 수리(첫 탭은 켜기만) · click·touchend 제스처 추가
@@ -14,7 +15,7 @@
    · 2026-12-24 (v28) — 수업 대결방(영·한) 보기 셔플 수리: 방 seed 기반 Fisher–Yates + 정답 위치 균등 배치(정답 ① 몰림 80~91% → 균등, 참가자 전원 동일 순서)
    · 2026-12-24 (v27) — 🚨 사용자 실시간 막힘(user_block) 신고 연동: 로그인/가입·게임/방탈출 시작·결과 저장 실패를 관제탑에 1줄 자동 신고(개인정보 0)
    · 2026-12-22 (v26) — ?from=/?ref= 유입 꼬리표 추적: 방문(site_visits)·실시간 활동(live_activity)·앱 설치(app_installs) 문서에 from 필드(90일 기억) 추가 */
-const CACHE = 'playon-shell-v39';
+const CACHE = 'playon-shell-v40';
 const SHELL = ['./', './index.html', './manifest.json', './playon-icon-192.png', './playon-icon-512.png'];
 
 self.addEventListener('install', (event) => {
