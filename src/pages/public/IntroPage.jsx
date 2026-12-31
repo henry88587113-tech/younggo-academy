@@ -23,6 +23,8 @@ import PlayonLogo from '@/components/brand/PlayonLogo';
 import BgmToggle from '@/components/public/BgmToggle';
 import NewLearningSection from '@/components/public/home/NewLearningSection';
 import EscapeSpotlightSection from '@/components/public/home/EscapeSpotlightSection';
+import StudentReviewsSection from '@/components/public/home/StudentReviewsSection';
+import WorldModelsSection from '@/components/public/home/WorldModelsSection';
 import FranchiseApplyDialog from '@/components/public/FranchiseApplyDialog';
 import { openFranchiseApply } from '@/lib/franchiseApply';
 import ShareButton from '@/components/ShareButton';
@@ -184,6 +186,14 @@ export default function IntroPage() {
           </span>
           <div className="flex items-center gap-1.5">
             <BgmToggle />
+            <button
+              type="button"
+              data-testid="intro-jump-reviews"
+              onClick={() => document.getElementById('student-reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              className="hidden rounded-lg px-3 py-2 text-[13px] font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 sm:inline-flex"
+            >
+              후기·근거
+            </button>
             <Link
               to="/"
               className="hidden rounded-lg px-3 py-2 text-[13px] font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 sm:inline-flex"
@@ -472,6 +482,11 @@ export default function IntroPage() {
           </div>
         </div>
       </section>
+
+      {/* ── 🎬 실제 학생 후기 · 향상 증거 (영상 3편 + 실제 별점 후기 8건 + 실측 숫자 4개) ── */}
+      <StudentReviewsSection compact />
+      {/* ── 🌍 세계가 이미 검증한 4가지 모델 (듀오링고 · 카훗 · 스펠링 비 · 지오게서) ── */}
+      <WorldModelsSection compact />
 
       {/* ── 도입 3단계 ────────────────────────────────────── */}
       <section className="border-t border-slate-100 bg-slate-50/60">

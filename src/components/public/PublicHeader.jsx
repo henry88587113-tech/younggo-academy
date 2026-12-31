@@ -16,6 +16,9 @@ const NAV = [
   { to: '/contact', label: '도입문의' },
 ];
 
+// 실제 학생 후기 · 향상 증거 섹션으로 바로 점프 (본사 홈 #/ 의 #student-reviews)
+const REVIEWS_JUMP = { to: '/', state: { scrollTo: 'student-reviews' }, label: '후기·근거' };
+
 export default function PublicHeader() {
   const [open, setOpen] = useState(false);
   const { isAuthenticated, user, isLoadingAuth, logout } = useAuth();
@@ -56,6 +59,14 @@ export default function PublicHeader() {
         </Link>
 
         <nav className="hidden md:flex items-center gap-1">
+          <Link
+            to={REVIEWS_JUMP.to}
+            state={REVIEWS_JUMP.state}
+            data-testid="header-jump-reviews"
+            className="px-3.5 py-2 rounded-lg text-sm font-medium transition-colors text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+          >
+            {REVIEWS_JUMP.label}
+          </Link>
           {NAV.map((n) => (
             <NavLink
               key={n.to}
@@ -130,6 +141,15 @@ export default function PublicHeader() {
 
       {open && (
         <div className="md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1">
+          <Link
+            to={REVIEWS_JUMP.to}
+            state={REVIEWS_JUMP.state}
+            onClick={() => setOpen(false)}
+            data-testid="header-jump-reviews-mobile"
+            className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100"
+          >
+            {REVIEWS_JUMP.label}
+          </Link>
           {NAV.map((n) => (
             <NavLink
               key={n.to}

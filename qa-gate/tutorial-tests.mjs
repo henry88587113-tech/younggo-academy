@@ -239,8 +239,8 @@ test("⑩ 스포트라이트·말풍선·화살표 자리 계산이 화면 밖�
   assert.equal(resolveTutorialPlacement({ rect: null, viewport }), null);
 });
 
-test("⑪ SW_VERSION = playon-shell-v34 이상 (v36 BGM 배포 포함)", () => {
+test("⑪ SW_VERSION = playon-shell-v34 이상 (v40 학생 후기·모델 배포 포함)", () => {
   const sw = rootFile("public/sw.js");
-  assert.match(sw, /const CACHE = 'playon-shell-v3[4-9]';/);
-  assert.match(sw, /v3[4-9]/);
+  assert.match(sw, /const CACHE = 'playon-shell-v(3[4-9]|[4-9][0-9])';/);
+  assert.match(sw, /v(3[4-9]|[4-9][0-9])/);
 });
