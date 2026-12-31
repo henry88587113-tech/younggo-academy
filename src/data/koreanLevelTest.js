@@ -113,7 +113,7 @@ export const KOREAN_LEVEL_TEST = {
     {
       id: 'ad-b6', part: 'B', domain: 'reaction',
       q: '친구: "주말에 뭐 했어요?" — 알맞은 대답은?', q_en: 'Friend: "What did you do on the weekend?" Pick the right answer.',
-      options: ['친구를 만났어요.', '친구를 만나요.', '친구를 만날 거예요.', '친구를 만나요?'], answer: 0,
+      options: ['친구를 만났어요.', '친구를 만나요.', '친구를 만날 거예요.', '친구를 만나고 있어요.'], answer: 0,
       why: '물음이 과거(했어요)이므로 대답도 과거형 — 만났어요.',
     },
   ],

@@ -43,7 +43,6 @@ export default function StudentEscape() {
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-bold text-slate-900">미로 방탈출 영어 퀴즈</h1>
           <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">NEW</span>
-          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">추가 과금 0원</span>
           <UsageGuideButton guideId="escape" testId="escape-usage-guide" />
         </div>
         <p className="mt-1 text-sm text-slate-500">

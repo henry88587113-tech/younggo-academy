@@ -22,7 +22,6 @@ export default function StudentHoneycomb() {
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-bold text-slate-900">벌집 알파벳 대결</h1>
           <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">NEW</span>
-          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">추가 과금 0원</span>
         </div>
         <p className="mt-1 text-sm text-slate-500">
           벌집 알파벳 순서 찾기(기본 A~Z 26칸)와 그림을 보고 스펠링을 직접 찾는 벌집 단어 맞추기 — 두 가지 모드로 톡톡! 누를 때마다 원어민 발음이 나오고, 학원 친구와 1:1로 겨룰 수 있어요.
