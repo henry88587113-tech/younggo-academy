@@ -612,7 +612,7 @@ export default function IntroPage() {
             <span className="text-slate-300" aria-hidden="true">|</span>
             <span>
               문의 메일{" "}
-              <a href="mailto:henry88587113@gmail.com" className="break-all font-semibold hover:text-indigo-600">henry88587113@gmail.com</a>
+              <a href="mailto:contact@battlelingo.com" className="break-all font-semibold hover:text-indigo-600">contact@battlelingo.com</a>
             </span>
           </p>
         </div>

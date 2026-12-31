@@ -43,7 +43,7 @@ export default function PublicFooter() {
               </li>
               <li>
                 <span className="text-slate-400">문의 메일</span>{" "}
-                <a href="mailto:henry88587113@gmail.com" className="break-all font-semibold hover:text-indigo-600">henry88587113@gmail.com</a>
+                <a href="mailto:contact@battlelingo.com" className="break-all font-semibold hover:text-indigo-600">contact@battlelingo.com</a>
               </li>
               <li><Link to="/login" className="hover:text-indigo-600">로그인</Link></li>
             </ul>
