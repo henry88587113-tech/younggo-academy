@@ -166,7 +166,8 @@ export default {
     { card: 'encourage', answer: 'give courage', options: ['give courage', 'make fun of', 'look down on', 'run away'], note: 'encourage = give courage (격려하다)' },
     { card: 'manage', answer: 'control', options: ['control', 'destroy', 'borrow', 'forget'], note: 'manage = control (관리하다)' },
     { card: 'observe', answer: 'watch carefully', options: ['watch carefully', 'look away', 'speak loudly', 'run quickly'], note: 'observe = watch carefully (관찰하다)' },
-    { card: 'prevent', answer: 'stop', options: ['stop', 'start', 'allow', 'invite'], note: 'prevent = stop (예방하다)' },
+    // 🛑 그림 + 정답 stop 이므로 힌트는 그림·정답에 맞는 '멈추다' (prevent 의 뜻 '예방하다'를 그대로 쓰면 힌트-정답 불일치 — 뮤즈 검수 FAIL)
+    { card: 'prevent', answer: 'stop', options: ['stop', 'start', 'allow', 'invite'], hint: '멈추다', note: 'prevent = stop (막다·멈추다)' },
     { card: 'reduce', answer: 'make less', options: ['make less', 'make more', 'add up', 'put on'], note: 'reduce = make less (줄이다)' },
     { card: 'support', answer: 'help', options: ['help', 'refuse', 'ignore', 'attack'], note: 'support = help (지지하다)' },
     { card: "reduce", answer: "make smaller", options: ["make smaller", "make bigger", "add more", "keep same"], note: "reduce = make smaller (줄이다)" },

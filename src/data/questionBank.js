@@ -410,8 +410,10 @@ export function buildLevelQuestions(levelTag) {
     // 그림(이모지)만으로는 뜻이 하나로 정해지지 않는 상위 코스 문항이 있다
     // (예: 🤔 → believable 도 confusing 도 그럴듯함 — 뮤즈 검수 FAIL).
     // 그럴 때는 카드의 우리말 뜻을 괄호 힌트로 함께 보여 줘 정답을 하나로 정한다.
+    // 문항에 hint 가 따로 있으면 그것을 먼저 쓴다 — 해설의 괄호 뜻이 그림·정답과 어긋날 때
+    // (예: 🛑 prevent → 정답 stop 인데 '예방하다'가 힌트로 나오면 정답을 고를 수 없다 — 뮤즈 검수 FAIL).
     const glossMatch = /[(（]([^()（）]+)[)）]\s*$/.exec(String(v.note || ''));
-    const gloss = !isEmojiCard && glossMatch ? glossMatch[1].trim() : '';
+    const gloss = !isEmojiCard ? (String(v.hint || '').trim() || (glossMatch ? glossMatch[1].trim() : '')) : '';
     rows.push(
       makeRow({
         pool,
