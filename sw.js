@@ -2,6 +2,7 @@
    · 설치형 웹앱(PWA) 요건을 채우고, 지하철·비행기처럼 잠깐 끊겨도 화면이 뜨게 한다.
    · 페이지·파일은 "네트워크 먼저"라서 새 배포가 바로 반영되고, 실패할 때만 캐시를 쓴다.
    · Firebase·외부 도메인 요청은 건드리지 않는다.
+   · 2027-01-02 (v45) — 🔁 live_activity 익명 방문자 ID vid(localStorage bl_vid · 'v'+16진수 20자리) · visit 문서에만 returning(D1+ 재방문 · bl_vdays 최근 30일) · is_internal(운영진·검수·로봇 · ?internal=1 · webdriver · Headless UA) 추가 — 배틀링고·읽기클릭과 같은 규칙 · IP·이메일 0% · 기존 필드+from·tz·lang·src 그대로
    · 2027-01-01 (v44) — 🛑 방탈출 미로 문 그림·힌트-정답 불일치 수리(뮤즈 FAIL): 중등 그림 카드 prevent(🛑) 문항의 힌트 '예방하다' → '멈추다' (정답 stop·그림 🛑 에 맞춤 · 힌트는 문항 hint 우선, 해설은 prevent = stop (막다·멈추다))
    · 2027-01-01 (v43) — 🔍 전수 감사 수리(D8·D3): 학생 화면 요금 안내 배지 삭제(StudentHoneycomb · StudentEscape) · 한국어 레벨테스트 ad-b6 보기 4 중복 제거(진행형 오답으로 교체)
    · 2026-12-31 (v42) — 📧 공개 푸터 문의 메일 교체: henry88587113@gmail.com → contact@battlelingo.com (PublicFooter · IntroPage · 회사 메일 개통)
@@ -19,7 +20,7 @@
    · 2026-12-24 (v28) — 수업 대결방(영·한) 보기 셔플 수리: 방 seed 기반 Fisher–Yates + 정답 위치 균등 배치(정답 ① 몰림 80~91% → 균등, 참가자 전원 동일 순서)
    · 2026-12-24 (v27) — 🚨 사용자 실시간 막힘(user_block) 신고 연동: 로그인/가입·게임/방탈출 시작·결과 저장 실패를 관제탑에 1줄 자동 신고(개인정보 0)
    · 2026-12-22 (v26) — ?from=/?ref= 유입 꼬리표 추적: 방문(site_visits)·실시간 활동(live_activity)·앱 설치(app_installs) 문서에 from 필드(90일 기억) 추가 */
-const CACHE = 'playon-shell-v44';
+const CACHE = 'playon-shell-v45';
 const SHELL = ['./', './index.html', './manifest.json', './playon-icon-192.png', './playon-icon-512.png'];
 
 self.addEventListener('install', (event) => {
